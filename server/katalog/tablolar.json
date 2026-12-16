@@ -6172,7 +6172,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_automation_folder/server_hub/server_hub_scan.yml -> files/server_hub_loader.py",
-        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:640",
+        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:77",
         "nasil": "gün + sunucu başına delete+insert (DELETE TOP 5000, grup tx <=50 host/20k satır, host satırı en son)",
         "ne_zaman": "günde bir gece; ayrıca Portal Server Hub 'Tara' / reboot hazırlığı (POST /api/server-hub/scan, server/server-hub/index.cjs:819)"
       }
@@ -6195,7 +6195,7 @@
         "dosya": "server/server-hub/ear-envanter-poller.cjs:119"
       }
     ],
-    "saklama": "DELETE TOP(5000) parça başına commit; RETENTION_DAYS=30 (server_hub_loader.py:38)",
+    "saklama": "DELETE TOP(5000) parça başına commit; RETENTION_DAYS=30 (server_hub_loader.py:50)",
     "notlar": "Bir aydır taranamayan sunucu ekrandan düşer.",
     "kullanilmiyor": false,
     "guven": "KESIN"
@@ -6293,7 +6293,7 @@
       {
         "tur": "playbook",
         "ad": "server_hub_scan.yml -> server_hub_loader.py",
-        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:150",
+        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:152",
         "nasil": "gün + sunucu başına delete(TOP 5000)+insert",
         "ne_zaman": "günde bir gece"
       }
@@ -6342,7 +6342,7 @@
       {
         "tur": "playbook",
         "ad": "server_hub_scan.yml -> server_hub_loader.py",
-        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:155",
+        "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:157",
         "nasil": "per-run rows (gün + sunucu başına)",
         "ne_zaman": "her Server Hub taramasında"
       }

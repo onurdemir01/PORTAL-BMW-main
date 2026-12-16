@@ -6,8 +6,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ### Fixed (Server Hub: erişilemeyen sunucu izi yükleyiciye ulaşır, 2026-12-16)
 
-- İlk tam taramada 14 erişilemeyen sunucu (DNS'te yok) `LoadIssues`'a yazılmadı (`hosts_unreachable: 0`). Ansible tarafında liste artık ayrı dosyadan değil, `SH_UNREACH` ortam değişkeniyle yükleyiciye gider. Tarama görevi hata veren sunucu (ör. `dzdo` zaman aşımı) da "sunucudan veri gelmedi" olarak listelenir. Yükleyici girdi sayısını her koşuda basar.
-- Portal: yalnız veri kataloğunun yükleyici satır başvuruları güncellendi (`server/katalog/tablolar.json`). Sahada doğrulanmadı.
+- İlk tam taramada 14 erişilemeyen sunucu (DNS'te yok) `LoadIssues`'a yazılmadı (`hosts_unreachable: 0`). Ansible tarafında liste artık ayrı dosyadan değil, yükleyicinin stdin'inden gider (ortam değişkeni `dzdo` komut satırına gömüldüğü için 128 KiB sınırına takılırdı). Tarama görevi hata veren sunucu (ör. `dzdo` zaman aşımı) da "sunucudan veri gelmedi" olarak listelenir. Yükleyici girdi sayısını her koşuda basar.
+- Portal: yalnız veri kataloğunun yükleyici satır başvuruları güncellendi (`server/katalog/tablolar.json`); eskiden beri yanlış satırı gösteren üç başvuru (Hosts, JvmErrors, LoadIssues) ve saklama notu kendi DDL / sabit satırına düzeltildi. Sahada doğrulanmadı.
 
 ### Changed (Retirement: "Şimdi çalıştır" OCO'ya hiç gitmez, 2026-12-16)
 
