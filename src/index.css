@@ -94,6 +94,12 @@
      siyahti; masthead acik, menu koyu kalsaydi ekran bolunmus gorunurdu. */
   --masthead-bg:     #f2f2f2;
   --masthead-border: #c7c7c7;
+  /* Noel temasi (2026-12-16; yalniz :root[data-sezon="noel"] altinda kullanilir). Acik zeminde beyaz kar
+     gorunmez: soguk mavi-gri tane; serit kirmizi / yesil / altin. */
+  --kar-renk:        #9fb6cc;
+  --noel-kirmizi:    #c8102e;
+  --noel-yesil:      #1b7a3e;
+  --noel-altin:      #d4a017;
   --nav-bg:          #f2f2f2;
   /* Nginx Hub marka renkleri (nginx yesili #009639): sol menu cercevesi + parlayan "Hub".
      Acik zeminde koyu yesil okunur; koyu temada acik yesil (asagida). */
@@ -256,6 +262,10 @@
      ayrisma kenarlikla saglanir. */
   --masthead-bg:     #151515;
   --masthead-border: #4d4d4d;
+  --kar-renk:        #f4f8fc;
+  --noel-kirmizi:    #e5484d;
+  --noel-yesil:      #3fa66b;
+  --noel-altin:      #e8c547;
   --nav-bg:          #151515;
   --nav-hover-bg:    #383838;
   --nav-current-bg:  #4d4d4d;
@@ -899,15 +909,10 @@ thead th {
   color: var(--nav-text);
   font-weight: 700;
 }
-/* ── Nginx Hub nav girisi (2026-09-19): nginx yesili (--nginx-green) cerceve, cercevenin
-   etrafinda donen "lazer" isik; "Hub" sozcugu acik yesil parlar. Donme, conic-gradient'in
-   acisini @property ile animasyonlayarak; cerceve mask ile yalniz kenarda birakilir.
-   prefers-reduced-motion: animasyon kapali, sabit cerceve kalir. */
-@property --nh-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
+/* ── Nginx Hub nav girisi (2026-09-19): nginx yesili (--nginx-green) sabit ince cerceve; "Hub"
+   sozcugu acik yesil parlar. Cercevenin etrafinda donen isik 2026-12-16'da KALDIRILDI (kullanici:
+   "donen isigi kaldir, sadece parlakligi birak"); yalniz sozcuk parlamasi ve sabit cerceve kalir.
+   prefers-reduced-motion: parlama animasyonu kapali. */
 .nginx-hub-link {
   position: relative;
   margin: 0.35rem 0.75rem;
@@ -917,23 +922,8 @@ thead th {
   isolation: isolate;
   overflow: hidden;
 }
-.nginx-hub-link::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(from var(--nh-angle), transparent 0 62%, rgba(0, 150, 57, 0.25) 74%, var(--nginx-green) 86%, var(--nginx-green-bright) 93%, transparent 100%);
-  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
-  mask-composite: exclude;
-  animation: nh-spin 2.8s linear infinite;
-  pointer-events: none;
-  z-index: 1;
-}
 .nginx-hub-link::after {
-  /* sabit ince cerceve: @property desteklemeyen tarayicida da yesil kenar gorunsun */
+  /* sabit ince cerceve (Hub'in tek cercevesi) */
   content: '';
   position: absolute;
   inset: 0;
@@ -955,27 +945,20 @@ thead th {
   text-shadow: 0 0 6px var(--nh-glow);
   animation: nh-glow 2.2s ease-in-out infinite alternate;
 }
-@keyframes nh-spin { to { --nh-angle: 360deg; } }
 @keyframes nh-glow {
   from { text-shadow: 0 0 2px var(--nh-glow); color: var(--nh-hub); }
   to { text-shadow: 0 0 10px var(--nh-glow), 0 0 20px var(--nh-glow); color: var(--nh-hub-bright); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nginx-hub-link::before, .nginx-hub-word { animation: none; }
+  .nginx-hub-word { animation: none; }
 }
-/* Server Hub (2026-09-21): ayni lazer cerceve, accent (mavi) tonunda; "Hub" accent ile parlar. */
-.server-hub-link::before {
-  background: conic-gradient(from var(--nh-angle), transparent 0 62%, var(--accent-bg) 74%, var(--accent) 86%, var(--accent-light) 93%, transparent 100%);
-}
+/* Server Hub (2026-09-21): ayni cerceve, accent (mavi) tonunda; "Hub" accent ile parlar. */
 .server-hub-link::after { border-color: var(--accent-light); }
 .server-hub-link.is-current { background: var(--accent-bg); }
 .server-hub-link .nginx-hub-word { color: var(--accent); text-shadow: 0 0 6px var(--accent-light); animation-name: sh-glow; }
 /* Crypto Hub (2026-09-25): ayni hub cercevesi, mor-menekse tonunda — Nginx/Server Hub ile
    karismasin diye bilerek FARKLI bir renk. */
 /* --ch-hue / --ch-hue-soft :root ve [data-theme=dark] altinda tanimli (--nh-* gibi). */
-.crypto-hub-link::before {
-  background: conic-gradient(from var(--nh-angle), transparent 0 62%, var(--ch-hue-soft) 74%, var(--ch-hue) 86%, var(--ch-hue) 93%, transparent 100%);
-}
 .crypto-hub-link::after { border-color: var(--ch-hue); }
 .crypto-hub-link.is-current { background: var(--ch-hue-soft); }
 .crypto-hub-link .nginx-hub-word { color: var(--ch-hue); text-shadow: 0 0 6px var(--ch-hue-soft); animation-name: ch-glow; }
@@ -988,18 +971,12 @@ thead th {
    Kenar boslugu ve kose .nginx-hub-link ile AYNI: asagidaki .pf-nav-toggle ondan sonra ve ayni ozgullukte
    oldugu icin ikisini ezerdi (cerceve diger Hub'lardan 4 px sola kayiyor, alt boslugu kayboluyordu). */
 .pf-nav-toggle.nginx-hub-link { width: calc(100% - 1.5rem); box-sizing: border-box; margin: 0.35rem 0.75rem; border-radius: 0.6rem; }
-.bmw-hub-link::before {
-  background: conic-gradient(from var(--nh-angle), transparent 0 62%, var(--bh-hue-soft) 74%, var(--bh-hue) 86%, var(--bh-hue) 93%, transparent 100%);
-}
 .bmw-hub-link::after { border-color: var(--bh-hue); }
 .bmw-hub-link.is-current { background: var(--bh-hue-soft); }
 .bmw-hub-link .nginx-hub-word { color: var(--bh-hue); text-shadow: 0 0 6px var(--bh-hue-soft); animation-name: bh-glow; }
 @keyframes bh-glow {
   from { text-shadow: 0 0 2px var(--bh-hue-soft); color: var(--bh-hue); }
   to { text-shadow: 0 0 10px var(--bh-hue-soft), 0 0 18px var(--bh-hue-soft); color: var(--bh-hue); }
-}
-.app-hub-link::before {
-  background: conic-gradient(from var(--nh-angle), transparent 0 62%, var(--ah-hue-soft) 74%, var(--ah-hue) 86%, var(--ah-hue) 93%, transparent 100%);
 }
 .app-hub-link::after { border-color: var(--ah-hue); }
 .app-hub-link.is-current { background: var(--ah-hue-soft); }
@@ -1355,6 +1332,9 @@ h1, h2, h3, h4 { line-height: var(--breath-tight); letter-spacing: -0.011em; }
    Temadan bagimsiz (<html data-renk="cvd">, ThemeContext + index.html acilis betigi). Katmansiz kural Tailwind'in
    @layer theme degerlerini ezer. Koyu tema blogu (0,3,0) acik blogu (0,2,0) ezer. */
 :root[data-renk="cvd"] {
+  /* Noel seridi (2026-12-16): kirmizi / yesil yerine turuncu / gok mavisi, altin kalir. */
+  --noel-kirmizi: #c2410c;
+  --noel-yesil:   #0369a1;
   --status-danger:       #c2410c;
   --status-danger-text:  #c2410c;
   --status-danger-bg:    #fff1e6;
@@ -1402,6 +1382,8 @@ h1, h2, h3, h4 { line-height: var(--breath-tight); letter-spacing: -0.011em; }
   --color-emerald-950: oklch(29.3% 0.066 243.157);
 }
 :root[data-theme="dark"][data-renk="cvd"] {
+  --noel-kirmizi: #fb923c;
+  --noel-yesil:   #38bdf8;
   --status-danger:       #fb923c;
   --status-danger-text:  #fdba74;
   --status-danger-bg:    rgba(251, 146, 60, 0.16);
@@ -1411,3 +1393,46 @@ h1, h2, h3, h4 { line-height: var(--breath-tight); letter-spacing: -0.011em; }
 :root[data-theme="dark"][data-renk="cvd"] .pf-label--red   { color: #fdba74; }
 :root[data-theme="dark"][data-renk="cvd"] .pf-label--green { color: #7dd3fc; }
 :root[data-renk="cvd"] .btn-danger:hover:not(:disabled) { background: #9a3412; border-color: #9a3412; }
+
+/* ── Noel temasi + kar yagisi (2026-12-16; kullanici: "Noel'e ozel hafif bir noel temasi ve ustten hafif bir
+   kar yagisi"). Yalniz Noel sezonunda (src/utils/noel.ts, <html data-sezon="noel">). Hafif: ust bandin altinda
+   ince kirmizi / yesil / altin serit; kar AppLayout'taki KarYagisi katmaninda, yalniz transform + opacity
+   animasyonu, tiklamayi engellemez. prefers-reduced-motion: bilesen hic cizilmez (ayrica genel kural durdurur). */
+:root[data-sezon="noel"] .pf-masthead {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--noel-kirmizi) 0 18px,
+    var(--noel-altin) 18px 22px,
+    var(--noel-yesil) 22px 40px,
+    var(--noel-altin) 40px 44px
+  );
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+  background-position: bottom left;
+}
+.kar-katmani {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* 35: ust bandin (40, kendi yigin baglami: acik kullanici menusu dahil) ve sol menunun ALTINDA, icerigin
+     ustunde. Kar bandin altindan cikar; menu / modal / bildirimlerin uzerine dusmez. */
+  z-index: 35;
+}
+.kar-tanesi {
+  position: absolute;
+  top: -12px;
+  left: var(--kar-x);
+  width: var(--kar-boy);
+  height: var(--kar-boy);
+  border-radius: 50%;
+  background: var(--kar-renk);
+  opacity: var(--kar-opak);
+  will-change: transform;
+  animation: kar-dus var(--kar-sure) linear var(--kar-gecikme) infinite;
+}
+@keyframes kar-dus {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--kar-salinim), 52vh, 0); }
+  100% { transform: translate3d(0, 105vh, 0); }
+}

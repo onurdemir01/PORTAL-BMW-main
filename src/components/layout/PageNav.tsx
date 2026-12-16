@@ -150,7 +150,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
             // Tek ogeli grup: ust seviye baglanti (OpenShift'teki "Home" gibi tekil girisler).
             if (group.items.length === 1) {
               const item = group.items[0];
-              // Nginx Hub (2026-09-19): nginx yesili "lazer" cerceve + parlayan "Hub" (bkz. index.css .nginx-hub-*)
+              // Nginx Hub (2026-09-19): nginx yesili cerceve + parlayan "Hub" (bkz. index.css .nginx-hub-*)
               const isHub = item.id === 'NginxConsole';
               // Server Hub (2026-09-21): ayni "hub" cercevesi, accent tonunda (.server-hub-link)
               const isServerHub = item.id === 'ServerHub';

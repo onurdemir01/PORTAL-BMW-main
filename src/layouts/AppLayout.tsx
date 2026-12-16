@@ -22,6 +22,7 @@ import { JobTrackerProvider } from '@/contexts/JobTrackerContext';
 import JobTrackerBar from '@/components/common/JobTrackerBar';
 import RequestsSidePanel from '@/components/self_service/RequestsSidePanel';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import KarYagisi from '@/components/layout/KarYagisi';
 
 // Sayfa yuklenirken icerik alanini dolduran iskelet. Spinner yerine iskelet:
 // gelecek icerigin KABA HATLARINI gosterdigi icin gecis "yukleniyor -> icerik"
@@ -221,6 +222,7 @@ export default function AppLayout() {
           <ToastContainer />
           <CommandPalette />
           <JobTrackerBar />
+          <KarYagisi />
         </div>
       </JobTrackerProvider>
     </AppDataProvider>

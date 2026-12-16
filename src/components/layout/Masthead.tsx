@@ -31,13 +31,31 @@ import { Modal } from '@/components/common/Modal';
 import OturumListesi from '@/components/oturum/OturumListesi';
 import { okJson } from '@/api/http';
 
+/** Kar tanesi ikonu (heroicons'ta yok): alti kollu, currentColor cizgi. */
+function KarTanesiIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7" />
+      <path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2M4 10.2l3.2-.5-1.1-3M20 13.8l-3.2.5 1.1 3M4 13.8l3.2.5-1.1 3M20 10.2l-3.2-.5 1.1-3" />
+    </svg>
+  );
+}
+
 interface Props {
   onToggleNav: () => void;
 }
 
 export default function Masthead({ onToggleNav }: Readonly<Props>) {
   const { user, logout } = useContext(AuthContext);
-  const { theme, toggleTheme, renkKoru, setRenkKoru } = useTheme();
+  const { theme, toggleTheme, renkKoru, setRenkKoru, noel, kar, setKar } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [oturumlarAcik, setOturumlarAcik] = useState(false);
   // Sunucudaki tercih acilista ASENKRON dolar. Ilk deger onbellekten okunur
@@ -234,6 +252,26 @@ export default function Masthead({ onToggleNav }: Readonly<Props>) {
         >
           <EyeIcon className="h-5 w-5" />
         </button>
+
+        {/* KAR YAGISI (2026-12-16, yalniz Noel sezonu 15 Aralik - 6 Ocak): ust banttan ac / kapat. Kar kendisi
+            layouts/AppLayout.tsx'teki KarYagisi katmaninda; tercih bmw-kar (yerel + sunucu). */}
+        {noel && (
+          <button
+            className="pf-masthead-btn"
+            onClick={() => setKar(!kar)}
+            aria-pressed={kar}
+            aria-label={kar ? 'Kar yağışını kapat' : 'Kar yağışını aç'}
+            title={kar ? 'Kar yağışını kapat' : 'Kar yağışını aç'}
+            data-testid="kar-dugme"
+            style={
+              kar
+                ? { color: 'var(--accent)', boxShadow: 'inset 0 -2px 0 var(--accent)' }
+                : undefined
+            }
+          >
+            <KarTanesiIcon className="h-5 w-5" />
+          </button>
+        )}
 
         {adminMi && smartAtla && (
           <button

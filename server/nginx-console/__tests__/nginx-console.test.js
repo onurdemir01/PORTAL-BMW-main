@@ -162,7 +162,8 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
     read('src/config/elements.ts'),
     /id: 'NginxConsole', label: 'Nginx Hub', route: '\/nginx-console'/
   );
-  // 2026-09-19: kendi nav grubu (Envanter'den ayri) + nginx yesili lazer cerceve / parlayan Hub
+  // 2026-09-19: kendi nav grubu (Envanter'den ayri) + nginx yesili cerceve / parlayan Hub
+  // (donen isik 2026-12-16'da kaldirildi: kullanici "sadece parlakligi birak")
   assert.match(
     read('src/config/elements.ts'),
     /id: 'nginxhub', label: 'Nginx Hub', itemIds: \['NginxConsole'\]/
@@ -171,11 +172,17 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
   assert.match(setup, /parent_key = 'navgroup:nginxhub' WHERE element_key = 'NginxConsole'/);
   assert.match(read('src/components/layout/PageNav.tsx'), /nginx-hub-link/);
   const css = read('src/index.css');
-  assert.match(css, /\.nginx-hub-link::before[\s\S]{0,600}conic-gradient\(from var\(--nh-angle\)/);
+  assert.doesNotMatch(
+    css,
+    /nh-spin|--nh-angle|-hub-link::before/,
+    'Hub cercevesinde donen isik geri geldi'
+  );
+  assert.match(css, /\.nginx-hub-link::after \{[^}]*border: 1px solid/, 'sabit Hub cercevesi yok');
+  assert.match(css, /\.nginx-hub-word \{[^}]*animation: nh-glow/, 'Hub parlamasi yok');
   assert.match(css, /--nginx-green:\s*#009639/); // marka rengi TOKEN (nav blogunda sabit hex yasak, bkz. pf6-palette D)
   assert.match(
     css,
-    /prefers-reduced-motion: reduce\) \{\s*\.nginx-hub-link::before, \.nginx-hub-word \{ animation: none; \}/
+    /prefers-reduced-motion: reduce\) \{\s*\.nginx-hub-word \{ animation: none; \}/
   );
   assert.match(read('src/App.tsx'), /PageVisibilityRoute pageId="NginxConsole"/);
   assert.match(read('server/index.cjs'), /nginx-console\/index\.cjs'\)\.initNginxConsole\(app\)/);

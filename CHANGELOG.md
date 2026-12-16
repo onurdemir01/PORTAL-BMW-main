@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Noel teması + kar yağışı, 2026-12-16)
+
+- **Kullanıcı isteği:** "Noel'e özel hafif bir noel teması getirmeni ve üstten hafif bir kar yağışı eklemeni rica ediyorum".
+- **Ne zaman:** Tema yalnız 15 Aralık – 6 Ocak arasında görünür (`src/utils/noel.ts`); sezon bitince kendiliğinden kapanır, her yıl aynı pencerede yeniden açılır.
+- **Ne görünür:**
+  - Üst bandın altında ince kırmızı / yeşil / altın şerit.
+  - Üstten hafif kar yağışı (`KarYagisi`, 36 tane). Yalnız transform animasyonu var; katman hiçbir tıklamayı engellemez.
+- **Kapatma:** Üst banttaki kar tanesi düğmesi kar yağışını açıp kapatır. Tercih kullanıcı başına saklanır (`bmw-kar`; yerel + sunucu).
+- **Hareket azaltma** tercihi açıksa kar hiç çizilmez.
+- **Bekçi:** `src/__tests__/noel-temasi.test.tsx` NT1–NT6.
+
+### Changed (Hub menüsünde dönen ışık kaldırıldı, 2026-12-16)
+
+- **Kullanıcı isteği:** "Hub sekmelerinin etrafında dönen ışığı kaldırmanı sadece parlaklığı bırakmanı rica ediyorum".
+- Sol menüdeki Hub öğelerinde (Nginx, Server, Crypto, BMW, Application Hub) dönen `conic-gradient` çerçeve ışığı kaldırıldı.
+- "Hub" sözcüğünün parlaması ve sabit ince çerçeve kaldı.
+- **Bekçi:** `nginx-console.test.js` dönen ışığın geri gelmesini kırmızı yapar.
+
+### Changed (Application Hub herkese açık, 2026-12-16)
+
+- **Kullanıcı isteği:** "Application Hub'ı genel herkesin kullanımına açmanı rica ediyorum" + "Application Hub'ın sahip olduğu tüm özellikleri devreye alabiliriz".
+- **Yetki:** Sunucu kapısı `requireAdmin` yerine `requireAuth` oldu. Oturum açan herkes tüm uçlara ulaşır: arama, ayrıntı, OCP canlı okuma, JVM parametresi, toplu JVM karşılaştırma.
+- **JVM parametresi uygulaması** kendi ek kapılarını korur: onay metni ve PROD'da OpsX Smart onayı.
+- **Retire düğmesi** Admin'de kaldı; Retirement modülü Admin'e kapalı.
+- **Görünürlük:** Seed `AppHub` için Admin + User yazıyor. Kurulu ortamlar için tek seferlik, işaretli migration `openAppHubToUsers` User rol kuralını ekler; sonradan Admin ekranından yapılan daraltmayı ezmez.
+- **Bekçiler:** `server/db/__tests__/apphub-herkese-acik.test.js` AA1–AA4; AH7, JK12, JP8, JKU1/2 yeni karara çevrildi.
+- **Bilinen tutarsızlık:** Nginx Hub › SPA Özet'teki OCP↔Nginx kartı "App Hub verisi" gerekçesiyle hâlâ yalnız Admin'e açık.
+
 ### Fixed (OCO kaydı okuması: zaman aşımı 45 sn + zaman aşımında bir yeniden deneme, 2026-12-16)
 
 - **Sorun:** BMW Hub > Retirement'ta PROD stop adımında gün boyu ara ara `OCO servisine ulaşılamadı: Headers Timeout Error` çıkıyordu.
