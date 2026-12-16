@@ -306,7 +306,9 @@ function adaylariTuret(a, opts = {}) {
       if (j.autoStartDogrulama && j.autoStart !== tarama) {
         dislananlar.push({
           ...satir,
-          neden: `iş #${j.autoStartDogrulama.jobId} ile doğrulandı — tarama bekleniyor`
+          neden: j.autoStartDogrulama.plan
+            ? `plan işi #${j.autoStartDogrulama.jobId} canlı değeri zaten hedefte okudu — işlem gerekmez, tarama bekleniyor`
+            : `iş #${j.autoStartDogrulama.jobId} ile doğrulandı — tarama bekleniyor`
         });
         continue;
       }
@@ -946,6 +948,37 @@ const zamanAsimi = (o) =>
  * PLAN fazi: suren plan islerini (parca basina bir is) isle; iptal istenmediyse ayni anda en cok PLAN_PARALEL
  * plan isi olacak sekilde yeni parcalar ac (parca = bir hostun en cok isBasinaJvm() ogesi).
  */
+/** Plan sonucu islenirken degerlendirmedeki sunucu (onbellekten); okunamazsa null (dogrulama yazilmaz). */
+async function planSunucusu(host) {
+  try {
+    const a = await _d.getAssessment(false);
+    const k = String(host || '').toUpperCase();
+    return (a?.hosts || []).find((x) => String(x.host || '').toUpperCase() === k) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Plan SKIP'i dogrulama katmanina (planDogrulandi); katman yoksa / yazilamazsa false. */
+function planDogrula(o, jobId, h) {
+  const as = autoStart();
+  if (!as?.planDogrulandi || !h) {
+    return false;
+  }
+  try {
+    return as.planDogrulandi(jobId, {
+      host: o.host,
+      gen: o.gen,
+      jvm: o.jvm,
+      action: o.eylem,
+      h,
+      scanDate: o.tarama_scan_date
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function planIlerlet(is, og, iptalMi) {
   // Secim once taze degerlendirmeyle dogrulanir (toplu-cekirdek.cjs secimAsamasi); basaramazsa sonraki tick.
   if (!(await C.secimAsamasi(is, og, iptalMi, secimDogrula))) {
@@ -981,6 +1014,7 @@ async function planIlerlet(is, og, iptalMi) {
     const result = sonucOku(st);
     const xml = xmlMi(o0);
     const s = parcaSonuclari(liste, result);
+    const h = s.some((x) => x.durum === 'SKIP') ? await planSunucusu(o0.host) : null;
     // Host XML: betik bir JVM'i reddedince digerlerine "istek durduruldu" yazar; gercek red varsa onlar yeniden
     // planlanir (reddedilen olmadan). Gercek red yoksa (yalniz bu satir) duser: dongu olmaz.
     const durdurulduMu = (x) => x.durum === 'FAIL' && XML_DURDURULDU_RE.test(x.mesaj || '');
@@ -994,11 +1028,15 @@ async function planIlerlet(is, og, iptalMi) {
           sonuc_satiri: M(satir, 1000)
         });
       } else if (x.durum === 'SKIP') {
+        const yazildi = planDogrula(o, o0.plan_job_id, h);
+        const ek = yazildi
+          ? '; doğrulandı, tarama gelene kadar listede gösterilmez'
+          : '; sunucuyu yeniden tarayın';
         await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
           neden: M(
             xml
-              ? `host XML'de auto-start zaten false — tarama eski (${x.mesaj})`
-              : `canlı değer zaten ${o.hedef} — tarama eski (${x.mesaj})`,
+              ? `host XML'de auto-start zaten false — tarama eski (${x.mesaj})${ek}`
+              : `canlı değer zaten ${o.hedef} — tarama eski (${x.mesaj})${ek}`,
             1000
           ),
           sonuc_satiri: M(satir, 1000)

@@ -55,7 +55,7 @@ export const KATEGORI: Record<TopluKategori, { etiket: string; ne: string }> = {
   },
   tarama_eski: {
     etiket: 'Tarama eski / zaten hedefte',
-    ne: 'Canlı durum taramadan farklıydı: işlem gerekmeyebilir; sunucuyu yeniden tarayıp listeyi yenileyin.'
+    ne: 'Canlı değer zaten hedefteydi (tarama gece güncellenir, bu arada sunucuda değişmiş): işlem gerekmez. Plan bu JVM’leri doğruladı; liste yenilenince aday olarak görünmezler. Taramayı hemen güncellemek için Sunucular’da sunucunun satırındaki “Şimdi tara”ya ya da sunucu panelindeki “Yeniden tara”ya basın.'
   },
   tanim: {
     etiket: 'JVM tanımı',

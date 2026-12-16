@@ -849,6 +849,31 @@ test('TA3 plan: host basina tek salt okunur is; PLAN gecer, SKIP/FAIL/sonucsuz d
   });
   const neden = Object.fromEntries(DB.ogeler.map((o) => [o.jvm, o.neden]));
   assert.match(neden.kapat1, /canlı değer zaten false — tarama eski/);
+  // TA3d (2026-12-16): plan SKIP dogrulama katmanina yazilir; JVM tarama gelene kadar aday listesinden cikar
+  assert.match(neden.kapat1, /doğrulandı, tarama gelene kadar listede gösterilmez$/);
+  const hA = A.hosts.find((h) => h.host === 'APP01');
+  const kj = katman.uygulaJvm(
+    hA,
+    hA.jvms.find((j) => j.name === 'kapat1')
+  );
+  assert.equal(kj.autoStart, 'false');
+  assert.equal(kj.autoStartDogrulama.plan, true);
+  assert.equal(kj.autoStartDogrulama.jobId, id('APP01'));
+  assert.equal(
+    katman.uygulaJvm(
+      hA,
+      hA.jvms.find((j) => j.name === 'ac1')
+    ).autoStartDogrulama,
+    undefined,
+    'PLAN (hala uyumsuz) dogrulanmis sayildi'
+  );
+  const yeni = T.adaylariTuret(A, { autoStart: katman });
+  assert.ok(!yeni.adaylar.some((x) => x.jvm === 'kapat1'), 'zaten hedefteki JVM hala aday');
+  assert.match(
+    yeni.dislananlar.find((x) => x.jvm === 'kapat1').neden,
+    /^plan işi #\d+ canlı değeri zaten hedefte okudu — işlem gerekmez, tarama bekleniyor$/
+  );
+  assert.ok(yeni.adaylar.some((x) => x.jvm === 'ac1'));
   assert.match(neden.ac2, /plan okunamadı.*playbook güncel mi/);
   assert.match(neden.kapat3, /CALISIYOR/);
   assert.equal(DB.isler[0].durum, 'PLAN_HAZIR');
@@ -856,6 +881,34 @@ test('TA3 plan: host basina tek salt okunur is; PLAN gecer, SKIP/FAIL/sonucsuz d
   assert.equal(launchlar.length, 3, 'plan bitince uygulama ONAYSIZ baslamaz');
   await T.tick();
   assert.equal(launchlar.length, 3);
+});
+
+test('TA3e planDogrulandi: yalniz secilen taramayla ayni sunucuda ve bilinen eylemde yazilir', () => {
+  const k = AS.kur();
+  const h = { host: 'H1', scanDate: '2026-11-14', loadedAt: 1000 };
+  const j = { gen: 7, name: 'x', autoStart: 'true' };
+  const yaz = (ek) =>
+    k.planDogrulandi(5, {
+      host: 'H1',
+      gen: 7,
+      jvm: 'x',
+      action: 'jboss_autostart_off',
+      h,
+      scanDate: '2026-11-14',
+      ...ek
+    });
+  assert.equal(yaz({ scanDate: '2026-11-13' }), false, 'arada yeni tarama: yazilmamali');
+  assert.equal(yaz({ h: null }), false);
+  assert.equal(yaz({ action: 'jboss_restart' }), false);
+  assert.equal(k.uygulaJvm(h, j).autoStartDogrulama, undefined);
+  assert.equal(yaz({}), true);
+  const d = k.uygulaJvm(h, j);
+  assert.deepEqual(
+    [d.autoStart, d.autoStartTarama, d.autoStartDogrulama.plan],
+    ['false', 'true', true]
+  );
+  // sonra yeni tarama yuklenirse tarama tek kaynak
+  assert.equal(k.uygulaJvm({ ...h, loadedAt: 2000 }, j).autoStartDogrulama, undefined);
 });
 
 test('TA4 onay: 15 dk siniri; onaydan sonra CALISIYOR ve BEKLIYOR', async () => {

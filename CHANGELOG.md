@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Toplu Auto-Start: "Tarama eski / zaten hedefte" uyarısı tekrar etmez, 2026-12-16)
+
+- **Kullanıcı:** "Toplu Auto-Start sayfasında 'Tarama eski / zaten hedefte' uyarısı çıkıyor bu ne demek? taramayı nasıl yenileyeceğim? ... 2 saattir aynı uyarıyı alıyorum"; ardından "Toplu Auto-Start uyarısını da düzelt".
+- **Kök neden:** Plan işi JVM'in canlı auto-start'ını jboss-cli ile okuyup zaten hedefte bulunca (SKIP) öğe düşüyordu, ama bu sonuç doğrulama katmanına yazılmıyordu (yalnız uygulama işinin sonucu yazılıyordu). Aday listesi gece taramasından geldiği için aynı JVM gece taramasına kadar listede kaldı; her yeni planda aynı uyarı tekrarlandı.
+- **Düzeltme:** Plan SKIP'i doğrulanmış sayılır (`autostart-dogrulama.cjs` `planDogrulandi`). Yalnız öğenin seçildiği taramayla aynı tarama hâlâ geçerliyse yazılır. JVM aday listesinden "plan işi #N canlı değeri zaten hedefte okudu — işlem gerekmez, tarama bekleniyor" nedeniyle çıkar. Yeni tarama yüklenince tarama yine tek kaynaktır.
+- Öğe nedeni ve kümenin "ne yapılır" metni bunu söyler; taramayı hemen güncellemek için satırdaki "Şimdi tara" ya da paneldeki "Yeniden tara" gösterilir.
+- **Bekçi:** `toplu-autostart.test.js` TA3 (genişletildi), TA3e.
+- **Sahada doğrulanmadı.**
+
 ### Changed (Server Hub: erişilemeyen sunucu ilk gece işaretlenir, 2026-12-16)
 
 - **Kullanıcı isteği:** Retirement sorusundaki 3. öneri ("3. öneriyi de uygular mısın?"): tarama bir sunucuya erişemediğinde o gün dünkü veri taze sayılmasın, öneri ya da işlem üretilmesin.

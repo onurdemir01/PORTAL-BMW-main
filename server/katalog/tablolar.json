@@ -930,7 +930,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Auto-Start uçları ve yürütücüsü",
-        "dosya": "server/server-hub/toplu-autostart.cjs:430",
+        "dosya": "server/server-hub/toplu-autostart.cjs:432",
         "nasil": "per-batch INSERT; durum, kira ve sayım UPDATE'leri (:785)",
         "ne_zaman": "Admin toplu iş açınca / onaylayınca / iptal edince; yürütücü 10 sn'de bir"
       },
@@ -966,7 +966,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Auto-Start uçları ve yürütücüsü",
-        "dosya": "server/server-hub/toplu-autostart.cjs:453",
+        "dosya": "server/server-hub/toplu-autostart.cjs:455",
         "nasil": "toplu iş açılınca INSERT; plan / uygulama sonucu UPDATE (:792)",
         "ne_zaman": "Toplu iş açılınca; yürütücü 10 sn'de bir"
       },
@@ -981,7 +981,7 @@
     "okuyanlar": [
       {
         "ad": "Toplu Auto-Start sekmesi ve tek JVM kilidi (/jvm-autostart, /fix 409)",
-        "dosya": "server/server-hub/toplu-autostart.cjs:334"
+        "dosya": "server/server-hub/toplu-autostart.cjs:336"
       },
       {
         "ad": "Toplu Restart sekmesi ve JVM kilidi (auto-start uçları restart süren JVM'de 409)",

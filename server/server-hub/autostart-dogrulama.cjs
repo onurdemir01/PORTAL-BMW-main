@@ -306,11 +306,43 @@ function kur({ simdi = Date.now } = {}) {
     sinirla(topluIsler, IS_MAX);
   }
 
-  function dogrulandiYaz(host, gen, jvm, hedef, jobId, scanDate, loadedAt) {
+  function dogrulandiYaz(host, gen, jvm, hedef, jobId, scanDate, loadedAt, plan = false) {
     const ak = anahtar(host, gen, jvm);
     dogrulanan.delete(ak);
-    dogrulanan.set(ak, { autoStart: hedef, jobId: Number(jobId), at: simdi(), scanDate, loadedAt });
+    dogrulanan.set(ak, {
+      autoStart: hedef,
+      jobId: Number(jobId),
+      at: simdi(),
+      scanDate,
+      loadedAt,
+      ...(plan ? { plan: true } : {})
+    });
     sinirla(dogrulanan, DOGRULANAN_MAX);
+  }
+
+  /**
+   * Toplu Auto-Start PLANI (plan_only) betigi JVM'in CANLI auto-start'ini jboss-cli ile okudu ve zaten hedefte buldu
+   * (SKIP; kullanici 2026-12-16: "2 saattir ayni 'Tarama eski / zaten hedefte' uyarisini aliyorum"). Uygulama isindeki
+   * SKIP ile ayni kanit: dogrulanmis sayilir, JVM tarama gelene kadar aday listesinden "dogrulandi" diye cikar
+   * (yoksa her yeni planda ayni JVM yeniden duserdi). h: plan sonucu islenirken degerlendirmedeki sunucu; YALNIZ
+   * oge secildigi taramayla (scanDate) ayniysa yazilir - arada yeni tarama yuklendiyse tarama tek kaynaktir.
+   */
+  function planDogrulandi(jobId, { host, gen, jvm, action, h, scanDate }) {
+    const hedef = hedefOf(action);
+    if (hedef == null || jobId == null || !h?.scanDate || h.scanDate !== (scanDate || null)) {
+      return false;
+    }
+    dogrulandiYaz(
+      host,
+      gen,
+      jvm,
+      hedef,
+      jobId,
+      h.scanDate,
+      sayiMi(h.loadedAt) ? h.loadedAt : null,
+      true
+    );
+    return true;
   }
 
   /**
@@ -380,7 +412,11 @@ function kur({ simdi = Date.now } = {}) {
     return d;
   }
 
-  const dogrulamaBilgisi = (d) => ({ jobId: d.jobId, at: new Date(d.at).toISOString() });
+  const dogrulamaBilgisi = (d) => ({
+    jobId: d.jobId,
+    at: new Date(d.at).toISOString(),
+    ...(d.plan ? { plan: true } : {})
+  });
 
   /** JVM satirina katman: autoStart dogrulanmis deger, autoStartTarama taramadaki deger. */
   function uygulaJvm(h, j) {
@@ -520,6 +556,7 @@ function kur({ simdi = Date.now } = {}) {
     isKaydet,
     isKaydetToplu,
     isBitti,
+    planDogrulandi,
     gecerli,
     uygulaJvm,
     uygulaBulgu,
