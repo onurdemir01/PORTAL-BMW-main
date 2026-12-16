@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Server Hub: erişilemeyen sunucu izi yükleyiciye ulaşır, 2026-12-16)
+
+- İlk tam taramada 14 erişilemeyen sunucu (DNS'te yok) `LoadIssues`'a yazılmadı (`hosts_unreachable: 0`). Ansible tarafında liste artık ayrı dosyadan değil, `SH_UNREACH` ortam değişkeniyle yükleyiciye gider. Tarama görevi hata veren sunucu (ör. `dzdo` zaman aşımı) da "sunucudan veri gelmedi" olarak listelenir. Yükleyici girdi sayısını her koşuda basar.
+- Portal: yalnız veri kataloğunun yükleyici satır başvuruları güncellendi (`server/katalog/tablolar.json`). Sahada doğrulanmadı.
+
 ### Changed (Retirement: "Şimdi çalıştır" OCO'ya hiç gitmez, 2026-12-16)
 
 - PROD STOP'ta "Şimdi çalıştır" seçilince OCO kaydı okunmaz, pencere ve tarih denetlenmez; kayıtta OCO numarası olması da gerekmez. Olaya `simdi_calistir` izi yazılır. Önceki davranışta OCO yine okunuyordu, yalnız saat kısıtı atlanıyordu.
