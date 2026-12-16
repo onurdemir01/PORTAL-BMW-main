@@ -1622,7 +1622,7 @@ export function CreateModal({
   const surumler = [...new Set((disc?.targets || []).map((t) => t.gen ?? 0))].sort((a, b) => a - b);
   const surumEtiket = (g: number) => (g ? `JBoss ${g}` : 'sürümü bilinmeyen');
   const seciliSurumler = [...new Set(selected.map((t) => t.gen ?? 0))];
-  const needsOco = selected.some((t) => t.env === 'PROD');
+  const prodVar = selected.some((t) => t.env === 'PROD');
   const hubYok = hubOkunamadi(disc);
   // ── TRAFIK UYARISI (kullanici, 2026-10-08) ──────────────────────────────────────────
   // "Retirement kaydi girilirken sunucunun Apache loglarinda hc istegi disinda istegin
@@ -1658,10 +1658,6 @@ export function CreateModal({
   const create = async () => {
     if (!app || !f.smartNo.trim()) {
       toast.error('Uygulama ve Smart kayıt numarası gerekli.');
-      return;
-    }
-    if (needsOco && !f.ocoNo.trim()) {
-      toast.error('PROD hedef seçili: OCO numarası zorunlu.');
       return;
     }
     if (!selected.length) {
@@ -1713,7 +1709,7 @@ export function CreateModal({
       open
       onClose={onClose}
       title="Yeni retirement kaydı"
-      subtitle="Smart silme kaydı (364244_Delete_6) geldikten sonra açılır; PROD için altyapı OCO'su gerekir."
+      subtitle="Smart silme kaydı (364244_Delete_6) geldikten sonra açılır. OCO isteğe bağlı: yalnız PROD STOP'unu OCO penceresine zamanlamak için."
       icon={TrashIcon}
       size="wide"
       footer={
@@ -1721,7 +1717,7 @@ export function CreateModal({
           <span className="text-[12px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
             <b style={{ color: 'var(--text-primary)' }}>{selected.length}</b> hedef seçili
             {seciliSurumler.length ? ` · ${seciliSurumler.map(surumEtiket).join(' + ')}` : ''}
-            {needsOco ? ' · PROD var: OCO zorunlu' : ''}
+            {prodVar && !f.ocoNo.trim() ? ' · OCO yok: PROD STOP yalnız “Şimdi çalıştır” ile' : ''}
           </span>
           {inPlaceSecili > 0 && (
             <span
@@ -1812,7 +1808,7 @@ export function CreateModal({
           </div>
           <div>
             <label htmlFor="rt-cm-oco" className="text-[11px] font-semibold" style={etiket}>
-              Altyapı OCO no {needsOco ? '*' : '(prod ise)'}
+              Altyapı OCO no (isteğe bağlı; PROD STOP'u pencereye zamanlamak için)
             </label>
             <input
               id="rt-cm-oco"
@@ -2200,7 +2196,8 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   // TOPLU SECIM (2026-10-08, kullanici: "2 ya da 4 sunucuyu ayni anda sectim; hepsi icin ayri
   // ayri job tetiklemek istemiyorum, tek seferde calistiralim ve SCC'ye tek e-posta gitsin").
   const [secim, setSecim] = useState<Set<number>>(new Set());
-  // PROD STOP ZAMANI (2026-10-09): varsayilan OCO penceresine zamanla; "simdi" yalniz acik secimle.
+  // PROD STOP ZAMANI (2026-10-09): varsayilan OCO penceresine zamanla; "simdi" yalniz acik secimle. Kayitta OCO
+  // yoksa (2026-12-16) yalniz "simdi": OCO'ya hic gidilmez.
   const [stopZamani, setStopZamani] = useState<'oco' | 'simdi'>('oco');
   const [geriAl, setGeriAl] = useState<{ t: RtTarget } | null>(null);
   // GERI ALMA ON KONTROLU BEKLEYENLER (2026-10-22): "Geri aktif et" once on kontrolu baslatir; bitince
@@ -2416,7 +2413,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       return;
     }
     setAsk({ ts });
-    setStopZamani('oco');
+    setStopZamani(rec.ocoNo ? 'oco' : 'simdi');
     setAskDisc(null);
     setTrafikOnay(false);
     setOlcumuBekleme(false);
@@ -4086,7 +4083,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
               kayittakiler={rec?.targets.filter((x) => x.status !== 'skipped')}
             />
             <StopHubUyari durum={hubDurum} />
-            {ask.ts[0].env === 'PROD' && rec?.ocoNo && (
+            {ask.ts[0].env === 'PROD' && (
               <fieldset
                 className="rounded-lg border px-3 py-2 text-[12px] space-y-1"
                 style={{ borderColor: 'var(--border-subtle)' }}
@@ -4095,7 +4092,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                   className="px-1 text-[11px] font-semibold"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  STOP ne zaman çalışsın? (OCO {rec.ocoNo})
+                  STOP ne zaman çalışsın?{rec?.ocoNo ? ` (OCO ${rec.ocoNo})` : ''}
                 </legend>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -4103,13 +4100,15 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                     name="stop-zamani"
                     className="mt-0.5"
                     checked={stopZamani === 'oco'}
+                    disabled={!rec?.ocoNo}
                     onChange={() => setStopZamani('oco')}
                   />
                   <span>
                     <b>OCO penceresine zamanla</b>{' '}
                     <span style={{ color: 'var(--text-muted)' }}>
-                      (varsayılan) — pencere ileride ise STOP o an başlar; açıksa hemen. Kapanmışsa
-                      reddedilir.
+                      {rec?.ocoNo
+                        ? '(varsayılan) — pencere ileride ise STOP o an başlar; açıksa hemen. Kapanmışsa reddedilir.'
+                        : '— kayıtta OCO numarası yok.'}
                     </span>
                   </span>
                 </label>
@@ -4124,7 +4123,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                   <span>
                     <b>Şimdi çalıştır</b>{' '}
                     <span style={{ color: 'var(--text-muted)' }}>
-                      (Admin) — OCO saat kısıtı uygulanmaz, olaylara yazılır.
+                      (Admin) — OCO'ya hiç bakılmaz; STOP onayla hemen başlar, olaylara yazılır.
                     </span>
                   </span>
                 </label>

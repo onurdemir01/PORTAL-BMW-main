@@ -6,6 +6,7 @@
 //        surerken onay kilitli; onay -> STOP isi, SCC uyarisi
 //   RE2  toplu on kontrol: tek is, her hedef kendi sonucu; dusen hedef soylenir, pencere yalniz hazir olana acilir
 //   RE3  PROD: OCO penceresine zamanlama, "Şimdi çalıştır", red ve istisna
+//   RE3b PROD, kayıtta OCO yok: OCO seçeneği kapalı, varsayılan "Şimdi çalıştır" (OCO'ya hiç gidilmez)
 //   RE4  geri al: on kontrol -> onay penceresi kendiliginden; onay listenin is numarasiyla gider; vhost geri acma
 //   RE5  geri al on kontrolu basarisiz / hedef artik geri alinamaz / red; vhost geri acilamadi
 //   RE6  kaydi iptal: yalniz iptal ve iptal + geri al (hepsi / bir kismi / hicbiri basladi)
@@ -397,6 +398,19 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('Failed to fetch'));
     // Hata sonrasi eylemler yeniden acik.
     expect(dugme(satir(tablo, 1), /Sonucu gör ve onayla/)).toBeEnabled();
+  });
+
+  it('RE3b PROD, kayıtta OCO yok: yalnız Şimdi çalıştır; OCO seçeneği kapalı', async () => {
+    const tablo = await ac([hedef(1, { env: 'PROD', status: 'planned', stopIzin: izin })]);
+    fireEvent.click(dugme(satir(tablo, 1), /Sonucu gör ve onayla/));
+    const pencere = await screen.findByRole('dialog', { name: 'STOP onayı' });
+    expect(within(pencere).getByRole('radio', { name: /OCO penceresine zamanla/ })).toBeDisabled();
+    expect(within(pencere).getByRole('radio', { name: /Şimdi çalıştır/ })).toBeChecked();
+    expect(pencere).toHaveTextContent('kayıtta OCO numarası yok');
+    expect(pencere).toHaveTextContent("OCO'ya hiç bakılmaz");
+    api.stop.mockResolvedValueOnce({ ok: true, jobId: 901, status: 'pending', awxServerId: 3 });
+    fireEvent.click(dugme(pencere, 'Onayla ve durdur'));
+    await waitFor(() => expect(api.stop).toHaveBeenLastCalledWith(37, 1, true, true));
   });
 });
 

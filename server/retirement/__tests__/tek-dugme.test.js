@@ -1,4 +1,4 @@
-// server/retirement/__tests__/tek-dugme.test.js — TD1..TD8 (2026-10-08).
+// server/retirement/__tests__/tek-dugme.test.js — TD1..TD8 (2026-10-08); TD9/TD9b simdi calistir OCO'suz (2026-12-16).
 //
 // Kullanici istekleri (ayni gun):
 //   - "plan ve akis butonlari bir garip" -> tek dugmeli akis (on kontrol -> onay); sunucu
@@ -97,51 +97,45 @@ test('TD4 /delete-now onaysiz ve hazir hedefsiz CALISMAZ; onceki tarih olaya yaz
   );
 });
 
-test('TD9 ADMIN icin OCO SAAT kisiti yok; OCO numarasi ve kaydin gecerliligi YINE zorunlu', () => {
-  // Kullanici (2026-10-08): "Application Retirement'ta Admin'lere OCO kontrolunun saat
-  // kisitlamasini kaldirir misin?"
+test("TD9 SIMDI CALISTIR OCO'ya HIC gitmez; OCO yalniz zamanlama yolunda", () => {
+  // Kullanici (2026-12-16): "simdi calistir dendigi zaman asla ve asla OCO ile baglantimiz olmamali ve
+  // sorulmamaliydi". Eski kural (2026-10-08, admin icin yalniz SAAT kisiti kalkar, OCO yine okunur) kalkti.
   const ep = ucDilimi(
     "router.post('/:id/targets/:tid/stop'",
     "router.post('/:id/targets/:tid/rollback'"
   );
-  const oco = ep.slice(ep.indexOf("if (confirmed && t.env === 'PROD' && rec.ocoNo)"));
-  assert.match(
-    ep,
-    esnek(/if \(t\.env === 'PROD' && !rec\.ocoNo\)/),
-    'PROD hedefte OCO numarasi artik zorunlu degil'
+  const simdi = ep.indexOf(
+    'const simdi = confirmed && isAdmin(req) && req.body?.simdiCalistir === true;'
   );
-  const gecersiz = konum(oco, 'if (!w.ok) return res.status(400)');
-  const admin = oco.indexOf(
-    'const adminSaatsiz = isAdmin(req) && req.body?.simdiCalistir === true'
-  );
-  // 2026-10-09: admin de VARSAYILAN olarak zamanlar; saat kisitini yalniz acik secimle asar.
+  assert.ok(simdi > 0, 'simdi secimi (yalniz onayli STOP, yalniz Admin, acik secim) tanimli degil');
+  const blok = ep.indexOf("if (confirmed && !simdi && t.env === 'PROD') {");
+  const cagri = ep.indexOf('ocoClient.getChangeOrder');
+  assert.ok(blok > simdi, 'OCO blogu simdi secimine bakmiyor');
+  assert.ok(cagri > blok, 'OCO kaydi zamanlama blogunun DISINDA okunuyor');
+  assert.equal(ep.split('getChangeOrder').length, 2, 'uc OCO kaydini birden fazla yerde okuyor');
+  // OCO numarasi yalniz zamanlama yolunda sart; on kontrol ve simdi kosu OCO istemez.
+  assert.match(ep, esnek(/if \(confirmed && !simdi && t\.env === 'PROD' && !rec\.ocoNo\)/));
+  assert.ok(!/if \(t\.env === 'PROD' && !rec\.ocoNo\)/.test(ep), 'OCO numarasi kosulsuz isteniyor');
   assert.ok(
-    admin > 0,
-    'admin saat kisitini ACIK secim olmadan asiyor (varsayilan zamanlama olmali)'
+    ep.indexOf('&& !rec.ocoNo)') > simdi,
+    'OCO numarasi kontrolu simdi seciminden ONCE (simdi kosuyu da reddeder)'
   );
-  assert.ok(
-    gecersiz > 0,
-    'bozuk OCO kaydi admin icin de reddedilmeli (gecerlilik kontrolu admin dalindan ONCE)'
-  );
-  assert.ok(
-    admin > gecersiz,
-    'bozuk OCO kaydi admin icin de reddedilmeli (gecerlilik kontrolu admin dalindan ONCE)'
-  );
-  // Saat kurallari yalniz Admin DISI icin
-  assert.match(
-    oco,
-    esnek(/if \(!adminSaatsiz && plan\.mode === 'none'\)/),
-    'kapanmis pencere admin icin de reddediliyor ya da kural tumden kalkti'
-  );
-  assert.match(
-    oco,
-    esnek(/if \(!adminSaatsiz && plan\.mode === 'schedule'\)/),
-    'admin isi pencereye zamanlaniyor ya da kural tumden kalkti'
-  );
-  // Pencere disi admin kosusu iz birakir ve "kostu" degil "baslatiliyor" der (launch dusebilir)
-  assert.match(oco, /'oco_saatsiz'/, 'pencere disi admin kosusu olaya yazilmiyor');
-  assert.match(oco, /STOP simdi baslatiliyor/);
-  assert.ok(!/is simdi kostu/.test(oco), 'olay, baslamamis isi "kostu" diye yaziyor');
+  // Admin saat istisnasi kalkti: zamanlama yolunda pencere kurallari herkes icin.
+  assert.ok(!/adminSaatsiz|oco_saatsiz/.test(ep), 'eski "OCO oku, saatini yok say" dali duruyor');
+  assert.match(ep, esnek(/if \(plan\.mode === 'none'\)/));
+  assert.match(ep, esnek(/if \(plan\.mode === 'schedule'\)/));
+  // Simdi kosu iz birakir ve "kostu" degil "baslatiliyor" der (launch dusebilir).
+  const iz = ep.slice(ep.indexOf("if (simdi && t.env === 'PROD') {"));
+  assert.ok(iz.length < ep.length, 'simdi kosu dali yok');
+  assert.match(iz, /'simdi_calistir'/, 'simdi kosu olaya yazilmiyor');
+  assert.match(iz, /OCO'ya bakilmadi; STOP simdi baslatiliyor/);
+  assert.ok(iz.indexOf("'simdi_calistir'") < iz.indexOf('await launch('), 'iz launch SONRASI');
+});
+
+test('TD9b kayit acarken OCO sorulmaz (istege bagli; yalniz zamanlama icin)', () => {
+  const ep = ucDilimi("router.post('/',", "router.post('/:id/cancel'");
+  assert.ok(!/OCO numarası zorunlu/.test(ep), 'PROD kaydinda OCO hala zorunlu');
+  assert.match(ep, /if \(ocoNo && !SAFE_ID\.test\(ocoNo\)\)/, 'verilen OCO numarasi dogrulanmiyor');
 });
 
 test('TD10 on kontrol web sunucularinda Server Hub taramasi baslatir; DUSERSE on kontrol DUSMEZ', () => {

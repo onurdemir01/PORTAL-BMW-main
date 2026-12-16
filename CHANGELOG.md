@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Retirement: "Şimdi çalıştır" OCO'ya hiç gitmez, 2026-12-16)
+
+- PROD STOP'ta "Şimdi çalıştır" seçilince OCO kaydı okunmaz, pencere ve tarih denetlenmez; kayıtta OCO numarası olması da gerekmez. Olaya `simdi_calistir` izi yazılır. Önceki davranışta OCO yine okunuyordu, yalnız saat kısıtı atlanıyordu.
+- OCO yalnız "OCO penceresine zamanla" yolunda kullanılır. Kayıt açarken OCO artık isteğe bağlı; OCO'suz PROD kaydında onay penceresi yalnız "Şimdi çalıştır"ı sunar.
+- Ön kontrol ("Retirement'ı başlat") PROD hedefte OCO istemez (`server/retirement/index.cjs`, `RetirementTab.tsx`; testler TD9, TD9b, RE3b).
+
 ### Fixed (Veri İşleri: "Şimdi çalıştır" gece koşusunu bulur, 2026-12-16)
 
 - "Yeniden başlatılabilecek tam koşu yok" uyarısı, gece koşusu varken de çıkıyordu. İki sebep düzeltildi:

@@ -946,12 +946,8 @@ function initRetirement(app) {
           message: 'Envanterde bu uygulama için hedef bulunamadı (MWAppsInventory).'
         });
       }
-      if (targets.some((t) => t.env === 'PROD') && !ocoNo) {
-        return res.status(400).json({
-          ok: false,
-          message: 'PROD hedef var: altyapı OCO numarası zorunlu (kayıtla birlikte açılmalı).'
-        });
-      }
+      // OCO KAYITTA ISTEGE BAGLI (2026-12-16): yalniz "OCO penceresine zamanla" kullanir; OCO'suz PROD kaydinin
+      // STOP'u yalniz "Simdi calistir" ile baslar (stopBaslat). Kayit acarken OCO sorulmaz.
       // GOLGE KAPI (Faz 3, 2026-11-11; docs/RETIREMENT-MOTOR-BIRLESTIRME.md): her hedefin Retirement Analizi
       // karari kayda ve denetime yazilir, HICBIR SEY ENGELLENMEZ. Zorunlu kipte KULLANIMDA hedefi olan ya da
       // hedef secilmeden ("butun ortamlar") acilan kayit reddedilecek; golge kayitlar o gecisin olcusudur.
@@ -1349,6 +1345,11 @@ function initRetirement(app) {
       }
       const coklu = hedefler.length > 1;
       const on = (h) => (coklu ? `${h.appName} @ ${h.host}: ` : '');
+      // SIMDI CALISTIR = OCO'SUZ (kullanici 2026-12-16): "simdi calistir dendigi zaman asla ve asla OCO ile
+      // baglantimiz olmamali ve sorulmamaliydi". Onayli STOP'ta Admin "Simdi calistir"i secerse OCO servisine
+      // HIC gidilmez (kayit okunmaz, pencere / tarih denetlenmez), kayitta OCO numarasi olmasi da gerekmez.
+      // OCO yalniz "OCO penceresine zamanla" yolunda kullanilir. Router zaten yalniz Admin.
+      const simdi = confirmed && isAdmin(req) && req.body?.simdiCalistir === true;
       if (new Set(hedefler.map((h) => h.env)).size > 1) {
         return res.status(400).json({
           ok: false,
@@ -1369,10 +1370,12 @@ function initRetirement(app) {
             message: `${t.host}: JBoss nesli belirlenemedi (envanter jboss_version boş).`
           });
         }
-        if (t.env === 'PROD' && !rec.ocoNo) {
-          return res
-            .status(400)
-            .json({ ok: false, message: 'PROD hedef için OCO numarası gerekli.' });
+        if (confirmed && !simdi && t.env === 'PROD' && !rec.ocoNo) {
+          return res.status(400).json({
+            ok: false,
+            message:
+              'Kayıtta OCO numarası yok: PROD STOP OCO penceresine zamanlanamaz — “Şimdi çalıştır”ı seçin.'
+          });
         }
         if (t.status === 'stopped') {
           return res
@@ -1428,7 +1431,7 @@ function initRetirement(app) {
       // YALNIZ GERCEK STOP'TA: plan (confirmed=false) hicbir seyi degistirmez, pencere
       // beklemesi anlamsiz olurdu - kullanici plani GORMEK icin kosturuyor.
       // YALNIZ PROD'DA: test/qa hedeflerinde OCO yok ve beklemek gereksiz.
-      if (confirmed && t.env === 'PROD' && rec.ocoNo) {
+      if (confirmed && !simdi && t.env === 'PROD') {
         const ocoClient = require('../oco/client.cjs');
         const ocoWindow = require('../oco/window.cjs');
         let order;
@@ -1451,23 +1454,13 @@ function initRetirement(app) {
           return res.status(400).json({ ok: false, message: w.message });
         }
         const plan = ocoWindow.nextRunAt({ windowStart: w.windowStart, windowEnd: w.windowEnd });
-        // ── ADMIN: OCO SAAT KISITI YOK (kullanici, 2026-10-08) ─────────────────────────
-        // "Application Retirement'ta Admin'lere OCO kontrolunun saat kisitlamasini kaldirir
-        // misin?" OCO NUMARASI ve KAYDIN GECERLILIGI (planlanan kesinti tarihi) yine
-        // zorunlu - izlenebilirlik korunur. Kalkan yalniz SAAT: pencere ileride ise
-        // zamanlanmaz, kapandiysa reddedilmez; is onayla HEMEN kosar ve pencere DISINDA
-        // basladiysa olaya ('oco_saatsiz') yazilir. Bozuk OCO kaydi (tarih okunamaz / aralik
-        // gecersiz -> w.ok false) Admin icin de REDDEDILIR. Router zaten yalniz Admin; kural
-        // Admin DISI icin korunur ki modul ileride acilirsa sessizce gevsemesin.
-        // VARSAYILAN ZAMANLAMA (kullanici 2026-10-09): "evet ekle, varsayilan OCO penceresine zamanla
-        // olsun". Admin de varsayilan olarak pencereye ZAMANLAR; saat kisitini yalniz onay penceresinde
-        // "Simdi calistir"i ACIKCA secerek (simdiCalistir=true) asar. Eskiden admin onayi her zaman
-        // hemen kosuyordu: Cuma girilen Sali 18:00 OCO'lu kayit Cuma calisirdi.
-        const adminSaatsiz = isAdmin(req) && req.body?.simdiCalistir === true;
-        if (!adminSaatsiz && plan.mode === 'none') {
+        // Bu blok YALNIZ zamanlama yolu: "Simdi calistir" (simdi) buraya hic girmez (yukarida). Eski "Admin
+        // saat kisiti yok" dali (2026-10-08) bu yuzden kalkti: OCO'ya gidip saatini yok saymak
+        // yerine OCO'ya hic gidilmez.
+        if (plan.mode === 'none') {
           return res.status(400).json({ ok: false, message: plan.reason });
         }
-        if (!adminSaatsiz && plan.mode === 'schedule') {
+        if (plan.mode === 'schedule') {
           // IS BASLATILMAZ. Zamanlama kaydin kendisinde durur; retirement poller'i
           // pencere acilinca tetikler (bkz. poller.cjs). AWX-native schedule YOK:
           // kaydi Portal tutuyor, iptal ve gorunurluk burada. TOPLU secimde hedeflerin
@@ -1504,7 +1497,7 @@ function initRetirement(app) {
             tids
           });
         }
-        // Buraya: pencere ACIK (herkes) ya da ADMIN (pencere ne olursa olsun). Normal launch
+        // Buraya: pencere ACIK. Normal launch
         // asagida kosar. Gercek pencere sonu yazilir: poller window_end'i yalniz
         // 'stop_scheduled' hedefte okur, burada iz ve ekran icin.
         for (const h of hedefler) {
@@ -1513,17 +1506,21 @@ function initRetirement(app) {
             [w.windowEnd, JSON.stringify(webDondur(h.web)), h.id]
           );
         }
-        if (adminSaatsiz && plan.mode !== 'now') {
-          // Pencere DISI admin kosusu IZ BIRAKIR. "Baslatiliyor" - "kostu" DEGIL: launch asagida
-          // ve dusebilir; gercek is numarasi hemen ardindaki 'stop' olayinda.
-          await addEvent(
-            id,
-            req.session?.user?.username,
-            'oco_saatsiz',
-            `${etiket}: ADMIN - OCO ${rec.ocoNo} saat kisiti uygulanmadi (pencere ${w.windowStartText} - ${w.windowEndText}, ` +
-              `${plan.mode === 'schedule' ? 'henuz ACILMAMIS' : 'KAPANMIS'}); STOP simdi baslatiliyor`
-          );
+      }
+      if (simdi && t.env === 'PROD') {
+        // OCO'suz simdi kosu IZ BIRAKIR ("baslatiliyor": launch asagida, dusebilir; is no 'stop' olayinda).
+        for (const h of hedefler) {
+          await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
+            JSON.stringify(webDondur(h.web)),
+            h.id
+          ]);
         }
+        await addEvent(
+          id,
+          req.session?.user?.username,
+          'simdi_calistir',
+          `${etiket}: ADMIN - Simdi calistir, OCO'ya bakilmadi; STOP simdi baslatiliyor`
+        );
       }
 
       const scc = await sccAyar();
