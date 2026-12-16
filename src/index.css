@@ -100,6 +100,11 @@
   --noel-kirmizi:    #c8102e;
   --noel-yesil:      #1b7a3e;
   --noel-altin:      #d4a017;
+  /* Noel Baba sapkasi: temadan ve renk koru modundan bagimsiz (kirmizi-beyaz; yesil yok, ayrim gerekmez). */
+  --noel-sapka:      #d42426;
+  --noel-sapka-golge: #9e1b1d;
+  --noel-kurk:       #ffffff;
+  --noel-kurk-kenar: #c9ced6;
   --nav-bg:          #f2f2f2;
   /* Nginx Hub marka renkleri (nginx yesili #009639): sol menu cercevesi + parlayan "Hub".
      Acik zeminde koyu yesil okunur; koyu temada acik yesil (asagida). */
@@ -1419,20 +1424,63 @@ h1, h2, h3, h4 { line-height: var(--breath-tight); letter-spacing: -0.011em; }
      ustunde. Kar bandin altindan cikar; menu / modal / bildirimlerin uzerine dusmez. */
   z-index: 35;
 }
+.kar-katmani--koyu {
+  /* Giris ekrani her temada koyu: tane acik ton. Kar zeminde yagar, beyaz giris kartinin ARKASINDA kalir
+     (kartin uzerinde beyaz tane kaybolur, uyari / dugme uzerinde dikkat dagitir). */
+  --kar-renk: #f4f8fc;
+  z-index: 0;
+}
+.giris-karti-kat {
+  position: relative;
+  z-index: 1;
+}
+/* Yazdirmada kar yok: SVG cizgisi (arka plan degil) kagida basilir, sabit katman her sayfada tekrar ederdi. */
+@media print {
+  .kar-katmani {
+    display: none;
+  }
+}
 .kar-tanesi {
   position: absolute;
-  top: -12px;
+  top: -24px;
   left: var(--kar-x);
   width: var(--kar-boy);
   height: var(--kar-boy);
-  border-radius: 50%;
-  background: var(--kar-renk);
+  fill: none;
+  stroke: var(--kar-renk);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  overflow: visible;
   opacity: var(--kar-opak);
   will-change: transform;
   animation: kar-dus var(--kar-sure) linear var(--kar-gecikme) infinite;
 }
 @keyframes kar-dus {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(var(--kar-salinim), 52vh, 0); }
-  100% { transform: translate3d(0, 105vh, 0); }
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--kar-salinim), 52vh, 0) rotate(180deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(360deg); }
+}
+
+/* Noel Baba sapkasi (2026-12-16): logonun sol ust kosesine egik oturur; boyut logoya oranli (masthead 36px,
+   giris 56px ayni kuralla). Tiklamayi engellemez. */
+.noel-logo {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.noel-sapka {
+  position: absolute;
+  width: 64%;
+  left: -20%;
+  top: -24%;
+  transform: rotate(-22deg);
+  pointer-events: none;
+  overflow: visible;
+}
+.noel-sapka__govde { fill: var(--noel-sapka); }
+.noel-sapka__golge { fill: var(--noel-sapka-golge); }
+.noel-sapka__kurk {
+  fill: var(--noel-kurk);
+  stroke: var(--noel-kurk-kenar);
+  stroke-width: 1.2;
 }

@@ -7,6 +7,8 @@ import { AuthContext } from '@/contexts/AuthContext';
 import { EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PortalLogo } from '@/components/common/PortalLogo';
+import { NoelLogo } from '@/components/layout/NoelSapkasi';
+import KarYagisi from '@/components/layout/KarYagisi';
 
 const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -138,13 +140,17 @@ const LoginPage: React.FC = () => {
          (#1b1d21/#0f1214 PF5'in mavi-yesil calan tonlariydi). */
       style={{ background: 'linear-gradient(150deg, #151515 0%, #292929 45%, #1f1f1f 100%)' }}
     >
+      {/* Noel sezonunda giris ekraninda da kar (2026-12-16, kullanici: "kilit ekraninda da gozuksun"). */}
+      <KarYagisi koyuZemin />
       {/* Ust marka bandi */}
       <div className="flex items-center gap-3 px-6 py-6 lg:px-12">
         {/* Giris ekraninda logo TEK BASINA ve buyuk duruyor — referansin birebir
             karsiligi (bulut + mozaik + BMW wordmark) burada kullanilir. 56px:
             wordmark'in okunabildigi en kucuk boyut. Masthead'de ise yaninda zaten
             "BMW Portal" yazdigi icin sade `mark` varyanti kullanilir. */}
-        <PortalLogo className="h-14 w-14" withWordmark />
+        <NoelLogo>
+          <PortalLogo className="h-14 w-14" withWordmark />
+        </NoelLogo>
         <p
           className="text-white text-lg leading-tight"
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500 }}
@@ -154,7 +160,7 @@ const LoginPage: React.FC = () => {
       </div>
 
       <div className="flex-1 flex items-start justify-center px-4 pb-16 pt-4 lg:pt-10">
-        <div className="w-full max-w-[26rem]">
+        <div className="giris-karti-kat w-full max-w-[26rem]">
           {/* GIRIS KARTI BILEREK SABIT ACIK: bu ekran temayi izlemez, her zaman koyu
               bir zemin uzerinde beyaz bir karttir. Token'a baglamak koyu temada karti
               da koyulastirir ve okunurlugu bozardi — burasi uygulama kabugu degil,

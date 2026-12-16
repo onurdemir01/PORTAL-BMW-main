@@ -27,6 +27,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { prefsApi } from '@/api/prefsApi';
 import { CSV_SEPARATOR_PREF, csvSeparator, type CsvSeparator } from '@/utils/csv';
 import { PortalLogo } from '@/components/common/PortalLogo';
+import { NoelLogo } from '@/components/layout/NoelSapkasi';
 import { Modal } from '@/components/common/Modal';
 import OturumListesi from '@/components/oturum/OturumListesi';
 import { okJson } from '@/api/http';
@@ -180,7 +181,9 @@ export default function Masthead({ onToggleNav }: Readonly<Props>) {
           marka alani arac ikonlarindan gorsel olarak ayrisir, logo kalabalikta
           kaybolmaz. */}
       <NavLink to="/dashboard" className="flex items-center gap-2.5 pl-1 pr-4 no-underline">
-        <PortalLogo className="h-9 w-9" />
+        <NoelLogo>
+          <PortalLogo className="h-9 w-9" />
+        </NoelLogo>
         <span
           className="hidden sm:block text-[1.0625rem]"
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, color: 'var(--nav-text)' }}

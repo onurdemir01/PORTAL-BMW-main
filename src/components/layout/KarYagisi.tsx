@@ -6,8 +6,12 @@
 //     pointer-events: none — hiçbir tıklamayı engellemez; ekran okuyucudan gizli (aria-hidden).
 //   * Hareket azaltma tercihi (prefers-reduced-motion) açıksa hiç çizilmez: donmuş taneler ekranda asılı kalmasın.
 //   * Taneler sabit tohumlu sözde rastgele: her açılışta aynı dağılım (test ve görüntü kararlı).
+//   * Şekil (2026-12-16, kullanıcı: "o meşhur yıldız benzeri kar tanesi görünümünde olsun"): altı kollu, her
+//     kolunda iki çift dal olan klasik kar kristali; tek <symbol> tanımlanır, her tane onu <use> ile çizer.
+//   * Giriş ekranı (kullanıcı: "kilit ekranında da gözüksün") her zaman koyu zeminlidir: `koyuZemin` taneyi
+//     açık tona çevirir (index.css .kar-katmani--koyu).
 import React, { useEffect, useMemo, useState } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useNoel } from '@/contexts/ThemeContext';
 
 export const KAR_TANE_SAYISI = 36;
 
@@ -29,7 +33,7 @@ function taneleriUret(n: number) {
   return Array.from({ length: n }, (_, i) => ({
     i,
     x: `${(r() * 100).toFixed(2)}%`,
-    boy: `${(3 + r() * 4).toFixed(1)}px`,
+    boy: `${(9 + r() * 9).toFixed(1)}px`,
     opak: (0.45 + r() * 0.45).toFixed(2),
     sure: `${(10 + r() * 10).toFixed(1)}s`,
     gecikme: `-${(r() * 20).toFixed(1)}s`,
@@ -37,8 +41,12 @@ function taneleriUret(n: number) {
   }));
 }
 
-const KarYagisi: React.FC = () => {
-  const { noel, kar } = useTheme();
+/** Tek kol (merkezden yukari) + iki cift dal; alti kopya 60 derece araliklarla dondurulur. */
+const KOL = 'M12 12V1.5M12 4.6 9.6 2.6M12 4.6l2.4-2.0M12 7.8 9.9 6.1M12 7.8l2.1-1.7';
+export const KAR_SEKLI_ID = 'bmw-kar-sekli';
+
+const KarYagisi: React.FC<{ koyuZemin?: boolean }> = ({ koyuZemin = false }) => {
+  const { noel, kar } = useNoel();
   const [hareketAz, setHareketAz] = useState<boolean>(hareketAzMi);
   const taneler = useMemo(() => taneleriUret(KAR_TANE_SAYISI), []);
 
@@ -56,10 +64,24 @@ const KarYagisi: React.FC = () => {
     return null;
   }
   return (
-    <div className="kar-katmani" aria-hidden="true" data-testid="kar-katmani">
+    <div
+      className={koyuZemin ? 'kar-katmani kar-katmani--koyu' : 'kar-katmani'}
+      aria-hidden="true"
+      data-testid="kar-katmani"
+    >
+      <svg width="0" height="0" className="absolute">
+        <defs>
+          <symbol id={KAR_SEKLI_ID} viewBox="0 0 24 24">
+            {[0, 60, 120, 180, 240, 300].map((a) => (
+              <path key={a} d={KOL} transform={`rotate(${a} 12 12)`} />
+            ))}
+          </symbol>
+        </defs>
+      </svg>
       {taneler.map((t) => (
-        <span
+        <svg
           key={t.i}
+          viewBox="0 0 24 24"
           className="kar-tanesi"
           style={
             {
@@ -71,7 +93,9 @@ const KarYagisi: React.FC = () => {
               '--kar-salinim': t.salinim
             } as React.CSSProperties
           }
-        />
+        >
+          <use href={`#${KAR_SEKLI_ID}`} />
+        </svg>
       ))}
     </div>
   );

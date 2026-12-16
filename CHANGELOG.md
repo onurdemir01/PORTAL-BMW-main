@@ -13,7 +13,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - Üstten hafif kar yağışı (`KarYagisi`, 36 tane). Yalnız transform animasyonu var; katman hiçbir tıklamayı engellemez.
 - **Kapatma:** Üst banttaki kar tanesi düğmesi kar yağışını açıp kapatır. Tercih kullanıcı başına saklanır (`bmw-kar`; yerel + sunucu).
 - **Hareket azaltma** tercihi açıksa kar hiç çizilmez.
-- **Bekçi:** `src/__tests__/noel-temasi.test.tsx` NT1–NT6.
+- **Ek istek (aynı gün):** "kar efekti gerçekten o meşhur yıldız benzeri kar tanesi görünümünde olsun ek olarak kilit ekranında da gözüksün. BMW Portal yazısı veya simgesinin üzerinde de noel baba şapkası olsun".
+  - Kar taneleri artık altı kollu, dallı kar kristali; düşerken yavaşça döner.
+  - Giriş ekranında da kar yağar (koyu zemine uygun açık ton).
+  - Üst banttaki ve giriş ekranındaki logonun üstünde Noel Baba şapkası (`NoelSapkasi.tsx`); yalnız sezonda.
+- **Bekçi:** `src/__tests__/noel-temasi.test.tsx` NT1–NT10.
 
 ### Changed (Hub menüsünde dönen ışık kaldırıldı, 2026-12-16)
 

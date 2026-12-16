@@ -11,6 +11,9 @@
 //       altında (z < 40); animasyon yalnız transform; Noel kuralları data-sezon altında; renk körü modunda şerit
 //       turuncu / mavi
 //   NT7 sezon saatlik yeniden hesaplanır: açık sekmede 6 → 7 Ocak'ta tema ve kar kalkar
+//   NT8 tane şekli: altı kollu dallı kar kristali (tek <symbol>, her tane <use>); nokta değil
+//   NT9 Noel Baba şapkası: sezonda üst banttaki logoda var, sezon dışında yok
+//   NT10 giriş ekranı: kar (koyu zemin) + şapkalı logo bağlı; sağlayıcısız çizimde patlamaz
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +23,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import Masthead from '@/components/layout/Masthead';
-import KarYagisi, { KAR_TANE_SAYISI } from '@/components/layout/KarYagisi';
+import KarYagisi, { KAR_TANE_SAYISI, KAR_SEKLI_ID } from '@/components/layout/KarYagisi';
+import { NoelLogo } from '@/components/layout/NoelSapkasi';
 import { noelSezonuMu } from '@/utils/noel';
 import { prefsApi } from '@/api/prefsApi';
 
@@ -187,5 +191,71 @@ describe('Noel teması', () => {
     expect(screen.queryByTestId('kar-katmani')).toBeNull();
     expect(screen.queryByTestId('kar-dugme')).toBeNull();
     expect(document.documentElement.hasAttribute('data-sezon')).toBe(false);
+  });
+
+  it('NT8 tane altı kollu dallı kar kristali (nokta değil)', () => {
+    tarih('2026-12-20T10:00:00');
+    ciz();
+    const sembol = document.getElementById(KAR_SEKLI_ID);
+    expect(sembol?.tagName.toLowerCase()).toBe('symbol');
+    const kollar = sembol!.querySelectorAll('path');
+    expect(kollar.length).toBe(6);
+    const acilar = [...kollar].map((k) => k.getAttribute('transform'));
+    expect(new Set(acilar).size).toBe(6);
+    // her kolda gövde + iki çift dal (5 alt yol)
+    expect((kollar[0].getAttribute('d') || '').match(/M/g)?.length).toBe(5);
+    const taneler = screen.getByTestId('kar-katmani').querySelectorAll('.kar-tanesi');
+    for (const t of taneler) {
+      expect(t.tagName.toLowerCase()).toBe('svg');
+      expect(t.querySelector('use')?.getAttribute('href')).toBe(`#${KAR_SEKLI_ID}`);
+    }
+    const kural = css.slice(css.indexOf('.kar-tanesi {'));
+    expect(kural.slice(0, kural.indexOf('}'))).not.toMatch(/border-radius/);
+  });
+
+  it('NT9 sezonda logoda Noel Baba şapkası; sezon dışında yok', () => {
+    tarih('2026-12-20T10:00:00');
+    const { unmount } = ciz();
+    expect(screen.getByTestId('noel-sapka').getAttribute('aria-hidden')).toBe('true');
+    unmount();
+    tarih('2027-03-01T10:00:00');
+    ciz();
+    expect(screen.queryByTestId('noel-sapka')).toBeNull();
+  });
+
+  it('NT10 giriş ekranı: koyu zeminli kar + şapkalı logo; sağlayıcısız çizimde kar yok, şapka sezona göre', () => {
+    const giris = fs.readFileSync(path.join(KOK, 'src/components/LoginPage.tsx'), 'utf8');
+    expect(giris).toMatch(/<KarYagisi koyuZemin \/>/);
+    expect(giris).toMatch(/<NoelLogo>\s*<PortalLogo[^>]*withWordmark/);
+    expect(css).toMatch(/\.kar-katmani--koyu \{[^}]*--kar-renk:\s*#/);
+    // giriş kartı karın üstünde (kar zeminde yağar, beyaz kartın arkasında kalır)
+    const koyuZ = Number(/\.kar-katmani--koyu \{[^}]*z-index:\s*(\d+)/.exec(css)?.[1]);
+    const kartZ = Number(/\.giris-karti-kat \{[^}]*z-index:\s*(\d+)/.exec(css)?.[1]);
+    expect(kartZ).toBeGreaterThan(koyuZ);
+    expect(css).toMatch(/\.giris-karti-kat \{[^}]*position: relative/);
+    expect(giris).toMatch(/className="giris-karti-kat /);
+    // yazdırmada kar basılmaz
+    expect(css).toMatch(/@media print \{\s*\.kar-katmani \{\s*display: none;/);
+    tarih('2026-12-20T10:00:00');
+    render(
+      <>
+        <NoelLogo>
+          <span>logo</span>
+        </NoelLogo>
+        <KarYagisi koyuZemin />
+      </>
+    );
+    expect(screen.getByTestId('noel-sapka')).toBeTruthy();
+    expect(screen.queryByTestId('kar-katmani')).toBeNull();
+  });
+
+  it('NT10b giriş ekranında kar koyu zemin sınıfıyla çizilir', () => {
+    tarih('2026-12-20T10:00:00');
+    render(
+      <ThemeProvider>
+        <KarYagisi koyuZemin />
+      </ThemeProvider>
+    );
+    expect(screen.getByTestId('kar-katmani').className).toContain('kar-katmani--koyu');
   });
 });

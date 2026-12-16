@@ -219,6 +219,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+/**
+ * Noel susleri icin saglayicisiz da calisan okuma (giris ekrani gibi saglayicinin disinda cizilebilen yerler):
+ * saglayici yoksa sezon dogrudan hesaplanir, kar kapali sayilir (tercih okunamaz).
+ */
+export function useNoel(): { noel: boolean; kar: boolean } {
+  const ctx = useContext(ThemeContext);
+  return ctx ? { noel: ctx.noel, kar: ctx.kar } : { noel: noelSezonuMu(), kar: false };
+}
+
 export function useTheme(): ThemeCtx {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
