@@ -1002,14 +1002,14 @@
       {
         "tur": "portal",
         "ad": "EAR Temizliği uçları (ön kontrol, sil, iptal, toplu ön kontrol / sil / iptal)",
-        "dosya": "server/server-hub/ear-temizlik.cjs:884",
+        "dosya": "server/server-hub/ear-temizlik.cjs:922",
         "nasil": "ön kontrol açılınca INSERT; plan / silme sonucu ve durum geçişi UPDATE (:267); silme isteği CAS (:907)",
         "ne_zaman": "Admin ön kontrol başlatınca, silme isteyince (tekli ya da toplu); GET uçları AWX ile uzlaştırırken"
       },
       {
         "tur": "portal",
         "ad": "EAR Temizliği silme kuyruğu (sıradaki silmeyi başlatır)",
-        "dosya": "server/server-hub/ear-temizlik.cjs:620",
+        "dosya": "server/server-hub/ear-temizlik.cjs:652",
         "nasil": "PLAN_HAZIR + sil_istendi_at -> SILINIYOR CAS, ardından AWX silme işi; sırada 60 dk aşılırsa PLAN_ESKIDI",
         "ne_zaman": "GET uçları, tekli / toplu silme isteğinin sonunda ve kuyruk yürütücüsü (30 sn; sekme kapalıyken de)"
       }
@@ -1017,7 +1017,7 @@
     "okuyanlar": [
       {
         "ad": "EAR Temizliği sekmesi (liste, kayıt ayrıntısı, aktif kayıt kilidi, toplu işlem)",
-        "dosya": "server/server-hub/ear-temizlik.cjs:1114"
+        "dosya": "server/server-hub/ear-temizlik.cjs:1171"
       }
     ],
     "saklama": "Silinmez (denetim izi; silme başına bir satır, ekranda son kayıtlar).",

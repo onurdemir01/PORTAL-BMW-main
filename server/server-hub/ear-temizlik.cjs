@@ -40,6 +40,9 @@
 //      kazanan). Tekli silme de ayni kuyruktan gecer (sunucu bossa hemen baslar). Sirada SIRA_BEKLEME_DK'yi asan
 //      kayit PLAN_ESKIDI olur; sirada kayit 30 dk kuraliyla ESKIMEZ (onay istek aninda gecerliydi; betik parmak
 //      izini yeniden hesaplar).
+//  13. ICI DOLU EAR (2026-12-17, kullanici: "ear/war temizligi icin toplu islem"): EAR_JVM_YOK bulgusu da adaydir
+//      (tur JVM_YOK). Yalniz domain.xml'de HIC tanimi olmayan (TANIM_YOK); tanimi duran EAR engelli gorunur. Betige
+//      ear_war_allowed yalniz bu aday turunde (plan) ve planda WAR goruldugunde (silme) gider.
 //  12. Envanter: ayni sunucuda sirada / SILINIYOR kayit kalmayinca TEK tarama (o sunucudaki tum yeni SILINDI'ler icin).
 'use strict';
 
@@ -66,6 +69,10 @@ const YEDEK_RE = /^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:tgz|tar\.gz)$/;
 const HOST_RE_VARSAYILAN = /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/;
 const ENGEL_XML = "domain.xml'de deployment tanımlı — JBoss'a bağlı";
 const ENGEL_KULLANIM = 'dizin kullanımda';
+const ENGEL_TANIMLI =
+  "domain.xml'de deployment tanımı duruyor (JVM'i yok) — önce JBoss'tan kaldırın (undeploy)";
+// Aday turu: bulgu kodu -> tur. Ayni EAR'da iki bulgu varsa WAR_YOK kazanir (betikte WAR izni istemez).
+const ADAY_TURU = { EAR_WAR_YOK: 'WAR_YOK', EAR_JVM_YOK: 'JVM_YOK' };
 const ENVANTER_SURUYOR =
   'Başka Uygulama Envanteri koşusu sürüyor; uyarı bir sonraki taramada kalkar';
 // Betik (server_hub_fix.sh ear_ls): dizinde 1 satir 'ls -ld P' + en cok 300 satir 'ls -ltr P' + 1 tasma notu
@@ -256,18 +263,36 @@ function kullanimUyarisi(h, kok, ad, now) {
   return kk.kor ? `dizin kullanımı kısmen görüldü: ${kk.kor}` : null;
 }
 
-/** Taze degerlendirmeden EAR_WAR_YOK adaylari (kayit alani bos). */
+/** Sunucunun temizlik bulgulari, EAR basina tek (WAR_YOK once). */
+function temizlikBulgulari(h) {
+  const m = new Map();
+  for (const f of h.findings || []) {
+    const tur = Object.hasOwn(ADAY_TURU, f?.code) ? ADAY_TURU[f.code] : null;
+    if (!tur || !f.ear) {
+      continue;
+    }
+    const anahtar = `${f.ear.kok}|${f.ear.ad}`;
+    if (tur === 'WAR_YOK' || !m.has(anahtar)) {
+      m.set(anahtar, { ear: f.ear, tur });
+    }
+  }
+  return [...m.values()];
+}
+
+/** JVM_YOK adayinda domain.xml'de tanim duruyorsa engel (betik de adi domain.xml'de gorunce reddeder). */
+const tanimEngeli = (tur, neden) =>
+  tur === 'JVM_YOK' && neden !== 'TANIM_YOK' ? ENGEL_TANIMLI : null;
+
+/** Taze degerlendirmeden EAR_WAR_YOK / EAR_JVM_YOK adaylari (kayit alani bos). */
 function adaylariTuret(a, now = Date.now()) {
   const out = [];
   for (const h of a?.hosts || []) {
-    for (const f of h.findings || []) {
-      if (f?.code !== 'EAR_WAR_YOK' || !f.ear) {
-        continue;
-      }
-      const kok = String(f.ear.kok || '');
-      const ad = String(f.ear.ad || '');
-      const jboss = Number(f.ear.jboss);
+    for (const { ear, tur } of temizlikBulgulari(h)) {
+      const kok = String(ear.kok || '');
+      const ad = String(ear.ad || '');
+      const jboss = Number(ear.jboss);
       out.push({
+        tur,
         host: h.host,
         ortam: h.env || null,
         prod: prodMu(h),
@@ -276,7 +301,10 @@ function adaylariTuret(a, now = Date.now()) {
         jboss,
         envanterTarihi: h.ear?.taranma || null,
         engel:
-          bicimEngeli(kok, ad, jboss) || xmlEngeli(h, kok, ad) || kullanimEngeli(h, kok, ad, now),
+          bicimEngeli(kok, ad, jboss) ||
+          xmlEngeli(h, kok, ad) ||
+          tanimEngeli(tur, ear.neden) ||
+          kullanimEngeli(h, kok, ad, now),
         kullanimUyarisi: kullanimUyarisi(h, kok, ad, now),
         kayit: null
       });
@@ -497,6 +525,10 @@ async function planIlerlet(r) {
     neden = `BEKLENMEDİK: salt okunur ön kontrol işi #${r.plan_job_id} sonucu OK (${s.mesaj}) — silme kipinde koşmuş olabilir; AWX'ten ve sunucudan kontrol edin`;
   } else if (s.sonuc !== 'PLAN') {
     neden = `${s.sonuc || '?'} ${s.mesaj}`.trim();
+    if (/icinde WAR var/.test(s.mesaj)) {
+      neden +=
+        " — hiçbir JVM'e bağlı olmayan EAR için bu yanıt, AWX'teki server_hub paketinin eski olduğunu gösterir";
+    }
   } else if (fp) {
     neden = lsEksigi(r, s.ear);
   } else {
@@ -732,11 +764,17 @@ async function baslat(r, sonuc) {
   const ozet = { id: r.id, host: r.host, kok: r.kok, ad: r.ad };
   let j;
   try {
-    j = await _d.launch(req, REGISTRY_KEY, TEMPLATE_ADI, extraVarsOf(r, false, fp), {
-      op: 'ear_temizlik_sil',
-      ...ozet,
-      ...(r.toplu_id ? { topluId: r.toplu_id } : {})
-    });
+    j = await _d.launch(
+      req,
+      REGISTRY_KEY,
+      TEMPLATE_ADI,
+      extraVarsOf(r, false, fp, plandaWar(plan)),
+      {
+        op: 'ear_temizlik_sil',
+        ...ozet,
+        ...(r.toplu_id ? { topluId: r.toplu_id } : {})
+      }
+    );
   } catch (e) {
     if (e?.launchBelirsiz) {
       const not = `AWX yanıtı belirsiz — silme işi açılmış olabilir; tekrar denenmez, AWX'ten kontrol edin (${M(e.message, 300)})`;
@@ -929,7 +967,11 @@ function kuyrukIlerlet() {
 
 // ── ISLEMLER ─────────────────────────────────────────────────────────────────────────────────────
 
-function extraVarsOf(r, planOnly, fp) {
+/** Kullanicinin gordugu planda WAR sayildi mi (betige WAR izni yalniz o zaman gider). */
+const plandaWar = (plan) =>
+  (plan?.info || []).some((x) => x.anahtar === 'war' && Number(x.deger) > 0);
+
+function extraVarsOf(r, planOnly, fp, warIzni = false) {
   return {
     target_host: r.host,
     action: ACTION,
@@ -937,7 +979,8 @@ function extraVarsOf(r, planOnly, fp) {
     gen: Number(r.jboss),
     ear_root: r.kok,
     ear_name: r.ad,
-    ear_fp: planOnly ? '' : fp
+    ear_fp: planOnly ? '' : fp,
+    ...(warIzni ? { ear_war_allowed: true } : {})
   };
 }
 
@@ -969,7 +1012,7 @@ async function onKontrol(req, body, degerlendirme) {
   if (!aday) {
     throw hata(
       404,
-      `${host} üzerinde ${kok}/${ad} için güncel "EAR içinde WAR yok" bulgusu yok — sayfayı yenileyin.`,
+      `${host} üzerinde ${kok}/${ad} için güncel temizlik bulgusu yok (WAR'sız ya da JVM'siz EAR) — sayfayı yenileyin.`,
       'bulgu_yok'
     );
   }
@@ -1010,13 +1053,19 @@ async function onKontrol(req, body, degerlendirme) {
   const kayit = { id, host, kok, ad, jboss: aday.jboss };
   let j;
   try {
-    j = await _d.launch(req, REGISTRY_KEY, TEMPLATE_ADI, extraVarsOf(kayit, true, ''), {
-      op: 'ear_temizlik_plan',
-      id,
-      host,
-      kok,
-      ad
-    });
+    j = await _d.launch(
+      req,
+      REGISTRY_KEY,
+      TEMPLATE_ADI,
+      extraVarsOf(kayit, true, '', aday.tur === 'JVM_YOK'),
+      {
+        op: 'ear_temizlik_plan',
+        id,
+        host,
+        kok,
+        ad
+      }
+    );
   } catch (e) {
     const not = e?.launchBelirsiz
       ? 'AWX yanıtı belirsiz (salt okunur ön kontrol; yeniden deneyin)'
@@ -1097,12 +1146,20 @@ function bulguKapisi(a, r) {
   if (!aday) {
     throw hata(
       409,
-      `${r.kok}/${r.ad} için "EAR içinde WAR yok" bulgusu artık yok — silinmedi.`,
+      `${r.kok}/${r.ad} için temizlik bulgusu artık yok (WAR'sız ya da JVM'siz EAR) — silinmedi.`,
       'bulgu_yok'
     );
   }
   if (aday.engel) {
     throw hata(409, `${r.kok}/${r.ad}: ${aday.engel} — silinmedi.`, 'engel');
+  }
+  // Ici dolu EAR yalniz "hicbir JVM'e bagli degil" bulgusuyla silinir.
+  if (aday.tur !== 'JVM_YOK' && plandaWar(planOku(r.plan_json))) {
+    throw hata(
+      409,
+      `${r.kok}/${r.ad}: ön kontrolde WAR görüldü ama "JVM yok" bulgusu yok — silinmedi.`,
+      'engel'
+    );
   }
 }
 

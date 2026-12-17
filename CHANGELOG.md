@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Server Hub › EAR Temizliği: içi dolu sahipsiz EAR / WAR'lar, 2026-12-17)
+
+- Hiçbir JVM'e bağlı olmayan EAR (domain.xml'de tanımı yok) artık aday: içindeki WAR'larla birlikte toplu ön kontrol, teyit, yedekle ve sil. Tanımı duran EAR engelli görünür.
+- Neden süzgeci ve "İlk 50 adayı seç" düğmesi; toplu teyitte WAR adları ve WAR'lı EAR sayısı.
+- WAR'lı EAR yalnız host controller çalışırken, domain controller aynı sunucudayken ve son 7 günde değişmemişse silinir; standalone JBoss, sembolik bağ ya da takma yol varsa reddedilir.
+- AWX'te güncel server_hub paketi gerekir (`ear_war_allowed`); eski paket WAR'lı EAR'ı reddeder, silmez. Sahada doğrulanmadı.
+
 ### Added (Server Hub › Kapsama: envanterde olmayan sunucuların listesi, 2026-12-17)
 
 - "N sunucu taramada çıktı ama envanterde yok" notundaki sayıya tıklayınca sunucular ürünleri ve son tarama tarihiyle listelenir.

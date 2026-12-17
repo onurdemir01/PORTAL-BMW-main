@@ -1306,6 +1306,8 @@ export interface EtKayit {
   topluId: string | null;
 }
 export interface EtAday {
+  /** WAR_YOK: içinde WAR yok. JVM_YOK: içi dolu olabilir, hiçbir JVM'e bağlı değil. Eski sunucuda yok (WAR_YOK). */
+  tur?: 'WAR_YOK' | 'JVM_YOK';
   host: string;
   ortam: string | null;
   prod: boolean;

@@ -134,12 +134,15 @@ function TopluOgeSatiri({
   const uzun = ls.length > LS_KISA_SATIR;
   const gosterilen = lsKisalt(ls, acik);
   const war = bilgiDegeri(k, 'war');
+  const warVar = Number(war) > 0;
   const alanlar: { etiket: string; deger: string }[] = [
     { etiket: 'Boyut', deger: kbMetin(bilgiDegeri(k, 'boyut_kb')) },
     { etiket: 'Dosya sayısı', deger: bilgiDegeri(k, 'dosya_sayisi') ?? '—' },
     { etiket: 'WAR', deger: war === '0' ? '0 (WAR yok)' : (war ?? '—') },
+    ...(warVar ? [{ etiket: 'WAR adları', deger: bilgiDegeri(k, 'war_adlari') ?? '—' }] : []),
     { etiket: 'domain.xml', deger: bilgiDegeri(k, 'domain_xml') ?? '—' },
     { etiket: 'Süreç', deger: bilgiDegeri(k, 'surec') ?? '—' },
+    { etiket: 'Değiştirilme', deger: bilgiDegeri(k, 'degistirilme') ?? '—' },
     {
       etiket: 'Kalan süre',
       deger: o.kalan == null ? 'bilinmiyor' : o.kalan <= 0 ? 'süre doldu' : sureMetni(o.kalan)
@@ -245,6 +248,7 @@ export function TopluTeyitPenceresi({
   const n = dahil.length;
   const beklenen = topluOnayMetni(n);
   const prodSayisi = dahil.filter((o) => o.k.prod).length;
+  const warliSayisi = dahil.filter((o) => Number(bilgiDegeri(o.k, 'war')) > 0).length;
   const toplamKb = dahil.reduce((t, o) => t + (Number(bilgiDegeri(o.k, 'boyut_kb')) || 0), 0);
   const asti = n > TOPLU_UST_SINIR;
   const ocoTamam = prodSayisi === 0 || /^\d{1,20}$/.test(ocoNo.trim());
@@ -357,7 +361,7 @@ export function TopluTeyitPenceresi({
           data-testid="et-toplu-ozet"
         >
           Dahil: {fmtNumber(n)} / {fmtNumber(ogeler.length)} EAR · PROD: {fmtNumber(prodSayisi)} ·
-          Toplam boyut: {kbMetin(toplamKb)}
+          İçi dolu (WAR’lı): {fmtNumber(warliSayisi)} · Toplam boyut: {kbMetin(toplamKb)}
         </p>
         <label className="block">
           <span className="text-[12px]">

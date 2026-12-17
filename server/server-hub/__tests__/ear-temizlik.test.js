@@ -399,6 +399,7 @@ test('ET1 adaylar: EAR_WAR_YOK bulgulari, prod fail-closed, xml VAR engeli, bici
   const bul = (h, ad) => l.adaylar.find((x) => x.host === h && x.ad === ad);
   assert.equal(l.adaylar.length, 7);
   assert.deepEqual(bul('HOSTA', 'APPX.ear'), {
+    tur: 'WAR_YOK',
     host: 'HOSTA',
     ortam: 'TEST',
     prod: false,
@@ -2925,4 +2926,101 @@ test('ETO4 kuyrukta beklerken pencere kapanirsa is ACILMADAN iptal (neden kayitt
     null,
     'Non-Production kayda numara yazilmamali'
   );
+});
+
+// ── ETJ (2026-12-17) ici dolu, hicbir JVM'e bagli olmayan EAR ──
+const jvmsiz = (ad, neden = 'TANIM_YOK') => ({
+  ...bulgu('/vhosting', ad, '7'),
+  code: 'EAR_JVM_YOK',
+  ear: { kok: '/vhosting', ad, jboss: '7', neden }
+});
+const dolu = (ad, ek = {}) => ({ ...temizKayit('/vhosting', ad, '7'), warSayisi: 2, ...ek });
+const WARLI = (ad) => ({
+  ...planEar('/vhosting', ad),
+  info: ['bicim\tACIK', 'boyut_kb\t12', 'war\t2', 'war_adlari\ta.war b.war']
+});
+
+test('ETJ1 EAR_JVM_YOK aday olur; tanimi duran engelli; iki bulgu tek aday (WAR_YOK)', async () => {
+  S.a = {
+    hosts: [
+      host(
+        'HOSTA',
+        'Non-Production',
+        [
+          jvmsiz('DOLU.ear'),
+          jvmsiz('TANIMLI.ear', 'SUNUCU_YOK'),
+          jvmsiz('KULLANILAN.ear'),
+          jvmsiz('CIFT.ear'),
+          bulgu('/vhosting', 'CIFT.ear', '7')
+        ],
+        [dolu('DOLU.ear'), dolu('TANIMLI.ear'), dolu('KULLANILAN.ear', { kullanim: undefined })]
+      )
+    ]
+  };
+  const l = await ET.liste(false);
+  assert.deepEqual(
+    l.adaylar.map((x) => [x.ad, x.tur]),
+    [
+      ['DOLU.ear', 'JVM_YOK'],
+      ['TANIMLI.ear', 'JVM_YOK'],
+      ['KULLANILAN.ear', 'JVM_YOK'],
+      ['CIFT.ear', 'WAR_YOK']
+    ]
+  );
+  assert.equal(l.adaylar[0].engel, null);
+  assert.match(l.adaylar[1].engel, /önce JBoss'tan kaldırın/);
+  assert.ok(l.adaylar[2].engel, 'kullanimi olculmemis EAR engelli kalir');
+  await reddeder(
+    ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'TANIMLI.ear' }),
+    409,
+    'engel'
+  );
+  assert.equal(S.launchlar.length, 0);
+});
+
+test('ETJ2 WAR izni: planda JVM_YOK adayina, silmede yalniz planda WAR goruldugunde gider', async () => {
+  S.a = {
+    hosts: [
+      host(
+        'HOSTA',
+        'Non-Production',
+        [jvmsiz('DOLU.ear'), bulgu('/vhosting', 'BOS.ear', '7')],
+        [dolu('DOLU.ear')]
+      )
+    ]
+  };
+  const k = await ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'DOLU.ear' });
+  assert.equal(S.launchlar.at(-1).extraVars.ear_war_allowed, true);
+  S.jobs.set(k.planJobId, sonucJob('PLAN', 'plan hazir', WARLI('DOLU.ear')));
+  assert.equal((await ET.tekKayit(k.id)).durum, 'PLAN_HAZIR');
+  await ET.sil(istek(), k.id, { onayMetni: 'DOLU.ear', planJobId: k.planJobId });
+  const sil = S.launchlar.at(-1).extraVars;
+  assert.deepEqual([sil.plan_only, sil.ear_fp, sil.ear_war_allowed], [false, FP, true]);
+  S.jobs.set(satir(k.id).sil_job_id, sonucJob('OK', 'silindi', PLAN_EAR));
+  await ET.tekKayit(k.id);
+  const b = await hazirPlan('BOS.ear');
+  assert.ok(
+    S.launchlar.every(
+      (x) => x.extraVars.ear_name !== 'BOS.ear' || !('ear_war_allowed' in x.extraVars)
+    )
+  );
+  await ET.sil(istek(), b.id, { onayMetni: 'BOS.ear', planJobId: b.planJobId });
+  assert.ok(!('ear_war_allowed' in S.launchlar.at(-1).extraVars));
+});
+
+test('ETJ3 planda WAR varken bulgu artik JVM_YOK degilse silinmez', async () => {
+  S.a = {
+    hosts: [host('HOSTA', 'Non-Production', [jvmsiz('DOLU.ear')], [dolu('DOLU.ear')])]
+  };
+  const k = await ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'DOLU.ear' });
+  S.jobs.set(k.planJobId, sonucJob('PLAN', 'plan hazir', WARLI('DOLU.ear')));
+  await ET.tekKayit(k.id);
+  S.a = { hosts: [host('HOSTA', 'Non-Production', [bulgu('/vhosting', 'DOLU.ear', '7')])] };
+  const once = S.launchlar.length;
+  await reddeder(
+    ET.sil(istek(), k.id, { onayMetni: 'DOLU.ear', planJobId: k.planJobId }),
+    409,
+    'engel'
+  );
+  assert.equal(S.launchlar.length, once);
 });

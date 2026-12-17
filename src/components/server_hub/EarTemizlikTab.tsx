@@ -31,6 +31,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { Modal } from '@/components/common/Modal';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import {
+  haricNedeni,
   kbMetin,
   ProdRozeti,
   SiradaRozeti,
@@ -122,19 +123,29 @@ export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | nul
 
 export const secilemezNedeni = onKontrolEngeli;
 
-/** Sunucu, yol ya da EAR adı süzgeci (büyük/küçük harf duyarsız). */
-export function adaySuz(adaylar: EtAday[], suzgec: string): EtAday[] {
+export type AdayTuru = 'WAR_YOK' | 'JVM_YOK';
+export const adayTuru = (a: EtAday): AdayTuru => a.tur ?? 'WAR_YOK';
+const TUR_ETIKET: Record<AdayTuru, string> = {
+  WAR_YOK: 'İçinde WAR yok',
+  JVM_YOK: 'Hiçbir JVM’e bağlı değil'
+};
+
+/** Sunucu, yol ya da EAR adı süzgeci (büyük/küçük harf duyarsız) ve aday türü ('' = hepsi). */
+export function adaySuz(adaylar: EtAday[], suzgec: string, tur: AdayTuru | '' = ''): EtAday[] {
   const q = suzgec.trim().toLowerCase();
-  if (!q) {
-    return adaylar;
-  }
-  return adaylar.filter((a) => `${a.host} ${a.kok}/${a.ad}`.toLowerCase().includes(q));
+  return adaylar.filter(
+    (a) =>
+      (!tur || adayTuru(a) === tur) &&
+      (!q || `${a.host} ${a.kok}/${a.ad}`.toLowerCase().includes(q))
+  );
 }
 
 const BILGI_ETIKET: Record<string, string> = {
   bicim: 'Biçim',
   war: 'WAR',
+  war_adlari: 'WAR adları',
   domain_xml: 'domain.xml',
+  domain_controller: 'Domain controller',
   surec: 'Süreç',
   boyut_kb: 'Boyut',
   dosya_sayisi: 'Dosya sayısı',
@@ -144,7 +155,9 @@ const BILGI_ETIKET: Record<string, string> = {
 const BILGI_SIRA = [
   'bicim',
   'war',
+  'war_adlari',
   'domain_xml',
+  'domain_controller',
   'surec',
   'boyut_kb',
   'dosya_sayisi',
@@ -545,6 +558,7 @@ export default function EarTemizlikTab() {
   const [simdi, setSimdi] = useState(() => Date.now());
   const [yoklamaHatalari, setYoklamaHatalari] = useState<Map<number, YoklamaHatasi>>(new Map());
   const [suzgec, setSuzgec] = useState('');
+  const [turSuzgec, setTurSuzgec] = useState<AdayTuru | ''>('');
   const [secili, setSecili] = useState<Set<string>>(() => new Set());
   const [topluMesgul, setTopluMesgul] = useState(false);
   const [topluSonuc, setTopluSonuc] = useState<EtTopluOnKontrolYanit | null>(null);
@@ -773,7 +787,7 @@ export default function EarTemizlikTab() {
   };
 
   const adaylar = useMemo(() => veri?.adaylar || [], [veri]);
-  const suzulmus = useMemo(() => adaySuz(adaylar, suzgec), [adaylar, suzgec]);
+  const suzulmus = useMemo(() => adaySuz(adaylar, suzgec, turSuzgec), [adaylar, suzgec, turSuzgec]);
   const secilemez = useCallback(
     (a: EtAday) => secilemezNedeni(a, sonKayit.get(adayAnahtari(a))?.k),
     [sonKayit]
@@ -800,6 +814,15 @@ export default function EarTemizlikTab() {
       }
       return m;
     });
+
+  // Ön kontrolü / silmesi başarısız olanlar sona: aynı 50 satır tekrar tekrar seçilmesin.
+  const denendi = (a: EtAday) => HATALI.has(sonKayit.get(adayAnahtari(a))?.k.durum ?? '');
+  const denenmemisOnce = [
+    ...suzSecilebilir.filter((a) => !denendi(a)),
+    ...suzSecilebilir.filter(denendi)
+  ];
+  const ilkleriSec = () =>
+    setSecili(new Set(denenmemisOnce.slice(0, TOPLU_UST_SINIR).map(adayAnahtari)));
 
   const topluOnKontrol = async () => {
     if (!secim.length || secim.length > TOPLU_UST_SINIR) {
@@ -918,10 +941,21 @@ export default function EarTemizlikTab() {
     adaylar.some((a) => adayAnahtari(a) === adayAnahtari(k))
       ? engelOf(k)
       : 'Taze taramada bu EAR artık aday değil; listeyi yenileyin';
-  const topluOgeler: TopluOge[] = (topluTeyitIdler || []).flatMap((id) => {
+  const ogeOf = (id: number): TopluOge[] => {
     const iz = izler.get(id);
     return iz ? [{ k: iz.k, kalan: kalanSaniye(iz, simdi), engel: topluEngel(iz.k) }] : [];
-  });
+  };
+  const topluOgeler: TopluOge[] = (topluTeyitIdler || []).flatMap(ogeOf);
+  // Pencere en çok üst sınır kadar planla açılır (silinebilir olanlar önce); kalanlar gönderimden sonra açılır.
+  const topluTeyitAc = () => {
+    const silinebilir = (id: number) => ogeOf(id).some((o) => !haricNedeni(o));
+    setTopluTeyitIdler(
+      [...hazirlar.filter(silinebilir), ...hazirlar.filter((id) => !silinebilir(id))].slice(
+        0,
+        TOPLU_UST_SINIR
+      )
+    );
+  };
   // Sırada kaydı olan toplu işlemler ("Sıradakileri iptal et").
   const topluGruplar = useMemo(() => {
     const m = new Map<string, { sirada: number; suren: number }>();
@@ -1099,18 +1133,19 @@ export default function EarTemizlikTab() {
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              İçinde WAR olmayan EAR’lar
+              Temizlenebilecek EAR / WAR’lar
             </h2>
             <p className="text-[12px] mt-0.5 max-w-3xl" style={{ color: 'var(--text-muted)' }}>
-              “Ön kontrol” sunucuda dizine salt okunur bakar (ls -ltr, WAR yeniden sayımı,
-              domain.xml referansı, onu kullanan süreç, yedek alanı) ve parmak izi alır. Çıktıyı
-              görüp teyit ettikten sonra “Yedekle ve sil” önce tar.gz yedek alır, sonra siler;
-              içerik ön kontrolden sonra değiştiyse hiçbir şey silinmez. Plan{' '}
-              {fmtNumber(veri?.planGecerlilikDk ?? 30)} dakika geçerlidir. Uyarı, silmeden sonra
-              başlatılan Uygulama Envanteri taraması bitince kalkar. Toplu işte satırları seçip
-              “Seçilenlere ön kontrol” ile başlatın; hazır planları “Hazır olanları toplu teyit et”
-              penceresinde her birinin çıktısını görerek onaylayın. Aynı sunucudaki silmeler sırayla
-              başlar.
+              İki tür aday vardır: içinde WAR olmayan EAR ve içi dolu olsa da hiçbir JVM’e bağlı
+              olmayan EAR (içindeki WAR’larla birlikte silinir). “Ön kontrol” sunucuda dizine salt
+              okunur bakar (ls -ltr, WAR yeniden sayımı, domain.xml referansı, onu kullanan süreç,
+              yedek alanı) ve parmak izi alır. Çıktıyı görüp teyit ettikten sonra “Yedekle ve sil”
+              önce tar.gz yedek alır, sonra siler; içerik ön kontrolden sonra değiştiyse hiçbir şey
+              silinmez. Plan {fmtNumber(veri?.planGecerlilikDk ?? 30)} dakika geçerlidir. Uyarı,
+              silmeden sonra başlatılan Uygulama Envanteri taraması bitince kalkar. Toplu işte
+              satırları seçip “Seçilenlere ön kontrol” ile başlatın; hazır planları “Hazır olanları
+              toplu teyit et” penceresinde her birinin çıktısını görerek onaylayın. Aynı sunucudaki
+              silmeler sırayla başlar.
             </p>
           </div>
           <button
@@ -1151,6 +1186,24 @@ export default function EarTemizlikTab() {
               value={suzgec}
               onChange={(e) => setSuzgec(e.target.value)}
             />
+            <select
+              className="input-modern text-[12px] w-auto"
+              aria-label="Aday türü"
+              value={turSuzgec}
+              onChange={(e) => setTurSuzgec(e.target.value as AdayTuru | '')}
+            >
+              <option value="">Tüm nedenler ({fmtNumber(adaylar.length)})</option>
+              {(Object.keys(TUR_ETIKET) as AdayTuru[]).map((t) => (
+                <option key={t} value={t}>
+                  {TUR_ETIKET[t]} ({fmtNumber(adaylar.filter((a) => adayTuru(a) === t).length)})
+                </option>
+              ))}
+            </select>
+            {suzSecilebilir.length > TOPLU_UST_SINIR && (
+              <button type="button" className="btn-secondary text-[12px]" onClick={ilkleriSec}>
+                İlk {fmtNumber(TOPLU_UST_SINIR)} adayı seç
+              </button>
+            )}
             <button
               type="button"
               className="btn-secondary text-[12px]"
@@ -1167,15 +1220,12 @@ export default function EarTemizlikTab() {
                 : `Seçilenlere ön kontrol (${fmtNumber(secim.length)})`}
             </button>
             {hazirlar.length > 0 && (
-              <button
-                type="button"
-                className="btn-danger text-[12px]"
-                onClick={() => setTopluTeyitIdler(hazirlar)}
-              >
+              <button type="button" className="btn-danger text-[12px]" onClick={topluTeyitAc}>
                 Hazır olanları toplu teyit et ({fmtNumber(hazirlar.length)})
+                {hazirlar.length > TOPLU_UST_SINIR && ` — ilk ${fmtNumber(TOPLU_UST_SINIR)}`}
               </button>
             )}
-            {suzgec.trim() && (
+            {(suzgec.trim() || turSuzgec) && (
               <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                 {fmtNumber(suzulmus.length)} / {fmtNumber(adaylar.length)} aday gösteriliyor
               </span>
@@ -1212,7 +1262,7 @@ export default function EarTemizlikTab() {
           <LoadingLogo />
         ) : veri && !adaylar.length ? (
           <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-            Taze taramada “EAR içinde WAR yok” uyarısı yok.
+            Taze taramada temizlenecek EAR yok (WAR’sız ya da hiçbir JVM’e bağlı olmayan).
           </div>
         ) : veri ? (
           <div
@@ -1235,6 +1285,7 @@ export default function EarTemizlikTab() {
                   <th className="text-left px-3 py-1.5 font-medium">Sunucu</th>
                   <th className="text-left px-3 py-1.5 font-medium">Ortam</th>
                   <th className="text-left px-3 py-1.5 font-medium">Yol</th>
+                  <th className="text-left px-3 py-1.5 font-medium">Neden</th>
                   <th className="text-left px-3 py-1.5 font-medium">JBoss</th>
                   <th className="text-left px-3 py-1.5 font-medium">Envanter tarihi</th>
                   <th className="text-left px-3 py-1.5 font-medium">Engel</th>
@@ -1273,6 +1324,7 @@ export default function EarTemizlikTab() {
                       <td className="px-3 py-1 font-mono break-all">
                         {a.kok}/{a.ad}
                       </td>
+                      <td className="px-3 py-1">{TUR_ETIKET[adayTuru(a)]}</td>
                       <td className="px-3 py-1">{a.jboss}</td>
                       <td
                         className="px-3 py-1 whitespace-nowrap"

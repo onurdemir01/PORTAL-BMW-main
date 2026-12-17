@@ -429,7 +429,7 @@ describe('EarTemizlikTab', () => {
         <EarTemizlikTab />
       </SekmeKabi>
     );
-    expect(await screen.findByText(/uyarısı yok/)).toBeInTheDocument();
+    expect(await screen.findByText(/temizlenecek EAR yok/)).toBeInTheDocument();
     expect(cagrilar).toHaveLength(1);
 
     const kok = path.resolve(__dirname, '..', '..', '..', '..');
@@ -1119,6 +1119,47 @@ describe('EarTemizlikTab toplu', () => {
     );
     expect(dugme).toHaveTextContent('(50)');
     expect(dugme).toBeEnabled();
+  });
+
+  it('ETT18 neden sütunu ve süzgeci; "İlk 50 adayı seç" yalnız süzülmüş ilk 50 satırı seçer', async () => {
+    const jvmsiz = Array.from({ length: 52 }, (_, i) =>
+      aday({ host: `hostn${100 + i}`, tur: 'JVM_YOK' })
+    );
+    yonlendir = () => yanit(liste([aday(), ...jvmsiz]));
+    render(<EarTemizlikTab />);
+    expect(await screen.findAllByTestId('et-aday')).toHaveLength(53);
+    fireEvent.change(screen.getByLabelText('Aday türü'), { target: { value: 'WAR_YOK' } });
+    expect(screen.getAllByTestId('et-aday')).toHaveLength(1);
+    expect(screen.getByTestId('et-aday')).toHaveTextContent('İçinde WAR yok');
+    expect(screen.queryByRole('button', { name: /adayı seç/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Aday türü'), { target: { value: 'JVM_YOK' } });
+    const satirlar = screen.getAllByTestId('et-aday');
+    expect(satirlar).toHaveLength(52);
+    expect(satirlar[0]).toHaveTextContent('Hiçbir JVM’e bağlı değil');
+    fireEvent.click(screen.getByRole('button', { name: 'İlk 50 adayı seç' }));
+    const dugme = screen.getByRole('button', { name: /Seçilenlere ön kontrol/ });
+    expect(dugme).toHaveTextContent('(50)');
+    expect(dugme).toBeEnabled();
+  });
+
+  it('ETT19 ilk 50: başarısız ön kontrol sona; toplu teyit en çok 50 planla açılır', async () => {
+    const ad = (i: number) => `hostn${100 + i}`;
+    const adaylar = Array.from({ length: 52 }, (_, i) => aday({ host: ad(i), tur: 'JVM_YOK' }));
+    let kayitlar = [0, 1].map((i) => kayit('PLAN_HATA', { id: i + 1, host: ad(i) }));
+    yonlendir = () => yanit(liste(adaylar, kayitlar));
+    const ilk = render(<EarTemizlikTab />);
+    await screen.findAllByTestId('et-aday');
+    fireEvent.click(screen.getByRole('button', { name: 'İlk 50 adayı seç' }));
+    const kutu = (i: number) =>
+      screen.getByRole('checkbox', { name: `Seç ${ad(i)} /vhosting/ORSTPCOMPLIANCE.ear` });
+    expect(kutu(0)).not.toBeChecked();
+    expect(kutu(1)).not.toBeChecked();
+    expect(kutu(51)).toBeChecked();
+    ilk.unmount();
+    kayitlar = adaylar.map((a, i) => kayit('PLAN_HAZIR', { id: i + 1, host: a.host }));
+    render(<EarTemizlikTab />);
+    fireEvent.click(await screen.findByRole('button', { name: /toplu teyit et \(52\) — ilk 50/ }));
+    expect(await screen.findAllByTestId('et-toplu-oge')).toHaveLength(50);
   });
 
   it('ETT12 seçim yalnız süzülmüş satırlar; seçilemez olan seçimden düşer, sonra seçili geri gelmez', async () => {
