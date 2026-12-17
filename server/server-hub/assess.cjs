@@ -164,6 +164,47 @@ const ERISIM_SORUNU = {
   SCAN_NO_OUTPUT: 'sunucudan veri gelmedi'
 };
 
+/** Yukleme izi bilgi satirlari: sunucu YAZILDI, dislama degil. */
+const YUKLEME_BILGI = new Set(['HOST_DUPLICATE_SAME_MACHINE', 'DUPLICATE_ROWS_DROPPED']);
+const KAPSAMA_LISTE_TAVANI = 500;
+
+/**
+ * Kapsamada "veri gelmeyen" sunucunun nedeni (2026-12-17, kullanici: "bunlarin hangi sunucular oldugunu ve neden
+ * erisilemedigini nasil anlayabiliriz?"). Sebep kodlari: HOST_UNREACHABLE / SCAN_NO_OUTPUT (son kosunun yukleme
+ * izi), YUKLENEMEDI (baska bir yukleme izi; `iz`), SON_TARAMADA_YOK (eskiden taranmis; `sonTarama`), HIC_TARANMADI
+ * (envanterde var, taramada hic izi yok). Saf islev; (host) => { host, sebep, env, sonTarama, iz? } dondurur.
+ */
+function veriGelmemeNedeni({ data, hosts, latestScan }) {
+  const son = gunNo(latestScan);
+  const iz = new Map();
+  for (const r of data.loadIssues || []) {
+    const k = U(shortHost(r.host));
+    const gun = gunNo(tarihStr(r.scan_date));
+    const issue = U(r.issue);
+    if (!k || gun == null || YUKLEME_BILGI.has(issue) || (son != null && son - gun > 1)) {
+      continue;
+    }
+    const runAt = zamanMs(r.run_at) ?? 0;
+    if (!iz.has(k) || runAt > iz.get(k).runAt) {
+      iz.set(k, { issue, runAt });
+    }
+  }
+  const tarama = new Map(hosts.map((h) => [U(h.host), h]));
+  const ortam = new Map((data.invEnv || []).map((r) => [U(shortHost(r.host)), r.env || null]));
+  return (host) => {
+    const h = tarama.get(host);
+    const temel = { host, env: ortam.get(host) || h?.env || null, sonTarama: h?.scanDate || null };
+    const issue = iz.get(host)?.issue;
+    if (issue && ERISIM_SORUNU[issue]) {
+      return { ...temel, sebep: issue };
+    }
+    if (issue) {
+      return { ...temel, sebep: 'YUKLENEMEDI', iz: issue };
+    }
+    return { ...temel, sebep: h ? 'SON_TARAMADA_YOK' : 'HIC_TARANMADI' };
+  };
+}
+
 /** JBoss satiri KALINTI mi (2026-10-08). Tarayici notu iki durumu yazar: dizin var ama
  *  jboss-cli ve host XML yok; ya da dogru kullanici (was) ust dizine giremiyor (izin). Ikisi de
  *  'CLI calistirilamadi' degil 'kullanilan kurulum yok' demektir. */
@@ -3778,7 +3819,14 @@ function assess(data, opts = {}) {
   // IKI KAYNAK AYRI: envanter dbo.Inventory (urun sutunlari) ve dbo.MWAppsInventory (JVM
   // sayisi); tarama ise Server_Hub_* tablolari. Biri otekini DUZELTMEZ - fark bilgidir.
   // (envanterHostlari yukarida, tazelik/web katmani kapilarindan once kuruldu)
-  const tarananlar = new Set(genel.map((h) => U(h.host)));
+  // KAPSAMA KUMESI `genel` DEGILDIR (2026-12-17, kullanici: "112 sunucu erisilemeyen gozukuyor, neye gore?").
+  // Genel envanter disi sinif (EVM / PRV, SPECIAL_HOST_RE) ana kartlara girmez ama TARANIR; payda onlari
+  // tasirken paydan dusunce taranmis ~110 sunucu "erisilemeyen" gorunuyordu. Son kosuda erisilemeyen / veri
+  // vermeyen sunucu (ERISIM_SORUNU) ise dunku satiri dursa da veri cekilmis sayilmaz.
+  const sonKosudaYok = (h) => h.loadExcludedIssues.some((x) => ERISIM_SORUNU[x.issue]);
+  const kapsam = hosts.filter((h) => !h.taramadanDustu && !sonKosudaYok(h));
+  const tarananlar = new Set(kapsam.map((h) => U(h.host)));
+  const veriNedeni = veriGelmemeNedeni({ data, hosts, latestScan });
   /** Envanterde bu urunu tasiyan host'lar. */
   const envanterUrun = (p) => {
     const out = new Set();
@@ -3796,7 +3844,7 @@ function assess(data, opts = {}) {
       // JBoss icin olcut: JVM satiri geldi mi. "urun kurulu" demek yetmez - veri cekemediysek
       // o sunucu hakkinda hicbir sey bilmiyoruz.
       // "Yalniz envanterde" satiri tarama verisi DEGILDIR (2026-11-14).
-      for (const h of genel) {
+      for (const h of kapsam) {
         if ((h.jvms || []).some((j) => !yalnizEnvanter(j))) {
           out.add(U(h.host));
         }
@@ -3806,7 +3854,7 @@ function assess(data, opts = {}) {
     // `web` host basina GOMULU satirlardan geliyor (genel.flatMap) ve `host` alani
     // TASIMIYOR - w.host kullanmak hepsini bos anahtara toplar (ilk surumde oldu, smoke
     // testte RHA/NGINX kapsamasi 0 cikti).
-    for (const h of genel) {
+    for (const h of kapsam) {
       if ((h.web || []).some((w) => w.product === p)) {
         out.add(U(h.host));
       }
@@ -3821,6 +3869,7 @@ function assess(data, opts = {}) {
     const env = envanterUrun(p);
     const tar = taranmisUrun(p);
     const eslesen = [...env].filter((h) => tar.has(h));
+    const eksik = [...env].filter((h) => !tar.has(h)).sort(varsayilanSira);
     return {
       inventoryUnknown: !!invUnknown[p],
       inventory: env.size,
@@ -3828,11 +3877,12 @@ function assess(data, opts = {}) {
       // ENVANTERDE OLMAYAN AMA TARAMADA CIKAN: envanter eksik demektir, gizlenmemeli.
       scannedNotInInventory: [...tar].filter((h) => !env.has(h)).length,
       missing: env.size - eslesen.length,
-      // Erisilemeyen ILK 50 sunucu: ekran "kimler" sorusunu da cevaplayabilsin.
-      missingHosts: [...env]
-        .filter((h) => !tar.has(h))
-        .sort(varsayilanSira)
-        .slice(0, 50)
+      // Veri gelmeyen ILK 50 sunucu: ekran "kimler" sorusunu da cevaplayabilsin.
+      missingHosts: eksik.slice(0, 50),
+      // Her biri icin neden (taranan sunucuda urun gorulmediyse URUN_GORULMEDI).
+      missingDetail: eksik
+        .slice(0, KAPSAMA_LISTE_TAVANI)
+        .map((h) => (tarananlar.has(h) ? { host: h, sebep: 'URUN_GORULMEDI' } : veriNedeni(h)))
     };
   };
 
@@ -3861,8 +3911,10 @@ function assess(data, opts = {}) {
   // basina sayi tutar, tarama server-config basina satir; karsilastirilabilen tek birim sunucu basina sayi.
   // Ozdeslik: scannedTotal = scanned + scannedOverInventory + scannedNotInInventory.
   const tarJvmByHost = new Map();
-  for (const h of genel) {
+  let jvmTaranan = 0;
+  for (const h of kapsam) {
     const n = (h.jvms || []).filter((j) => j.source !== 'envanter').length;
+    jvmTaranan += n;
     if (n) {
       tarJvmByHost.set(U(h.host), (tarJvmByHost.get(U(h.host)) || 0) + n);
     }
@@ -3900,7 +3952,14 @@ function assess(data, opts = {}) {
       missing: eksikHostlar.length,
       // Erisilemeyenlerden Retirement'ta uygulamasi durdurulmus / silinmis olanlar (beklenen olabilir).
       missingRetirement: eksikRetirement ? eksikRetirement.length : null,
-      missingRetirementHosts: eksikRetirement ? eksikRetirement.slice(0, 200) : []
+      missingRetirementHosts: eksikRetirement ? eksikRetirement.slice(0, 200) : [],
+      // Hangi sunucular ve neden (Retirement kayitlari ile).
+      missingDetail: [...eksikHostlar]
+        .sort(varsayilanSira)
+        .slice(0, KAPSAMA_LISTE_TAVANI)
+        .map((h) => ({ ...veriNedeni(h), retirement: retSunucu?.get(h)?.kayitlar || null })),
+      // Kapsamaya giren ama ana kartlara girmeyen sinif (EVM / PRV).
+      specialScanned: kapsam.filter((h) => h.hostClass === 'ozel').length
     },
     products: {
       JBOSS: kapsamaSatiri('JBOSS'),
@@ -3914,7 +3973,7 @@ function assess(data, opts = {}) {
       // Envanterdeki JVM'lerden verisi cekilen (sunucu basina min(taranan, envanter)): <= inventory.
       scanned: jvmEslesen,
       // Taramanin getirdigi butun JVM satirlari (eski 'scanned').
-      scannedTotal: jvms.filter((j) => j.source !== 'envanter').length,
+      scannedTotal: jvmTaranan,
       // Envanterde JBoss olan sunucuda taramanin envanterden FAZLA buldugu JVM (envanter eksik sayiyor).
       scannedOverInventory: jvmFazla,
       // Envanterde JBoss olarak gorunmeyen (ya da hic olmayan) sunuculardaki JVM'ler ve o sunucu sayisi.

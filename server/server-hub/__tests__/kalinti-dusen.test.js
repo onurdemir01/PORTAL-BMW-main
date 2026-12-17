@@ -11,6 +11,7 @@
 //   (sayilar degismez); Retirement okunamazsa ayrim null (0 denmez).
 // KD8 (2026-12-16, ayni soru, 3. oneri): tarama bu gece sunucuya erisemediyse (Ansible yukleyicisi LoadIssues'a
 //   HOST_UNREACHABLE / SCAN_NO_OUTPUT yazar) dunku veri o gun taze sayilmaz, eylem uretilmez; metin "erisilemedi".
+// KD9 (2026-12-17): Kapsama EVM / PRV sinifini da taranmis sayar; veri gelmeyen her sunucunun sebebi yazilir.
 'use strict';
 
 const { test } = require('node:test');
@@ -255,6 +256,53 @@ test('KD5 erisilemeyen ve taramadan dusen sunucularda Retirement ayrimi; sayilar
     ]
   );
   assert.ok(!flattenFindings(r.hosts).some((f) => f.host === 'ORJRET01'));
+});
+
+// KD9 (2026-12-17): 113 EVM / PRV sunucusu tarandigi halde "112 erisilemeyen" yaziyordu.
+test('KD9 kapsama: ozel sinif taranmis sayilir; veri gelmeyenin sebebi yazilir', () => {
+  const v = retVeri();
+  v.hosts.push({ host: 'OREVMAP07', scan_date: D, products: 'IHS' });
+  v.web = v.web || [];
+  v.web.push({ host: 'OREVMAP07', product: 'IHS', syntax: 'OK' });
+  v.hosts.push({ host: 'ORJDUN01', scan_date: '2026-10-07', products: 'JBOSS7' });
+  v.invEnv.push(
+    { host: 'OREVMAP07', invProducts: ['IHS'] },
+    { host: 'ORJDUN01', env: 'PROD' },
+    { host: 'ORJIZ01' }
+  );
+  v.invEnv.find((x) => x.host === 'ORJBOK01').invProducts = ['IHS'];
+  const iz = (host, issue) => ({
+    host,
+    issue,
+    scan_date: D,
+    run_at: new Date(NOW).toISOString()
+  });
+  v.loadIssues = [
+    iz('ORJDUN01', 'HOST_UNREACHABLE'),
+    iz('ORJYOK01', 'SCAN_NO_OUTPUT'),
+    iz('ORJIZ01', 'SEGMENT_MIXED'),
+    iz('ORJYOK02', 'DUPLICATE_ROWS_DROPPED')
+  ];
+  const r = assess(v);
+  const k = r.summary.scanCoverage.hosts;
+  assert.equal(k.specialScanned, 1);
+  assert.deepEqual([k.inventory, k.scanned, k.missing], [9, 3, 6]);
+  assert.deepEqual(Object.fromEntries(k.missingDetail.map((x) => [x.host, x.sebep])), {
+    ORJDUN01: 'HOST_UNREACHABLE',
+    ORJYOK01: 'SCAN_NO_OUTPUT',
+    ORJIZ01: 'YUKLENEMEDI',
+    ORJYOK02: 'HIC_TARANMADI',
+    ORJTPQ01: 'SON_TARAMADA_YOK',
+    ORJRET01: 'SON_TARAMADA_YOK'
+  });
+  const d = Object.fromEntries(k.missingDetail.map((x) => [x.host, x]));
+  assert.equal(d.ORJDUN01.env, 'PROD');
+  assert.equal(d.ORJIZ01.iz, 'SEGMENT_MIXED');
+  assert.equal(d.ORJRET01.sonTarama, '2026-10-05');
+  assert.deepEqual(d.ORJRET01.retirement, [12, 15]);
+  const ihs = r.summary.scanCoverage.products.IHS;
+  assert.equal(ihs.scanned, 1, 'ozel sinifin web satiri da sayilir');
+  assert.deepEqual(ihs.missingDetail, [{ host: 'ORJBOK01', sebep: 'URUN_GORULMEDI' }]);
 });
 
 test('KD6 Retirement okunamadi / yok: ayrim null (0 denmez), alanlar yine sekilli', () => {

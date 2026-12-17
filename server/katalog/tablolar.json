@@ -6246,7 +6246,7 @@
       },
       {
         "ad": "Server Hub değerlendirme (boşta IP)",
-        "dosya": "server/server-hub/assess.cjs:841",
+        "dosya": "server/server-hub/assess.cjs:882",
         "uzerinden": "server/server-hub/index.cjs"
       },
       {
@@ -6354,7 +6354,7 @@
       },
       {
         "ad": "Server Hub değerlendirme",
-        "dosya": "server/server-hub/assess.cjs:580",
+        "dosya": "server/server-hub/assess.cjs:621",
         "uzerinden": "server/server-hub/index.cjs"
       }
     ],

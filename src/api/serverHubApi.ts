@@ -380,6 +380,9 @@ export interface ShSummary {
        */
       missingRetirement?: number | null;
       missingRetirementHosts?: string[];
+      missingDetail?: ShVeriGelmeyen[];
+      /** Kapsamaya giren, ana kartlara girmeyen EVM / PRV sunucuları. */
+      specialScanned?: number;
     };
     products: Record<
       'JBOSS' | 'RHA' | 'IHS' | 'NGINX',
@@ -391,6 +394,7 @@ export interface ShSummary {
         scannedNotInInventory: number;
         missing: number;
         missingHosts: string[];
+        missingDetail?: ShVeriGelmeyen[];
       }
     >;
     jvm: {
@@ -407,6 +411,17 @@ export interface ShSummary {
   };
   /** Cift satir (2026-11-14): loadLatest'in dogal anahtarla ayikladigi satir sayisi (en son yukleme kaldi). */
   ciftSatir?: { toplam: number; tablolar: Record<string, number> };
+}
+/** Kapsamada verisi gelmeyen bir sunucu ve nedeni (assess.cjs veriGelmemeNedeni). */
+export interface ShVeriGelmeyen {
+  host: string;
+  sebep: string;
+  env?: string | null;
+  sonTarama?: string | null;
+  /** sebep = YUKLENEMEDI ise yükleyicinin sorun kodu. */
+  iz?: string;
+  /** Retirement kayıt numaraları (yalnız "Sunucu (tümü)" satırında). */
+  retirement?: number[] | null;
 }
 /** EK-2: son basarili yukleme FRESH_MAX_DAYS'ten eskiyse /overview ve /findings bunu tasir. */
 export type ShStaleFleet = { lastLoad?: string | null; ageDays?: number | null } | null;

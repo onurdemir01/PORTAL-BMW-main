@@ -248,7 +248,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(hucreler('Red Hat Apache')).toEqual(['Red Hat Apache', '10', '9', '%90', '1 sunucu']);
     expect(satir('Red Hat Apache').querySelectorAll('td')[4]).toHaveAttribute(
       'title',
-      'Erişilemeyen (ilk 1): ORCWAP09'
+      'Veri gelmeyen (ilk 1): ORCWAP09'
     );
     // Envanterde sutun yok: sayi 0 DEGIL, bilinmiyor.
     expect(hucreler('IBM HTTP Server')).toEqual([
@@ -373,6 +373,46 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(screen.queryByText('ORCJAP77')).toBeNull();
   });
 
+  it('SO8 Kapsama: veri gelmeyen sayısı açılınca sunucular nedenine göre listelenir', async () => {
+    m.overview.mockResolvedValue(
+      yanit({
+        summary: {
+          ...OZET_V3,
+          scanCoverage: {
+            ...OZET_V3.scanCoverage,
+            hosts: {
+              inventory: 14,
+              scanned: 11,
+              scannedNotInInventory: 0,
+              missing: 3,
+              missingRetirement: 1,
+              specialScanned: 4,
+              missingDetail: [
+                { host: 'ORCJAP80', sebep: 'HIC_TARANMADI', env: 'PROD', retirement: [12] },
+                { host: 'ORCJAP81', sebep: 'HOST_UNREACHABLE', sonTarama: '2026-11-25' },
+                { host: 'ORCJAP82', sebep: 'HOST_UNREACHABLE' }
+              ]
+            }
+          }
+        }
+      })
+    );
+    render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    expect(screen.queryByTestId('veri-gelmeyen')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^3 sunucu/ }));
+    const gruplar = [...screen.getByTestId('veri-gelmeyen').children].map((g) =>
+      metin(g as HTMLElement)
+    );
+    expect(gruplar[0]).toMatch(
+      /^Son taramada AWX sunucuya bağlanamadı .*: 2ORCJAP81 · son tarama 25\.11\.2026ORCJAP82$/
+    );
+    expect(gruplar[1]).toMatch(/^Hiç taranmamış.*: 1ORCJAP80 · PROD · Retirement #12$/);
+    expect(screen.getByText(/4 EVM \/ PRV sunucusu bu tabloda sayılır/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^3 sunucu/ }));
+    expect(screen.queryByTestId('veri-gelmeyen')).toBeNull();
+  });
+
   it('SO7 Retirement ayrımı: Kapsama notu ve taramadan düşen bandı', async () => {
     const ozet = (missingRetirement: number | null, retirementSayisi: number | null) => ({
       ...OZET_V3,
@@ -413,7 +453,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(metin(satir.querySelectorAll('td')[4] as HTMLElement)).toBe("3 sunucuRetirement'ta: 2");
     const not = screen.getByTestId('kapsama-retirement');
     expect(metin(not)).toBe(
-      'Erişilemeyen 3 sunucu: 2 tanesi Retirement’ta (uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen); 1 tanesi açıklanmamış. Retirement’takiler hariç sunucu kapsaması %92.'
+      'Veri gelmeyen 3 sunucu: 2 tanesi Retirement’ta (uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen); 1 tanesi açıklanmamış. Retirement’takiler hariç sunucu kapsaması %92.'
     );
     expect(not.getAttribute('title')).toBe('ORCJAP77, ORCJAP80');
     expect(metin(screen.getByTestId('td-retirement'))).toMatch(
@@ -443,7 +483,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     render(<ServerHubPage />);
     await screen.findByText(/Kapsama — envanterde ne var/);
     expect(metin(screen.getByTestId('kapsama-retirement'))).toBe(
-      'Erişilemeyen 3 sunucunun hiçbiri Retirement’ta değil — beklenmedik olabilir.'
+      'Veri gelmeyen 3 sunucunun hiçbiri Portal’daki Retirement kayıtlarında değil; hangileri ve neden: yukarıdaki sayıya tıklayın.'
     );
     expect(metin(screen.getByTestId('td-retirement'))).toMatch(/hiçbiri Retirement'ta değil/);
     // saf

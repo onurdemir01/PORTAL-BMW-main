@@ -35,7 +35,8 @@ import {
   type ShRollback,
   type ShUnattributed,
   type ShRetireSonuc,
-  type ShFix
+  type ShFix,
+  type ShVeriGelmeyen
 } from '@/api/serverHubApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
@@ -1384,11 +1385,61 @@ function Kpi({
 // Kapsama tablosunun satiri. MODUL DUZEYINDE (2026-10-03): eskiden KapsamaPaneli'nin
 // render'i icinde tanimliydi; her render'da YENI bir bilesen turu olusuyor, React tum
 // satirlari sokup yeniden kuruyordu (react-hooks/static-components).
+const VERI_NEDENI: Readonly<Record<string, string>> = {
+  HOST_UNREACHABLE:
+    'Son taramada AWX sunucuya bağlanamadı (DNS’te yok, kapalı ya da SSH erişimi yok)',
+  SCAN_NO_OUTPUT: 'Sunucuya bağlanıldı ama tarama veri getirmedi',
+  YUKLENEMEDI: 'Tarandı ama veritabanına yazılamadı',
+  SON_TARAMADA_YOK: 'Eskiden taranıyordu, son taramada yok (AWX envanterinden çıkmış olabilir)',
+  HIC_TARANMADI: 'Hiç taranmamış: dbo.Inventory’de var, AWX envanterinde olmayabilir',
+  URUN_GORULMEDI: 'Sunucu tarandı, bu ürün görülmedi (envanter kaydı eski olabilir)'
+};
+
+/** Verisi gelmeyen sunucular, nedene göre gruplu; kalabalık grup üstte. Saf. */
+export function veriNedeniGruplari(l: readonly ShVeriGelmeyen[]): [string, ShVeriGelmeyen[]][] {
+  const m = new Map<string, ShVeriGelmeyen[]>();
+  for (const x of l) {
+    m.set(x.sebep, [...(m.get(x.sebep) || []), x]);
+  }
+  return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+function VeriGelmeyenListesi({ l }: Readonly<{ l: readonly ShVeriGelmeyen[] }>) {
+  return (
+    <div className="space-y-2 text-left text-[11px]" data-testid="veri-gelmeyen">
+      {veriNedeniGruplari(l).map(([neden, sunucular]) => (
+        <div key={neden}>
+          <div className="font-semibold">
+            {VERI_NEDENI[neden] || neden}: {fmtNumber(sunucular.length)}
+          </div>
+          <div
+            className="mt-0.5 max-h-56 overflow-auto font-mono grid gap-x-4 gap-y-0.5"
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))' }}
+          >
+            {sunucular.map((s) => (
+              <div key={s.host}>
+                {s.host}
+                <span style={{ color: 'var(--text-muted)' }}>
+                  {s.env && ` · ${s.env}`}
+                  {s.sonTarama && ` · son tarama ${fmtDate(s.sonTarama)}`}
+                  {s.iz && ` · ${s.iz}`}
+                  {s.retirement && ` · Retirement ${s.retirement.map((k) => `#${k}`).join(', ')}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function KapsamaSatiri({
   ad,
   env,
   tar,
   eksikHosts,
+  eksikDetay,
   birim = 'sunucu',
   envBilinmiyor = false,
   eksikAlt
@@ -1397,12 +1448,15 @@ function KapsamaSatiri({
   env: number;
   tar: number;
   eksikHosts?: string[];
+  /** Verisi gelmeyen sunucular ve nedenleri; doluysa hücre listeyi açar. */
+  eksikDetay?: ShVeriGelmeyen[];
   birim?: string;
-  /** Erişilemeyen hücresinin altına küçük açıklama (ör. "Retirement'ta: 2"). */
+  /** Veri gelmeyen hücresinin altına küçük açıklama (ör. "Retirement'ta: 2"). */
   eksikAlt?: string;
   /** Envanterde bu ürünün sütunu YOK — sayı 0 değil, BİLİNMİYOR. */
   envBilinmiyor?: boolean;
 }>) {
+  const [acik, setAcik] = useState(false);
   // "SUTUN YOK" ILE "ENVANTERDE YOK" AYRI: ikisini 0 diye gostermek, envanterde hic
   // kayit olmadigi izlenimi verir ve kapsama yuzdesi uydurma olur.
   if (envBilinmiyor) {
@@ -1440,7 +1494,9 @@ function KapsamaSatiri({
         : p >= 90
           ? SEV.warning.color
           : SEV.danger.color;
-  return (
+  const eksikMetni = env - tar > 0 ? `${fmtNumber(env - tar)} ${birim}` : '—';
+  const acilir = env - tar > 0 && !!eksikDetay?.length;
+  const satir = (
     <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
       <td className="px-2.5 py-1.5 font-semibold">{ad}</td>
       <td className="px-2.5 py-1.5 text-right tabular-nums">{fmtNumber(env)}</td>
@@ -1458,11 +1514,23 @@ function KapsamaSatiri({
         style={{ color: env - tar > 0 ? SEV.danger.color : 'var(--text-muted)' }}
         title={
           eksikHosts && eksikHosts.length
-            ? `Erişilemeyen (ilk ${eksikHosts.length}): ${eksikHosts.join(', ')}`
+            ? `Veri gelmeyen (ilk ${eksikHosts.length}): ${eksikHosts.join(', ')}`
             : undefined
         }
       >
-        {env - tar > 0 ? `${fmtNumber(env - tar)} ${birim}` : '—'}
+        {acilir ? (
+          <button
+            type="button"
+            className="underline"
+            aria-expanded={acik}
+            title="Hangi sunucular, neden"
+            onClick={() => setAcik((x) => !x)}
+          >
+            {eksikMetni} {acik ? '▴' : '▾'}
+          </button>
+        ) : (
+          eksikMetni
+        )}
         {eksikAlt && (
           <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
             {eksikAlt}
@@ -1470,6 +1538,18 @@ function KapsamaSatiri({
         )}
       </td>
     </tr>
+  );
+  return (
+    <>
+      {satir}
+      {acilir && acik && (
+        <tr>
+          <td colSpan={5} className="px-2.5 py-2" style={{ background: 'var(--bg-elevated)' }}>
+            <VeriGelmeyenListesi l={eksikDetay} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -1486,7 +1566,8 @@ function KapsamaRetirementNotu({
   if (h.missingRetirement === null) {
     return (
       <span data-testid="kapsama-retirement">
-        Retirement okunamadı: erişilemeyen sunucuların hangilerinin retire edildiği ayrılamadı.{' '}
+        Retirement okunamadı: veri gelmeyen sunucuların hangilerinin retire edildiği
+        ayrılamadı.{' '}
       </span>
     );
   }
@@ -1494,8 +1575,8 @@ function KapsamaRetirementNotu({
   if (ret === 0) {
     return (
       <span data-testid="kapsama-retirement">
-        Erişilemeyen {fmtNumber(h.missing)} sunucunun hiçbiri Retirement’ta değil — beklenmedik
-        olabilir.{' '}
+        Veri gelmeyen {fmtNumber(h.missing)} sunucunun hiçbiri Portal’daki Retirement kayıtlarında
+        değil; hangileri ve neden: yukarıdaki sayıya tıklayın.{' '}
       </span>
     );
   }
@@ -1503,7 +1584,7 @@ function KapsamaRetirementNotu({
   const yuzde = payda > 0 ? Math.round((h.scanned / payda) * 100) : 0;
   return (
     <span data-testid="kapsama-retirement" title={(h.missingRetirementHosts || []).join(', ')}>
-      Erişilemeyen {fmtNumber(h.missing)} sunucu: <b>{fmtNumber(ret)} tanesi Retirement’ta</b>{' '}
+      Veri gelmeyen {fmtNumber(h.missing)} sunucu: <b>{fmtNumber(ret)} tanesi Retirement’ta</b>{' '}
       (uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen);{' '}
       <b>{fmtNumber(h.missing - ret)} tanesi</b> açıklanmamış. Retirement’takiler hariç sunucu
       kapsaması %{yuzde}.{' '}
@@ -1533,7 +1614,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
       >
         <span>Kapsama — envanterde ne var, tarama neye erişebildi</span>
         <span className="ml-2 font-normal" style={{ color: 'var(--text-muted)' }}>
-          aşağıdaki tüm sayılar yalnız <b>taranan</b> sunuculardan hesaplanır
+          envanter = dbo.Inventory; aşağıdaki kartlar yalnız <b>taranan</b> sunuculardan hesaplanır
         </span>
       </div>
       <table className="w-full text-xs border-collapse">
@@ -1543,7 +1624,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             <th className="px-2.5 py-1.5 text-right text-[11px] font-semibold">Envanter</th>
             <th className="px-2.5 py-1.5 text-right text-[11px] font-semibold">Veri çekilen</th>
             <th className="px-2.5 py-1.5 text-right text-[11px] font-semibold">Kapsama</th>
-            <th className="px-2.5 py-1.5 text-right text-[11px] font-semibold">Erişilemeyen</th>
+            <th className="px-2.5 py-1.5 text-right text-[11px] font-semibold">Veri gelmeyen</th>
           </tr>
         </thead>
         <tbody>
@@ -1551,6 +1632,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             ad="Sunucu (tümü)"
             env={c.hosts.inventory}
             tar={c.hosts.scanned}
+            eksikDetay={c.hosts.missingDetail}
             eksikAlt={
               c.hosts.missing > 0 && c.hosts.missingRetirement
                 ? `Retirement'ta: ${fmtNumber(c.hosts.missingRetirement)}`
@@ -1562,6 +1644,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             env={c.products.JBOSS.inventory}
             tar={c.products.JBOSS.scanned}
             eksikHosts={c.products.JBOSS.missingHosts}
+            eksikDetay={c.products.JBOSS.missingDetail}
             envBilinmiyor={c.products.JBOSS.inventoryUnknown}
           />
           <KapsamaSatiri ad="JVM" env={c.jvm.inventory} tar={c.jvm.scanned} birim="JVM" />
@@ -1570,6 +1653,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             env={c.products.RHA.inventory}
             tar={c.products.RHA.scanned}
             eksikHosts={c.products.RHA.missingHosts}
+            eksikDetay={c.products.RHA.missingDetail}
             envBilinmiyor={c.products.RHA.inventoryUnknown}
           />
           <KapsamaSatiri
@@ -1577,6 +1661,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             env={c.products.IHS.inventory}
             tar={c.products.IHS.scanned}
             eksikHosts={c.products.IHS.missingHosts}
+            eksikDetay={c.products.IHS.missingDetail}
             envBilinmiyor={c.products.IHS.inventoryUnknown}
           />
           <KapsamaSatiri
@@ -1584,12 +1669,19 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
             env={c.products.NGINX.inventory}
             tar={c.products.NGINX.scanned}
             eksikHosts={c.products.NGINX.missingHosts}
+            eksikDetay={c.products.NGINX.missingDetail}
             envBilinmiyor={c.products.NGINX.inventoryUnknown}
           />
         </tbody>
       </table>
       <div className="px-3 py-1.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
         <KapsamaRetirementNotu h={c.hosts} />
+        {(c.hosts.specialScanned || 0) > 0 && (
+          <>
+            {fmtNumber(c.hosts.specialScanned || 0)} EVM / PRV sunucusu bu tabloda sayılır,
+            aşağıdaki kartlara girmez.{' '}
+          </>
+        )}
         {/* ENVANTERDE OLMAYAN AMA TARAMADA CIKAN: envanterin eksik oldugunu gosterir,
             gizlenmemeli - "kapsama %100" yazip envanteri kusursuz sanmak yaniltici olurdu. */}
         {c.hosts.scannedNotInInventory > 0 && (

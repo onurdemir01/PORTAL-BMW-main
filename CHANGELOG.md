@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Server Hub › Kapsama: taranan sunucular "erişilemeyen" sayılmaz, 2026-12-17)
+
+- EVM / PRV sunucuları taranıyor ama ana kartlara girmiyor; Kapsama tablosu bu yüzden onları "erişilemeyen" gösteriyordu. Artık veri çekilmiş sayılır (sunucu, ürün ve JVM satırları).
+- Son koşuda erişilemeyen ya da veri vermeyen sunucu, dünkü verisi dursa da veri çekilmiş sayılmaz.
+- Sütunun adı "Veri gelmeyen" oldu; sayıya tıklayınca sunucular nedenine göre listelenir (bağlanılamadı, veri gelmedi, yazılamadı, son taramada yok, hiç taranmadı, ürün görülmedi). Sahada doğrulanmadı.
+
 ### Removed (Application Hub: veri kaynağı çerçevesi, 2026-12-17)
 
 - Application Hub açılış sayfasındaki "Kaynak" çerçevesi ve içindeki "ayrıntı" / "Şimdi çalıştır" düğmeleri kaldırıldı. Aynı işler Admin › Veri İşleri'nde durur.
