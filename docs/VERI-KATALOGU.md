@@ -4,13 +4,13 @@ Denetim › **Veri Kataloğu** sekmesi, Portal DB ve TBMWANS'taki her tablonun n
 kimin yazdığını (Portal işi, AWX playbook'u ya da betik), kimin okuduğunu ve saklama kuralını
 gösterir. Satır sayısı ve boyut veritabanından canlı okunur.
 
-| Parça | Yer |
-| --- | --- |
-| Katalog (elle tutulur) | `server/katalog/tablolar.json` |
-| Uç (salt okunur, 10 dk önbellek) | `GET /api/denetim/veri-katalogu` — `server/audit/veri-katalogu.cjs` |
-| Ekran | `src/components/denetim/VeriKatalogu.tsx` |
-| Bekçiler | `server/audit/__tests__/veri-katalogu-bekci.test.js` |
-| Erişim | `tab:denetim:katalog` — varsayılan yalnız Admin; Admin › Denetim Erişimi ile açılır |
+| Parça                            | Yer                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| Katalog (elle tutulur)           | `server/katalog/tablolar.json`                                                      |
+| Uç (salt okunur, 10 dk önbellek) | `GET /api/denetim/veri-katalogu` — `server/audit/veri-katalogu.cjs`                 |
+| Ekran                            | `src/components/denetim/VeriKatalogu.tsx`                                           |
+| Bekçiler                         | `server/audit/__tests__/veri-katalogu-bekci.test.js`                                |
+| Erişim                           | `tab:denetim:katalog` — varsayılan yalnız Admin; Admin › Denetim Erişimi ile açılır |
 
 ## Yeni tablo eklerken
 
@@ -41,14 +41,14 @@ Eklenmezse bekçi kırmızı olur:
 Tablo kataloğunun iş merkezli eşi: ekranların okuduğu veriyi yazan her AWX işi, hangi tablolara yazdığı, hangi
 ekranların kullandığı, zamanlaması, son başarılı koşusu (bayat mı) ve nasıl yeniden tetikleneceği.
 
-| Parça | Yer |
-| --- | --- |
-| Katalog (elle tutulur) | `server/katalog/veri-isleri.json` |
-| Uçlar | `GET /api/veri-isleri` (oturumlu herkes; şablon ayrıntısı yalnız Admin), `POST /api/veri-isleri/:id/calistir`, `GET /api/veri-isleri/:id/is/:jobId`, `PUT /api/veri-isleri/:id/sablon` (Admin) — `server/audit/veri-isleri.cjs` |
-| Ekran şeridi | `src/components/common/VeriKaynagi.tsx` (`<VeriKaynagi isler={['server_hub_scan']} />`) |
-| Sekme → iş eşlemesi | `src/config/veriIsiEslemesi.ts` (Denetim, Nginx Hub, Envanter, Crypto Hub, Application Hub; bekçi VI6) |
-| Admin sayfası | Admin › Otomasyon › **Veri İşleri** (`/admin?tab=veriisleri`) |
-| Bekçiler | `server/audit/__tests__/veri-isleri-bekci.test.js` (VI1–VI5) |
+| Parça                  | Yer                                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Katalog (elle tutulur) | `server/katalog/veri-isleri.json`                                                                                                                                                                                               |
+| Uçlar                  | `GET /api/veri-isleri` (oturumlu herkes; şablon ayrıntısı yalnız Admin), `POST /api/veri-isleri/:id/calistir`, `GET /api/veri-isleri/:id/is/:jobId`, `PUT /api/veri-isleri/:id/sablon` (Admin) — `server/audit/veri-isleri.cjs` |
+| Ekran şeridi           | `src/components/common/VeriKaynagi.tsx` (`<VeriKaynagi isler={['server_hub_scan']} />`)                                                                                                                                         |
+| Sekme → iş eşlemesi    | `src/config/veriIsiEslemesi.ts` (Denetim, Nginx Hub, Envanter, Crypto Hub; bekçi VI6)                                                                                                                                           |
+| Admin sayfası          | Admin › Otomasyon › **Veri İşleri** (`/admin?tab=veriisleri`)                                                                                                                                                                   |
+| Bekçiler               | `server/audit/__tests__/veri-isleri-bekci.test.js` (VI1–VI5)                                                                                                                                                                    |
 
 - **AWX şablonu** sırayla bulunur: Admin'in sabitlediği şablon (`portal_settings` `veri_isi_sablon:<id>`) →
   Playbook Kayıtları anahtarı (`kayitAnahtari`) → AWX sunucularındaki şablonların playbook yolu katalogdakiyle
@@ -72,12 +72,21 @@ ekranların kullandığı, zamanlaması, son başarılı koşusu (bayat mı) ve 
   "amac": "Bir-iki cümle: bu tablo ne için var?",
   "alan": "Envanter",
   "yazanlar": [
-    { "tur": "playbook", "ad": "middleware_inventory", "dosya": "yol:satir",
-      "nasil": "TRUNCATE + INSERT", "ne_zaman": "Günlük AWX zamanlaması" }
+    {
+      "tur": "playbook",
+      "ad": "middleware_inventory",
+      "dosya": "yol:satir",
+      "nasil": "TRUNCATE + INSERT",
+      "ne_zaman": "Günlük AWX zamanlaması"
+    }
   ],
   "okuyanlar": [
     { "ad": "Envanter gezgini", "dosya": "yol:satir" },
-    { "ad": "OpsX hedef seçimi", "dosya": "server/opsx/index.cjs:103", "uzerinden": "server/config/apps-table.cjs" }
+    {
+      "ad": "OpsX hedef seçimi",
+      "dosya": "server/opsx/index.cjs:103",
+      "uzerinden": "server/config/apps-table.cjs"
+    }
   ],
   "saklama": "her koşuda baştan yazılır",
   "notlar": "",

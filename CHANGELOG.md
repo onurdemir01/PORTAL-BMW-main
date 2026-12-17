@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Removed (Application Hub: veri kaynağı çerçevesi, 2026-12-17)
+
+- Application Hub açılış sayfasındaki "Kaynak" çerçevesi ve içindeki "ayrıntı" / "Şimdi çalıştır" düğmeleri kaldırıldı. Aynı işler Admin › Veri İşleri'nde durur.
+
 ### Fixed (Veri kaynağı şeridi: "son koşu okunamadı" sebebini söyler, 2026-12-17)
 
 - Son zamanlanmış koşuyu arayan ikinci AWX okuması düşünce bütün satır "son koşu okunamadı" oluyordu; artık ilk liste geçerli kalır, sebep "Şimdi çalıştır" ipucunda ve hata mesajında yazar.

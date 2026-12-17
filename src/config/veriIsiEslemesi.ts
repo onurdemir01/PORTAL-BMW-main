@@ -48,6 +48,3 @@ export const ENVANTER_VERI_ISLERI: readonly string[] = ['middleware_inventory', 
 
 /** Crypto Hub sayfası. */
 export const CRYPTO_VERI_ISLERI: readonly string[] = ['crypto_hub_inventory'];
-
-/** Application Hub sayfası. */
-export const APP_HUB_VERI_ISLERI: readonly string[] = ['app_hub_ocp_filo', 'openshift_inventory'];
