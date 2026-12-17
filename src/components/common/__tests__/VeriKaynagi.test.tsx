@@ -5,6 +5,7 @@
 //   VK4 liste okunamazsa "okunamadı" (boş şerit değil)
 //   VK5 Admin sekmesi: süzgeç (bayat / şablonu çözülemeyen) ve belirsiz şablonu sabitleme (PUT)
 //   VK6 saf kurallar: tazeleme metni ve süzgeç
+//   VK7 okunamama sebebi: AWX hatası metni, şablon durumu; zamanlanmış koşu okunamadıysa tetik engeli onu söyler
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
@@ -13,6 +14,7 @@ import VeriIsleriTab from '@/components/admin/tabs/VeriIsleriTab';
 import { tazelemeMetni } from '@/components/common/veriKaynagiSaf';
 import { suzgecteMi } from '@/components/admin/tabs/veriIsleriSaf';
 import { veriIsleriTazele, type VeriIsi } from '@/api/veriIsleriApi';
+import { okunamamaSebebi, tetikEngeli } from '@/hooks/useVeriIsiTetik';
 
 const kosu = (id: number, tur = 'scheduled', bitis: string | null = '2026-12-09T02:00:00Z') => ({
   id,
@@ -141,7 +143,7 @@ describe('VeriKaynagi', () => {
     );
     expect(satir.textContent).toContain('çalışıyor (AWX #901)');
     const diger = screen.getByTestId('veri-kaynagi-nginx_audit');
-    expect(diger.textContent).toContain('son koşu okunamadı');
+    expect(diger.textContent).toContain('son koşu okunamadı: birden çok AWX şablonu uyuyor');
     expect(within(diger).getByRole('button', { name: /Şimdi çalıştır/ })).toHaveProperty(
       'disabled',
       true
@@ -199,5 +201,20 @@ describe('saf kurallar', () => {
       suzgecteMi({ ...BELIRSIZ, tetik: { tur: 'yok', sebep: 'x' } }, 'yapilandirilmamis')
     ).toBe(false);
     expect(suzgecteMi(IS, 'calisiyor')).toBe(false);
+  });
+
+  it('VK7 okunamama sebebi ve tetik engeli', () => {
+    expect(okunamamaSebebi(IS)).toBeNull();
+    const dusen = { ...IS, kosu: null, kosuOkunamadi: 'AWX HTTP 502' };
+    expect(okunamamaSebebi(dusen)).toBe('AWX HTTP 502');
+    expect(tetikEngeli(dusen)).toBe('Son koşu okunamadı: AWX HTTP 502');
+    expect(tetikEngeli({ ...IS, kosu: null, sablon: { durum: 'bulunamadi' } })).toContain(
+      'şablonu bulunamadı'
+    );
+    const secimli = { ...IS, kosu: { ...IS.kosu!, calisan: null, yenidenCalistirilacak: null } };
+    expect(tetikEngeli(secimli)).toContain('zamanlanmış koşu da bulunamadı');
+    expect(tetikEngeli({ ...secimli, zamanliOkunamadi: 'zaman aşımı' })).toContain(
+      'okunamadı: zaman aşımı'
+    );
   });
 });

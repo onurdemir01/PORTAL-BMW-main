@@ -18,7 +18,12 @@ import { GuncellemeRozeti } from './GuncellemeRozeti';
 import { useOnay } from './OnayPenceresi';
 import { fmtDateTime } from '@/utils/datetime';
 import { useVeriIsleri } from '@/hooks/useVeriIsleri';
-import { tetikEngeli, useVeriIsiTetik, type TetikDurumu } from '@/hooks/useVeriIsiTetik';
+import {
+  okunamamaSebebi,
+  tetikEngeli,
+  useVeriIsiTetik,
+  type TetikDurumu
+} from '@/hooks/useVeriIsiTetik';
 import type { VeriIsi } from '@/api/veriIsleriApi';
 import { tazelemeMetni } from './veriKaynagiSaf';
 
@@ -26,12 +31,9 @@ const SOLUK = 'var(--text-muted)';
 const UYARI = 'var(--status-warning-text)';
 
 export function SonKosu({ is }: Readonly<{ is: VeriIsi }>) {
-  if (is.sablon?.durum !== 'hazir' || is.kosuOkunamadi) {
-    return (
-      <span style={{ color: UYARI }} title={is.kosuOkunamadi || is.sablon?.sebep || undefined}>
-        son koşu okunamadı
-      </span>
-    );
+  const sebep = okunamamaSebebi(is);
+  if (sebep) {
+    return <span style={{ color: UYARI }}>son koşu okunamadı: {sebep}</span>;
   }
   const b = is.kosu?.sonBasarili;
   if (!b?.bitis) {

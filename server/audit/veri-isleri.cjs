@@ -292,18 +292,29 @@ function createVeriIsleri(d) {
   /**
    * Sablonun son kosulari; son sayfada yeniden baslatilacak tam kosu yoksa (Portal'in secimli taramalari / toplu
    * isleri gece kosusunu sayfadan itmis olabilir) son ZAMANLANMIS kosu ayrica okunup listenin sonuna eklenir.
+   * Bu IKINCI okuma dusse de ilk liste gecerlidir (2026-12-17): hata `zamanliHata` olarak doner, satir dusmez.
+   * @returns {Promise<{ kosular: any[], zamanliHata: string|null }>}
    */
   async function kosulariOku(sablon) {
     const kosular = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId);
     if (kosuOzeti(kosular).yenidenCalistirilacak) {
-      return kosular;
+      return { kosular, zamanliHata: null };
     }
-    const zamanli = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId, {
-      launchType: 'scheduled',
-      pageSize: 5
-    });
+    let zamanli;
+    try {
+      zamanli = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId, {
+        launchType: 'scheduled',
+        pageSize: 5
+      });
+    } catch (e) {
+      console.error('[VeriIsleri] zamanlanmis kosu okunamadi:', e.message);
+      return { kosular, zamanliHata: e.message };
+    }
     const gorulen = new Set((kosular || []).map((k) => k.id));
-    return [...(kosular || []), ...(zamanli || []).filter((k) => !gorulen.has(k.id))];
+    return {
+      kosular: [...(kosular || []), ...(zamanli || []).filter((k) => !gorulen.has(k.id))],
+      zamanliHata: null
+    };
   }
 
   async function satirKur(is) {
@@ -313,14 +324,17 @@ function createVeriIsleri(d) {
       return { ...kart, sablon, kosu: null, tazelik: 'bilinmiyor' };
     }
     try {
-      const kosu = kosuOzeti(await kosulariOku(sablon));
+      const { kosular, zamanliHata } = await kosulariOku(sablon);
+      const kosu = kosuOzeti(kosular);
       return {
         ...kart,
         sablon,
         kosu,
+        ...(zamanliHata && { zamanliOkunamadi: zamanliHata }),
         tazelik: tazelik(kosu.sonBasarili?.bitis, is.bayatSaat, simdi())
       };
     } catch (e) {
+      console.error(`[VeriIsleri] ${is.id} kosulari okunamadi:`, e.message);
       return { ...kart, sablon, kosu: null, kosuOkunamadi: e.message, tazelik: 'bilinmiyor' };
     }
   }
@@ -373,12 +387,20 @@ function createVeriIsleri(d) {
       }[sablon.durum];
       throw hataKodu(HTTP.CAKISMA, neden, { kod: `sablon_${sablon.durum}` });
     }
-    const kosu = kosuOzeti(await kosulariOku(sablon));
+    const { kosular, zamanliHata } = await kosulariOku(sablon);
+    const kosu = kosuOzeti(kosular);
     if (kosu.calisan) {
       throw hataKodu(HTTP.CAKISMA, `Bu iş zaten çalışıyor (AWX iş #${kosu.calisan.id}).`, {
         kod: 'calisiyor',
         jobId: kosu.calisan.id
       });
+    }
+    if (!kosu.yenidenCalistirilacak && zamanliHata) {
+      throw hataKodu(
+        HTTP.CAKISMA,
+        `Son koşular seçili sunucularla; zamanlanmış koşu AWX’ten okunamadı: ${zamanliHata}`,
+        { kod: 'zamanli_okunamadi' }
+      );
     }
     if (!kosu.yenidenCalistirilacak) {
       throw hataKodu(

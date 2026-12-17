@@ -34,6 +34,21 @@ export function kosuTanimi(k: ViKosu): string {
   return `AWX #${k.id} (${tur}, ${k.bitis ? fmtDateTime(k.bitis) : 'bitiş yok'})`;
 }
 
+const SABLON_SEBEBI: Readonly<Record<string, string>> = {
+  belirsiz: 'birden çok AWX şablonu uyuyor, birini sabitleyin (Admin › Veri İşleri)',
+  bulunamadi: 'AWX’te bu playbook’un şablonu bulunamadı (Admin › Veri İşleri)',
+  okunamadi: 'AWX şablonu okunamadı'
+};
+
+/** Son koşu neden okunamadı? null = okundu. Şablon sorunu ile AWX okuma hatası ayrı söylenir. Saf işlev. */
+export function okunamamaSebebi(is: VeriIsi): string | null {
+  const durum = is.sablon?.durum;
+  if (durum !== 'hazir') {
+    return is.sablon?.sebep || SABLON_SEBEBI[durum || ''] || 'AWX şablonu çözülemedi';
+  }
+  return is.kosuOkunamadi || null;
+}
+
 /** Tetik neden kapalı? null = açık. Saf işlev. */
 export function tetikEngeli(is: VeriIsi): string | null {
   if (is.tetik.tur !== 'awx') {
@@ -41,11 +56,15 @@ export function tetikEngeli(is: VeriIsi): string | null {
       ? 'Bu iş kendi ekranından tetiklenir.'
       : 'Bu iş bir tarama değil.';
   }
-  if (is.sablon?.durum !== 'hazir') {
-    return 'AWX şablonu çözülemedi (Admin › Veri İşleri).';
+  const sebep = okunamamaSebebi(is);
+  if (sebep) {
+    return `Son koşu okunamadı: ${sebep}`;
   }
   if (is.kosu?.calisan) {
     return `Zaten çalışıyor: AWX #${is.kosu.calisan.id}.`;
+  }
+  if (!is.kosu?.yenidenCalistirilacak && is.zamanliOkunamadi) {
+    return `Son koşular seçili sunucularla; zamanlanmış koşu AWX’ten okunamadı: ${is.zamanliOkunamadi}`;
   }
   if (!is.kosu?.yenidenCalistirilacak) {
     return 'Yeniden başlatılabilecek tam koşu yok: son koşuların hepsi seçili sunucularla (Şimdi tara / toplu işler), zamanlanmış koşu da bulunamadı. Tüm filo için bir koşuyu AWX’ten başlatın.';

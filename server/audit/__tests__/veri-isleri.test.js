@@ -70,6 +70,7 @@ function sahte({
   okunamayan = [],
   kosular = [kosu(900, 'successful', 'scheduled', false)],
   zamanli = [],
+  zamanliHata = null,
   sabit = null,
   kayit = { templateId: null, serverId: null },
   ozet = { playbook: 'nginx_audit/nginx_audit.yml', name: 'Nginx Audit' }
@@ -86,6 +87,9 @@ function sahte({
     },
     listTemplateRunsOnServer: async (_s, _t, opts = {}) => {
       cagri.kosuOku.push(opts.launchType || null);
+      if (opts.launchType === 'scheduled' && zamanliHata) {
+        throw new Error(zamanliHata);
+      }
       return opts.launchType === 'scheduled' ? zamanli : kosular;
     },
     relaunchJobOnServer: async (serverId, jobId, opts) => {
@@ -330,4 +334,21 @@ test('VS9 gece kosusu sayfadan itilince zamanlanmis kosu ayrica okunur', async (
   const s3 = sahte();
   await s3.vi.calistir('nginx_audit', istek());
   assert.deepEqual(s3.cagri.kosuOku, [null], 'tam kosu ilk sayfada: ikinci okuma yok');
+});
+
+// VS10 (2026-12-17): zamanlanmis kosu okumasi ikinci bir istektir; dusmesi ilk listeyi "okunamadi" yapmaz.
+test('VS10 zamanlanmis kosu okunamazsa satir dusmez, sebep soylenir', async () => {
+  const s = sahte({
+    kosular: [kosu(30, 'successful', 'manual', true)],
+    zamanliHata: 'AWX zaman asimi'
+  });
+  const [satir] = await s.vi.liste({ taze: true });
+  assert.equal(satir.kosuOkunamadi, undefined);
+  assert.equal(satir.kosu.sonBasarili.id, 30);
+  assert.equal(satir.zamanliOkunamadi, 'AWX zaman asimi');
+  await assert.rejects(
+    s.vi.calistir('nginx_audit', istek()),
+    (e) => e.status === 409 && e.kod === 'zamanli_okunamadi' && /AWX zaman asimi/.test(e.message)
+  );
+  assert.equal(s.cagri.relaunch.length, 0);
 });

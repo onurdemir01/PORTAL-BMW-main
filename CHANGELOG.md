@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Veri kaynağı şeridi: "son koşu okunamadı" sebebini söyler, 2026-12-17)
+
+- Son zamanlanmış koşuyu arayan ikinci AWX okuması düşünce bütün satır "son koşu okunamadı" oluyordu; artık ilk liste geçerli kalır, sebep "Şimdi çalıştır" ipucunda ve hata mesajında yazar.
+- "Son koşu okunamadı" yazısının yanında asıl sebep görünür (AWX hatası, şablon bulunamadı, birden çok şablon); sunucu günlüğüne de düşer. Sahada doğrulanmadı.
+
 ### Fixed (Server Hub: erişilemeyen sunucu izi yükleyiciye ulaşır, 2026-12-16)
 
 - İlk tam taramada 14 erişilemeyen sunucu (DNS'te yok) `LoadIssues`'a yazılmadı (`hosts_unreachable: 0`). Ansible tarafında liste artık ayrı dosyadan değil, yükleyicinin stdin'inden gider (ortam değişkeni `dzdo` komut satırına gömüldüğü için 128 KiB sınırına takılırdı). Tarama görevi hata veren sunucu (ör. `dzdo` zaman aşımı) da "sunucudan veri gelmedi" olarak listelenir. Yükleyici girdi sayısını her koşuda basar.

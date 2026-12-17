@@ -68,6 +68,8 @@ export interface VeriIsi {
   sablon: ViSablon | null;
   kosu: ViKosuOzeti | null;
   kosuOkunamadi?: string;
+  /** İlk liste okundu ama son zamanlanmış koşu okunamadı (AWX hatası). */
+  zamanliOkunamadi?: string;
   tazelik: Tazelik;
 }
 
