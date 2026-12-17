@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Server Hub › Kapsama: envanterde olmayan sunucuların listesi, 2026-12-17)
+
+- "N sunucu taramada çıktı ama envanterde yok" notundaki sayıya tıklayınca sunucular ürünleri ve son tarama tarihiyle listelenir.
+
 ### Fixed (Server Hub › Kapsama: taranan sunucular "erişilemeyen" sayılmaz, 2026-12-17)
 
 - EVM / PRV sunucuları taranıyor ama ana kartlara girmiyor; Kapsama tablosu bu yüzden onları "erişilemeyen" gösteriyordu. Artık veri çekilmiş sayılır (sunucu, ürün ve JVM satırları).

@@ -383,7 +383,11 @@ describe('Server Hub özeti (sözleşme v3)', () => {
             hosts: {
               inventory: 14,
               scanned: 11,
-              scannedNotInInventory: 0,
+              scannedNotInInventory: 2,
+              notInInventoryDetail: [
+                { host: 'ORCJAP90', products: ['JBOSS8', 'RHA'], sonTarama: '2026-11-26' },
+                { host: 'ORCJAP91', products: [] }
+              ],
               missing: 3,
               missingRetirement: 1,
               specialScanned: 4,
@@ -408,6 +412,12 @@ describe('Server Hub özeti (sözleşme v3)', () => {
       /^Son taramada AWX sunucuya bağlanamadı .*: 2ORCJAP81 · son tarama 25\.11\.2026ORCJAP82$/
     );
     expect(gruplar[1]).toMatch(/^Hiç taranmamış.*: 1ORCJAP80 · PROD · Retirement #12$/);
+    expect(screen.queryByTestId('envanter-disi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^2 sunucu [▾▴]$/ }));
+    expect([...screen.getByTestId('envanter-disi').children].map((x) => x.textContent)).toEqual([
+      'ORCJAP90 · JBOSS8, RHA · son tarama 26.11.2026',
+      'ORCJAP91'
+    ]);
     expect(screen.getByText(/4 EVM \/ PRV sunucusu bu tabloda sayılır/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^3 sunucu/ }));
     expect(screen.queryByTestId('veri-gelmeyen')).toBeNull();

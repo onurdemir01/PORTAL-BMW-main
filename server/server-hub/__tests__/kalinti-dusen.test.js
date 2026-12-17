@@ -264,6 +264,7 @@ test('KD9 kapsama: ozel sinif taranmis sayilir; veri gelmeyenin sebebi yazilir',
   v.hosts.push({ host: 'OREVMAP07', scan_date: D, products: 'IHS' });
   v.web = v.web || [];
   v.web.push({ host: 'OREVMAP07', product: 'IHS', syntax: 'OK' });
+  v.hosts.push({ host: 'ORJESK01', scan_date: '2026-09-20', products: 'JBOSS7' });
   v.hosts.push({ host: 'ORJDUN01', scan_date: '2026-10-07', products: 'JBOSS7' });
   v.invEnv.push(
     { host: 'OREVMAP07', invProducts: ['IHS'] },
@@ -300,6 +301,11 @@ test('KD9 kapsama: ozel sinif taranmis sayilir; veri gelmeyenin sebebi yazilir',
   assert.equal(d.ORJIZ01.iz, 'SEGMENT_MIXED');
   assert.equal(d.ORJRET01.sonTarama, '2026-10-05');
   assert.deepEqual(d.ORJRET01.retirement, [12, 15]);
+  // taramada cikip envanterde olmayan: sayi = liste; taramadan dusen / erisilemeyen girmez
+  assert.equal(k.scannedNotInInventory, k.notInInventoryDetail.length);
+  assert.deepEqual(k.notInInventoryDetail, [
+    { host: 'ORJBKAL01', products: ['JBOSS7'], sonTarama: D }
+  ]);
   const ihs = r.summary.scanCoverage.products.IHS;
   assert.equal(ihs.scanned, 1, 'ozel sinifin web satiri da sayilir');
   assert.deepEqual(ihs.missingDetail, [{ host: 'ORJBOK01', sebep: 'URUN_GORULMEDI' }]);

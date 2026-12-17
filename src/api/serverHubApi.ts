@@ -373,6 +373,8 @@ export interface ShSummary {
       inventory: number;
       scanned: number;
       scannedNotInInventory: number;
+      /** Taramada çıkıp dbo.Inventory'de olmayan sunucular. */
+      notInInventoryDetail?: { host: string; products: string[]; sonTarama?: string | null }[];
       missing: number;
       /**
        * Erişilemeyenlerden Retirement'ta uygulaması durdurulmuş / silinmiş olanlar (2026-12-16); null =

@@ -1599,6 +1599,51 @@ function KapsamaRetirementNotu({
  * `dbo.MWAppsInventory` (JVM sayisi); tarama ise `Server_Hub_*` tablolari. Biri otekini
  * DUZELTMEZ - aradaki fark bilgidir ve gosterilmesi gereken sey tam olarak odur.
  */
+type KapsamaHosts = NonNullable<NonNullable<ShOverview['summary']>['scanCoverage']>['hosts'];
+
+/** Taramada cikip dbo.Inventory'de olmayan sunucular (2026-12-17): sayiya tiklaninca ad, urun, son tarama. */
+function EnvanterDisiNotu({ h }: Readonly<{ h: KapsamaHosts }>) {
+  const [acik, setAcik] = useState(false);
+  const l = h.notInInventoryDetail || [];
+  if (!h.scannedNotInInventory) {
+    return null;
+  }
+  const sayi = `${fmtNumber(h.scannedNotInInventory)} sunucu`;
+  return (
+    <>
+      {l.length ? (
+        <button
+          type="button"
+          className="underline"
+          aria-expanded={acik}
+          title="Hangi sunucular"
+          onClick={() => setAcik((x) => !x)}
+        >
+          {sayi} {acik ? '▴' : '▾'}
+        </button>
+      ) : (
+        sayi
+      )}{' '}
+      taramada çıktı ama <b>envanterde yok</b> — envanter eksik olabilir.{' '}
+      {acik && (
+        <div
+          data-testid="envanter-disi"
+          className="my-1 max-h-56 overflow-auto font-mono text-[11px] grid gap-x-4 gap-y-0.5"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))' }}
+        >
+          {l.map((s) => (
+            <div key={s.host}>
+              {s.host}
+              {s.products.length > 0 && ` · ${s.products.join(', ')}`}
+              {s.sonTarama && ` · son tarama ${fmtDate(s.sonTarama)}`}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['scanCoverage'] }>) {
   if (!c) {
     return null;
@@ -1684,12 +1729,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
         )}
         {/* ENVANTERDE OLMAYAN AMA TARAMADA CIKAN: envanterin eksik oldugunu gosterir,
             gizlenmemeli - "kapsama %100" yazip envanteri kusursuz sanmak yaniltici olurdu. */}
-        {c.hosts.scannedNotInInventory > 0 && (
-          <>
-            {c.hosts.scannedNotInInventory} sunucu taramada çıktı ama <b>envanterde yok</b> —
-            envanter eksik olabilir.{' '}
-          </>
-        )}
+        <EnvanterDisiNotu h={c.hosts} />
         {/* JVM FAZLASI (2026-11-11): "veri cekilen" artik envanteri asamaz (%108 sorusu); taramanin
             envanterde karsiligi olmayan JVM'leri burada yazilir - envanter eksik sayiyor demektir. */}
         {(c.jvm.scannedOverInventory || 0) + (c.jvm.scannedNotInInventory || 0) > 0 && (

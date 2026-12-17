@@ -3943,12 +3943,21 @@ function assess(data, opts = {}) {
   const retSunucu = retirementSunuculari(data?.capraz?.retirement);
   const eksikHostlar = [...envanterHostlari].filter((h) => !tarananlar.has(h));
   const eksikRetirement = retSunucu ? eksikHostlar.filter((h) => retSunucu.has(h)).sort() : null;
+  const envanterDisi = kapsam
+    .filter((h) => !envanterHostlari.has(U(h.host)))
+    .sort((a, b) => varsayilanSira(U(a.host), U(b.host)));
   summary.scanCoverage = {
     // SUNUCU: envanterdeki toplam ve taramanin erisebildigi.
     hosts: {
       inventory: envanterHostlari.size,
       scanned: envanterHostlari.size - eksikHostlar.length,
-      scannedNotInInventory: [...tarananlar].filter((h) => !envanterHostlari.has(h)).length,
+      scannedNotInInventory: envanterDisi.length,
+      // Hangileri (dbo.Inventory'ye eklenmesi gerekenler): urun ve son tarama ile.
+      notInInventoryDetail: envanterDisi.slice(0, KAPSAMA_LISTE_TAVANI).map((h) => ({
+        host: U(h.host),
+        products: h.products || [],
+        sonTarama: h.scanDate || null
+      })),
       missing: eksikHostlar.length,
       // Erisilemeyenlerden Retirement'ta uygulamasi durdurulmus / silinmis olanlar (beklenen olabilir).
       missingRetirement: eksikRetirement ? eksikRetirement.length : null,
