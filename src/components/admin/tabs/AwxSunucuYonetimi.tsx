@@ -5,7 +5,8 @@
 // kapatmak istiyorum ... Ansible info'da bunu kaldıramıyorum ... 2-3 yılda bir." Seyrek
 // yapılan bir iş: tuzaklar (yarım kalan OCO zamanlaması, kilit, LogX kaydı, eski AWX_URL)
 // unutulur. Bu yüzden kapatmadan ÖNCE bağımlılık özeti gösterilir; sunucu, bitmesi
-// gereken iş varken kapatmayı reddeder. Satır silinmez, adres / kimlik burada düzenlenmez.
+// gereken iş varken kapatmayı reddeder. Satır silinmez, adres burada düzenlenmez; kimlik
+// (token) satırın altındaki AwxKimlikPaneli'nden girilir.
 import React, { useCallback, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import {
@@ -17,11 +18,13 @@ import {
 import { ansibleApi, type AwxSunucuKaydi, type AwxBagimlilikOzeti } from '@/api/ansibleApi';
 import { toast } from '@/hooks/useToast';
 import { useOnay } from '@/components/common/OnayPenceresi';
+import AwxKimlikPaneli from './AwxKimlikPaneli';
 
 export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: () => void }>) {
   const { onayla, onayPenceresi } = useOnay();
   const [sunucular, setSunucular] = useState<AwxSunucuKaydi[] | null>(null);
   const [hata, setHata] = useState('');
+  const [sifrelemeHazir, setSifrelemeHazir] = useState(true);
   const [inceleme, setInceleme] = useState<{
     no: number;
     ozet: AwxBagimlilikOzeti | null;
@@ -37,6 +40,7 @@ export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: 
         throw new Error(r.message || 'AWX sunucu kayıtları okunamadı.');
       }
       setSunucular(r.servers || []);
+      setSifrelemeHazir(r.sifrelemeHazir !== false);
     } catch (e: unknown) {
       setSunucular(null);
       setHata(e instanceof Error ? e.message : String(e));
@@ -183,6 +187,19 @@ export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: 
                     )}
                   </span>
                 </div>
+
+                {s.kimlik && (
+                  <AwxKimlikPaneli
+                    no={s.no}
+                    ad={s.name}
+                    kimlik={s.kimlik}
+                    sifrelemeHazir={sifrelemeHazir}
+                    onDegisti={async () => {
+                      await yukle();
+                      onDegisti?.();
+                    }}
+                  />
+                )}
 
                 {acikInceleme && (
                   <div
