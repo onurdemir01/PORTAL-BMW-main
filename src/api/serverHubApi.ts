@@ -1611,7 +1611,8 @@ export interface ShNotlarSonuc {
   notlar: (ShNot & { yetim: boolean | null; veriDegisti: boolean })[];
 }
 export interface ShNotGecmis {
-  islem: 'EKLE' | 'GUNCELLE' | 'ARSIV' | 'GERI_AL' | 'SIL' | string;
+  /** Bilinen: 'EKLE', 'GUNCELLE', 'ARSIV', 'GERI_AL', 'SIL' (baska deger de gelebilir). */
+  islem: string;
   onceki: Partial<ShNot> | null;
   kim: string | null;
   zaman: string | null;

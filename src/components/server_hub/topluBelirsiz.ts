@@ -34,7 +34,7 @@ export function belirsizSonrasiIs<T extends IsOzet>(
   istekBaslangicMs: number,
   oncekiSonId: number | null = null
 ): T | null {
-  if (!liste || !liste.ok) {
+  if (!liste?.ok) {
     return null;
   }
   if (liste.aktif) {

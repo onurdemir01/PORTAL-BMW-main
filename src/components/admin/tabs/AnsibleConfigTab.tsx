@@ -1,3 +1,4 @@
+// src/components/admin/tabs/AnsibleConfigTab.tsx — Admin > Ansible ayarlari
 import React, { useState, useEffect } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { CheckCircleIcon, XCircleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';

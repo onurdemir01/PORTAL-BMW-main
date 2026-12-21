@@ -1,3 +1,4 @@
+// src/routes/AdminRoute.tsx — yalniz Admin yolu
 import React, { useContext } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '@/contexts/AuthContext';

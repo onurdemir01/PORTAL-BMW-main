@@ -620,7 +620,8 @@ export interface NlReloadAni {
   tOnce: number | null;
   tSon: number;
   tur: string | null;
-  faz: 'isinma' | 'olcum' | 'olcum_kenari' | 'bosluk' | 'kosu_oncesi' | string;
+  /** Bilinen: 'isinma', 'olcum', 'olcum_kenari', 'bosluk', 'kosu_oncesi' (baska deger de gelebilir). */
+  faz: string;
 }
 export interface NlReloadOlayi extends NlReloadAni {
   kesit: string;

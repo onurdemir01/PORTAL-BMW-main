@@ -476,7 +476,7 @@ sahte(require.resolve('../veri.cjs'), {
 });
 const { createRouter, _ic: indexIc } = require('../index.cjs');
 
-let kimlik = { username: 'onur', role: 'Admin' };
+let kimlik = { username: 'deniz', role: 'Admin' };
 async function istek(govde) {
   const app = express();
   app.disable('x-powered-by');
@@ -512,7 +512,7 @@ test('JK12 uc: User ulasir (herkese acik, 2026-12-16); oturumsuz 401 ve jbossDet
     assert.equal(y.body.upstreamStatus || y.status, 401);
     assert.equal(okunan.length, 0);
   } finally {
-    kimlik = { username: 'onur', role: 'Admin' };
+    kimlik = { username: 'deniz', role: 'Admin' };
   }
 });
 

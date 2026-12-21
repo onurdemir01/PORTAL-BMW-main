@@ -2,7 +2,7 @@
 //
 // Envanter sayfasında "Ürün Envanteri" (Inventory) tablosu seçiliyken, sunuculara
 // bağlanıp runtime'daki gerçek versiyonları çekerek envanteri güncelleyen bir AWX
-// job'ı (sabit hedef: template #612 / Maestro2 — bkz. server/inventory/index.cjs)
+// job'ı (sabit hedef: template #612 / AWX2 — bkz. server/inventory/index.cjs)
 // tetikler. "Tümü" diğer tüm seçeneklerle KARŞILIKLI DIŞLAYICI — seçilince diğerleri
 // devre dışı kalır (sunucu tarafında da aynı kural tekrar doğrulanır).
 import React, { useState } from 'react';

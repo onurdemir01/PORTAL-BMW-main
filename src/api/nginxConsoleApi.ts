@@ -1899,7 +1899,8 @@ export interface PaketSonDeneme {
   mod: 'plan' | 'apply';
   jobId: number | string;
   serverId: number | string;
-  sunucular: { host: string; status: PaketSunucuDurum | string; message: string }[];
+  /** status: PaketSunucuDurum ya da baska deger. */
+  sunucular: { host: string; status: string; message: string }[];
 }
 
 export interface PaketAday {
@@ -1995,7 +1996,8 @@ export interface PaketKurYanit {
 
 export interface PaketSonucSunucu {
   host: string;
-  status: PaketSunucuDurum | string;
+  /** Bilinen: PaketSunucuDurum (baska deger de gelebilir). */
+  status: string;
   step: string;
   message: string;
 }

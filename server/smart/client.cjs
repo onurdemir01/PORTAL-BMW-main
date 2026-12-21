@@ -1,7 +1,7 @@
 // server/smart/client.cjs — Smart/RFF REST istemcisi.
 //
 // 2026-08-10: SOS02-KL-001-EN "SMART Request Fulfillment (RFF) Services User Guide"
-// (Onur'un servis ekibinden aldigi resmi dokuman) okunup DOGRULANDI. createTicket()
+// (proje sahibinin servis ekibinden aldigi resmi dokuman) okunup DOGRULANDI. createTicket()
 // artik TAHMIN degil — path, govde sekli, basari kriteri (resultCode) ve Basic Auth +
 // RFF-Request-Token header'i dokumandaki "Request Flow Opening Service - REST" ve
 // "Authentication"/"Integration Key" bolumleriyle BIREBIR eslesiyor.

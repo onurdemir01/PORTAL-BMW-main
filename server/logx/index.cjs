@@ -29,11 +29,15 @@ function initLogX(app) {
   const router = express.Router();
 
   // ── Health ──────────────────────────────────────────────────────────────────
-  // KAPISIZ KALIR (probe): izleme sistemleri oturum tasimaz. Yalnizca servis adi ve
-  // DB erisilebilirligi doner — envanter/kullanici verisi ICERMEZ.
-  router.get('/health', async (_req, res) => {
+  // KAPISIZ KALIR (probe): izleme sistemleri oturum tasimaz. Oturumsuz cagri yalniz "ayakta"
+  // bilgisini alir (servis adi); DB erisilebilirligi yalniz oturumlu kullaniciya (2026-12-21).
+  router.get('/health', async (req, res) => {
+    const temel = { ok: true, service: 'logx' };
+    if (!require('../auth/utils.cjs').getRequestUser(req)) {
+      return res.json(temel);
+    }
     const dbOk = await db.isAvailable().catch(() => false);
-    res.json({ ok: true, service: 'logx', db: dbOk });
+    return res.json({ ...temel, db: dbOk });
   });
 
   // ── KIMLIK KAPISI ───────────────────────────────────────────────────────────

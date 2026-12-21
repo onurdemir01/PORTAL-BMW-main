@@ -27,22 +27,22 @@ const { isSpaApp, isSpaLabel, SPA_RE, SPA_PATTERN_LABEL } = require('../spa-patt
 const STANDART = [
   'sube-portali-app-v1',
   'x-app-emb-v2',
-  'fund-management-app-emb-v1',
-  'cust-limit-mgmt-app-v0',
+  'dozu-rulivifali-app-emb-v1',
+  'coci-munim-beni-app-v0',
   'x-app-v0-y'
 ];
 // Surum ekiyle biten ama kurumsal kalibi tasimayan adlar. Bir sure SPA sayildilar,
 // GERI ALINDI - ad tek basina yeterli kanit degil.
 const SURUM_EKLI = [
-  'non-core-assets-v0',
-  'doc-acceptance-frontend-v0',
-  'digital-fast-limit-cf-v0',
-  'disney-bonus-cfa-v0',
-  'dlyd-prdct-rstrctring-v0',
-  'investor-dps-mngmnt-v0'
+  'raf-core-lememo-v0',
+  'pel-voyororoci-frontend-v0',
+  'veredek-muya-munim-cf-v0',
+  'vozuri-keyok-cfa-v0',
+  'yiyo-badar-rimimazuvu-v0',
+  'zeparoda-gep-febuvo-v0'
 ];
 // Ne kurumsal kalip ne surum eki.
-const API = ['apigw', 'ps-api-orch-management', 'digi-money-transfers', 'some-backend'];
+const API = ['apigw', 'nu-api-lafi-rulivifali', 'rotu-danir-tavelutum', 'some-backend'];
 
 test('SP1: kural DAR - yalnizca kurumsal kalip SPA sayilir', () => {
   for (const a of STANDART) {
@@ -71,8 +71,8 @@ test('SP2: surum eki TEK BASINA SPA yapmaz (genisletme geri alindi)', () => {
 test('SP3: etiket kurali - alan adi kuyrugu karari ETKILEMEZ', () => {
   const APPS = '.apps.fw.sirket.invalid';
   assert.equal(isSpaLabel('sube-portali-app-v1-kurumsal-prod' + APPS), true);
-  assert.equal(isSpaLabel('fund-management-app-emb-v1-fund-management-ch' + APPS), true);
-  assert.equal(isSpaLabel('non-core-assets-v0-front-architecture' + APPS), false);
+  assert.equal(isSpaLabel('dozu-rulivifali-app-emb-v1-dozu-rulivifali-ch' + APPS), true);
+  assert.equal(isSpaLabel('raf-core-lememo-v0-caloz-covorasovuvo' + APPS), false);
   assert.equal(isSpaLabel('apigw' + APPS), false);
   // Yalniz ILK etikete bakilir: alan adindan SPA cikarilmamali.
   assert.equal(

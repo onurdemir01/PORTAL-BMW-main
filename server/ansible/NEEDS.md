@@ -9,7 +9,7 @@ Bu dosyayı git'e commit etmeyin; sadece referans olarak kullanın.
 ## Ansible AWX / Tower
 
 ```env
-# AWX REST API base URL (örn: https://maestro2 veya https://10.x.x.x)
+# AWX REST API base URL (örn: https://awx2 veya https://10.x.x.x)
 AWX_URL=
 
 # AWX Personal Access Token (Settings > Users > Tokens)
@@ -20,7 +20,7 @@ AWX_TOKEN=
 AWX_READ_ONLY_TEMPLATE_IDS=
 
 # Örnek:
-# AWX_URL=https://maestro2
+# AWX_URL=https://awx2
 # AWX_TOKEN=<AWX kisisel erisim belirteci>
 # AWX_READ_ONLY_TEMPLATE_IDS=101,102,103,104,105
 ```

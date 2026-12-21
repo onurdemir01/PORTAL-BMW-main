@@ -34,10 +34,10 @@
 #
 # apps.yml ornegi (apps.txt'nin 2. ve 3. sutunlari = application / namespace):
 #   apps:
-#     - application: ob-consent-public-app-v0
-#       namespace: consent-management-ch-test
-#     - application: ob-transfer-public-app-v0
-#       namespace: domestic-transfer-ch-test
+#     - application: ob-tazokun-public-app-v0
+#       namespace: tazokun-rulivifali-ch-test
+#     - application: ob-doyafeye-public-app-v0
+#       namespace: yebayana-doyafeye-ch-test
 #
 # apps.txt'yi oldugu gibi kullanmak isterseniz "apps" yerine terminal_host uzerindeki
 # dosya yolunu "apps_file" ile verin (path/application/namespace sutunlu, boslukla ayrik,

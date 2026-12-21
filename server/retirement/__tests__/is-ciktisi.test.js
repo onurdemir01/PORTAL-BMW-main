@@ -99,7 +99,7 @@ const gs = (jobId, sunucu, planOnly, o = {}) => ({
   template_name:
     o.template_name ??
     (planOnly ? 'Retirement: plan A @ ORJBOT01' : 'Retirement: STOP A @ ORJBOT01'),
-  username: o.username ?? 'onur',
+  username: o.username ?? 'deniz',
   started_at: new Date('2026-10-21T09:00:00Z'),
   // Retirement launch'inin yazdigi bicim: sunucu + uygulama + JBoss surumu (index.cjs extraVars).
   params: JSON.stringify(
@@ -141,7 +141,7 @@ function kur({
   templateId = 77,
   aciklama = '',
   epf,
-  sunucular = { 1: { id: 1, name: 'maestro', url: 'https://awx1.test/' } }
+  sunucular = { 1: { id: 1, name: 'awx1', url: 'https://awx1.test/' } }
 } = {}) {
   const sorgular = [];
   const cagri = { durum: [], cikti: [], sil: [], audit: [] };
@@ -332,7 +332,7 @@ test('RC3 DB okunamazsa 424 olculemedi (gecici) ve AWX okunmaz; arsiv okunamazsa
   }
   const k = kur({
     dbHata: /FROM ansible_job_output/,
-    durumHata: Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+    durumHata: Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
       status: 404,
       code: 'awx_server_missing'
     })
@@ -378,7 +378,7 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
     // arsivden okunan (ss/job-status daha once HAM yazmis olabilir)
     const a = kur({
       arsiv: { stdout: sirli, fetched_at: new Date('2026-10-22T00:00:00Z') },
-      durumHata: Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+      durumHata: Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
         status: 404,
         code: 'awx_server_missing'
       })
@@ -429,7 +429,7 @@ test('RC5 surerken artimli ve onbellek SILINMEZ; bitince once onbellek silinir, 
 
 test("RC6 AWX sunucusu kapali / is AWX'te yok: arsiv varsa kaynak arsiv, yoksa 409 kalici; baska hata 424", async () => {
   const kapali = () =>
-    Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+    Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
       status: 404,
       code: 'awx_server_missing'
     });
@@ -720,7 +720,7 @@ test("RC15 gecmis baglamasi host + uygulama + JBoss surumu: ayni host'taki baska
 test('RC16 isaretsiz eski "restoring" girdisi: sunucu belirsiz, AWX ve arsiv OKUNMAZ; isaretliyse ve kaldirma isinde baglanir', async () => {
   const web = (o) => JSON.stringify([{ ...WEB[0], ...o }]);
   const kapali = () =>
-    Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+    Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
       status: 404,
       code: 'awx_server_missing'
     });
@@ -855,7 +855,7 @@ test("RC19 onayli GERI AL isi gecmisten sunucuya baglanir; 'canceled' terminal (
     gecmis,
     playbook: 'app_retirement_rollback.yml',
     durum: 'running',
-    sunucular: { 2: { id: 2, name: 'maestro2', url: 'https://awx2.test' } }
+    sunucular: { 2: { id: 2, name: 'awx2', url: 'https://awx2.test' } }
   });
   const r = await k.istek({ adim: 'rollback' });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -909,7 +909,7 @@ test("RC20 AWX'te ac adresi: AAP 2.5 gateway /execution/jobs, klasik /#/jobs; su
 
 test("RC21 arsiv yolu yalniz kanitli bagla: template_id'siz gecmis satiri ile arsiv okunmaz", async () => {
   const kapali = () =>
-    Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+    Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
       status: 404,
       code: 'awx_server_missing'
     });
@@ -951,7 +951,7 @@ function istemciModulu(rel) {
 
 test("RC22 SOZLESME: sunucunun 409 mesajlari istemcinin kaliciMesaj'inda cumle tekrarlamaz, teshis ayrintisi kaybolmaz", async () => {
   const { kaliciMesaj } = istemciModulu('src/components/server_hub/retirementCikti.ts');
-  const kapali = Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
+  const kapali = Object.assign(new Error('AWX sunucusu #1 (awx1) devre dışı bırakıldı.'), {
     status: 404,
     code: 'awx_server_missing'
   });
@@ -962,7 +962,7 @@ test("RC22 SOZLESME: sunucunun 409 mesajlari istemcinin kaliciMesaj'inda cumle t
   assert.match(m, /devre dışı bırakıldı/);
   // Eki tasimayan (eski) sunucu mesaji icin istemci eki yine gelir.
   assert.match(
-    kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (maestro) devre dışı bırakıldı.'),
+    kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (awx1) devre dışı bırakıldı.'),
     /devre dışı bırakıldı\. Bu işin çıktısı Portal arşivinde de yok\.$/
   );
   const t = await kur({ playbook: 'app_retirement_rollback.yml' }).istek({ adim: 'stop' });

@@ -1721,7 +1721,7 @@ function AdimTablosu({
                             className={sayiHucre}
                             data-testid="ag-gonderilen"
                             title={
-                              a.ag && a.ag.testAlinanBps != null && a.ag.testGonderilenBps == null
+                              a.ag?.testAlinanBps != null && a.ag.testGonderilenBps == null
                                 ? 'ölçülmedi (wrk gönderilen baytı saymaz)'
                                 : undefined
                             }

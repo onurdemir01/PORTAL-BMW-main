@@ -1,4 +1,4 @@
-// server/logx/inventory.cjs
+// server/logx/inventory.cjs - LogX envanter okumasi
 'use strict';
 
 const db = require('../db/index.cjs');

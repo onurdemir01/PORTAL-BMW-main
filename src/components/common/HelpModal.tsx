@@ -1,3 +1,4 @@
+// src/components/common/HelpModal.tsx — yardim penceresi
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { XMarkIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';

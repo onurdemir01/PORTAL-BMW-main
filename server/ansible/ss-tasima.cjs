@@ -1,6 +1,6 @@
-// server/ansible/ss-tasima.cjs - Self Servis Tasima (maestro2 -> maestro3), SAF cekirdek.
+// server/ansible/ss-tasima.cjs - Self Servis Tasima (awx2 -> awx3), SAF cekirdek.
 //
-// 2026-11-10 (kullanici): "maestro2 emekli oluyor ... self servis otomasyonunda bulunan
+// 2026-11-10 (kullanici): "awx2 emekli oluyor ... self servis otomasyonunda bulunan
 // sayfalarin gecisini kolaylastirmasi icin bir yol yontem." Bu dosya DB ve AWX'e dogrudan
 // gitmez (engel sayimi ve survey yazicisi `db` / `istek` fonksiyonunu disaridan alir);
 // rotalar server/ansible/ss-tasima-rotalari.cjs'te.

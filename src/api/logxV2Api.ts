@@ -1,5 +1,5 @@
-import { safeJson } from './http';
 // src/api/logxV2Api.ts — LogX v2 (güvenli dosya indirme yeniden tasarımı) API client.
+import { safeJson } from './http';
 // src/api/logxApi.ts (eski port-1111 proxy client'ı) ile İLGİSİZDİR — bu, tamamen ayrı,
 // dosya-indirmeye dayalı yeni akışın client'ıdır.
 

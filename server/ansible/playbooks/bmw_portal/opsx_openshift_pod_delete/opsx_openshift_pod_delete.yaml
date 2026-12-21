@@ -212,10 +212,10 @@
       - name: "Login and delete each pod owned by this bastion"
         ansible.builtin.shell: |
           set -u
-          export KUBECONFIG="/tmp/opsx-poddel-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod }}.kubeconfig"
+          export KUBECONFIG="/tmp/opsx-poddel-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
           trap 'rm -f "${KUBECONFIG}"' EXIT
-          if [ -z "{{ item.url }}" ]; then
-            echo "Not Exist|false|Cluster için API URL/kimlik bilgisi çözülemedi: {{ item.cluster_name }}"
+          if [ -z {{ item.url | quote }} ]; then
+            echo "Not Exist|false|Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }}
             exit 0
           fi
           if ! "{{ oc_bin }}" login \
@@ -223,17 +223,17 @@
             --username={{ item.username | quote }} \
             --password={{ item.password | quote }} \
             --insecure-skip-tls-verify=true >/dev/null 2>&1; then
-            echo "Not Exist|false|Cluster'a login olunamadı: {{ item.cluster_name }}"
+            echo "Not Exist|false|Cluster'a login olunamadı: "{{ item.cluster_name | quote }}
             exit 0
           fi
-          POD="{{ item.pod }}"
-          NS="{{ item.namespace }}"
+          POD={{ item.pod | quote }}
+          NS={{ item.namespace | quote }}
           if ! "{{ oc_bin }}" get pod "$POD" -n "$NS" -o name >/dev/null 2>&1; then
             echo "Not Exist|false|Pod bulunamadı (zaten silinmiş / yeniden oluşmuş olabilir)"
             "{{ oc_bin }}" logout >/dev/null 2>&1 || true
             exit 0
           fi
-          ERR="$("{{ oc_bin }}" delete pod "$POD" -n "$NS" --force --grace-period=0 --timeout={{ pod_delete_timeout | default('60s') }} 2>&1 >/dev/null)"; RC=$?
+          ERR="$("{{ oc_bin }}" delete pod "$POD" -n "$NS" --force --grace-period=0 --timeout={{ pod_delete_timeout | default('60s') | quote }} 2>&1 >/dev/null)"; RC=$?
           "{{ oc_bin }}" logout >/dev/null 2>&1 || true
           if [ "$RC" -eq 0 ]; then
             echo "Exist|true|Silindi; OpenShift yeni pod'u ayağa kaldırır"

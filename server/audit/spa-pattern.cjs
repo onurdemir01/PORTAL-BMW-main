@@ -10,9 +10,9 @@
 // Ad "-app-v" ya da "-app-emb-v" ICERIYORSA o uygulama bir SPA'dir. Baska olcut YOK.
 //
 // ── GENISLETME DENENDI VE GERI ALINDI (2026-09-28) ───────────────────────────────────
-// Once "ad -v0/-v1 ile de bitebilir" diye genisletilmisti; boylece non-core-assets-v0,
-// doc-acceptance-frontend-v0, digital-fast-limit-cf-v0, disney-bonus-cfa-v0,
-// dlyd-prdct-rstrctring-v0 ve investor-dps-mngmnt-v0 tasima listesine giriyordu.
+// Once "ad -v0/-v1 ile de bitebilir" diye genisletilmisti; boylece raf-core-lememo-v0,
+// pel-voyororoci-frontend-v0, veredek-muya-munim-cf-v0, vozuri-keyok-cfa-v0,
+// yiyo-badar-rimimazuvu-v0 ve zeparoda-gep-febuvo-v0 tasima listesine giriyordu.
 // Kullanici ayni gun GERI ALDIRDI: "bu gelistirmeyi direkt geri alalim, -app-v ve
 // -app-emb-v kurali tekrar gecerli olsun."
 //

@@ -304,7 +304,7 @@ function hubWebFallback(app, appHost, certSonucu, hubVhostsByHost) {
 }
 
 // ── UCUNCU WEB KAYNAGI: AJP / PROXY HEDEFI (2026-10-12) ──────────────────────────────
-// Kullanici: "uygulamanin ismi onur ama Apache'de cansu.fw.sirket.invalid diye tanim yapilmis olabilir.
+// Kullanici: "uygulamanin ismi deniz ama Apache'de cansu.fw.sirket.invalid diye tanim yapilmis olabilir.
 // worker properties'te uygulamanin hangi AJP portu uzerinden hangi JVM'e gidecegi belirtiliyor; JBoss
 // sunucularinda hangi uygulamanin hangi AJP portundan dinledigini bulsan, gercek virtual host blogunu
 // kesfedemez miyiz?" Server Hub taramasi artik (a) JVM'in TANIMLI AJP/HTTP portlarini (cfg_ports, JVM

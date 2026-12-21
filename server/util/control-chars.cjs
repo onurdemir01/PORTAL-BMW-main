@@ -1,3 +1,4 @@
+// server/util/control-chars.cjs - kontrol karakteri temizligi
 'use strict';
 
 // Kontrol karakteri (C0/DEL, istege bagli C1, satir/paragraf ayirici ve

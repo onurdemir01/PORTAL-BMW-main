@@ -65,7 +65,7 @@ async function kapiyiKos(metadataFields) {
           { alan: 'ortam', deger: ['Production'] },
           { alan: 'sunucu', deger: ['ORJBOP18'] }
         ],
-        req: { session: { user: { username: 'onur', mail: 'o@x' } } },
+        req: { session: { user: { username: 'deniz', mail: 'o@x' } } },
         islemAdi: 'Legacy restart',
         ozet: { uygulama: 'ORCCSECURETRACKER', sunucular: 'ORJBOP18', islem: 'restart' }
       })
@@ -79,7 +79,7 @@ async function kapiyiKos(metadataFields) {
 }
 
 const CTX = {
-  username: 'onur',
+  username: 'deniz',
   email: 'o@x',
   templateName: 'OpsX: Legacy restart',
   templateId: 9,
@@ -110,7 +110,7 @@ test('SM2 sablon BOSSA eski davranis (OpsX ozeti) - geri uyumluluk', async () =>
   assert.equal(md.islem, 'restart');
   assert.equal(md.platform, 'legacy');
   assert.equal(md.uygulama, 'ORCCSECURETRACKER');
-  assert.equal(md.talepEden, 'onur');
+  assert.equal(md.talepEden, 'deniz');
 });
 
 test('SM3 sablonda tanimsiz degisken talebi NET hatayla durdurur (yanlis bilet acilmaz)', async () => {

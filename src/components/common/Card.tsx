@@ -1,3 +1,4 @@
+// src/components/common/Card.tsx — ortak kart
 import React from 'react';
 
 interface CardProps {

@@ -341,7 +341,7 @@ before(async () => {
   awx.port = awx.srv.address().port;
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.port}`;
   process.env.AWX_1_TOKEN = TOKEN;
-  process.env.AWX_1_NAME = 'maestro-test';
+  process.env.AWX_1_NAME = 'awx1-test';
 
   teams.srv = http.createServer((req, res) => {
     let b = '';
@@ -1640,7 +1640,7 @@ test('LJ30 durum teyidi 50 kayit sinirinda adil ilerler; ilk grup okunamasa da d
   const calls = [];
   let terminalJobId = null;
   const fairRunner = {
-    getServerById: (id) => ({ id, name: 'maestro-test', url: process.env.AWX_1_URL }),
+    getServerById: (id) => ({ id, name: 'awx1-test', url: process.env.AWX_1_URL }),
     cancelJobOnServer: async () => ({ canceled: true }),
     getJobStateOnServer: async (_serverId, jobId) => {
       calls.push(jobId);
@@ -1653,7 +1653,7 @@ test('LJ30 durum teyidi 50 kayit sinirinda adil ilerler; ilk grup okunamasa da d
   };
   const jobs = Array.from({ length: 51 }, (_, index) => ({
     serverId: 1,
-    serverName: 'maestro-test',
+    serverName: 'awx1-test',
     kind: 'job',
     jobId: index + 1,
     jobName: `job-${index + 1}`,
@@ -1664,7 +1664,7 @@ test('LJ30 durum teyidi 50 kayit sinirinda adil ilerler; ilk grup okunamasa da d
   const complete = [
     {
       serverId: 1,
-      serverName: 'maestro-test',
+      serverName: 'awx1-test',
       complete: { job: true },
       kinds: { job: { ok: true } }
     }

@@ -1,3 +1,4 @@
+// src/components/common/Badge.tsx — durum rozeti
 import React from 'react';
 import { statusColor, statusClasses, type StatusLevel } from '@/utils/statusColor';
 

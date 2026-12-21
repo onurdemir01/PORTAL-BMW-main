@@ -1,3 +1,4 @@
+// src/contexts/AuthContext.tsx — oturum baglami
 import React, {
   createContext,
   useState,

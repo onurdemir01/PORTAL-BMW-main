@@ -634,7 +634,7 @@ export function EarTablo<T>({
 
   // YEREL KİP: aynı süzgeç / sıralama anlamı tarayıcıda.
   const kolonOf = (a: string) => kolonlar.find((k) => k.anahtar === a);
-  const hamDeger = (k: EarKolon<T> | undefined, r: T) => (k && k.deger ? k.deger(r) : undefined);
+  const hamDeger = (k: EarKolon<T> | undefined, r: T) => (k?.deger ? k.deger(r) : undefined);
   const duz = (k: EarKolon<T> | undefined, r: T) => duzDeger(hamDeger(k, r));
   // Bulgular on binlerce satır olabilir (2026-11-07): süzme yalnız girdiler değişince (useMemo); açılan
   // satır, seçim ya da pencere çizimleri yeniden süzmez.
@@ -643,7 +643,7 @@ export function EarTablo<T>({
       return null;
     }
     const kOf = (a: string) => kolonlar.find((k) => k.anahtar === a);
-    const ham = (k: EarKolon<T> | undefined, r: T) => (k && k.deger ? k.deger(r) : undefined);
+    const ham = (k: EarKolon<T> | undefined, r: T) => (k?.deger ? k.deger(r) : undefined);
     const qn = q.trim().toLowerCase();
     let l = yerelSatirlar.filter(
       (r) =>
@@ -803,7 +803,7 @@ export function EarTablo<T>({
   };
   const ortakKaydet = () => {
     const ad = yeniAd.trim().slice(0, 60);
-    if (!ad || !ortak || !ortak.kaydet) {
+    if (!ad || !ortak?.kaydet) {
       return;
     }
     const kaydet = ortak.kaydet;
@@ -1044,9 +1044,7 @@ export function EarTablo<T>({
                         <tr
                           className={`border-t ${onSatir || acilir ? 'cursor-pointer' : ''}`}
                           style={{ borderColor: 'var(--border)' }}
-                          onClick={() =>
-                            acilir ? setAcikSatir(ac ? null : a) : onSatir && onSatir(r)
-                          }
+                          onClick={() => (acilir ? setAcikSatir(ac ? null : a) : onSatir?.(r))}
                         >
                           {acilir && (
                             <td className={TD}>
@@ -1365,7 +1363,7 @@ export function EarTablo<T>({
                 >
                   Kaydet
                 </button>
-                {ortak && ortak.kaydet && (
+                {ortak?.kaydet && (
                   <button
                     type="button"
                     className={BTN}

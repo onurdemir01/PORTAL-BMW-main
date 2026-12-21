@@ -162,7 +162,7 @@ sahte(require.resolve('../../audit/index.cjs'), { auditMutations: () => (_q, _s,
 
 const { createRouter } = require('../index.cjs');
 
-let kimlik = { username: 'Onur', displayName: 'Deneme Kisi', role: 'Admin' };
+let kimlik = { username: 'Deniz', displayName: 'Deneme Kisi', role: 'Admin' };
 function uygulama() {
   const app = express();
   app.use((req, _res, next) => {
@@ -196,7 +196,7 @@ function sifirla() {
   DB.dusur = null;
   okumadaBekle = null;
   gecmisYazimlari = [];
-  kimlik = { username: 'Onur', displayName: 'Deneme Kisi', role: 'Admin' };
+  kimlik = { username: 'Deniz', displayName: 'Deneme Kisi', role: 'Admin' };
 }
 
 test('BN1 tarih: iki bicim kabul, gecersiz gun reddedilir (sessizce tarihsiz kaydedilmez)', () => {
@@ -284,7 +284,7 @@ test('BN4 acan kisi oturumdan gelir; istemcinin gonderdigi acan alanlari yok say
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.is.acanAd, 'Deneme Kisi');
-  assert.equal(r.body.is.acanKullanici, 'onur', 'kullanici adi kucuk harfe cevrilmedi');
+  assert.equal(r.body.is.acanKullanici, 'deniz', 'kullanici adi kucuk harfe cevrilmedi');
   assert.equal(r.body.is.sonTarih, '2026-11-20');
   assert.equal(r.body.is.durum, 'acik');
   assert.equal(DB.notlar.length, 1);

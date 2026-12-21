@@ -45,7 +45,7 @@ function dosyalar(dir = SRC, out = []) {
 // bekci kendi platformunda yanlis sebeple kirmizi kaliyordu.
 const goreli = (p) => path.relative(ROOT, p).split(path.sep).join('/');
 
-// KAPSAM DISI (kullanici karari): Onur'un aktif alani. Bu iki agactaki kopyalar
+// KAPSAM DISI (kullanici karari): proje sahibinin aktif alani. Bu iki agactaki kopyalar
 // bilerek birakildi; listeyi DARALTMAK icin degil, kapsami BELGELEMEK icin var.
 const KAPSAM_DISI = /^src\/components\/(nginx_console|server_hub)\//;
 

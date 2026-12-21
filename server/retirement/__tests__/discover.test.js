@@ -163,10 +163,10 @@ test('RD9 eksiz paket adi QA sunucusundaysa QA (envanter env), PROD DEGIL; son e
 });
 
 test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM portu ise BULUNUR', () => {
-  // Kullanici (2026-10-12): "uygulamanin ismi onur ama Apache'ye cansu.fwsirket.invalid diye tanim yapilmis olabilir"
+  // Kullanici (2026-10-12): "uygulamanin ismi deniz ama Apache'ye cansu.fwsirket.invalid diye tanim yapilmis olabilir"
   const inv = [
     {
-      app: 'ONUR',
+      app: 'DENIZ',
       host: 'ORJBOP10',
       env: 'Production',
       domain: 'fw.sirket.invalid',
@@ -178,7 +178,7 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
   const jvm = [
     {
       host: 'ORJBOP10',
-      jvm: 'ONUR',
+      jvm: 'DENIZ',
       running: 0,
       auto_start: 'false',
       scan_date: '2026-10-12',
@@ -207,7 +207,7 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
     { host: 'ORJBOP10', ip: '10.5.5.5' },
     { host: 'ORJBOP11', ip: '10.5.5.5' }
   ];
-  const t = buildTargets('ONUR', inv, [], jvm, vh, ips).targets[0];
+  const t = buildTargets('DENIZ', inv, [], jvm, vh, ips).targets[0];
   const bulunan = t.web.map((w) => [w.serverName, w.kaynak]).sort();
   assert.deepEqual(bulunan, [
     ['cansu.fw.sirket.invalid', 'ajp'],
@@ -224,7 +224,7 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
 test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMAZ; ad eslesmesi aynen calisir', () => {
   const inv = [
     {
-      app: 'ONUR',
+      app: 'DENIZ',
       host: 'ORJBOP10',
       env: 'Production',
       domain: 'fw.sirket.invalid',
@@ -234,7 +234,7 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
   const vh = [
     {
       host: 'ORJBOP10',
-      server_name: 'onur.fw.sirket.invalid',
+      server_name: 'deniz.fw.sirket.invalid',
       listen: '*:443',
       conf_file: '/c',
       product: 'IHS',
@@ -242,16 +242,16 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
     }
   ];
   const t = buildTargets(
-    'ONUR',
+    'DENIZ',
     inv,
     [],
-    [{ host: 'ORJBOP10', jvm: 'ONUR', running: 0, ports: '', cfg_ports: null }],
+    [{ host: 'ORJBOP10', jvm: 'DENIZ', running: 0, ports: '', cfg_ports: null }],
     vh,
     []
   ).targets[0];
   assert.deepEqual(
     t.web.map((w) => [w.serverName, w.kaynak]),
-    [['onur.fw.sirket.invalid', 'ad']]
+    [['deniz.fw.sirket.invalid', 'ad']]
   );
 });
 

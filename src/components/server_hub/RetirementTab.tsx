@@ -189,7 +189,7 @@ const planSatirGorunumu = (no: number, metin: string, renk?: string, zemin?: str
 
 /** mod_jk satirlari ONCE / SONRA (onayda vhost ile AYNI koşuda uygulanir). */
 function JkOnceSonra({ deg }: Readonly<{ deg?: JkDeg[] }>) {
-  if (!deg || !deg.length) {
+  if (!deg?.length) {
     return null;
   }
   const dosyalar = [...new Set(deg.map((d) => d.dosya))];
@@ -255,7 +255,7 @@ function JkOnceSonra({ deg }: Readonly<{ deg?: JkDeg[] }>) {
 }
 
 function JkBaglantilari({ jk }: Readonly<{ jk?: JkSatiri[] }>) {
-  if (!jk || !jk.length) {
+  if (!jk?.length) {
     return (
       <div style={{ color: 'var(--text-muted)' }}>
         mod_jk bağlantıları okunmadı (eski server_hub_fix sürümü).
@@ -421,7 +421,7 @@ function OnceSonra({ v }: Readonly<{ v: VhostPlanDurumu }>) {
 // ELLE AYRI BASLIKTA (2026-10-27, kullanici: "Jboss7 sectim gidip Redhat Apache'yi de bulup islem yapmaya
 // calisiyor gibi"): 'elle' girdiler web adiminda KAPATILMAZ ama "Kapatilacak" basligi altinda gorunuyordu.
 function VhostBloklar({ liste }: Readonly<{ liste?: VhostPlanDurumu[] }>) {
-  if (!liste || !liste.length) {
+  if (!liste?.length) {
     return null;
   }
   const kapatilacak = liste.filter((v) => v.durum !== 'elle');
@@ -2464,7 +2464,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
 
   // VHOST PLAN ISLERI: STOP on kontrolu VE web yeniden deneme onizlemesi ayni izleyiciyi kullanir.
   const vhostPlanIzle = (t: RtTarget, vp: RtLaunch['vhostPlan'] | undefined) => {
-    if (vp && vp.length) {
+    if (vp?.length) {
       const ilk: VhostPlanDurumu[] = vp.map((v) => ({
         host: v.host,
         serverName: v.serverName,

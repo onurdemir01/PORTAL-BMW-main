@@ -67,6 +67,16 @@ uygulamaları dahil). Dosyaya alan adı yazılmaz; kalıp yalnız ilk etikette (
 - Anahtar yoksa `-app-` kullanılır. Geçersiz değer (boş, nokta ya da `*` içeren) de `-app-`'e düşer; yanıt
   sebebi `kural.dnsGecis.hata` alanında yazar.
 
+## AWX sunucu adları (`awx`, 2026-12-21)
+
+AWX sunucularının adları kuruma özgüdür; koda yazılmaz. Değerler Admin › Ansible'daki sunucu adının **önekidir** (büyük / küçük harf, boşluk, tire ve alt çizgi yok sayılır). Okuyan: `server/ansible/awx-adlari.cjs`.
+
+| Anahtar                                | Ne için                                                                   | Yoksa                                  |
+| -------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------- |
+| `awx.kuyrukSunucuOneki`                | Dashboard › Kuyruktaki Ansible İşleri: yalnız bu önekli sunucular sorulur | Tüm AWX sunucuları sorulur             |
+| `awx.envanterYenilemeSunucusu`         | Envanter › Yenile işinin koştuğu AWX sunucusu                             | Yenileme "sunucu bulunamadı" ile durur |
+| `awx.tasimaKaynak` / `awx.tasimaHedef` | Admin › Self Servis Taşıma'nın varsayılan kaynak / hedef sunucusu         | Seçim boş gelir; kullanıcı seçer       |
+
 ## Non-PROD yerleşim (Özet, N4, 2026-12-02)
 
 Özet'in non-PROD S4 / S5 hükmü (intranet uygulaması bu ortamın internet Nginx'inde / internet uygulaması bu

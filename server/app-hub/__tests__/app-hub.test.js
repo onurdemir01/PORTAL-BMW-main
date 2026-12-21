@@ -601,7 +601,7 @@ sahte(require.resolve('../../ansible/runner.cjs'), {
 const V = require('../veri.cjs');
 const { createRouter, _ic } = require('../index.cjs');
 
-let kimlik = { username: 'onur', role: 'Admin' };
+let kimlik = { username: 'deniz', role: 'Admin' };
 async function istek(method, yol) {
   const app = express();
   app.disable('x-powered-by');
@@ -635,7 +635,7 @@ test('AH7 herkese acik (2026-12-16): User arama, ayrinti ve OCP canli okumaya ul
     const r = await istek('GET', y);
     assert.equal(r.body.upstreamStatus || r.status, 401, `${y}: oturumsuz acik`);
   }
-  kimlik = { username: 'onur', role: 'Admin' };
+  kimlik = { username: 'deniz', role: 'Admin' };
   assert.equal((await istek('GET', '/uygulama/xyz/A')).status, 400);
   assert.equal((await istek('GET', '/uygulama/jboss/a%3Bdrop')).status, 400);
 });

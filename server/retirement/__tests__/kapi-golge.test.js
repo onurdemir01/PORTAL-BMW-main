@@ -93,7 +93,7 @@ async function ac(body) {
   durum.sorgular = [];
   durum.denetim = [];
   await isleyici()(
-    { session: { user: { username: 'onur', role: 'Admin' } }, query: {}, params: {}, body },
+    { session: { user: { username: 'deniz', role: 'Admin' } }, query: {}, params: {}, body },
     res
   );
   const olay = durum.sorgular.find(

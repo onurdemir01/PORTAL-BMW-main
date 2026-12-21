@@ -355,11 +355,11 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
   // e) yetki dustu -> ATLANDI (on kontrolde de kosu oncesinde de).
   sifirla();
   I = sahteIslem();
-  I.yetki = { ok: false, neden: 'onur kullanıcısının rolü artık User (Admin değil)' };
+  I.yetki = { ok: false, neden: 'deniz kullanıcısının rolü artık User (Admin değil)' };
   kuyrukKur(D, { ogeler: [{ etiket: 'A1' }] });
   await tur(I);
   assert.equal(oge(1).durum, 'ATLANDI');
-  assert.match(oge(1).neden, /^yetki: onur kullanıcısının rolü artık User/);
+  assert.match(oge(1).neden, /^yetki: deniz kullanıcısının rolü artık User/);
   assert.equal(I.launch.length, 0);
   sifirla();
   I = sahteIslem();
@@ -420,8 +420,8 @@ test('KQ4 hatadan sonra devam: FAILED / OKUNAMADI / CANCELED (Durdur) -> HATALI,
 
 test('KQ5 iptal: bekleyenler IPTAL, on kontrol sonrasi kosu yok, suren kosu izlenir, kanca yarisi', async () => {
   const iptal = async (id) => {
-    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'onur']);
-    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (onur)']);
+    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'deniz']);
+    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (deniz)']);
   };
   // a) on kontrol surerken iptal.
   sifirla();
@@ -995,8 +995,8 @@ test('KQ11 uyari turu, govde dogrulama, zamanlama, kuyruk HATALI', async () => {
 
 test("KQ12 iptal ile geri alma yarisi: iptal edilen kuyrukta oge BEKLIYOR'a donmez, sonraki tur IPTAL kapatir", async () => {
   const iptal = async (id) => {
-    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'onur']);
-    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (onur)']);
+    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'deniz']);
+    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (deniz)']);
   };
   // a) sahiplenmeden sonra iptal, on kontrol kilit_dolu (geri alma): oge yetim kalmaz.
   sifirla();
@@ -1035,7 +1035,7 @@ test("KQ12 iptal ile geri alma yarisi: iptal edilen kuyrukta oge BEKLIYOR'a donm
   // c) bitmis kuyruk yeniden iptal edilemez (durum filtresi).
   sifirla();
   id = kuyrukKur(D, { kuyruk: { durum: 'BITTI' }, ogeler: [] });
-  assert.equal((await db.query(kuyruk.SQL.kuyrukIptal, [id, 'onur'])).rowCount, 0);
+  assert.equal((await db.query(kuyruk.SQL.kuyrukIptal, [id, 'deniz'])).rowCount, 0);
   assert.equal(kq(id).durum, 'BITTI');
 });
 
@@ -1152,7 +1152,7 @@ test('KQ17 static sunucu ayari: sure kapilari dosya uretimi payini sayar', async
 });
 
 // -- DURAKLAT / DUZENLEME (2026-11-04) --------------------------------------------------------
-const duraklat = (id, kim = 'onur') => db.query(kuyruk.SQL.kuyrukDuraklat, [id, kim]);
+const duraklat = (id, kim = 'deniz') => db.query(kuyruk.SQL.kuyrukDuraklat, [id, kim]);
 const devam = (id) => db.query(kuyruk.SQL.kuyrukDevam, [id]);
 
 test('KQ18 duraklat kapilari: BEKLIYOR kuyruk baslamaz, siradaki baslamaz, siradaki yoksa BITTI; devamda baslar', async () => {
@@ -1489,7 +1489,7 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
       kira_id: 'P0',
       kira_bitis: BAS - 1000,
       duraklat_at: BAS - DK,
-      duraklatan: 'onur'
+      duraklatan: 'deniz'
     },
     ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'eski' }]
   });
@@ -1503,8 +1503,8 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
 
 test('KQ23 duraklatilmisken IPTAL calisir: on kontrol sonrasi kosu yok, CANCELED kosu HATALI, kuyruk kapanir', async () => {
   const iptal = async (id) => {
-    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'onur']);
-    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (onur)']);
+    await db.query(kuyruk.SQL.kuyrukIptal, [id, 'deniz']);
+    await db.query(kuyruk.SQL.ogelerIptal, [id, 'kuyruk iptal edildi (deniz)']);
   };
   sifirla();
   let I = sahteIslem();
@@ -1576,9 +1576,9 @@ test('KQ24 duraklatmada zamanlama ve API: bekleyene tahmin yok, tahmini bitis yo
     durum: 'CALISIYOR',
     bekleme_dk: 5,
     duraklat_at: new Date(BAS),
-    duraklatan: 'onur'
+    duraklatan: 'deniz'
   });
-  assert.deepEqual([a.duraklatAt, a.duraklatan], [new Date(BAS).toISOString(), 'onur']);
+  assert.deepEqual([a.duraklatAt, a.duraklatan], [new Date(BAS).toISOString(), 'deniz']);
   const b = kuyruk.kuyrukApi({ id: 1, durum: 'CALISIYOR', bekleme_dk: 5 });
   assert.deepEqual([b.duraklatAt, b.duraklatan], [null, null]);
   assert.equal(
@@ -1796,7 +1796,7 @@ test('KQ29 Durdur basilmis FAILED kosu da bastan kosulur; Durdur basilmamis FAIL
     return { I, id };
   };
   let { I, id } = await kur();
-  bitir(102, 'FAILED', { iptal_eden: 'onur' });
+  bitir(102, 'FAILED', { iptal_eden: 'deniz' });
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, oge(1).kosu_id, kq(id).durum],
@@ -1809,16 +1809,16 @@ test('KQ29 Durdur basilmis FAILED kosu da bastan kosulur; Durdur basilmamis FAIL
   await tur(I);
   assert.equal(oge(1).durum, 'HATALI', 'kendiliginden FAILED kosu yeniden kosulmamali');
   ({ I, id } = await kur());
-  bitir(102, 'DONE', { iptal_eden: 'onur' });
+  bitir(102, 'DONE', { iptal_eden: 'deniz' });
   await tur(I);
   assert.equal(oge(1).durum, 'BITTI', 'durdurulamadan biten kosunun sonucu gecerli');
   // Duraklatilmamis kuyrukta Durdur basilmis FAILED bugunku gibi HATALI.
   ({ I, id } = await kur());
   await devam(id);
-  bitir(102, 'FAILED', { iptal_eden: 'onur' });
+  bitir(102, 'FAILED', { iptal_eden: 'deniz' });
   await tur(I);
   assert.equal(oge(1).durum, 'HATALI');
-  assert.equal(kuyruk.kosuDurduruldu({ durum: 'RUNNING', iptal_eden: 'onur' }), true);
+  assert.equal(kuyruk.kosuDurduruldu({ durum: 'RUNNING', iptal_eden: 'deniz' }), true);
   assert.equal(kuyruk.kosuDurduruldu({ durum: 'RUNNING', iptal_eden: null }), false);
 });
 

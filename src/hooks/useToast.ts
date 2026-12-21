@@ -1,3 +1,4 @@
+// src/hooks/useToast.ts — bildirim kancasi
 import { useState, useCallback } from 'react';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';

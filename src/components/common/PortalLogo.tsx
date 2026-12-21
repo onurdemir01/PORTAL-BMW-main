@@ -1,3 +1,4 @@
+// src/components/common/PortalLogo.tsx — Portal logosu
 import React, { useEffect, useState } from 'react';
 
 // ── MARKA ISARETI ────────────────────────────────────────────────────────────

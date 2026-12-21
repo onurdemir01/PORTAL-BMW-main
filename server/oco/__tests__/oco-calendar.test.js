@@ -261,7 +261,7 @@ test('OC6: sayfa ofseti HAM kayit sayisidir, ekrana cikan satir sayisi degil', a
 
 test('OC7: 400 mesaji OCO NUMARASINI degil, cagrilan ADRESI gosterir', () => {
   const url =
-    'https://servicerepository/ChangeManagement/x.svc/Change/SearchChangeOrderWithOffset/0/';
+    'https://oco-servis.ornek.invalid/ChangeManagement/x.svc/Change/SearchChangeOrderWithOffset/0/';
   const govde =
     '<?xml version="1.0"?><html><head><title>Request Error</title>' +
     '<style>BODY { color: #000000; background-color: white; font-family: Verdana; }</style>' +
@@ -285,25 +285,25 @@ test('OC7: 400 mesaji OCO NUMARASINI degil, cagrilan ADRESI gosterir', () => {
 
 // OC8 (2026-09-28, URETIMDE OLCULDU): arama ucu HTTP 400 donuyordu. Sebep: `OCO_API_URL`
 // bir KOK ADRES DEGIL, detay ucunun TAM URL'i (sorgu parametresi dahil):
-//   https://servicerepository/ChangeManagement/....svc/Change/getChangeOrderByWfInstanceId/?wfInstanceId=
+//   https://oco-servis.ornek.invalid/ChangeManagement/....svc/Change/getChangeOrderByWfInstanceId/?wfInstanceId=
 // Arama yolunu bu dizginin sonuna eklemek yolu wfInstanceId DEGERININ ICINE gomuyordu.
 test('OC8: arama adresi ayarin YOL/SORGU kismindan bagimsiz kurulur', () => {
   const BEKLENEN =
-    'https://servicerepository/ChangeManagement/ChangeManagementServiceRepository.svc' +
+    'https://oco-servis.ornek.invalid/ChangeManagement/ChangeManagementServiceRepository.svc' +
     '/Change/SearchChangeOrderWithOffset/0/?count=100&isAgentPatch=-1' +
     '&changeEnvironment=-1&parameterChange=-1&responsibleGroupId=6203';
   const ayarlar = [
     // URETIMDEKI GERCEK DEGER.
-    'https://servicerepository/ChangeManagement/ChangeManagementServiceRepository.svc/Change/getChangeOrderByWfInstanceId/?wfInstanceId=',
+    'https://oco-servis.ornek.invalid/ChangeManagement/ChangeManagementServiceRepository.svc/Change/getChangeOrderByWfInstanceId/?wfInstanceId=',
     // Kok adres olarak girilmis hali de AYNI sonucu vermeli.
-    'https://servicerepository'
+    'https://oco-servis.ornek.invalid'
   ];
   for (const baseUrl of ayarlar) {
     assert.equal(sayfaUrl({ baseUrl }, 0, '6203'), BEKLENEN, `ayar: ${baseUrl}`);
   }
   // Ofset yola girer, sorguya DEGIL.
   assert.match(
-    sayfaUrl({ baseUrl: 'https://servicerepository' }, 100, '6203'),
+    sayfaUrl({ baseUrl: 'https://oco-servis.ornek.invalid' }, 100, '6203'),
     /SearchChangeOrderWithOffset\/100\/\?/
   );
 });
@@ -392,10 +392,10 @@ test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz',
 // birlesik; her satir hangi sorgudan geldigini tasir; biri duserse digeri gosterilir ve SOYLENIR.
 test('OC10: acan + sorumlu sorgulari birlesir; ortak OCO bir kez, iki iliskiyle; biri duserse eksik', async () => {
   const BAS =
-    'https://servicerepository/ChangeManagement/ChangeManagementServiceRepository.svc' +
+    'https://oco-servis.ornek.invalid/ChangeManagement/ChangeManagementServiceRepository.svc' +
     '/Change/SearchChangeOrderWithOffset/0/?count=100';
   assert.equal(
-    sayfaUrl({ baseUrl: 'https://servicerepository' }, 0, '6203', 'acan'),
+    sayfaUrl({ baseUrl: 'https://oco-servis.ornek.invalid' }, 0, '6203', 'acan'),
     `${BAS}&pcabRequired=-1&isAgentPatch=-1&changeEnvironment=-1&parameterChange=-1&openningGroupId=6203`
   );
   const kayit = (id) => ({ ...ORNEK, OcoWfInstanceId: id });

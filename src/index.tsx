@@ -1,4 +1,4 @@
-// src/index.tsx
+// src/index.tsx — on yuz girisi
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

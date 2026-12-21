@@ -109,7 +109,7 @@ const jest_uretim = () => {
 };
 const { createRouter } = require('../index.cjs');
 
-let oturum = { username: 'onur', role: 'Admin' };
+let oturum = { username: 'deniz', role: 'Admin' };
 async function istek(method, yol, govde) {
   const app = express();
   app.disable('x-powered-by');
@@ -434,6 +434,6 @@ test('JP8 herkese acik (2026-12-16): User plan baslatir; oturumsuz 401, is yok',
     assert.equal(y.body.upstreamStatus || y.status, 401);
     assert.equal(kayit.launch.length, 0, 'oturumsuz istek is baslatti');
   } finally {
-    oturum = { username: 'onur', role: 'Admin' };
+    oturum = { username: 'deniz', role: 'Admin' };
   }
 });

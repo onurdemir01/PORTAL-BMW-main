@@ -1,3 +1,4 @@
+// src/components/ForbiddenPage.tsx — erisim yok sayfasi
 import React from 'react';
 import { Link } from 'react-router-dom';
 

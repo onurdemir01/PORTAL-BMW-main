@@ -353,7 +353,7 @@ function SunucuSatiri({
                           jvm={j.ad}
                           uygulama={uygulama}
                           mevcut={j.yapilandirilanJvmArgs || j.jvmArgs}
-                          onDegisti={() => onYenile && onYenile()}
+                          onDegisti={() => onYenile?.()}
                         />
                       </span>
                     )}
@@ -476,11 +476,7 @@ export default function JbossGorunum({
   );
   const [ortam, setOrtamHam] = useState('');
   // Retirement kayitlari okunamadi: kapali JVM'in retire edilip edilmedigi bilinmiyor (KaynakUyarisi + hap title).
-  const retOkunamadi = !!(
-    d.kaynaklar &&
-    d.kaynaklar.retirement &&
-    d.kaynaklar.retirement.okunamadi
-  );
+  const retOkunamadi = !!d.kaynaklar?.retirement?.okunamadi;
   // SURUM SUZGECI (kullanici, 2026-11-16): ortam ozetindeki surume tiklamak tabloyu o ortam + o surume suzer.
   // Ortam degisince surum suzgeci kalkar. Surumsuz sunucu '—' (ozetle ayni anahtar).
   const [surum, setSurum] = useState('');

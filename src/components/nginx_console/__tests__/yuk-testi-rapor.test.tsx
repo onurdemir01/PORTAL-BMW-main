@@ -372,7 +372,7 @@ describe('Toplu rapor ekran', () => {
       onayHedefi: 'ORNGXT33',
       hedefTuru: 'sunucu',
       onaylananTurler: [],
-      createdBy: 'onur',
+      createdBy: 'deniz',
       createdAt: null,
       iptalEden: null,
       iptalAt: null,
@@ -411,7 +411,7 @@ describe('Toplu rapor ekran', () => {
           hedefIp: '1.1.1.1',
           vhost: 'v',
           createdAt: '2026-11-03T20:00:00Z',
-          createdBy: 'onur'
+          createdBy: 'deniz'
         } as unknown as NlKosu,
         {
           id: 9,
@@ -422,7 +422,7 @@ describe('Toplu rapor ekran', () => {
           hedefIp: '1.1.1.1',
           vhost: 'v',
           createdAt: '2026-11-03T19:00:00Z',
-          createdBy: 'onur'
+          createdBy: 'deniz'
         } as unknown as NlKosu
       ],
       dahaVar: false

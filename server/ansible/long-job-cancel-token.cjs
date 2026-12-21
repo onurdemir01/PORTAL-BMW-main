@@ -2,7 +2,7 @@
 // "iptal token'i" deposu.
 //
 // NEDEN (kullanici, 2026-10-03): "Portal'in AWX servis kullanicisina yetki verme hakkim yok.
-// Simdilik kendi onurdemir3 kullanicimin token'ini Portal admin panelinden vereyim; uzun
+// Simdilik kendi denizkaya3 kullanicimin token'ini Portal admin panelinden vereyim; uzun
 // suren isleri onunla iptal et." Uretimde otomatik iptal 403 aliyordu (servis kullanicisi
 // template Admin degil). Bu token GECICI bir cozumdur: servis kullanicisina Admin rolu
 // verilince silinmelidir (ekran bunu soyler).

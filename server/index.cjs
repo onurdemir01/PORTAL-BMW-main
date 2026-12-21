@@ -1,4 +1,4 @@
-// server/index.cjs
+// server/index.cjs - Portal sunucusunun girisi
 //
 // REQUIRED PACKAGES NOT YET IN package.json — install before running:
 //   npm install compression express-rate-limit

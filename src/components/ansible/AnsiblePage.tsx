@@ -1,3 +1,4 @@
+// src/components/ansible/AnsiblePage.tsx — Ansible sayfasi
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropDismiss } from '@/components/common/backdropDismiss';

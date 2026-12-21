@@ -317,8 +317,7 @@ function AyarSatiri({
       </td>
       <td className="px-2 py-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
         varsayılan: {varsayilan === '' ? '(boş)' : varsayilan}
-        {kayit &&
-          kayit.updatedBy &&
+        {kayit?.updatedBy &&
           ` · ${kayit.updatedBy}${kayit.updatedAt ? `, ${fmtDateTime(kayit.updatedAt)}` : ''}`}
       </td>
       <td className="px-2 py-1.5">
@@ -452,7 +451,7 @@ export default function EarEnvanterTab() {
     setTaraAcik(hostlar);
   };
   const iptalEt = async () => {
-    if (!ozet || !ozet.aktif) {
+    if (!ozet?.aktif) {
       return;
     }
     setIptalMesgul(true);

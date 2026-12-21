@@ -107,7 +107,7 @@ initRetirement({
 
 function istek(
   url,
-  { session = { user: { username: 'onur', role: 'Admin' } }, gizli = false, query = {} } = {}
+  { session = { user: { username: 'deniz', role: 'Admin' } }, gizli = false, query = {} } = {}
 ) {
   return new Promise((resolve) => {
     const res = {
@@ -223,7 +223,7 @@ test("RC11 vhost geri acma isi sunucusunu ve baslama anini web_result_json'a ISL
   durum.registry = { enabled: true, awxServerId: 3, awxTemplateId: 44 };
   durum.sorgular = [];
   durum.launch = [];
-  await _webGeriAl(5, 9, 'onur');
+  await _webGeriAl(5, 9, 'deniz');
   assert.equal(durum.launch.length, 1);
   assert.equal(durum.launch[0][0], 3, 'geri acma isi kayittaki sunucuda baslamadi');
   const yaz = durum.sorgular.find((x) =>
@@ -263,7 +263,7 @@ test("RC11 vhost geri acma isi sunucusunu ve baslama anini web_result_json'a ISL
   durum.registry = { enabled: true, awxServerId: 3, awxTemplateId: null };
   durum.sorgular = [];
   durum.launch = [];
-  await _webGeriAl(5, 9, 'onur');
+  await _webGeriAl(5, 9, 'deniz');
   const y2 = JSON.parse(
     durum.sorgular.find((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
       .params[0]
@@ -319,7 +319,7 @@ test('RC12 kayit okunamazsa: sonlandirici firlatir (yanlis AWX okunmaz), webGeri
     ]);
     durum.sorgular = [];
     durum.launch = [];
-    const ozet = await _webGeriAl(5, 9, 'onur');
+    const ozet = await _webGeriAl(5, 9, 'deniz');
     assert.equal(ozet.hata, 1);
     assert.equal(durum.launch.length, 0);
     const y = JSON.parse(

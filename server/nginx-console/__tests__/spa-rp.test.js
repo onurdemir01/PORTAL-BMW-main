@@ -289,8 +289,8 @@ test('SR6 K4: RP kolonlari yalniz SPA ve internet/karisik; digerleri uygulanamaz
 });
 
 test('SR7 eski yazim: -prod EKSIZ ciplak upstream KESIF host una ek-prod ile baglanir', () => {
-  const disc = [A('x-app-v1', 'digital-banking-ch-prod')];
-  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP01', 'x-app-v1-digital-banking-ch')];
+  const disc = [A('x-app-v1', 'veredek-bonacap-ch-prod')];
+  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP01', 'x-app-v1-veredek-bonacap-ch')];
   const a = by(run(disc, K({ cfg })))['x-app-v1'];
   assert.equal(a.rp, 'tanimli', 'ciplak upstream eslesmedi');
   assert.deepEqual(a.rpYol, ['proxy']);
@@ -311,11 +311,11 @@ test('SR8 ad kalibina UYMAYAN SPA nin proxy tanimi bulunur (isSpaApp suzgeci YOK
   const r2 = run(
     disc,
     K({
-      cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'onur')],
+      cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'deniz')],
       ups: [
         {
           host: 'ORRVPP02',
-          name: 'onur',
+          name: 'deniz',
           server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
           scan_date: GUN
         }
@@ -641,14 +641,14 @@ test('SR20 internet RP listesi TEK yerden: ORNGXT07 yok, intranet ile kesisim yo
 });
 
 test('SR21 yanit butcesi: 10 bin uygulamalik satir listesi 8 MB onbellek sinirinin altinda', () => {
-  // Gercekci adlar: digital-banking-ch-prod gibi namespace, <app>-<ns>.apps.fw... adres, iki
+  // Gercekci adlar: veredek-bonacap-ch-prod gibi namespace, <app>-<ns>.apps.fw... adres, iki
   // cluster, Dynatrace satiri; yarisi iki RP host'unda tanimli ve trafigi olculmus SPA.
   const disc = [];
   const cfg = [];
   const trf = [];
   const use = [];
   for (let i = 0; i < 10000; i++) {
-    const ns = `digital-banking-ch${i % 400}-test`;
+    const ns = `veredek-bonacap-ch${i % 400}-test`;
     const app = `odeme-talimat-${i}-app-v1`;
     const spa = i % 2 === 0;
     disc.push(A(app, ns, { is_spa: spa ? 1 : 0 }));
@@ -707,7 +707,7 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
   const PROD_YENI = [...RP.prodNew].slice(0, 4);
   for (let i = 0; i < 10000; i++) {
     const env = ENVS[i % 5];
-    const ns = `digital-banking-chnl${i % 400}-${env}`;
+    const ns = `veredek-bonacap-chnl${i % 400}-${env}`;
     const app = `odeme-talimat-islemleri-${i}-app-v1`;
     const prod = env === 'prod';
     const spa = i % 2 === 0;
@@ -831,11 +831,11 @@ test('SR26 upstream okunamadi / yok / bos: takma adli PROD proxy varken PROD "ta
   // Takma adla yazilmis proxy_pass (proxy_ssl_name yok): analyzer target_url'e takma adi yazar;
   // gercek arka uc YALNIZ Nginx_Audit_Upstreams'ten bulunur (ayri is, 2 gun saklama).
   const disc = [A('eski-portal', 'odeme-prod')];
-  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'onur')];
+  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'deniz')];
   const ups = [
     {
       host: 'ORRVPP02',
-      name: 'onur',
+      name: 'deniz',
       server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
       scan_date: GUN
     }
@@ -866,7 +866,7 @@ test('SR26 upstream okunamadi / yok / bos: takma adli PROD proxy varken PROD "ta
   // Baska ortamin cozulemeyen takma adi bu ortamin kararini etkilemez.
   const testte = run(
     [A('bos-ui', 'kart-test')],
-    K({ cfg: [...RP.byEnv.TEST.map(IZ), PRX('ORRVPP02', 'onur')] })
+    K({ cfg: [...RP.byEnv.TEST.map(IZ), PRX('ORRVPP02', 'deniz')] })
   );
   assert.equal(by(testte)['bos-ui'].rp, 'tanimsiz');
 });
@@ -1964,11 +1964,11 @@ test('SR24 uc nokta: envanter / Dynatrace / config sorgusu DUSERSE olculemedi; h
 
 test('SR24b uc nokta: upstream sorgusu DUSERSE takma adli PROD proxy li uygulama "tanimsiz" olmaz', async () => {
   const disc = [A('eski-portal', 'odeme-prod')];
-  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'onur')];
+  const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP02', 'deniz')];
   const ups = [
     {
       host: 'ORRVPP02',
-      name: 'onur',
+      name: 'deniz',
       server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
       scan_date: GUN
     }

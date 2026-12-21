@@ -1,10 +1,10 @@
 // server/logx/v2/__tests__/alternatif-sunucu.test.js - LogX, kayitli AWX sunucusu yoksa
 // (kapatilmis ya da tanimsiz) AYNI NUMARALI template'i baska sunucuda DOGRULAMADAN
-// baslatmaz (2026-10-26, maestro 1 kapatma incelemesi).
+// baslatmaz (2026-10-26, AWX 1 kapatma incelemesi).
 //
 // AWX template numaralari sunucuya ozgudur. Eski yol kayitli sunucu "yok" deyince numarayi
 // diger sunucuda bulup baslatiyor ve kayda kalici yaziyordu; playbook karsilastirmasi fail-open
-// oldugu icin (template okunamazsa / kayitta yol bossa) maestro2'deki BASKA bir is LogX
+// oldugu icin (template okunamazsa / kayitta yol bossa) awx2'deki BASKA bir is LogX
 // degiskenleriyle kosabiliyordu.
 //
 // Testler GERCEK runner'i iki sahte AWX'e karsi kosturur (AWX_1, AWX_2); kayit AWX 3'u

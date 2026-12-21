@@ -1,5 +1,5 @@
-import { safeJson } from './http';
 // src/api/dynatraceApi.ts — Dynatrace MANAGED MCP proxy API client
+import { safeJson } from './http';
 //
 // Not: Kurumdaki sunucu dynatrace-managed-mcp — DQL/Grail yok; yetenekler:
 // problems, events, entities, metrics, logs. Doğal dil analizi /api/ai-analyst'te.

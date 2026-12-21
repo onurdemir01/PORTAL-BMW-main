@@ -122,6 +122,13 @@ const KAPILAR = [
 // Kapi listesinde olmayan ama CI'da ayrica kosan kapilar (fark araligi ister / ayri is).
 const CI_EK = [
   { id: 'K0', ad: 'sir taramasi (PR / push araligi)', ci: 'node scripts/sir-tarama.cjs --aralik' },
+  // 2026-12-21: ikinci, bagimsiz sir tarayicisi (K18'in desenlerinden farkli kural seti).
+  { id: 'K21', ad: 'gitleaks (PR / push araligi, sabit imaj)', ci: 'zricethezav/gitleaks@sha256:' },
+  {
+    id: 'K22',
+    ad: 'PR basligi / govdesi (K17 + K18)',
+    ci: 'node scripts/ic-ad-bekcisi.cjs --metin'
+  },
   {
     id: 'K16',
     ad: "main gecmisi (PR'siz commit, konu satiri)",

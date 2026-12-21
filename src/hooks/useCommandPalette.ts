@@ -1,3 +1,4 @@
+// src/hooks/useCommandPalette.ts — komut paleti kancasi
 import { useState, useEffect } from 'react';
 
 export function useCommandPalette() {

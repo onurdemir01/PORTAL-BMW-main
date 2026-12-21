@@ -50,7 +50,7 @@ vi.mock('@/api/denetimApi', () => ({
   }
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: 'Admin' } })
+  useAuth: () => ({ user: { username: 'deniz', role: 'Admin' } })
 }));
 
 const host = (o: Partial<NonNullable<NginxUpsOzetResult['hosts']>[number]>) => ({

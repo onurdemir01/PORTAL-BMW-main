@@ -519,7 +519,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description:
       "ChangeManagement ServiceRepository taban adresi. Self Service'te \"OCO Kontrolü\" açık bir servis PRODUCTION talebi aldığında (extra_vars'ta env|ortam = prod|production) OCO'nun planlanan kesinti penceresi buradan sorgulanır. Boş bırakılırsa varsayılan kullanılır.",
     required: false,
-    example: 'https://servicerepository',
+    example: 'https://oco-servis.ornek.invalid',
     usedIn: 'server/oco/client.cjs'
   },
   {

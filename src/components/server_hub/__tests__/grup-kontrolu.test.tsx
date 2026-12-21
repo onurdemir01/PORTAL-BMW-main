@@ -45,7 +45,7 @@ describe('Grup kontrolü', () => {
         kontrol: {
           sonuc: 'DOGRULANDI',
           aciklama: 'sahip onayladi',
-          isaretleyen: 'onur',
+          isaretleyen: 'deniz',
           zaman: null
         }
       })
@@ -68,7 +68,7 @@ describe('Grup kontrolü', () => {
       })
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Retirement kaydı aç' }));
-    expect(onRA).toHaveBeenCalledWith('APP1', expect.stringContaining('onur doğruladı'));
+    expect(onRA).toHaveBeenCalledWith('APP1', expect.stringContaining('deniz doğruladı'));
   });
 
   it('GK2 doğrulanmış ama veri değişmiş grupta kayıt düğmesi yok', () => {
@@ -78,7 +78,7 @@ describe('Grup kontrolü', () => {
           grup({
             durum: 'VERI_DEGISTI',
             kayitHazir: false,
-            kontrol: { sonuc: 'DOGRULANDI', aciklama: 'x', isaretleyen: 'onur', zaman: null }
+            kontrol: { sonuc: 'DOGRULANDI', aciklama: 'x', isaretleyen: 'deniz', zaman: null }
           })
         ]}
         onRetirementAc={vi.fn()}

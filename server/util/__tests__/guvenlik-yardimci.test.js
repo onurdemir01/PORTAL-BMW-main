@@ -130,6 +130,70 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
   }
 });
 
+test('GY8 esitSabitZaman: yalniz birebir ayni dolu metin eslesir', () => {
+  const { esitSabitZaman } = require('../guvenlik-yardimci.cjs');
+  const a = sahteSir('esit-a');
+  assert.equal(esitSabitZaman(a, a), true);
+  assert.equal(esitSabitZaman(a, `${a}x`), false, 'uzunluk farki');
+  assert.equal(esitSabitZaman(a, a.slice(0, -1)), false, 'onek');
+  assert.equal(esitSabitZaman(a, a.toUpperCase()), a === a.toUpperCase());
+  for (const [x, y] of [
+    ['', ''],
+    [undefined, undefined],
+    [null, null],
+    [a, undefined],
+    [undefined, a],
+    [[a], a],
+    [a, ['x']]
+  ]) {
+    assert.equal(esitSabitZaman(x, y), false, JSON.stringify([x, y]));
+  }
+});
+
+test('GY9 gizli deger karsilastirmalari sabit zamanli (yerel giris + guvenilir baslik)', () => {
+  const { trustedHeaderUser } = require('../../auth/utils.cjs');
+  const onceki = {
+    s: process.env.PORTAL_TRUSTED_HEADER_SECRET,
+    u: process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS
+  };
+  try {
+    process.env.PORTAL_TRUSTED_HEADER_SECRET = SAHTE_TOP_SECRET_HEADER;
+    process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = 'svc-bot';
+    const istek = (gizli) => ({
+      headers: { 'x-portal-auth-secret': gizli, 'x-portal-user': 'svc-bot' }
+    });
+    assert.ok(trustedHeaderUser(istek(SAHTE_TOP_SECRET_HEADER)), 'dogru gizli');
+    for (const yanlis of [
+      `${SAHTE_TOP_SECRET_HEADER}x`,
+      SAHTE_TOP_SECRET_HEADER.slice(1),
+      '',
+      undefined
+    ]) {
+      assert.equal(trustedHeaderUser(istek(yanlis)), null, String(yanlis && yanlis.length));
+    }
+  } finally {
+    for (const [k, v] of [
+      ['PORTAL_TRUSTED_HEADER_SECRET', onceki.s],
+      ['PORTAL_TRUSTED_HEADER_ALLOWED_USERS', onceki.u]
+    ]) {
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+  }
+  // Kaynak: gizli degerler `===` / `!==` ile karsilastirilmaz.
+  for (const [dosya, desen] of [
+    ['server/auth/ldap.cjs', /password\s*[!=]==|[!=]==\s*local(?:Admin|User)Pass/],
+    ['server/auth/utils.cjs', /\['x-portal-auth-secret'\]\s*[!=]==|[!=]==\s*secret\b/]
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, dosya), 'utf8');
+    assert.doesNotMatch(src, desen, dosya);
+    assert.match(src, /esitSabitZaman\(/, dosya);
+  }
+});
+
 test('GY5 /api/nobetci/today/avatar Cache-Control private olarak doner', () => {
   const src = fs.readFileSync(path.join(ROOT, 'server', 'nobetci', 'index.cjs'), 'utf8');
   const idx = konum(src, 'app.get("/api/nobetci/today/avatar"');

@@ -1,3 +1,4 @@
+// src/components/admin/tabs/PlaybookRegistryTab.tsx — Admin > Playbook Kayitlari
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import {

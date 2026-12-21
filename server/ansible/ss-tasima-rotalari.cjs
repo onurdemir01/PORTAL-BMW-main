@@ -1,6 +1,6 @@
 // server/ansible/ss-tasima-rotalari.cjs - Admin > Self Servis Tasima uclari (2026-11-10).
 //
-// Kullanici: "maestro2 emekli oluyor ... maestro2'deki job'lari tetiklemesi icin kullanilan cok
+// Kullanici: "awx2 emekli oluyor ... awx2'deki job'lari tetiklemesi icin kullanilan cok
 // fazla self servis otomasyonu var ... survey + smart onayi vb. tum sayfalari ilmek ilmek
 // hazirlanmisti." Bu ekran her servisi (ansible_ss_items karti) bagimsiz bir birim olarak
 // kaynak AWX sunucusundan hedefe tasir:
@@ -1634,7 +1634,7 @@ function kaydet(app, deps) {
     }
     const say = await T.engelleriSay(dbx, kayit.toServer, kayit.toTemplate);
     // Kaynak sunucu Portal'da yoksa / kapaliysa ya da template orada okunamiyorsa geri alma karti
-    // olu bir baga cevirir (maestro2 emekli olduktan sonra servis sessizce kullanilamaz olur).
+    // olu bir baga cevirir (awx2 emekli olduktan sonra servis sessizce kullanilamaz olur).
     const kaynakS = getServerById(kayit.fromServer);
     if (kaynakS) {
       const kD = await guvenliOku(

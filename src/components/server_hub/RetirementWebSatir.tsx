@@ -12,7 +12,7 @@ import type { RtVhostTrafik, RtWeb } from '@/api/retirementApi';
 /** Port(lar) · conf dosya adi · urun; tam conf yolu ipucunda. `portlar` verilmezse w.port. */
 export function WebAyrinti({ w, portlar }: Readonly<{ w: RtWeb; portlar?: string[] }>) {
   const conf = String(w.confFile || '');
-  const p = (portlar && portlar.length ? portlar : [w.port])
+  const p = (portlar?.length ? portlar : [w.port])
     .filter(Boolean)
     .map((x) => `:${x}`)
     .join(' ');

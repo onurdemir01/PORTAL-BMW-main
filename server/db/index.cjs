@@ -1,3 +1,4 @@
+// server/db/index.cjs - PostgreSQL -> MSSQL baglayici
 'use strict';
 // PostgreSQL → MSSQL adapter
 // Provides a { rows, rowCount } compatible interface over the existing MSSQL pool.

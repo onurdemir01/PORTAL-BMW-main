@@ -1,3 +1,4 @@
+// src/components/EnvanterPage.tsx — envanter sayfasi
 import React, { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import {

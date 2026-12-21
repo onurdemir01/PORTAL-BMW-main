@@ -1,3 +1,4 @@
+// server/db/mssql-setup.cjs - Portal tablolarini MSSQL'de olusturur
 'use strict';
 // Creates portal tables in MSSQL if they don't exist.
 // Called once at server startup.
@@ -976,7 +977,7 @@ const TABLES = [
       )`
   },
   {
-    // SELF SERVIS TASIMA (2026-11-10, maestro2 -> maestro3): servis karti (ansible_ss_items) bir
+    // SELF SERVIS TASIMA (2026-11-10, awx2 -> awx3): servis karti (ansible_ss_items) bir
     // AWX sunucusundan digerine tasinirken hazirlik / tasima / geri alma kaydi. Kart yerinde
     // UPDATE edilir (id, baslik, erisim degismez); kaynak ayar satiri kopyalanir, SILINMEZ.
     // Kart basina tek ACIK kayit (HAZIRLIK | TASINDI) filtreli tekil indeksle garanti edilir
@@ -4786,7 +4787,9 @@ async function seedMaskRules(pool) {
 
 // AWX sunucu kayitlarini env'den DB'ye tasi (ilk kurulum) — env'de tanimli olup DB'de
 // olmayan server_no satirlari eklenir; mevcut satirlara dokunulmaz (admin duzenlemeleri kazanir).
+// Sirlar tabloya DUZ METIN yazilmaz: sifreleme anahtari varsa sifreli, yoksa NULL (env'den okunur).
 async function seedAwxServersFromEnv(pool) {
+  const { tohumSirri } = require('../ansible/awx-sunucu-token.cjs');
   for (let i = 1; i <= 9; i++) {
     const url = (process.env[`AWX_${i}_URL`] || '').trim();
     if (!url) {
@@ -4805,12 +4808,11 @@ async function seedAwxServersFromEnv(pool) {
         .input('no', i)
         .input('name', (process.env[`AWX_${i}_NAME`] || `AWX ${i}`).trim())
         .input('url', url)
-        .input('token', (process.env[`AWX_${i}_TOKEN`] || '').trim() || null)
+        .input('token', tohumSirri(process.env[`AWX_${i}_TOKEN`]))
         .input('username', (process.env[`AWX_${i}_USER`] || '').trim() || null)
-        .input('password', (process.env[`AWX_${i}_PASSWORD`] || '').trim() || null)
+        .input('password', tohumSirri(process.env[`AWX_${i}_PASSWORD`]))
         .input('client_id', (process.env[`AWX_${i}_CLIENT_ID`] || '').trim() || null)
-        .input('client_secret', (process.env[`AWX_${i}_CLIENT_SECRET`] || '').trim() || null)
-        .query(`
+        .input('client_secret', tohumSirri(process.env[`AWX_${i}_CLIENT_SECRET`])).query(`
           INSERT INTO ansible_awx_servers (server_no, name, url, token, username, password, client_id, client_secret)
           VALUES (@no, @name, @url, @token, @username, @password, @client_id, @client_secret)
         `);

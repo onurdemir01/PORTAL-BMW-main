@@ -832,7 +832,7 @@ function kuyrukKur(D, { kuyruk = {}, ogeler = [] } = {}) {
     onay_hedefi: 'ORNGXT33',
     hedef_turu: 'sunucu',
     onaylanan_turler: '[]',
-    created_by: 'onur',
+    created_by: 'deniz',
     created_at: new Date(D.simdi),
     iptal_eden: null,
     iptal_at: null,

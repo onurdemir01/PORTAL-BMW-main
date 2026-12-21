@@ -1,4 +1,4 @@
-// server/logx/audit.cjs
+// server/logx/audit.cjs - LogX denetim kaydi
 'use strict';
 
 const crypto = require('node:crypto');

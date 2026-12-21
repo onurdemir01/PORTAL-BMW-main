@@ -1,6 +1,6 @@
 // server/ansible/__tests__/ss-tasima.test.js - Self Servis Tasima saf cekirdegi (2026-11-10).
 //
-// Kullanici: "maestro2 emekli oluyor ... self servis otomasyonundaki sayfalarin gecisini
+// Kullanici: "awx2 emekli oluyor ... self servis otomasyonundaki sayfalarin gecisini
 // kolaylastir." Bu dosya DB / AWX gerektirmeyen kurallari bekler:
 //   ST1  eslestir: tam ad (trim, harf duyarli), 0 / 2+ aday, elle secim, ayni hedefe iki kart
 //   ST2  surveyNormalize / surveyFarki: secenek bicimi, kritik / bilgi, parola varsayilani

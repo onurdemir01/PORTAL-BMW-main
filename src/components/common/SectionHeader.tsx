@@ -1,3 +1,4 @@
+// src/components/common/SectionHeader.tsx — bolum basligi
 import React from 'react';
 
 interface SectionHeaderProps {

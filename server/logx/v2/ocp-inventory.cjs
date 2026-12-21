@@ -7,7 +7,7 @@
 // ayni konvansiyonla tutulur). Portal burada SADECE OKUR — kendi ayrica bir AWX job'i
 // TETIKLEMEZ, bu yuzden namespace/uygulama secimi HER ZAMAN aninda doner.
 //
-// NEDEN VAR (ONUR'UN KARARI — bkz. proje notlari): daha once OpsX ve LogX'in her ikisi
+// NEDEN VAR (PROJE SAHIBININ KARARI — bkz. proje notlari): daha once OpsX ve LogX'in her ikisi
 // de ayni sorunu (namespace/uygulama katalogu) FARKLI mekanizmalarla cozmeye
 // calisiyordu — biri kullanici-tetikli AWX kesif + paylasimli TTL onbellek
 // (server/logx/v2/ocp-cache.cjs), digeri (bu dosya) bagimsiz zamanlanmis toplu tarama.

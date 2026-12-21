@@ -207,3 +207,22 @@ test('IA8 gercek ozet listeleri dolu ve bicimi dogru; ad ya da ag metni tasimaz'
     }
   }
 });
+
+test('IA9 yerel sozluk: desene sigmayan gercek deger yakalanir; ornek, genel sozcuk ve kisa deger degil', () => {
+  const sozluk = ia.sozlukKur(
+    ['Kurgu-Uyg-CH-Prod', 'sunucu', 'abc', 'ornek-deger', '10.0.0', 'kurgukisi7'],
+    '{"a": "ornek-deger"}'
+  );
+  assert.deepEqual(ia.satirTara('upstream kurgu-uyg-ch-prod;', sozluk), [ia.YEREL_AD]);
+  assert.deepEqual(ia.satirTara("username: 'KURGUKISI7'", sozluk), [ia.YEREL_AD]);
+  for (const temiz of ['sunucu ornek-deger abc', 'ag 10.0.0.1', 'kurgu-uyg baska']) {
+    assert.deepEqual(ia.satirTara(temiz, sozluk), [], temiz);
+  }
+  assert.equal(ia.sozlukKur(['abc', 'sunucu']), null, 'bos sozluk null olmali');
+  // Sozluksuz cagri eskisi gibi: deger desene sigmiyorsa bulgu yok.
+  assert.deepEqual(ia.satirTara('upstream kurgu-uyg-ch-prod;', null), []);
+  // Ozel karakterli deger duzenli ifade olarak degil, aynen aranir.
+  const nokta = ia.sozlukKur(['a.b.c.d.e']);
+  assert.deepEqual(ia.satirTara('aXbXcXdXe', nokta), []);
+  assert.deepEqual(ia.satirTara('host a.b.c.d.e', nokta), [ia.YEREL_AD]);
+});
