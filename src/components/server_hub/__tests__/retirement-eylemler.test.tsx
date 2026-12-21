@@ -95,7 +95,7 @@ const kayit = (targets: RtTarget[], o: Partial<RtRecord> = {}): RtRecord => ({
   smartNo: '364244',
   ocoNo: null,
   ownerEmail: null,
-  requestedBy: 'onur',
+  requestedBy: 'deniz',
   status: 'open',
   deleteAfterDays: 45,
   plannedDeleteAt: null,
@@ -121,7 +121,7 @@ const ok = (o: Partial<RtOnKontrolKaydi> = {}): RtOnKontrolKaydi => ({
   onkontrol: [],
   kisaltildi: false,
   kaynak: 'awx',
-  kullanici: 'onur',
+  kullanici: 'deniz',
   kullanildi: false,
   hazir: true,
   izinler: ['onay:geri-al:1000'],
@@ -958,7 +958,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
             at: '2026-11-27T08:00:00Z',
             kind: 'NOT',
             text: 'LB üyesi çıkarıldı',
-            username: 'onur'
+            username: 'deniz'
           }
         ]
       } as Partial<RtRecord>)

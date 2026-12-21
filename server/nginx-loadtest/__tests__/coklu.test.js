@@ -468,7 +468,7 @@ sahte('../../audit/index.cjs', { auditPortal: (req, eylem, o) => D.denetim.push(
 
 const yt = require('../index.cjs');
 const router = yt._yonlendiriciKurForTest();
-const ADMIN = { user: { username: 'onur', role: 'Admin' } };
+const ADMIN = { user: { username: 'deniz', role: 'Admin' } };
 const KULLANICI = { user: { username: 'veli', role: 'User' } };
 function istek(method, url, { session = ADMIN, body } = {}) {
   const [yol, qs] = url.split('?');
@@ -519,7 +519,7 @@ function kosuSatiri(id, o = {}) {
     parametreler: JSON.stringify({ hizlar: [100, 200] }),
     durum: 'DONE',
     gecerlilik: 'GECERLI',
-    created_by: 'onur',
+    created_by: 'deniz',
     created_at: new Date('2026-11-03T22:00:00Z'),
     hedef_turu: 'sunucu',
     motor: 'k6',

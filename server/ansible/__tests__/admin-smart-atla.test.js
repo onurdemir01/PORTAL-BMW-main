@@ -36,7 +36,7 @@ sahte(USERS, {
 sahte(AUDIT, { auditPortal: (_req, action, o) => denetim.push({ action, ...o }) });
 
 const atla = require('../admin-smart-atla.cjs');
-const req = (role, username = 'onur') => ({ session: { user: { username, role } } });
+const req = (role, username = 'deniz') => ({ session: { user: { username, role } } });
 
 test('AS1 yalniz Admin + kendi tercihi "1" ise atlar; rol Admin degilse tercih ise yaramaz', async () => {
   prefs = { [atla.ANAHTAR]: '1' };
@@ -66,7 +66,7 @@ test('AS3 ortak kapi: admin atlayinca Smart bileti ACILMAZ, denetime yazilir; at
   const ctx = (r) => ({
     server: { id: 1 },
     templateId: 5,
-    username: 'onur',
+    username: 'deniz',
     req: r,
     overrides: { smartApproval: { enabled: true, flowKey: '' } },
     extraVars: {},

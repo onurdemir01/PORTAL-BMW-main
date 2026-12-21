@@ -99,7 +99,7 @@ const gs = (jobId, sunucu, planOnly, o = {}) => ({
   template_name:
     o.template_name ??
     (planOnly ? 'Retirement: plan A @ ORJBOT01' : 'Retirement: STOP A @ ORJBOT01'),
-  username: o.username ?? 'onur',
+  username: o.username ?? 'deniz',
   started_at: new Date('2026-10-21T09:00:00Z'),
   // Retirement launch'inin yazdigi bicim: sunucu + uygulama + JBoss surumu (index.cjs extraVars).
   params: JSON.stringify(

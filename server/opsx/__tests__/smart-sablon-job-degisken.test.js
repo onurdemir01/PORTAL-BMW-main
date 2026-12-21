@@ -62,7 +62,7 @@ async function kos(metadataFields, varsayilan) {
         extraVars: { application: 'APP', operation: 'restart' },
         limitValue: 'ORJBOP18',
         etiketler: [{ alan: 'ortam', deger: ['Production'] }],
-        req: { session: { user: { username: 'onur' } } },
+        req: { session: { user: { username: 'deniz' } } },
         islemAdi: 'Legacy restart',
         ozet: { uygulama: 'APP', sunucular: 'ORJBOP18', islem: 'restart' }
       })
@@ -75,7 +75,7 @@ async function kos(metadataFields, varsayilan) {
   return yakalanan;
 }
 const CTX = {
-  username: 'onur',
+  username: 'deniz',
   templateName: 'x',
   templateId: 9,
   extraVars: { application: 'APP', operation: 'restart' }

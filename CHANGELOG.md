@@ -4,6 +4,20 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (Sızıntı temizliği ve yeni bekçiler, 2026-12-21)
+
+- **İstek:** public repoda her dosya, satır ve karakter taransın; iç bilgi kalmasın.
+- **Ağaçta kalan gerçek değerler kurgusallaştırıldı** (değerler burada yazılmaz):
+  - Üretim uygulama adları: 12 dosya, beşi üretim kodu / playbook yorumu ve örnek metni. Yapıyı koruyan takma adlar kullanıldı (`-v0`, `-prod`, `-ch` ekleri aynı), örüntü testleri aynı davranıyor.
+  - Bir ekip üyesinin kurumsal kullanıcı adı ve adı: testlerde kurgusal kullanıcı; yorumlarda ve belgelerde kişi adı yerine rol ("proje sahibi").
+- **K17 yerel sözlük:** gerçek kurum ayarının değerleri ve git dışındaki ek sözlük (ekip kullanıcı adları) aranır.
+  - Sözlük repoya yazılmaz, özeti bile.
+  - Ana çalışma ağacının `.ai-workspace/ic-ad/` dizininden (worktree'den de) okunur. Yoksa bekçi "yerel sözlük yok" der.
+- **K18 ek desenler:** ortam ekli sır adları (`…TOKEN_PROD`, `…API_KEY_2`) ve adreste `?auth=` / `?apikey=` belirteci.
+- **K21 (yeni):** CI'da ikinci, bağımsız sır tarayıcısı. gitleaks, sürüm ve digest sabit; ağ kapalı; değer gizli.
+- **K22 (yeni):** PR başlığı ve gövdesi K17 + K18 ile taranır (`--metin` kipi; `#` başlık satırları dahil). Gövde sonradan düzenlenirse `pr-metni.yml` yeniden tarar.
+- **`.gitignore`:** gerçek kurum ayarı adları (`deploy/kurum-ayari.json`, `*.uretim.json`) ve anahtar deposu uzantıları.
+
 ### Added (Server Hub › EAR Temizliği: içi dolu sahipsiz EAR / WAR'lar, 2026-12-17)
 
 - Hiçbir JVM'e bağlı olmayan EAR (domain.xml'de tanımı yok) artık aday: içindeki WAR'larla birlikte toplu ön kontrol, teyit, yedekle ve sil. Tanımı duran EAR engelli görünür.
@@ -420,7 +434,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Görünüm:** analiz seçili kaydın altında tam genişlikte (8 sütunlu tablo dar ayrıntı sütununda sıkışıyordu). Gerçek tarayıcıda açık ve koyu temada denendi: kayıt seçilince istek kendiliğinden gidiyor; konsol hatası, taşma, düşük kontrast, etiketsiz girdi yok.
 - **K19:** yeni kodun kokuları kendi içinde; ölçüm 44 575, tavan oraya indi; bug 0.
 
-### Changed (K19: Onur'un PR'sız `9b7f669e` commit'i — Crypto Hub node tıkla-göster, 2026-12-10)
+### Changed (K19: proje sahibinin PR'sız `9b7f669e` commit'i — Crypto Hub node tıkla-göster, 2026-12-10)
 
 - **Neden:** `9b7f669e` (node env tıkla-göster) PR'sız geldi; `main` CI'da K16 kırmızı, sonar koşmadı. Getirdiği 61 koku (yerel ölçüm 44 650, tavan 44 591) sonraki her PR'ın sonar kapısını kıracaktı.
 - **İnceleme:**
@@ -461,7 +475,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Arayüz:** JVM seçim anahtarı JBoss sürümünü de taşıyor. Aynı ad 7 ve 8 kurulumunda iki ayrı JVM; tek onay kutusu ikisini birden değiştiriyordu.
 - **K19:** yeni kodun kokuları kendi içinde giderildi (üst düzey `require` yerine satır içi, `continue`'suz küçük işlevler). Ölçüm 44 591, tavan oraya indi; bug 0.
 
-### Changed (K19: Onur'un PR'sız `a7b62f38` commit'i, 2026-12-10)
+### Changed (K19: proje sahibinin PR'sız `a7b62f38` commit'i, 2026-12-10)
 
 - `a7b62f38` (Crypto Hub prod salt görüntüleme Metaco yetkililerine de açık) PR'sız geldi: `main` CI'da K16 kırmızı, sonar koşmadı. İncelendi: kullanıcı kararı belgeli, salt okunur, yetki motoru okunamazsa kapalı (fail-closed), Wyden yetkilisi prod'u görmez; Crypto Hub testleri yeşil (sunucu 210, arayüz 270).
 - Tek yeni koku (çok satırlı dizide Prettier'la çelişen S3723) `veri-isleri.cjs`'teki bir üçlü ifadenin if'e çevrilmesiyle telafi edildi. Ölçüm 44 592 (tavan 44 592); bug 0, bütün puanlar A.
@@ -473,7 +487,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Nginx Hub:** Audit, CIS, API Envanteri / Rate Limit ve Envanter sekmelerinde statik kaynak notu yerine canlı şerit. Katalogda olmayan kaynaklar (konsol dökümü, elle tutulan RP listesi, yük testi) kendi notlarında kalır.
 - **Envanter, Crypto Hub, Application Hub:** sayfa başlığında şerit.
 - Bekçi VI6: eşlemedeki her iş kimliği katalogda (mutant kırmızı). Belge: `docs/VERI-KATALOGU.md`.
-- **K19:** Onur'un PR'sız `58c8420e` (Crypto Hub production salt görüntüleme) commit'i sonar'dan geçmeden 11 koku getirmişti; aynı PR'da giderildi (403 sabiti, iç içe üçlü → `ortamAltMetni`, gruplama, `shaRumuzu` işlevi, S7735). Ölçüm 44 592, tavan oraya indi; bug 0, bütün puanlar A.
+- **K19:** proje sahibinin PR'sız `58c8420e` (Crypto Hub production salt görüntüleme) commit'i sonar'dan geçmeden 11 koku getirmişti; aynı PR'da giderildi (403 sabiti, iç içe üçlü → `ortamAltMetni`, gruplama, `shaRumuzu` işlevi, S7735). Ölçüm 44 592, tavan oraya indi; bug 0, bütün puanlar A.
 
 ### Added (Crypto Hub: production salt görüntüleme — yalnız Metaco Indexer / Node değerleri, 2026-12-10)
 
@@ -565,7 +579,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **K19:** yeni kodun kokuları kendi içinde giderildi (üçlü operatör, sihirli sayı, `continue`, karmaşıklık, iç içe şablon, JSX ok fonksiyonu; durum bandı `<output>`); ayrıca S7728 `forEach` → `for…of` (42 yer; alıcısı TypeScript tip denetleyicisiyle dizi — tek parametrede Set — olduğu kanıtlanan, gövdesinde `return` / `this` olmayanlar; Map hiç dönüştürülmez). Ölçüm 44681, tavan 44688'den oraya indi; zafiyet 0, bütün puanlar A.
 - Test: `bulgu-kontrol.test.js` BK1-BK7 (kimlik, katman, `assess` bütünlüğü + bayat kanıtta düşme, depo doğrulaması ve tek işlem, okunamadı, uç 424 / 409 / 200), `bulgu-elle-kontrol.test.tsx` BE1-BE6. Mutasyon: imzayı yok sayan, 'ok' atamayan, anahtarı kapılardan sonra hesaplayan ve gizlemeyen 4 mutantın 4'ü öldü.
 
-### Changed (K19: Onur'un 12-07 / 12-08 commit'leri incelendi; satır sonu yorum, şablon dizgi ve küçük birebir dönüşümler, tavan 44834 → 44688, 2026-12-09)
+### Changed (K19: proje sahibinin 12-07 / 12-08 commit'leri incelendi; satır sonu yorum, şablon dizgi ve küçük birebir dönüşümler, tavan 44834 → 44688, 2026-12-09)
 
 - **İnceleme (PR'sız 3 commit; `main` CI'ı yalnız K16'da durduğu için testleri ve Sonar'ı hiç koşmamıştı):** `41cf407a` BMW Hub › Ürün Sorgu (yeni salt okunur uç: görünürlük kapısında, girdi 1000 ile sınırlı, SQL parametreli ve 2100 parametre altında parçalı; menü sırası göçü yalnız Portal tablolarında, DDL yok), `497d5f55` passthrough bağlantı deseni (kolon yoksa `COL_LENGTH` ile anlaşılır ve sorguya girmez, sonuç "ölçülemedi"), `6d66abf8` Nginx envanter güncelleme tarihi (ekran ISO'yu dilimleyerek duvar saatini aynen gösterir, saat dilimi kayması yok). Bu sınıflarda bulgu yok; tam suit yeşil.
 - **K19:** bu üç commit tavanı 44834'ten 44927'ye çıkarmıştı (+93; 35'i Prettier'la çelişen sondaki virgül). Davranışsız mekanik düzeltme (AST araçları):
@@ -703,7 +717,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Bulgu:** cross-spawn 7.0.0–7.1.0, Windows'ta komut adı düz program adı / yolu değilse komut enjeksiyonu (yüksek). Çalışma zamanında `@modelcontextprotocol/sdk` altından geliyor; tavsiye 12-04 akşamı yayımlandı, `main`'in kapsam raporu işi K6'da kırmızı kaldı.
 - **Güncelleme (7 gün istisnası, `docs/GUVENLIK-0-ZAFIYET.md`):** bulguyu kapatan en düşük sürüm 7.1.1 (`--before=2026-11-28T23:10Z`, yayım 11-28 23:09 UTC; 7 gün 12-05 23:09'da dolar). Yayımcı 7.1.0 ile aynı; tarball farkı okundu: yalnız Windows komut kaçışı sertleşmesi (komut tırnaklanır, `"` atılır, sondaki boşluk karakterleri, alt sürecin `PATHEXT`'i), yeni ağ / süreç / ortam erişimi ve yeni alt paket yok; eklenen `prepare: husky` kayıt defterinden kurulumda çalışmaz (kurulum `--ignore-scripts`). `gelistirme/package-lock.json` + türetilen kök kilit; `npm run guvenlik` çalışma zamanında 0, OSV 7.1.1 temiz.
 
-### Fixed (Onur'un 11-28 sonrası commit'leri incelemesi: okunamadı ≠ yok, 2026-12-04)
+### Fixed (proje sahibinin 11-28 sonrası commit'leri incelemesi: okunamadı ≠ yok, 2026-12-04)
 
 - **Denetim › Web-App ve Retirement keşfi (`server/retirement/discover.cjs`):** Server Hub IP tablosu okunamazsa IP sahipleri sessizce boş kalıyordu; IP ile yazılmış AJP / proxy hedefleri sunucuya bağlanamaz, web adımı eksik görünürdü. Artık vhost / JVM gibi hata listesine yazılır (`hubHata`: `ip: …`).
 - **App Hub › OCP detayı (`server/app-hub/index.cjs`, `OcpGorunum.tsx`):** saatlik filo kaydı ya da son koşu okunamazsa ekran "Saatlik tarama henüz koşmadı" diyordu. Artık `filo.okunamadi` taşınır, ekran "Saatlik tarama kaydı okunamadı (…); gösterilen veri yalnız elle canlı okumadan" yazar.

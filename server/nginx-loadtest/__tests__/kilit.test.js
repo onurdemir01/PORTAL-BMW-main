@@ -192,7 +192,7 @@ function kilitDb() {
 }
 
 const AL = (db, keys, lockId, ek = {}) =>
-  kl.acquireLocks(db, keys, { lockId, holder: 'onur', desc: 'test', ttlMin: 75, ...ek });
+  kl.acquireLocks(db, keys, { lockId, holder: 'deniz', desc: 'test', ttlMin: 75, ...ek });
 
 test('YK1 anahtarlar ve sira', () => {
   assert.deepEqual(kl.kilitAnahtarlari({ hedef: 'orngxt33', yuk: ' ORNGXT34 ', kosu: true }), [
@@ -365,7 +365,7 @@ test('YK7 satir silinmez; deger SQL metnine gomulmez', async () => {
   await kl.durdurIsineBagla(db, 'k1', { awxServerId: 2, awxJobId: 4322, uzatSn: 3333 });
   await kl.isinKilitleriniCoz(db, 2, 4322, 3333);
   for (const s of db.sorgular) {
-    assert.doesNotMatch(s.q, /ORNGXT3|k1|onur|432[12]|3333/, `deger SQL metninde: ${s.q}`);
+    assert.doesNotMatch(s.q, /ORNGXT3|k1|deniz|432[12]|3333/, `deger SQL metninde: ${s.q}`);
   }
 });
 

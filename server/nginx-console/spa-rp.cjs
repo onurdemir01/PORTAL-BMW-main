@@ -107,7 +107,7 @@ const AYRILAMAZ = new Set(['paylasimli', 'belirsiz']);
 const PROD_ROL = new Set(['prod-eski', 'prod-yeni']);
 
 /**
- * Proxy hedefi bir UPSTREAM TAKMA ADI mi ('onur', 'pblc-cfa', '<app>-<ns>' upstream blogu):
+ * Proxy hedefi bir UPSTREAM TAKMA ADI mi ('deniz', 'pblc-cfa', '<app>-<ns>' upstream blogu):
  * nokta yok. Gercek arka uc ancak Nginx_Audit_Upstreams'ten bulunur; bulunamadiysa o tanim
  * kesifteki herhangi bir uygulamaya gidiyor olabilir. 'localhost' bizim uygulamamiz olamaz.
  */
@@ -812,7 +812,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     if (keys) {
       return adAday(keys, 'kesin');
     }
-    // ESKI YAZIM: namespace '-prod' eksiz (proxy_pass https://x-app-v1-digital-banking-ch/).
+    // ESKI YAZIM: namespace '-prod' eksiz (proxy_pass https://x-app-v1-veredek-bonacap-ch/).
     // YALNIZ PROD RP'DE: nginx-migration.cjs ayni kurali yalniz eski PROD hostlarina uygular.
     // Non-prod RP'deki ciplak 'kart-ui-app-v1-kart' bir TEST/DEV adidir; PROD uygulamasina
     // baglanirsa PROD'da tanimi olmayan uygulama 'tanimli' gorunurdu.

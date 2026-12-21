@@ -715,7 +715,7 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
   const app = express();
   app.use(express.json());
   app.use((req, _r, n) => {
-    req.session = { user: { username: 'onur', role: 'Admin' } };
+    req.session = { user: { username: 'deniz', role: 'Admin' } };
     return n();
   });
   const router = express.Router();

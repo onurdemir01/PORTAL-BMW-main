@@ -41,7 +41,7 @@
 //      Teams karti "OTOMATIK IPTAL CALISMIYOR" + denetim fail (phase 'scan'); duzelince kayit.
 //      Tarama hic bitmiyorsa (in-flight) watcher ayni yoldan haber verir.
 //   9) IPTAL TOKEN'I (kullanici, 2026-10-03: "servis kullanicisina yetki verme hakkim yok;
-//      kendi onurdemir3 token'imi admin panelinden vereyim, onunla iptal et"): AWX sunucusu
+//      kendi denizkaya3 token'imi admin panelinden vereyim, onunla iptal et"): AWX sunucusu
 //      basina Admin'in girdigi kisisel token (long-job-cancel-token.cjs; sifreli, yalniz
 //      yazilir). YALNIZ iptal cagrisi ve yetki on kontrolu bu token'i kullanir; tarama, durum
 //      okuma ve Portal'in diger tum AWX cagrilari servis kullanicisiyla DEGISMEDEN kalir.

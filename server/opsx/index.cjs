@@ -472,7 +472,7 @@ async function resolveClusterNames(env, tenant) {
 // PORTALDAN BAGIMSIZ, zamanlanmis bir Ansible job'i (openshift_inventory.yml) TUM
 // cluster'lari periyodik tarayip dbo.Openshift_Inventory'i besler; OpsX burada SADECE
 // OKUR — kendi bir AWX job'i tetiklemez, bu yuzden secim aninda doner (bkz.
-// server/logx/v2/ocp-inventory.cjs basindaki mimari notu — ONUR'UN KARARI, degistirmeden
+// server/logx/v2/ocp-inventory.cjs basindaki mimari notu — PROJE SAHIBININ KARARI, degistirmeden
 // once onunla konusun). Namespace-bazli erisim kisitlamasi (logx_v2_restrictions) LogX
 // ile AYNI kapidan (restrictions.cjs) uygulanir — restart TETIKLEYEN bir modulde bu
 // kontrolu atlamak LogX'ten (salt log indirme) bile daha riskli olurdu.

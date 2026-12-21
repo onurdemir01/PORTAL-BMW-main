@@ -369,7 +369,7 @@ test('CS12 tekli kaynak secimi combobox: yerel select yok, yazdikca liste, Enter
 
 // CS11 (2026-10-26, kullanici: "listelemeyi ayni zamanda sunucunun file sistemindeki uygulamalara gore de
 // ekleme veya karsilastirma yapabilir miyiz? Cunku bazi uygulamalar isim standardina uymuyor"):
-// ges-pension-digital-ch-test/public-website-v0 ORNGXT33'te /hysdeploy altinda kurulu ama -app-v icermiyor.
+// bok-yukecuz-veredek-ch-test/public-website-v0 ORNGXT33'te /hysdeploy altinda kurulu ama -app-v icermiyor.
 // RVP listeleri ortamin INTERNET sunucularindaki dizin taramasini (Nginx_Intranet_Audit) da kullanir.
 test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler ve karsilastirir', async () => {
   const adminPath = require.resolve('../../logx/v2/admin.cjs');
@@ -397,14 +397,14 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
           return {
             recordset: [
               {
-                namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0'
+                namespace: 'bok-yukecuz-veredek-ch-test',
+                application: 'rotu-main-container-app-v0'
               },
               {
-                namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v1'
+                namespace: 'bok-yukecuz-veredek-ch-test',
+                application: 'rotu-main-container-app-v1'
               },
-              { namespace: 'ges-pension-digital-ch-test', application: 'pension-api-v1' },
+              { namespace: 'bok-yukecuz-veredek-ch-test', application: 'pension-api-v1' },
               { namespace: 'baska-ns-test', application: 'x-app-v0' }
             ]
           };
@@ -417,27 +417,27 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
             recordset: [
               {
                 host: 'ORNGXT33',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 application: 'public-website-v0'
               },
               {
                 host: 'ORNGXT34',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 application: 'public-website-v0'
               },
               {
                 host: 'ORNGXT33',
-                namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0'
+                namespace: 'bok-yukecuz-veredek-ch-test',
+                application: 'rotu-main-container-app-v0'
               },
               {
                 host: 'ORNGXQ02',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 application: 'yalniz-qa-v0'
               },
               {
                 host: 'ORNGXT50',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 application: 'intranet-sitesi-v0'
               },
               {
@@ -455,11 +455,11 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
   try {
     const apps = await cs
       .getSource('ocp-spa-applications')
-      .load({ env: 'test', namespace: 'ges-pension-digital-ch-test', tenant: 'ark' });
+      .load({ env: 'test', namespace: 'bok-yukecuz-veredek-ch-test', tenant: 'ark' });
     const byVal = Object.fromEntries(apps.map((a) => [a.value, a]));
     assert.deepEqual(
       apps.map((a) => a.value),
-      ['digi-main-container-app-v0', 'digi-main-container-app-v1', 'public-website-v0'],
+      ['rotu-main-container-app-v0', 'rotu-main-container-app-v1', 'public-website-v0'],
       'standart adlilar once; sunucuda kurulu standart disi eklenir; API (pension-api-v1), QA ve intranet sunucusu karismaz'
     );
     assert.equal(
@@ -470,11 +470,11 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     assert.match(byVal['public-website-v0'].alt, /OpenShift envanterinde yok/);
     assert.match(byVal['public-website-v0'].alt, /ad standardı dışı/);
     assert.match(
-      byVal['digi-main-container-app-v0'].alt,
+      byVal['rotu-main-container-app-v0'].alt,
       /^Sunucuda kurulu: ORNGXT33 · OpenShift'te var$/
     );
     assert.match(
-      byVal['digi-main-container-app-v1'].alt,
+      byVal['rotu-main-container-app-v1'].alt,
       /^Sunucuda kurulu değil · OpenShift'te var$/
     );
     assert.ok(
@@ -487,8 +487,8 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     const nsler = await cs.getSource('ocp-namespaces').load({ env: 'test', tenant: 'ark' });
     const ns = Object.fromEntries(nsler.map((n) => [n.value, n]));
     assert.equal(
-      ns['ges-pension-digital-ch-test'].label,
-      'ges-pension-digital-ch-test  (3 SPA)',
+      ns['bok-yukecuz-veredek-ch-test'].label,
+      'bok-yukecuz-veredek-ch-test  (3 SPA)',
       'sayim tekil: 2 OpenShift + 1 yalniz sunucuda'
     );
     assert.ok(
@@ -499,10 +499,10 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     taramaHatasi = true;
     const yedek = await cs
       .getSource('ocp-spa-applications')
-      .load({ env: 'test', namespace: 'ges-pension-digital-ch-test', tenant: 'ark' });
+      .load({ env: 'test', namespace: 'bok-yukecuz-veredek-ch-test', tenant: 'ark' });
     assert.deepEqual(
       yedek.map((a) => a.value),
-      ['digi-main-container-app-v0', 'digi-main-container-app-v1'],
+      ['rotu-main-container-app-v0', 'rotu-main-container-app-v1'],
       'tarama okunamazsa eski davranis'
     );
     assert.ok(
@@ -557,10 +557,10 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
           return {
             recordset: [
               {
-                namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0'
+                namespace: 'bok-yukecuz-veredek-ch-test',
+                application: 'rotu-main-container-app-v0'
               },
-              { namespace: 'ges-pension-digital-ch-test', application: 'public-website-v0' }
+              { namespace: 'bok-yukecuz-veredek-ch-test', application: 'public-website-v0' }
             ]
           };
         }
@@ -575,20 +575,20 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
             recordset: [
               {
                 cluster: 'orocptest1',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 workload: 'public-website-v0'
               },
               {
                 cluster: 'OROCPTEST2',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 workload: 'public-website-v0'
               },
               {
                 cluster: 'orocpprod1',
-                namespace: 'ges-pension-digital-ch-test',
+                namespace: 'bok-yukecuz-veredek-ch-test',
                 workload: 'baska-ortam-v0'
               },
-              { cluster: 'orocptest1', namespace: 'ges-pension-digital-ch-test', workload: '' }
+              { cluster: 'orocptest1', namespace: 'bok-yukecuz-veredek-ch-test', workload: '' }
             ]
           };
         }
@@ -599,10 +599,10 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
   try {
     const apps = await cs
       .getSource('ocp-spa-applications')
-      .load({ env: 'test', namespace: 'ges-pension-digital-ch-test', tenant: 'ark' });
+      .load({ env: 'test', namespace: 'bok-yukecuz-veredek-ch-test', tenant: 'ark' });
     assert.deepEqual(
       apps.map((a) => a.value),
-      ['digi-main-container-app-v0', 'public-website-v0'],
+      ['rotu-main-container-app-v0', 'public-website-v0'],
       'baska ortamin cluster i karisti ya da kesif kaniti eklenmedi'
     );
     const pw = apps.find((a) => a.value === 'public-website-v0');
@@ -612,7 +612,7 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
       "Sunucuda kurulu değil · OpenShift'te var · SPA Keşfi: konteynerde nginx (OROCPTEST2, orocptest1) · ad standardı dışı"
     );
     assert.equal(
-      apps.find((a) => a.value === 'digi-main-container-app-v0').alt,
+      apps.find((a) => a.value === 'rotu-main-container-app-v0').alt,
       "Sunucuda kurulu değil · OpenShift'te var"
     );
     const kq = sorgular.find((q) => q.includes('FROM dbo.BMW_Spa_Discovery'));
@@ -623,17 +623,17 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
 
     const nsler = await cs.getSource('ocp-namespaces').load({ env: 'test', tenant: 'ark' });
     assert.equal(
-      nsler.find((n) => n.value === 'ges-pension-digital-ch-test').label,
-      'ges-pension-digital-ch-test  (2 SPA)'
+      nsler.find((n) => n.value === 'bok-yukecuz-veredek-ch-test').label,
+      'bok-yukecuz-veredek-ch-test  (2 SPA)'
     );
 
     kesifHatasi = true;
     const yedek = await cs
       .getSource('ocp-spa-applications')
-      .load({ env: 'test', namespace: 'ges-pension-digital-ch-test', tenant: 'ark' });
+      .load({ env: 'test', namespace: 'bok-yukecuz-veredek-ch-test', tenant: 'ark' });
     assert.deepEqual(
       yedek.map((a) => a.value),
-      ['digi-main-container-app-v0'],
+      ['rotu-main-container-app-v0'],
       'kesif okunamazsa liste dusmeli degil, eski kurala donmeli'
     );
   } finally {

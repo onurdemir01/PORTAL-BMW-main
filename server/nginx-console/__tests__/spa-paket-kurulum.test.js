@@ -353,7 +353,7 @@ async function istek(method, yol, govde, rol = 'Admin') {
   const app = express();
   app.use(express.json());
   app.use((req, _r, n) => {
-    req.session = { user: { username: 'onur', role: rol } };
+    req.session = { user: { username: 'deniz', role: rol } };
     n();
   });
   const router = express.Router();
@@ -593,7 +593,7 @@ test('PK5 POST plan ve uygula: extra_vars sozlesmesi, istemci verisi yok sayilir
   }
   const g = kayit.gecmis[0];
   assert.deepEqual(g.slice(0, 6), [
-    'onur',
+    'deniz',
     2,
     77,
     'Intranet SPA paket kurulumu: plan',
@@ -667,7 +667,7 @@ function isKaydet(serverId, jobId, mode, items, ek = {}) {
     template_id: 77,
     template_name: `Intranet SPA paket kurulumu: ${mode === 'apply' ? 'uygula' : 'plan'}`,
     params: JSON.stringify({ platform: 'spa-package-install', mode, items }),
-    username: 'onur',
+    username: 'deniz',
     started_at: new Date(),
     ...ek
   });
@@ -764,8 +764,8 @@ test('PK7 GET is: bitince bir kez yazar; apply OK onbellegi siler; son deneme ad
   assert.deepEqual(
     kayit.tablo.map((t) => [t.host, t.status, t.step, t.version, t.mod, t.kullanici]),
     [
-      ['NGINXP01', 'OK', 'cleanup', '1.2.3-10-prod', 'apply', 'onur'],
-      ['NGINXP02', 'FAIL', 'sonuc-yok', '1.2.3-10-prod', 'apply', 'onur']
+      ['NGINXP01', 'OK', 'cleanup', '1.2.3-10-prod', 'apply', 'deniz'],
+      ['NGINXP02', 'FAIL', 'sonuc-yok', '1.2.3-10-prod', 'apply', 'deniz']
     ]
   );
   assert.equal(kayit.onbellek, 1);

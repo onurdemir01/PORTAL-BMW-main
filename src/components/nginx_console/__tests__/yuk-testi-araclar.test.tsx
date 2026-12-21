@@ -95,7 +95,7 @@ const SET = (o: Record<string, unknown> = {}) => ({
   awxServerId: 1,
   awxJobId: 7001,
   awxUrl: 'https://awx.example/#/jobs/playbook/7001/output',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-11-02T08:50:00Z',
   startedAt: '2026-11-02T08:50:05Z',
   finishedAt: '2026-11-02T08:58:00Z',
@@ -195,7 +195,7 @@ describe('Yük Testi — Araçlar görünümü', () => {
       .mockResolvedValueOnce({
         ok: false,
         code: 'kilit_dolu',
-        message: 'Başka bir araç hazırlama işi sürüyor (onur).',
+        message: 'Başka bir araç hazırlama işi sürüyor (deniz).',
         _httpStatus: 409
       });
     render(<Araclar isAdmin />);
@@ -233,7 +233,7 @@ describe('Yük Testi — Araçlar görünümü', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: /Hazırla$/ })
     );
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Başka bir araç hazırlama işi sürüyor (onur).')
+      expect(toast.error).toHaveBeenCalledWith('Başka bir araç hazırlama işi sürüyor (deniz).')
     );
   });
 
@@ -531,7 +531,7 @@ describe('Yük Testi — araç normalleştirme', () => {
       derleme_rhel: 9,
       wrk_glibc_gerekli: '2.34',
       awx_job_id: '71',
-      created_by: 'onur'
+      created_by: 'deniz'
     });
     expect(snake).toMatchObject({
       id: 9,
@@ -546,7 +546,7 @@ describe('Yük Testi — araç normalleştirme', () => {
       derlemeRhel: '9',
       wrkGlibcGerekli: '2.34',
       awxJobId: 71,
-      createdBy: 'onur'
+      createdBy: 'deniz'
     });
     expect(snake).toMatchObject({
       k6ArsivSha256: null,

@@ -204,8 +204,8 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
   });
 
   it('CD7 ad ve kök yol ALT ALTA, farklı renkte; seçili değer vurgulu, açık listede seçili satır işaretli', async () => {
-    const UZUN = 'GAR.CST.REST.DIGITAL-ONBOARDING-PB_DIGITAL-ONBOARDING-PB-CH_V0';
-    const KOK = '/digital-onboarding-pb/digital-onboarding-pb/v0/';
+    const UZUN = 'GAR.CST.REST.veredek-nulidelire-PB_veredek-nulidelire-PB-CH_V0';
+    const KOK = '/veredek-nulidelire-pb/veredek-nulidelire-pb/v0/';
     api.choices.mockResolvedValue({
       ok: true,
       choices: [

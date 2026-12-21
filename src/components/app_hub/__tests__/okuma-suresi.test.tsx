@@ -12,7 +12,7 @@ import AppHubPage from '@/components/app_hub/AppHubPage';
 import { HubBayatNotu } from '@/components/app_hub/ortak';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: 'Admin' }, canViewPage: () => true })
+  useAuth: () => ({ user: { username: 'deniz', role: 'Admin' }, canViewPage: () => true })
 }));
 const api = vi.hoisted(() => ({ detay: vi.fn() }));
 vi.mock('@/api/appHubApi', () => ({

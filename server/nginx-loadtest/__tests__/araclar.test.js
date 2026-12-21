@@ -250,7 +250,7 @@ const dg = require('../dogrula.cjs');
 const yt = require('../index.cjs');
 const router = yt._yonlendiriciKurForTest();
 
-const ADMIN = { user: { username: 'onur', role: 'Admin' } };
+const ADMIN = { user: { username: 'deniz', role: 'Admin' } };
 const KULLANICI = { user: { username: 'veli', role: 'User' } };
 function istek(method, url, { session = ADMIN, body } = {}) {
   const [yol] = url.split('?');
@@ -644,7 +644,7 @@ test(
         '/sw/BMW_PORTAL/nginx_loadtest/araclar/7',
         3,
         950,
-        'onur'
+        'deniz'
       ]
     );
     assert.deepEqual(tutulan(), ['A|araclar', 'L|ORLABT02']);
@@ -702,7 +702,7 @@ test(
     assert.deepEqual([r.statusCode, r.body.code, r.body.kilit], [409, 'kilit_dolu', 'A|araclar']);
     assert.equal(
       r.body.message,
-      'Başka bir araç hazırlama işi sürüyor (onur: araç hazırlama ORLABT02, AWX iş #950). İş bitince kilit kendiliğinden bırakılır.'
+      'Başka bir araç hazırlama işi sürüyor (deniz: araç hazırlama ORLABT02, AWX iş #950). İş bitince kilit kendiliğinden bırakılır.'
     );
     // Derleme makinesi bir yuk makinesiyse L| kilidi o makinedeki yuk isini bekletir.
     sifirla();
@@ -1396,7 +1396,7 @@ test(
       awxServerId: 3,
       awxJobId: 703,
       awxUrl: 'https://awx.test.local/#/jobs/playbook/703/output',
-      createdBy: 'onur',
+      createdBy: 'deniz',
       createdAt: '2026-11-01T08:00:00.000Z',
       startedAt: '2026-11-01T08:00:05.000Z',
       finishedAt: '2026-11-01T08:10:00.000Z'
@@ -1531,10 +1531,10 @@ test(
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.deepEqual(
       [r.body.ok, r.body.arac.id, r.body.arac.geriCekildi, r.body.arac.geriCeken],
-      [true, 7, true, 'onur']
+      [true, 7, true, 'deniz']
     );
     assert.deepEqual(r.body.kapi, { hazir: true, aracId: 4, kod: null, mesaj: null });
-    assert.equal(D.araclar[1].geri_ceken, 'onur');
+    assert.equal(D.araclar[1].geri_ceken, 'deniz');
     assert.ok(D.araclar[1].geri_cekme_at instanceof Date);
     assert.equal(D.araclar[1].durum, 'DONE', 'satirin durumu degisti');
     assert.equal((await ar.etkinAracSeti(vt)).id, 4);

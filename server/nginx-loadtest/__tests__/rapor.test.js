@@ -411,7 +411,7 @@ sahte('../../audit/index.cjs', { auditPortal: () => {} });
 
 const yt = require('../index.cjs');
 const router = yt._yonlendiriciKurForTest();
-const ADMIN = { user: { username: 'onur', role: 'Admin' } };
+const ADMIN = { user: { username: 'deniz', role: 'Admin' } };
 const KULLANICI = { user: { username: 'veli', role: 'User' } };
 function istek(url, { session = ADMIN, method = 'GET' } = {}) {
   const [yol, qs] = url.split('?');

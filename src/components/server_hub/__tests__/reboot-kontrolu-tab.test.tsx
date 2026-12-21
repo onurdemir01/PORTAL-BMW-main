@@ -19,7 +19,7 @@ const KAYIT = {
   hosts: ['ORJBOP18', 'ORJBOAP18'],
   not: 'Ekim patch',
   durum: 'sorunlu',
-  olusturan: 'onur',
+  olusturan: 'deniz',
   olusturuldu: '2026-10-08T10:00:00Z',
   once: {
     jobId: 1,

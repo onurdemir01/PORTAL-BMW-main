@@ -86,7 +86,7 @@ const KOSU_LISTE = {
   senaryoAd: 'GLOMO 3 HAR',
   durum: 'RUNNING',
   gecerlilik: null,
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-27T08:00:00Z',
   startedAt: '2026-10-27T08:00:05Z',
   finishedAt: null,
@@ -128,7 +128,7 @@ const SENARYO = {
   yolSayisi: 264,
   sha256: 'b'.repeat(64),
   kaynak: 'har',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-26T10:00:00Z'
 };
 const HEDEFLER = {

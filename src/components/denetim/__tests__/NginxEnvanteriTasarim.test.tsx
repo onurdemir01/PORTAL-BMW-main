@@ -35,7 +35,7 @@ vi.mock('@/api/denetimApi', () => ({
 }));
 const kimlik = vi.hoisted(() => ({ role: 'Admin' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: kimlik.role } })
+  useAuth: () => ({ user: { username: 'deniz', role: kimlik.role } })
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -128,7 +128,7 @@ const veri = (): NginxInventoryResult => ({
         mod: 'ekle',
         etiketler: ['mobile'],
         not: null,
-        by: 'onur',
+        by: 'deniz',
         at: null,
         oto: ['glomo']
       }
