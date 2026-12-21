@@ -11,7 +11,7 @@
 //
 // ── GENISLETME DENENDI VE GERI ALINDI (2026-09-28) ───────────────────────────────────
 // Once "ad -v0/-v1 ile de bitebilir" diye genisletilmisti; boylece raf-core-lememo-v0,
-// pel-voyororoci-frontend-v0, veredek-muya-munim-cf-v0, vozuri-keyok-cfa-v0,
+// pel-voyororoci-frontend-v0, veredek-muya-munim-cf-v0, vozuri-kenok-cfa-v0,
 // yiyo-badar-rimimazuvu-v0 ve zeparoda-gep-febuvo-v0 tasima listesine giriyordu.
 // Kullanici ayni gun GERI ALDIRDI: "bu gelistirmeyi direkt geri alalim, -app-v ve
 // -app-emb-v kurali tekrar gecerli olsun."
