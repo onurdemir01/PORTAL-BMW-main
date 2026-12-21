@@ -43,15 +43,15 @@ elle yapilir (varsayilan GUVENLI: `--drop-tables` verilmedikce tablolar birakili
 
 ## Ansible / AWX
 
-| Tablo                       | Amac                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `ansible_awx_servers`       | AWX sunucu kayitlari (env `AWX_1..9`'dan seed; DB oncelikli, secret'larda env fallback) |
-| `ansible_job_history`       | Launch gecmisi (kullanici, template, durum, redakte parametreler)                       |
-| `ansible_job_output`        | Terminal duruma gecen job'larin stdout arsivi (AWX'te silinse de kalir)                 |
-| `ansible_playbook_registry` | AI'in cagirabildigi salt-okunur playbook kayitlari                                      |
-| `ansible_ocp_clusters`      | OCP cluster kayitlari (eskiden ocp-clusters.json)                                       |
-| `ansible_ss_items`          | Self-service Ansible kartlari (eskiden ansible-ss-items.json)                           |
-| `ansible_ss_customizations` | Survey alan override'lari — `UNIQUE(awx_server_id, template_id)`                        |
+| Tablo                       | Amac                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ansible_awx_servers`       | AWX sunucu kayitlari (env `AWX_1..9`'dan seed; DB oncelikli, secret'larda env fallback). Token Admin > Ansible'dan girilir, `ENV_OVERRIDES_ENCRYPTION_KEY` ile sifreli yazilir |
+| `ansible_job_history`       | Launch gecmisi (kullanici, template, durum, redakte parametreler)                                                                                                              |
+| `ansible_job_output`        | Terminal duruma gecen job'larin stdout arsivi (AWX'te silinse de kalir)                                                                                                        |
+| `ansible_playbook_registry` | AI'in cagirabildigi salt-okunur playbook kayitlari                                                                                                                             |
+| `ansible_ocp_clusters`      | OCP cluster kayitlari (eskiden ocp-clusters.json)                                                                                                                              |
+| `ansible_ss_items`          | Self-service Ansible kartlari (eskiden ansible-ss-items.json)                                                                                                                  |
+| `ansible_ss_customizations` | Survey alan override'lari — `UNIQUE(awx_server_id, template_id)`                                                                                                               |
 
 ## LogX
 

@@ -100,6 +100,13 @@
         "dosya": "server/ansible/runner.cjs:2876",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
+      },
+      {
+        "tur": "portal",
+        "ad": "Admin > Ansible: AWX token'ı kaydet / kaldır, şifreyi sil",
+        "dosya": "server/ansible/awx-sunucu-token.cjs",
+        "nasil": "UPDATE token (şifreli); password ve client_secret NULL yapılır",
+        "ne_zaman": "Admin işlemi"
       }
     ],
     "okuyanlar": [
@@ -113,7 +120,7 @@
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
-    "notlar": "Sır içerir (token/parola/client_secret); tam yedekte dikkat (server/db/full-backup.cjs:99).",
+    "notlar": "Sır içerir: ekrandan girilen token şifreli (enc:v1), eski parola / client_secret silinene kadar düz metin olabilir; tam yedekte dikkat (server/db/full-backup.cjs:99).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },

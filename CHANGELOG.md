@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Admin › Ansible: AWX sunucusu için şifreli token, 2026-12-21)
+
+- Her AWX sunucusuna token alanı: token AWX'te doğrulanır (sahibi, yazma izni), `ansible_awx_servers` tablosuna şifreli yazılır. Şifreleme anahtarı yoksa kayıt reddedilir.
+- Şifreyi tablodan silme: token kaydederken tek adımda ya da sonradan ayrı düğmeyle; yalnız kayıtlı token yeniden okunup doğrulanırsa siler. Token başka hesaba aitse ya da yazma izni ölçülemezse onay ister.
+- Portal açılırken veritabanına ulaşılamazsa AWX sunucu listesi 30 saniyede bir yeniden denenir.
+- AWX kayıtlı token'ı reddederse (401) sunucu satırında uyarı çıkar. `.env`'den ilk kurulum artık tabloya düz metin sır yazmaz.
+
 ### Added (Server Hub › EAR Temizliği: içi dolu sahipsiz EAR / WAR'lar, 2026-12-17)
 
 - Hiçbir JVM'e bağlı olmayan EAR (domain.xml'de tanımı yok) artık aday: içindeki WAR'larla birlikte toplu ön kontrol, teyit, yedekle ve sil. Tanımı duran EAR engelli görünür.

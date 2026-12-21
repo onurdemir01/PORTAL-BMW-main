@@ -14,6 +14,8 @@ const surveyConditions = require('../../shared/surveyConditions.cjs');
 const choiceSources = require('./choice-sources.cjs');
 // Self Service ekip bazli erisim: kapali / ekipler / herkes (bkz. ss-erisim.cjs basligi).
 const ssErisim = require('./ss-erisim.cjs');
+// ansible_awx_servers kimlik bilgileri: sifreli token, durum, uclar.
+const awxToken = require('./awx-sunucu-token.cjs');
 
 // parseSimpleYaml ve Smart metadata isleyicisi: server/smart/metadata.cjs (OpsX ile ORTAK).
 const { parseSimpleYaml, buildSmartMetadata } = require('../smart/metadata.cjs');
@@ -60,6 +62,8 @@ let _awxServersCache = null;
 // server_no -> { name, url }
 let _awxDevreDisi = new Map();
 let _awxDevreDisiSirlar = [];
+// serverId -> AWX'in kayitli (statik) token'i en son 401 ile reddettigi an (Admin ekrani uyarir)
+const _statikTokenRedleri = new Map();
 // initAnsibleRunner icindeki performSsLaunch'a modul duzeyi kopru (bkz. performSsLaunchOnServer).
 let _ssLaunch = null;
 
@@ -103,12 +107,24 @@ function awxUrlKimligi(value) {
   }
 }
 
+// server_no -> kimlik DURUMU (sir icermez); loadAwxServers doldurur, yonetim ekrani okur.
+let _awxKimlikDurumlari = new Map();
+function awxKimlikDurumu(no) {
+  const d = _awxKimlikDurumlari.get(no);
+  const red = _statikTokenRedleri.get(no);
+  return d ? { ...d, tokenReddi: red ? new Date(red).toISOString() : null } : undefined;
+}
+
+const awxApiTabani = (r) =>
+  normalizeApiBase(r.api_prefix || process.env[`AWX_${r.server_no}_API_BASE`]);
+
 // Basarili okumada true. Okunamazsa eski liste aynen kalir (restart'a kadar).
 async function loadAwxServers() {
   try {
     const dbx = require('../db/index.cjs');
     const { rows: tumu } = await dbx.query(`SELECT * FROM ansible_awx_servers ORDER BY server_no`);
     const rows = tumu.filter((r) => !!r.enabled);
+    _awxKimlikDurumlari = new Map(tumu.map((r) => [Number(r.server_no), awxToken.kimlikDurumu(r)]));
     const kapali = new Map();
     const sirlar = [];
     for (const r of tumu) {
@@ -117,18 +133,7 @@ async function loadAwxServers() {
       }
       const no = Number(r.server_no);
       kapali.set(no, { name: r.name || `AWX ${no}`, url: r.url || '' });
-      for (const v of [
-        r.token,
-        r.password,
-        r.client_secret,
-        process.env[`AWX_${no}_TOKEN`],
-        process.env[`AWX_${no}_PASSWORD`],
-        process.env[`AWX_${no}_CLIENT_SECRET`]
-      ]) {
-        if (v) {
-          sirlar.push(String(v));
-        }
-      }
+      sirlar.push(...awxToken.satirSirlari(r));
     }
     _awxDevreDisi = kapali;
     _awxDevreDisiSirlar = sirlar;
@@ -140,14 +145,15 @@ async function loadAwxServers() {
       id: Number(r.server_no),
       name: r.name || `AWX ${r.server_no}`,
       url: r.url,
-      token: (r.token || process.env[`AWX_${r.server_no}_TOKEN`] || '').trim() || null,
-      user: (r.username || process.env[`AWX_${r.server_no}_USER`] || '').trim() || null,
-      password: (r.password || process.env[`AWX_${r.server_no}_PASSWORD`] || '').trim() || null,
-      clientId: (r.client_id || process.env[`AWX_${r.server_no}_CLIENT_ID`] || '').trim() || null,
-      clientSecret:
-        (r.client_secret || process.env[`AWX_${r.server_no}_CLIENT_SECRET`] || '').trim() || null,
-      apiBase: normalizeApiBase(r.api_prefix || process.env[`AWX_${r.server_no}_API_BASE`])
+      // Sifreli degerler burada cozulur; cozulemeyen deger token diye GONDERILMEZ.
+      ...awxToken.satirKimligi(r),
+      apiBase: awxApiTabani(r)
     }));
+    for (const x of _awxServersCache) {
+      if (x.kimlikHatasi) {
+        console.error(`[Ansible] ${x.name}: ${x.kimlikHatasi}`);
+      }
+    }
     if (_awxServersCache.length) {
       // API tabani VARSAYILANDAN farkli olan sunucular ayrica yazilir: "ayari yazdim ama
       // okundu mu" sorusu bu satirla cevaplanir (aksi halde restart sonrasi tek yol
@@ -345,7 +351,9 @@ async function getTokenForServer(server) {
 
   const { user, password, url, id, clientId, clientSecret } = server;
   if (!user || !password) {
-    throw new Error(`${server.name} için token veya user/password eksik.`);
+    throw new Error(
+      `${server.name} için token veya user/password eksik.${server.kimlikHatasi ? ' ' + server.kimlikHatasi : ''}`
+    );
   }
 
   const gecerli = gecerliOnbellekTokeni(id);
@@ -423,7 +431,9 @@ async function tokenYenileyerek(server, verilenToken, istek) {
   }
   try {
     const sonuc = await istek(token);
-    if (portalTokeniMi(server, token)) {
+    if (server?.token && token === server.token) {
+      _statikTokenRedleri.delete(server.id);
+    } else if (portalTokeniMi(server, token)) {
       _serverTokenRedleri.delete(server.id);
     }
     return sonuc;
@@ -432,6 +442,7 @@ async function tokenYenileyerek(server, verilenToken, istek) {
       throw err;
     }
     if (server?.token && token === server.token) {
+      _statikTokenRedleri.set(server.id, Date.now());
       err.message +=
         ` — token kaynağı: ${server.name} kaydındaki STATİK token (Admin > AWX sunucuları > Token` +
         ` alanı ya da AWX_${server.id}_TOKEN). Token geçersiz ya da süresi dolmuş: yenisiyle` +
@@ -2778,7 +2789,7 @@ function initAnsibleRunner(app) {
             checkedAt: new Date().toISOString(),
             responseTimeMs: null,
             awxVersion: null,
-            error: 'Kimlik bilgisi eksik.'
+            error: server.kimlikHatasi || 'Kimlik bilgisi eksik.'
           };
         }
 
@@ -2862,8 +2873,9 @@ function initAnsibleRunner(app) {
   // -- AWX SUNUCU YONETIMI (2026-10-26) -----------------------------------------
   // Kullanici: "maestro 1'e olan baglantiyi kapatmak istiyorum ... Ansible info'da bunu
   // kaldiramiyorum ... 2-3 yilda bir." Yalniz ETKIN / DEVRE DISI anahtari: satir SILINMEZ
-  // (silinirse acilistaki env seed'i AWX_<no>_URL'den geri ekler) ve adres / kimlik bu
-  // ekrandan duzenlenmez (sirlar Portal'a gelmez). Kapatmadan once bagimlilik ozeti
+  // (silinirse acilistaki env seed'i AWX_<no>_URL'den geri ekler) ve adres bu ekrandan
+  // duzenlenmez. Kimlik: yalniz token YAZILIR (awx-sunucu-token.cjs); hicbir sir ekrana
+  // geri gonderilmez. Kapatmadan once bagimlilik ozeti
   // (awx-sunucu-bagimlilik.cjs) ENGEL varsa reddeder. Degisiklik restart'siz gecerlidir.
   const awxBagimlilik = require('./awx-sunucu-bagimlilik.cjs');
   const sunucuNo = (v) => {
@@ -2880,8 +2892,11 @@ function initAnsibleRunner(app) {
       const bellekte = new Set(getServers().map((s) => Number(s.id)));
       res.json({
         ok: true,
+        sifrelemeHazir: awxToken.encryptionReady(),
         servers: rows.map((r) => ({
           no: Number(r.server_no),
+          // Sir kolonlari bu ucta OKUNMAZ (AD7): durum son yuklemede hesaplandi.
+          kimlik: awxKimlikDurumu(Number(r.server_no)),
           name: r.name || `AWX ${r.server_no}`,
           url: r.url || '',
           enabled: !!r.enabled,
@@ -3008,6 +3023,42 @@ function initAnsibleRunner(app) {
       });
     } catch (e) {
       res.status(500).json({ ok: false, message: `Kaydedilemedi: ${e.message}` });
+    }
+  });
+
+  awxToken.uclariBagla(app, {
+    koruma: [requireAuth, requireAdmin],
+    sunucuNo,
+    db: () => require('../db/index.cjs'),
+    gatewayMi: (satir) => gatewayTabaniMi(awxApiTabani(satir)),
+    istek: (satir, token, yontem, yol) =>
+      awxRequestToServerTek(
+        {
+          id: Number(satir.server_no),
+          name: satir.name,
+          url: satir.url,
+          apiBase: awxApiTabani(satir)
+        },
+        token,
+        yontem,
+        yol
+      ),
+    // Eski token / parola gec gelen log satirlarinda da maskelensin (redactAwxSecrets).
+    yenile: async (no, eskiSirlar = []) => {
+      eskiSirlar.forEach((s) => tokenGecmiseEkle(no, s));
+      _serverTokenCaches.delete(no);
+      _statikTokenRedleri.delete(no);
+      return loadAwxServers();
+    },
+    denetle: (req, olay, detay) => {
+      try {
+        require('../audit/index.cjs').auditPortal(req, olay, {
+          username: req.session?.user?.username || null,
+          detail: JSON.stringify(detay)
+        });
+      } catch {
+        /* audit yoksa yoksay */
+      }
     }
   });
 
@@ -3759,7 +3810,9 @@ function initAnsibleRunner(app) {
     }
   }
   loadSsStores().catch((e) => console.warn('[Ansible] SS store yukleme hata:', e.message));
-  loadAwxServers().catch((e) => console.warn('[Ansible] AWX sunucu yukleme hata:', e.message));
+  awxToken
+    .basaranaKadar(loadAwxServers)
+    .catch((e) => console.warn('[Ansible] AWX sunucu yukleme hata:', e.message));
   loadOcpStore().catch((e) => console.warn('[Ansible] OCP store yukleme hata:', e.message));
 
   // AWX survey_spec alanlarini admin override'lariyla birlestirip tutarli bir sekle sokar
