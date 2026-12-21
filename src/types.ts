@@ -1,3 +1,4 @@
+// src/types.ts — ortak tipler
 // bmw-portal-project-management-dashboard/types.ts
 
 export interface User {

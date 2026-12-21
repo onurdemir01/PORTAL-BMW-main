@@ -1,3 +1,4 @@
+// src/api/inventoryApi.ts — envanter API istemcisi
 import { safeJson } from './http';
 const BASE = '/api/inventory';
 

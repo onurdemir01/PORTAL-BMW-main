@@ -210,7 +210,7 @@ const SENARYO = {
   yolSayisi: 264,
   sha256: 'b'.repeat(64),
   kaynak: 'har',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-26T10:00:00Z'
 };
 const sinifOf = (ip: string, host: string, o: Record<string, unknown> = {}) => {

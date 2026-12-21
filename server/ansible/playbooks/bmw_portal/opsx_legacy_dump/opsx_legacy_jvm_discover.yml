@@ -52,7 +52,7 @@
     - name: "Uygulama adına ait çalışan JVM'leri bul"
       ansible.builtin.shell:
         cmd: >-
-          ps -eo pid,args --no-headers | grep -F -- "{{ application }}" | grep -v grep || true
+          ps -eo pid,args --no-headers | grep -F -- {{ application | quote }} | grep -v grep || true
       register: jvm_ps
       changed_when: false
       failed_when: false

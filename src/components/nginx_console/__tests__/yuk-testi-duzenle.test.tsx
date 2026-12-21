@@ -146,7 +146,7 @@ const SENARYO = {
   yolSayisi: 264,
   sha256: 'b'.repeat(64),
   kaynak: 'har',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-26T10:00:00Z'
 };
 const GOVDE: NlKuyrukGovde = {
@@ -192,7 +192,7 @@ function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
     onayHedefi: 'ORNGXT33',
     hedefTuru: 'sunucu',
     onaylananTurler: [],
-    createdBy: 'onur',
+    createdBy: 'deniz',
     createdAt: '2026-11-03T20:55:00Z',
     iptalEden: null,
     iptalAt: null,
@@ -362,7 +362,7 @@ describe('Yük Testi — duraklat', () => {
     });
     api.kuyruk.mockResolvedValue({
       ok: true,
-      kuyruk: kuyruk({ duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'onur' }),
+      kuyruk: kuyruk({ duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'deniz' }),
       ogeler: [CALISAN, BEKLEYEN]
     });
     fireEvent.click(within(p).getByRole('button', { name: 'Duraklat' }));
@@ -397,7 +397,7 @@ describe('Yük Testi — duraklat', () => {
       durduruldu: false,
       durdurHatasi: null
     });
-    const dur = { ...k, duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'onur' };
+    const dur = { ...k, duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'deniz' };
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: dur, ogeler: [BEKLEYEN] });
     fireEvent.click(within(p).getByRole('button', { name: 'Duraklat' }));
     await waitFor(() => expect(api.kuyrukDuraklat).toHaveBeenCalledWith(7, false));
@@ -640,7 +640,7 @@ describe('Yük Testi — kayıtlı test', () => {
     id: 9,
     ad: 'GLOMO h2',
     govde: GOVDE,
-    createdBy: 'onur',
+    createdBy: 'deniz',
     createdAt: null,
     updatedBy: null,
     updatedAt: null

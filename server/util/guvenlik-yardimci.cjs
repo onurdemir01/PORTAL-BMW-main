@@ -1,4 +1,4 @@
-// server/util/guvenlik-yardimci.cjs
+// server/util/guvenlik-yardimci.cjs - saf guvenlik yardimcilari
 // Pure security helpers for server/index.cjs:
 //   - TRUST_PROXY env resolution (removes hardcoded prod IPs from source code)
 //   - Global Express error response builder with correlationId (suppresses err.message in prod)
@@ -27,6 +27,19 @@ const crypto = require('node:crypto');
  * 'loopback' ya da adres listesi); tur bilerek degisir, donus nesnesi her dalda ayni bicimdedir (Sonar
  * S3800, kurumsal is #52). Kullanim: app.set('trust proxy', resolveTrustProxy(env).deger).
  */
+/**
+ * Gizli degerlerin SABIT ZAMANLI esitligi (2026-12-21): `===` ilk farkli karakterde durur, yanit suresi
+ * degerin onekini sizdirabilir. Iki taraf sha256 ozetine cevrilir (uzunluk da sizmaz); bos ya da eksik
+ * deger hicbir seyle eslesmez.
+ */
+function esitSabitZaman(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) {
+    return false;
+  }
+  const oz = (v) => crypto.createHash('sha256').update(v, 'utf8').digest();
+  return crypto.timingSafeEqual(oz(a), oz(b));
+}
+
 function resolveTrustProxy(raw, opts = {}) {
   const isProd =
     typeof opts.isProd === 'boolean' ? opts.isProd : process.env.NODE_ENV === 'production';
@@ -103,6 +116,7 @@ function globalErrorMiddleware(opts = {}) {
 }
 
 module.exports = {
+  esitSabitZaman,
   resolveTrustProxy,
   formatGlobalError,
   globalErrorMiddleware

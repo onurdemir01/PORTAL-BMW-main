@@ -3942,7 +3942,11 @@ function assess(data, opts = {}) {
   // null (0 denmez: "ayrim yapilamadi").
   const retSunucu = retirementSunuculari(data?.capraz?.retirement);
   const eksikHostlar = [...envanterHostlari].filter((h) => !tarananlar.has(h));
-  const eksikRetirement = retSunucu ? eksikHostlar.filter((h) => retSunucu.has(h)).sort() : null;
+  // Varsayilan sort ile ayni (kod birimi) sira; karsilastirma acik (S2871).
+  const kodBirimi = (a, b) => Number(a > b) - Number(a < b);
+  const eksikRetirement = retSunucu
+    ? eksikHostlar.filter((h) => retSunucu.has(h)).sort(kodBirimi)
+    : null;
   const envanterDisi = kapsam
     .filter((h) => !envanterHostlari.has(U(h.host)))
     .sort((a, b) => varsayilanSira(U(a.host), U(b.host)));

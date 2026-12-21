@@ -62,7 +62,7 @@ test('YM2 ilk ekleme ortam listesini tasir; kapi reddi yazmaz', async () => {
   delete process.env.NGINX_LOADTEST_YUK_HOSTLARI;
   const db = sahteDb();
   await assert.rejects(
-    ym.ekle(db, { host: 'ORNGXP01' }, 'onur', async () => ({
+    ym.ekle(db, { host: 'ORNGXP01' }, 'deniz', async () => ({
       ok: false,
       code: 'yuk_host_izinsiz',
       message: 'ORNGXP01 ortamı PROD'
@@ -70,28 +70,28 @@ test('YM2 ilk ekleme ortam listesini tasir; kapi reddi yazmaz', async () => {
     (e) => e.status === 409 && /PROD/.test(e.message)
   );
   assert.equal(db.tablo.size, 0, 'reddedilen ekleme tabloya dokunmamali');
-  const r = await ym.ekle(db, { host: 'orngxt33', not: ' RP degil ' }, 'onur', ok);
+  const r = await ym.ekle(db, { host: 'orngxt33', not: ' RP degil ' }, 'deniz', ok);
   assert.deepEqual(r.hostlar, ['ORNGXT33', 'ORNGXT34']);
   assert.equal(r.kaynak, 'portal');
   assert.equal(db.tablo.get('ORNGXT33').note, 'RP degil');
   assert.match(db.tablo.get('ORNGXT34').note, /taşındı/);
   await assert.rejects(
-    ym.ekle(db, { host: 'ORNGXT33' }, 'onur', ok),
+    ym.ekle(db, { host: 'ORNGXT33' }, 'deniz', ok),
     (e) => e.code === 'zaten_var'
   );
-  await assert.rejects(ym.ekle(db, { host: 'a b' }, 'onur', ok), (e) => e.status === 400);
+  await assert.rejects(ym.ekle(db, { host: 'a b' }, 'deniz', ok), (e) => e.status === 400);
 });
 
 test('YM3 cikarma: son makine kalir; tasima once', async () => {
   delete process.env.NGINX_LOADTEST_YUK_HOSTLARI;
   const db = sahteDb();
-  await assert.rejects(ym.cikar(db, 'ORNGXT34', 'onur'), (e) => e.code === 'son_makine');
+  await assert.rejects(ym.cikar(db, 'ORNGXT34', 'deniz'), (e) => e.code === 'son_makine');
   assert.equal(db.tablo.size, 0);
-  await ym.ekle(db, { host: 'ORNGXT33' }, 'onur', ok);
-  const r = await ym.cikar(db, 'orngxt34', 'onur');
+  await ym.ekle(db, { host: 'ORNGXT33' }, 'deniz', ok);
+  const r = await ym.cikar(db, 'orngxt34', 'deniz');
   assert.deepEqual(r.hostlar, ['ORNGXT33']);
-  await assert.rejects(ym.cikar(db, 'ORNGXT33', 'onur'), (e) => e.code === 'son_makine');
-  await assert.rejects(ym.cikar(db, 'ORNGXT99', 'onur'), (e) => e.status === 404);
+  await assert.rejects(ym.cikar(db, 'ORNGXT33', 'deniz'), (e) => e.code === 'son_makine');
+  await assert.rejects(ym.cikar(db, 'ORNGXT99', 'deniz'), (e) => e.status === 404);
 });
 
 test('YM4 tablo okunamazsa kapali (424)', async () => {

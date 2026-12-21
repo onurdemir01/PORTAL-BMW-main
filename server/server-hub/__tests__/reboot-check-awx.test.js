@@ -292,7 +292,7 @@ function awxKur(isler, { liste = null, okunamaz = new Set() } = {}) {
   const okunan = [];
   sahteModul(RUNNER_YOLU, {
     redactSecrets: (s) => s,
-    getServerById: (id) => (id === 2 ? { id, name: 'Maestro2' } : null),
+    getServerById: (id) => (id === 2 ? { id, name: 'AWX2' } : null),
     listTemplateJobsOnServer: async (serverId, templateId) => {
       assert.deepEqual([serverId, templateId], [2, 77]);
       return (liste || Object.keys(isler).map(Number)).map((id) => ({
@@ -715,7 +715,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
   d = awx.alimDurumu();
   assert.equal(d.neden, null);
   assert.equal(d.hata, null);
-  assert.deepEqual(d.sablon, { templateId: 77, serverId: 2, sunucuAdi: 'Maestro2' });
+  assert.deepEqual(d.sablon, { templateId: 77, serverId: 2, sunucuAdi: 'AWX2' });
   assert.equal(d.bulunan, 6);
   const by = Object.fromEntries(d.isler.map((x) => [x.jobId, x]));
   assert.deepEqual(

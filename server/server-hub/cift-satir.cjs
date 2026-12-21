@@ -1,5 +1,5 @@
-'use strict';
 // server/server-hub/cift-satir.cjs - Server_Hub_* son tarama satirlarinda CIFT SATIR ayiklama.
+'use strict';
 //
 // URETIM (2026-11-14, TBMWANS): dbo.Server_Hub_Jvms ayni (host, gen, jvm, scan_date=2026-11-14) icin
 // BIREBIR ayni iki satir tuttu, yalniz id farkli (ORSTPQ01/8/ORSTPMAINWEB 408954 + 408983; ORSTPQ02

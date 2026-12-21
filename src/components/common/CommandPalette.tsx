@@ -1,3 +1,4 @@
+// src/components/common/CommandPalette.tsx — komut paleti
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';

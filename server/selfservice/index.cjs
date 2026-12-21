@@ -1,4 +1,4 @@
-// server/selfservice/index.cjs
+// server/selfservice/index.cjs - Self Servis API ucu
 const express = require('express');
 const { loadSelfServiceStore, readGroups, updateGroup } = require('./store.cjs');
 

@@ -1,3 +1,4 @@
+// src/components/envanter/QueryPanel.tsx — envanter sorgu paneli
 import React, { useState, useEffect } from 'react';
 import {
   PlayIcon,

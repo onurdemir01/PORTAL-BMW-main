@@ -91,12 +91,12 @@ test('AG HATASI gecicidir: yeniden denenir ve sunucu gelince oturum KURTARILIR',
       if (calls <= 3) {
         throw new Error('ECONNREFUSED');
       }
-      return res(200, { ok: true, user: { username: 'onur', role: 'Admin' } });
+      return res(200, { ok: true, user: { username: 'deniz', role: 'Admin' } });
     },
     sleep: noSleep
   });
   assert.strictEqual(calls, 4);
-  assert.strictEqual(out.user.username, 'onur', 'oturum login ekranina dusmeden kurtarilmali');
+  assert.strictEqual(out.user.username, 'deniz', 'oturum login ekranina dusmeden kurtarilmali');
 });
 
 test('502/503 de gecicidir (nginx ayakta, backend restart ediyor)', async () => {

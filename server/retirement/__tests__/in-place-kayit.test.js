@@ -99,7 +99,7 @@ async function cagir(yontem, yol, req) {
   };
   await isleyici(yontem, yol)(
     {
-      session: { user: { username: 'onur', role: 'Admin' } },
+      session: { user: { username: 'deniz', role: 'Admin' } },
       query: {},
       body: {},
       params: {},
@@ -246,7 +246,7 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
       awx_server_id: 1,
       template_id: 7,
       template_name: 'Retirement: STOP A @ H6',
-      username: 'onur',
+      username: 'deniz',
       started_at: null,
       params: JSON.stringify({
         target_host: 'H6',

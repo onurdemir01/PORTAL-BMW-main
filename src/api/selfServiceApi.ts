@@ -1,4 +1,4 @@
-// src/api/selfServiceApi.ts
+// src/api/selfServiceApi.ts — Self Servis API istemcisi
 import { okJson } from './http';
 
 const BASE = '/api/selfservice';

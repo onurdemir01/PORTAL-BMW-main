@@ -217,7 +217,7 @@ C:\Users\<USER>\Documents\gar_bmt_ansible_scripts\bmw_portal\scalex>
 ## 6.1 Ortam Değişkenlerini Tanımla
 
 ```cmd
-set "AWX_URL=https://maestro2"
+set "AWX_URL=https://awx2"
 set "AWX_TOKEN=<AWX_TOKEN>"
 set "RUN_TID=2237"
 set "DISC_TID=2238"

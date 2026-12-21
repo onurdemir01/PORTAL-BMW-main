@@ -995,7 +995,7 @@ yuklendi = true;
 const dg = require('../dogrula.cjs');
 const router = yt._yonlendiriciKurForTest();
 
-const ADMIN = { user: { username: 'onur', role: 'Admin' } };
+const ADMIN = { user: { username: 'deniz', role: 'Admin' } };
 const KULLANICI = { user: { username: 'veli', role: 'User' } };
 
 function istek(method, url, { session = ADMIN, body, gizli = null, query: sorgu = null } = {}) {
@@ -1055,7 +1055,7 @@ function senaryoEkle(ek = {}) {
     yol_sayisi: 2,
     ozet: null,
     kaynak: 'har',
-    created_by: 'onur',
+    created_by: 'deniz',
     created_at: new Date(BAS),
     silindi: 0,
     ...ek
@@ -1130,7 +1130,7 @@ const OK_OZET_SERBEST = {
 async function onKontrolHazirla({
   ozet = OK_OZET,
   yasDk = 5,
-  sahip = 'onur',
+  sahip = 'deniz',
   durum = 'DONE',
   sonucDurum = 'OK',
   govde = GOVDE()
@@ -1728,7 +1728,7 @@ test(
     const g = D.kilitler.get('G|global');
     assert.deepEqual(
       [dolu(), g.holder, g.awx_job_id, D.launch.length, D.kosular.length],
-      [['G|global'], 'onur', null, 0, 0]
+      [['G|global'], 'deniz', null, 0, 0]
     );
     const birakma = uyarilar.filter((u) => /kilit birakilamadi/.test(u));
     assert.equal(birakma.length, 1, `birakma hatasi sessiz kaldi: ${JSON.stringify(uyarilar)}`);
@@ -2035,7 +2035,7 @@ test(
     );
     assert.deepEqual(dg.ekstraDegiskenleriDenetle(ev), []);
     assert.ok(r.body.durdurIsi && r.body.durdurIsi.jobId);
-    assert.equal(D.kosular.find((x) => x.id === id).iptal_eden, 'onur');
+    assert.equal(D.kosular.find((x) => x.id === id).iptal_eden, 'deniz');
     assert.ok(
       D.denetim.some((x) => x.eylem === 'nginx_loadtest_durdur' && x.targetHost === 'ORNGXT33')
     );
@@ -2067,7 +2067,7 @@ test('YKP10 senaryolar: dogrulama, sha256, yumusak silme', { timeout: 10000 }, a
   const s = D.senaryolar[0];
   assert.deepEqual(
     [s.tsv, s.sha256, s.yol_sayisi, s.created_by],
-    ['3\t1\tjs\tkucuk\t/a.js\n', dg.sha256Hex('3\t1\tjs\tkucuk\t/a.js\n'), 1, 'onur']
+    ['3\t1\tjs\tkucuk\t/a.js\n', dg.sha256Hex('3\t1\tjs\tkucuk\t/a.js\n'), 1, 'deniz']
   );
   assert.ok(D.denetim.some((x) => x.eylem === 'nginx_loadtest_senaryo_ekle'));
   r = await istek('POST', '/senaryolar', {
@@ -2847,7 +2847,7 @@ test(
     assert.deepEqual([r2.statusCode, r2.body.code], [409, 'kilit_dolu']);
     assert.match(
       r2.body.message,
-      /^Başka bir yük testi koşuyor \(onur: ön kontrol 10\.20\.30\.40 \(serbest\) <- ORNGXT34, AWX iş #900\)/
+      /^Başka bir yük testi koşuyor \(deniz: ön kontrol 10\.20\.30\.40 \(serbest\) <- ORNGXT34, AWX iş #900\)/
     );
     // Ayrinti: tur, motor, hedefHost null, izinli ag (env'den su an).
     const g = await istek('GET', `/kosular/${k.id}`);
@@ -4054,7 +4054,7 @@ test(
     );
     assert.match(
       r.body.message,
-      /^10\.20\.30\.40 IP'sine yönelik başka bir iş var \(onur: ön kontrol 10\.20\.30\.40 \(serbest\) <- ORNGXT34 \(wrk\), AWX iş #900\)\. İş bitince kilit kendiliğinden bırakılır\.$/
+      /^10\.20\.30\.40 IP'sine yönelik başka bir iş var \(deniz: ön kontrol 10\.20\.30\.40 \(serbest\) <- ORNGXT34 \(wrk\), AWX iş #900\)\. İş bitince kilit kendiliğinden bırakılır\.$/
     );
   }
 );
@@ -4455,7 +4455,7 @@ test(
       [
         'geri cekildi',
         () => {
-          D.araclar = [aracSatiri({ geri_ceken: 'onur', geri_cekme_at: new Date() })];
+          D.araclar = [aracSatiri({ geri_ceken: 'deniz', geri_cekme_at: new Date() })];
         },
         409,
         'araclar_geri_cekildi',
@@ -4556,7 +4556,7 @@ test(
       }),
       aracSatiri({
         id: 7,
-        geri_ceken: 'onur',
+        geri_ceken: 'deniz',
         geri_cekme_at: new Date(),
         k6_sha256: '3'.repeat(64),
         sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/7'
@@ -4689,7 +4689,7 @@ test(
     ];
     ok = await onKontrolHazirla();
     assert.equal(ok.arac_id, 5);
-    Object.assign(D.araclar[1], { geri_ceken: 'onur', geri_cekme_at: new Date() });
+    Object.assign(D.araclar[1], { geri_ceken: 'deniz', geri_cekme_at: new Date() });
     r = await kos(ok);
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
@@ -5560,7 +5560,7 @@ test(
     const k = D.kuyruk[0];
     assert.deepEqual(
       [k.id, k.hazir, k.bekleme_dk, k.onay_hedefi, k.hedef_turu, k.created_by, k.durum],
-      [r.body.id, 1, 3, 'ORNGXT33', 'sunucu', 'onur', 'BEKLIYOR']
+      [r.body.id, 1, 3, 'ORNGXT33', 'sunucu', 'deniz', 'BEKLIYOR']
     );
     assert.deepEqual(
       JSON.parse(k.onaylanan_turler).map((t) => t.kod),
@@ -5687,7 +5687,7 @@ test(
     const okSatir = D.kosular.at(-1);
     assert.deepEqual(
       [okSatir.islem, okSatir.etiket, okSatir.created_by],
-      ['on_kontrol', `[K${kid}] A1`, 'onur']
+      ['on_kontrol', `[K${kid}] A1`, 'deniz']
     );
     assert.equal(
       launchAni[0].ogeler[0].ok,
@@ -5763,7 +5763,7 @@ test(
       etiket: '[K1] A1'
     });
     await assert.rejects(
-      yt._kuyrukIslemForTest.onKontrolBaslat('onur', plan, async () => {
+      yt._kuyrukIslemForTest.onKontrolBaslat('deniz', plan, async () => {
         throw new Error('kira baska surecte');
       }),
       (e) => e.code === 'kuyruk_yazilamadi' && e.kosuId === undefined
@@ -5780,13 +5780,13 @@ test(
 
 test('YKP63 yetki: rol gecersiz kilmasi Admin degilse duser; DB hatasi firlatilir', async () => {
   sifirla();
-  assert.deepEqual(await yt._kuyrukYetkisiForTest('Onur'), { ok: true });
-  D.roller = { onur: 'User' };
-  const y = await yt._kuyrukYetkisiForTest('Onur');
+  assert.deepEqual(await yt._kuyrukYetkisiForTest('Deniz'), { ok: true });
+  D.roller = { deniz: 'User' };
+  const y = await yt._kuyrukYetkisiForTest('Deniz');
   assert.equal(y.ok, false);
-  assert.match(y.neden, /onur kullanıcısının rolü artık User/);
-  D.roller = { onur: 'Admin' };
-  assert.equal((await yt._kuyrukYetkisiForTest('onur')).ok, true);
+  assert.match(y.neden, /deniz kullanıcısının rolü artık User/);
+  D.roller = { deniz: 'Admin' };
+  assert.equal((await yt._kuyrukYetkisiForTest('deniz')).ok, true);
   assert.equal((await yt._kuyrukYetkisiForTest('')).ok, false);
 });
 
@@ -6395,7 +6395,7 @@ test(
       durduruldu: false,
       durdurHatasi: null
     });
-    assert.deepEqual([D.kuyruk[0].duraklatan, D.kuyruk[0].durum], ['onur', 'CALISIYOR']);
+    assert.deepEqual([D.kuyruk[0].duraklatan, D.kuyruk[0].durum], ['deniz', 'CALISIYOR']);
     assert.equal(D.iptal.length, 0, 'surenDurdur false AWX iptali yapti');
     assert.equal(D.launch.length, launch);
     assert.ok(
@@ -6447,7 +6447,7 @@ test(
       ['durdur', String(kosu.id)],
       'durdurma isi baslamadi'
     );
-    assert.equal(kosu.iptal_eden, 'onur');
+    assert.equal(kosu.iptal_eden, 'deniz');
     assert.ok(kosu.durdur_awx_job_id, 'durdur isi satira yazilmadi');
     assert.ok(
       [...D.kilitler.values()].some(
@@ -6664,11 +6664,11 @@ test(
     assert.equal(a.statusCode, 200);
     assert.deepEqual(
       [a.body.kuyruk.duraklatan, a.body.kuyruk.tahminiBitis, a.body.ogeler[1].tahminiBaslangic],
-      ['onur', null, undefined]
+      ['deniz', null, undefined]
     );
     assert.equal(a.body.kuyruk.duraklatAt, new Date(D.simdi).toISOString());
     const l = await istek('GET', '/kuyruklar');
-    assert.equal(l.body.kuyruklar[0].duraklatan, 'onur');
+    assert.equal(l.body.kuyruklar[0].duraklatan, 'deniz');
   }
 );
 
@@ -6950,7 +6950,7 @@ test(
     assert.equal(r.body.id, 1);
     assert.equal(D.envSorgular.length, 0, 'sablon kaydi kapilari kosturdu');
     const s = D.sablonlar[0];
-    assert.deepEqual([s.ad, s.created_by, s.updated_by], ['Brotli temel', 'onur', 'onur']);
+    assert.deepEqual([s.ad, s.created_by, s.updated_by], ['Brotli temel', 'deniz', 'deniz']);
     assert.deepEqual(Object.keys(JSON.parse(s.govde)).sort(), [
       'hedefHost',
       'hedefIp',
@@ -6982,7 +6982,7 @@ test(
     ]);
     assert.deepEqual(
       [satir.govde.senaryoId, satir.govde.parametreler.hizlar, satir.createdBy, satir.updatedBy],
-      [7, [100, 250], 'onur', 'onur']
+      [7, [100, 250], 'deniz', 'deniz']
     );
     // Tekil ad: on kontrol, sonra eszamanli kayit (indeks).
     r = await istek('POST', '/sablonlar', { body: { ad: 'Brotli temel', govde: KGOVDE() } });
@@ -7009,7 +7009,7 @@ test(
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.deepEqual(
       [s.created_by, s.updated_by, JSON.parse(s.govde).parametreler.hizlar],
-      ['onur', 'ayse', [50]]
+      ['deniz', 'ayse', [50]]
     );
     assert.ok(
       D.denetim.some((d) => d.eylem === 'nginx_loadtest_sablon_guncelle' && d.result !== 'fail')
@@ -7275,14 +7275,14 @@ test(
       yt._durdurSurenForTest.delete(x.kosu.id);
     }
     // d) Durdur basilmis, FAILED bitti, oge kapanmadi: 409. DONE ise durdurulamamis: serbest.
-    Object.assign(x.kosu, { durum: 'FAILED', iptal_eden: 'onur', finished_at: D.simdi });
+    Object.assign(x.kosu, { durum: 'FAILED', iptal_eden: 'deniz', finished_at: D.simdi });
     let r = await devam(x.kid);
     assert.deepEqual([r.statusCode, r.body.code], [409, 'duraklatma_suruyor']);
     await kuyrukTur();
     assert.deepEqual([D.ogeler[0].durum, D.ogeler[0].kosu_id], ['BEKLIYOR', null]);
     x = await kuyrukYurut('kosu');
     await istek('POST', `/kuyruklar/${x.kid}/duraklat`, { body: { surenDurdur: false } });
-    Object.assign(x.kosu, { durum: 'DONE', iptal_eden: 'onur', finished_at: D.simdi });
+    Object.assign(x.kosu, { durum: 'DONE', iptal_eden: 'deniz', finished_at: D.simdi });
     r = await devam(x.kid);
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
   }
@@ -7493,7 +7493,7 @@ test(
         hedef_turu: 'sunucu',
         hedef_nginx,
         finished_at: new Date(BAS - 3600000),
-        created_by: 'onur'
+        created_by: 'deniz'
       });
     try {
       for (const [ad, hazirla, http, kod] of [

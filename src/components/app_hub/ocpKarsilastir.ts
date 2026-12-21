@@ -20,7 +20,7 @@ import { imajCoz } from '../../../shared/ocpImaj.cjs';
 
 /** Pod sayısı: hazır / toplam; okunamadıysa null (0 DEĞİL). Eski canlı okumada podOzet yoksa listeden sayılır. */
 export function podSayisi(o?: OcpCanliOkuma): { hazir: number; toplam: number } | null {
-  if (!o || !o.ok) {
+  if (!o?.ok) {
     return null;
   }
   if (o.podOzet) {
@@ -121,11 +121,7 @@ function uyeKur(yer: OcpYer, okuma?: OcpCanliOkuma): UyeSatiri {
     yer,
     okuma,
     olculdu: !!n,
-    tur: n
-      ? n.tur
-      : onbellek && onbellek.kind && onbellek.kind !== 'Unknown'
-        ? onbellek.kind
-        : null,
+    tur: n ? n.tur : onbellek?.kind && onbellek.kind !== 'Unknown' ? onbellek.kind : null,
     replika: n ? { hazir: n.hazir ?? 0, istenen: n.istenen ?? 0 } : null,
     pod: podSayisi(okuma),
     containerlar: (n?.containerlar || []).map((c) => ({

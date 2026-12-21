@@ -116,7 +116,7 @@ type Props = {
 
 const DownloadStep: React.FC<Props> = ({ download, downloads, onRestart, eksik }) => {
   // Sunucu `downloads[]` göndermezse (eski backend) tekil kayda düşeriz.
-  const items = downloads && downloads.length ? downloads : [download];
+  const items = downloads?.length ? downloads : [download];
   const multi = items.length > 1;
 
   return (

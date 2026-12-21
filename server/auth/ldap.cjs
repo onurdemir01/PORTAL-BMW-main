@@ -1,6 +1,7 @@
 // server/auth/ldap.cjs — ldapts tabanli LDAP/LDAPS kimlik dogrulama
 'use strict';
 
+const { esitSabitZaman } = require('../util/guvenlik-yardimci.cjs');
 const fs = require('node:fs');
 const { Client } = require('ldapts');
 const { normalizeUsername } = require('./utils.cjs');
@@ -432,7 +433,7 @@ async function searchLdapUsers(query, limit = 25) {
   // HIZ (kullanici, 2026-10-14: "sorgu biraz gec calisiyor"): eski filtre `displayName=*q*`
   // (ICEREN) idi - AD bu aramada dizini kullanamaz, base DN altindaki TUM hesaplari tarar.
   // Artik once ANR (Ambiguous Name Resolution): ad, soyad, gorunen ad, kullanici adi uzerinde
-  // dizinli ONEK aramasi; "onur dem" gibi iki parcali yazimi da ad + soyad olarak eslestirir.
+  // dizinli ONEK aramasi; "deniz kay" gibi iki parcali yazimi da ad + soyad olarak eslestirir.
   // `objectCategory=person` bilgisayar hesaplarini (onlar da objectClass=user) eler.
   // ANR sonuc vermezse ya da desteklenmezse eski ICEREN aramasina dusulur: hicbir eski sonuc
   // kaybolmaz, yalniz nadir durumda yavas yol kosar.
@@ -746,7 +747,7 @@ function authenticateLocal(username, password) {
     }
   }
 
-  if (adminMi && localAdminPass && password === localAdminPass) {
+  if (adminMi && esitSabitZaman(password, localAdminPass)) {
     return {
       username: localAdmin.toLowerCase(),
       dn: null,
@@ -758,7 +759,7 @@ function authenticateLocal(username, password) {
       photoUrl: null
     };
   }
-  if (userMi && localUserPass && password === localUserPass) {
+  if (userMi && esitSabitZaman(password, localUserPass)) {
     return {
       username: localUser.toLowerCase(),
       dn: null,

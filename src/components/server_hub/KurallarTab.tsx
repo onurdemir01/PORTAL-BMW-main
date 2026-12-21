@@ -111,7 +111,7 @@ function ayarAdi(anahtar: string, limitler: ShLimit[]): string {
   }
   if (anahtar.startsWith('limit:')) {
     const l = limitler.find((x) => x.ad === anahtar.slice(6));
-    return `${l ? l.etiket : anahtar.slice(6)} · tek seferde ${(l && l.birim) || 'sunucu'}`;
+    return `${l ? l.etiket : anahtar.slice(6)} · tek seferde ${l?.birim || 'sunucu'}`;
   }
   return anahtar;
 }

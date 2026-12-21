@@ -1,5 +1,5 @@
 // src/components/admin/__tests__/AwxSunucuYonetimi.test.tsx — Admin > Ansible: AWX sunucusunu
-// devre dışı bırak / etkinleştir (2026-10-26, maestro 1 kapatma).
+// devre dışı bırak / etkinleştir (2026-10-26, AWX 1 kapatma).
 //   AU1 liste: etkin / devre dışı; DB ile çalışan Portal ayrışırsa söylenir
 //   AU2 bitmesi gereken iş varsa onay düğmesi kilitli, neden yazılı
 //   AU3 temiz özet: onay -> enabled:false gider, liste ve sağlık yenilenir
@@ -23,8 +23,8 @@ import AwxSunucuYonetimi from '../tabs/AwxSunucuYonetimi';
 
 const M1 = {
   no: 1,
-  name: 'maestro',
-  url: 'https://maestro.fwsirket.invalid',
+  name: 'awx1',
+  url: 'https://awx1.fwsirket.invalid',
   enabled: true,
   lastStatus: 'ok',
   lastCheckedAt: null,
@@ -32,8 +32,8 @@ const M1 = {
 };
 const M2 = {
   no: 2,
-  name: 'maestro2',
-  url: 'https://maestro2.fwsirket.invalid',
+  name: 'awx2',
+  url: 'https://awx2.fwsirket.invalid',
   enabled: true,
   lastStatus: 'ok',
   lastCheckedAt: null,
@@ -104,7 +104,7 @@ describe('AWX sunucu yönetimi', () => {
     api.awxSunucuDurum.mockResolvedValue({
       ok: true,
       yuklendi: true,
-      message: 'AWX #1 (maestro) devre dışı bırakıldı.'
+      message: 'AWX #1 (awx1) devre dışı bırakıldı.'
     });
     const degisti = vi.fn();
     render(<AwxSunucuYonetimi onDegisti={degisti} />);
@@ -119,7 +119,7 @@ describe('AWX sunucu yönetimi', () => {
     fireEvent.click(onay);
     await waitFor(() => expect(api.awxSunucuDurum).toHaveBeenCalledWith(1, false));
     await waitFor(() => expect(degisti).toHaveBeenCalled());
-    expect(toast.success).toHaveBeenCalledWith('AWX #1 (maestro) devre dışı bırakıldı.');
+    expect(toast.success).toHaveBeenCalledWith('AWX #1 (awx1) devre dışı bırakıldı.');
     expect(api.awxSunucuYonetim).toHaveBeenCalledTimes(2);
   });
 

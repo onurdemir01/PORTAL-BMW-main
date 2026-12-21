@@ -1,3 +1,4 @@
+// src/components/envanter/FilterBar.tsx — envanter suzgec cubugu
 import React from 'react';
 import { XMarkIcon, FunnelIcon } from '@heroicons/react/24/outline';
 import type { FilterGroup, ColumnFilter, FilterOp } from '@/api/inventoryApi';

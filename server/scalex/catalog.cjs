@@ -81,7 +81,7 @@ async function getNamespaces({ env, tenant, clusterNames, user }) {
 // 1.5-3 dakika.
 //
 // Artik ad/tip listesi ANINDA doner (`dbo.Openshift_Inventory` ∪ `ocp_app_cache` —
-// bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md, mimari ONUR'UN KARARI ve bu degisiklik
+// bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md, mimari PROJE SAHIBININ KARARI ve bu degisiklik
 // onu DEGISTIRMIYOR, ScaleX'i ona BAGLIYOR). Replica/HPA/GitOps/durum gibi CANLI veri
 // ONBELLEKLENMEZ: bayat bir `restorable` "Geri Al"i acar ve is `STATE;FAIL` ile duser,
 // bayat bir `specReplicas` geri almayi yanlis sayiya dondurur. Onlari ekran canli

@@ -1,5 +1,5 @@
-import { okJson } from './http';
 // src/api/prefsApi.ts — Kullanici tercihleri (portal_user_preferences) API istemcisi.
+import { okJson } from './http';
 // UI durumu (tema, envanter kolon secimi, aktif admin sekmesi...) sunucuda kullanici
 // basina saklanir — restart ve tarayici degisiminde korunur. localStorage yalnizca
 // anlik-acilis (FOUC) cache'i olarak kalir; login sonrasi sunucu degeri kazanir.

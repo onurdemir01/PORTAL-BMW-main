@@ -239,7 +239,7 @@ export default function HizGrafigi({
             {bos}
           </div>
         )}
-        {u && u.y != null && (
+        {u?.y != null && (
           <div
             role="presentation"
             className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border px-2 py-1 text-[11px] leading-4 shadow-sm"

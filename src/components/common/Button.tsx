@@ -1,3 +1,4 @@
+// src/components/common/Button.tsx — ortak dugme
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

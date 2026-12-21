@@ -1,4 +1,4 @@
-// src/api/adminApi.ts
+// src/api/adminApi.ts — Admin API istemcisi
 import { safeJson, okJson as katiJson } from './http';
 
 const BASE_LOGX = '/api/logx';

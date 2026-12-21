@@ -1,4 +1,4 @@
-// server/ai/ca.cjs
+// server/ai/ca.cjs - AI saglayicilari icin kurumsal CA zinciri
 'use strict';
 
 const fs = require('node:fs');

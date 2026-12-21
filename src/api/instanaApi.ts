@@ -1,3 +1,4 @@
+// src/api/instanaApi.ts — Instana API istemcisi
 import { safeJson } from './http';
 const BASE = '/api/instana';
 

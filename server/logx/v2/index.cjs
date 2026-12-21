@@ -704,7 +704,7 @@ function initLogXv2(app) {
   );
 
   // ── Bagimsiz zamanlanmis envanter (dbo.Openshift_Inventory) ─────────────────
-  // ONUR'UN KARARI: namespace/uygulama katalogunun BIRINCIL kaynagi artik yukaridaki
+  // PROJE SAHIBININ KARARI: namespace/uygulama katalogunun BIRINCIL kaynagi artik yukaridaki
   // kullanici-tetikli AWX kesif + TTL onbellegi (ocp/cache/*) DEGIL, portaldan bagimsiz
   // zamanlanmis bir Ansible job'inin besledigi bu tablo (bkz. ocp-inventory.cjs basi).
   // ocp/cache/* uclari SILINMEDI — sihirbazin "Yeniden tara"/"Bu namespace'i tara"

@@ -567,6 +567,13 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
 
   const app = express();
   app.use(express.json());
+  // Kapisiz health uclari icin oturum taklidi (requireAuth sahtesi bu uclara ugramaz).
+  app.use((req, _res, next) => {
+    if (req.headers['x-oturum']) {
+      req.session = { user: { username: 'ali', role: 'User' } };
+    }
+    next();
+  });
   initAiAnalyst(app);
   initLogX(app);
   initAnsible(app);
@@ -690,7 +697,9 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
   );
 
   // LogX + Ansible
-  assert.equal((await (await fetch(`${base}/api/logx/health`)).json()).db, true);
+  const oturumla = { headers: { 'x-oturum': '1' } };
+  assert.equal((await (await fetch(`${base}/api/logx/health`, oturumla)).json()).db, true);
+  assert.equal('db' in (await (await fetch(`${base}/api/logx/health`)).json()), false);
   assert.equal((await (await fetch(`${base}/api/logx/inventory`)).json()).hosts.length, 1);
   assert.equal((await fetch(`${base}/api/logx/admin/inventory`)).status, 403);
   assert.equal(
@@ -765,5 +774,12 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     503
   );
 
-  assert.equal((await (await fetch(`${base}/api/ansible/health`)).json()).awxConfigured, false);
+  assert.equal(
+    (await (await fetch(`${base}/api/ansible/health`, oturumla)).json()).awxConfigured,
+    false
+  );
+  assert.equal(
+    'awxConfigured' in (await (await fetch(`${base}/api/ansible/health`)).json()),
+    false
+  );
 });

@@ -1,5 +1,5 @@
-import { safeJson, okJson } from './http';
 // src/api/ansibleApi.ts — AWX runner API client
+import { safeJson, okJson } from './http';
 
 const BASE = '/api/ansible';
 
@@ -135,6 +135,12 @@ export interface AwxServer {
   configured: boolean;
 }
 
+/** Self Servis Tasima varsayilan cifti: kurum ayarindaki AWX ad onekleri (normal bicim). */
+export interface TasimaVarsayilan {
+  kaynak: string;
+  hedef: string;
+}
+
 export interface AwxServerHealth {
   id: number;
   name: string;
@@ -177,8 +183,11 @@ export const ansibleApi = {
     message?: string;
   }> => fetch(`${BASE}/awx/health`).then(safeJson),
 
-  servers: (): Promise<{ ok: boolean; servers: AwxServer[] }> =>
-    fetch(`${BASE}/servers`).then(okJson),
+  servers: (): Promise<{
+    ok: boolean;
+    servers: AwxServer[];
+    tasimaVarsayilan?: TasimaVarsayilan;
+  }> => fetch(`${BASE}/servers`).then(okJson),
 
   templates: (
     serverId: number
@@ -203,7 +212,7 @@ export const ansibleApi = {
   clusters: (): Promise<{ ok: boolean; clusters: OcpCluster[] }> =>
     fetch(`${BASE}/clusters`).then(safeJson),
 
-  // Dashboard "Kuyruktaki Ansible İşleri" karti — Maestro/Maestro2'de su an
+  // Dashboard "Kuyruktaki Ansible İşleri" karti — AWX1/AWX2'de su an
   // kuyrukta/calisan job'lar (pending|waiting|running).
   recentJobs: (): Promise<{ ok: boolean; servers: RecentAwxJobsServer[] }> =>
     fetch(`${BASE}/awx/recent-jobs`).then(okJson),
@@ -282,8 +291,26 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/items/${id}`, { method: 'DELETE' }).then(safeJson),
 
   // AWX sunucu yönetimi (Admin > Ansible): etkin / devre dışı + kapatma öncesi bağımlılıklar.
-  awxSunucuYonetim: (): Promise<{ ok: boolean; servers?: AwxSunucuKaydi[]; message?: string }> =>
-    fetch(`${BASE}/awx-servers/yonetim`).then(safeJson),
+  awxSunucuYonetim: (): Promise<{
+    ok: boolean;
+    sifrelemeHazir?: boolean;
+    servers?: AwxSunucuKaydi[];
+    message?: string;
+  }> => fetch(`${BASE}/awx-servers/yonetim`).then(safeJson),
+  awxTokenKaydet: (no: number, token: string, sifreyiSil: boolean): Promise<AwxKimlikYaniti> =>
+    fetch(`${BASE}/awx-servers/${no}/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, sifreyiSil })
+    }).then(safeJson),
+  awxTokenKaldir: (no: number): Promise<AwxKimlikYaniti> =>
+    fetch(`${BASE}/awx-servers/${no}/token`, { method: 'DELETE' }).then(safeJson),
+  awxSifreSil: (no: number, onay: boolean): Promise<AwxKimlikYaniti> =>
+    fetch(`${BASE}/awx-servers/${no}/sifre-sil`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ onay })
+    }).then(safeJson),
   awxSunucuBagimlilik: (
     no: number
   ): Promise<{ ok: boolean; ozet?: AwxBagimlilikOzeti; message?: string }> =>
@@ -1061,6 +1088,30 @@ export interface AwxSunucuKaydi {
   lastStatus: string | null;
   lastCheckedAt: string | null;
   bellekte: boolean;
+  kimlik?: AwxKimlikDurumu;
+}
+
+/** Kimlik bilgisinin DURUMU (değeri asla gelmez): server/ansible/awx-sunucu-token.cjs. */
+export interface AwxKimlikDurumu {
+  token: 'sifreli' | 'acik' | 'env' | 'cozulemedi' | 'yok';
+  kullanilan: 'token' | 'sifre' | 'yok';
+  /** Yalnız şifreyle bağlanırken dolu (token başka hesaba ait olabilir). */
+  kullanici: string | null;
+  sifreTabloda: boolean;
+  sifreEnvde: boolean;
+  /** AWX'in kayıtlı token'ı en son reddettiği an (401); sonraki başarılı istekte temizlenir. */
+  tokenReddi: string | null;
+}
+
+export interface AwxKimlikYaniti {
+  ok: boolean;
+  yuklendi?: boolean;
+  message?: string;
+  /** Yazma izni ölçülemedi ya da token başka hesabın (neden mesajda): kullanıcı onaylarsa `onay: true` ile yeniden gönderilir. */
+  onayGerekli?: boolean;
+  /** Token kaydıyla birlikte şifre silme istendiyse sonucu; silinmediyse neden mesajda. */
+  sifreSilindi?: boolean;
+  sifreMesaji?: string;
 }
 
 export interface AwxBagimlilikKalemi {

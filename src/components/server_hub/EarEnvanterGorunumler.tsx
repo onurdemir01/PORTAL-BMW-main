@@ -914,7 +914,7 @@ function YapiFarki({ kopyalar }: Readonly<{ kopyalar: EarEslenikFarki['kopyalar'
       </div>
       {hata && <LoadError title="Dosya farkı okunamadı" message={hata} compact />}
       {istek && !f && !hata && <div style={{ color: 'var(--text-muted)' }}>Ağaçlar okunuyor…</div>}
-      {f && f.hesaplanamadi && (
+      {f?.hesaplanamadi && (
         <div style={{ color: 'var(--status-warning-text)' }}>{f.hesaplanamadi}</div>
       )}
       {f && !f.hesaplanamadi && (

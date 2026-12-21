@@ -7,16 +7,16 @@ Kök sebep tek ortam: geliştirme, deneme ve kullanıcıya sunulan sürüm aynı
 **Karar:** aynı sunucuda (ORLABT02) **iki Portal örneği**, aynı **TBMWANS** veritabanında **iki
 şema**, GitHub'da **iki dal**. Yeni veritabanı gerekmez.
 
-| | PROD (kullanıcı) | DEV (biz) |
-|---|---|---|
-| Dal | `main` | `develop` |
-| Dizin | `/vhosting8/bmw_portal` | `/vhosting8/bmw_portal_dev` |
-| Port | 3000 (`.env.prod`) | 3001 (`.env.dev`) |
-| DB kullanıcısı | `TBMWANS_usr` (varsayılan şema `dbo`) | `TBMWANS_dev_usr` (varsayılan şema **`dev`**) |
-| Portal tabloları | `dbo.portal_users`, `dbo.ansible_job_history` … | `dev.portal_users`, `dev.ansible_job_history` … |
-| Envanter tabloları (Ansible yazar) | `dbo.Inventory`, `dbo.nginx_inventory`, `dbo.Nginx_Audit_*` … | **aynı `dbo` tablolar, salt okunur paylaşım** |
-| /sw dizinleri | `/sw/BMW_PORTAL/...` | `/sw/BMW_PORTAL_DEV/...` (`NGINX_CONSOLE_DIR`, `DB_FULL_BACKUP_DIR`, staging) |
-| AWX template'leri | prod Playbook Kayıtları | dev Playbook Kayıtları (aynı template'ler olabilir; DB kaydı şemaya göre ayrı) |
+|                                    | PROD (kullanıcı)                                              | DEV (biz)                                                                      |
+| ---------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Dal                                | `main`                                                        | `develop`                                                                      |
+| Dizin                              | `/vhosting8/bmw_portal`                                       | `/vhosting8/bmw_portal_dev`                                                    |
+| Port                               | 3000 (`.env.prod`)                                            | 3001 (`.env.dev`)                                                              |
+| DB kullanıcısı                     | `TBMWANS_usr` (varsayılan şema `dbo`)                         | `TBMWANS_dev_usr` (varsayılan şema **`dev`**)                                  |
+| Portal tabloları                   | `dbo.portal_users`, `dbo.ansible_job_history` …               | `dev.portal_users`, `dev.ansible_job_history` …                                |
+| Envanter tabloları (Ansible yazar) | `dbo.Inventory`, `dbo.nginx_inventory`, `dbo.Nginx_Audit_*` … | **aynı `dbo` tablolar, salt okunur paylaşım**                                  |
+| /sw dizinleri                      | `/sw/BMW_PORTAL/...`                                          | `/sw/BMW_PORTAL_DEV/...` (`NGINX_CONSOLE_DIR`, `DB_FULL_BACKUP_DIR`, staging)  |
+| AWX template'leri                  | prod Playbook Kayıtları                                       | dev Playbook Kayıtları (aynı template'ler olabilir; DB kaydı şemaya göre ayrı) |
 
 ## Nasıl çalışıyor (kod değişikliği yok denecek kadar az)
 
@@ -31,6 +31,7 @@ Portal tabloları envanter sanılmaz.
 ## Kurulum — bir kez (sen)
 
 ### 1. Veritabanı (TBMWANS'ta, DBA ya da db_owner ile)
+
 ```sql
 USE TBMWANS;
 CREATE SCHEMA dev AUTHORIZATION dbo;
@@ -42,7 +43,9 @@ GRANT CREATE TABLE TO TBMWANS_dev_usr;
 GRANT SELECT ON SCHEMA::dbo TO TBMWANS_dev_usr;
 GRANT VIEW DEFINITION ON SCHEMA::dbo TO TBMWANS_dev_usr;
 ```
+
 İstersen prod verisinin bir kopyasıyla başla (kullanıcılar, playbook kayıtları, görünürlük):
+
 ```sql
 SELECT * INTO dev.portal_users FROM dbo.portal_users;                 -- benzer şekilde
 SELECT * INTO dev.ansible_playbook_registry FROM dbo.ansible_playbook_registry;
@@ -50,15 +53,20 @@ SELECT * INTO dev.ansible_awx_servers FROM dbo.ansible_awx_servers;
 SELECT * INTO dev.portal_elements FROM dbo.portal_elements;
 SELECT * INTO dev.portal_element_visibility FROM dbo.portal_element_visibility;
 ```
+
+Şifreli AWX token'ı (`enc:v1:`) yalnız aynı `ENV_OVERRIDES_ENCRYPTION_KEY` ile çözülür; dev'in anahtarı
+farklıysa token'ı dev'de Admin > Ansible'dan yeniden girin.
 (`SELECT INTO` IDENTITY'yi korur ama PK/varsayılan değerleri kopyalamaz; boş bırakıp Portal'ın
 kendi şemasını oluşturmasına izin vermek de olur — ilk açılışta tüm tablolar `dev` altında kurulur,
 kullanıcıları elle eklersin.)
 
 ### 2. Dev örneği (ORLABT02, `was` ile)
+
 ```bash
 mkdir -p /vhosting8/bmw_portal_dev/{app,deploy}
 PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev bash /vhosting8/bmw_portal/app/PORTAL-BMW-main/deploy/release-git.sh dev develop
 ```
+
 `.env.dev` = `.env.prod` kopyası, şu farklarla: `PORT=3001`, `PORTAL_DB_USER=TBMWANS_dev_usr` +
 parolası, `NGINX_CONSOLE_DIR=/sw/BMW_PORTAL_DEV/nginx_console`, `DB_FULL_BACKUP_DIR=/sw/.../backup_dev`,
 LogX/OpsX staging dizinleri `_DEV`, `TEAMS_*` webhook'ları **boş** (dev'den Teams'e mesaj gitmesin),
@@ -67,6 +75,7 @@ LogX/OpsX staging dizinleri `_DEV`, `TEAMS_*` webhook'ları **boş** (dev'den Te
 `bmw-portal-dev@.service` olarak ayrı unit).
 
 ### 3. GitHub
+
 - `develop` dalı açıldı (2026-09-20). **Branch protection** (Settings › Branches › `main`): "Require a
   pull request before merging" + "Require status checks" (varsa Jenkins). Böylece `main`'e doğrudan
   push mümkün olmaz; herkes `develop`'a çalışır.
@@ -99,6 +108,7 @@ release yeni sürümü boş porta kaldırır, `/api/health` yeşil olunca upstre
 kapanır. Oturumlar DB'de, kullanıcı hiçbir şey görmez. ~1 günlük iş; DEV/PROD ayrımı oturunca.
 
 ## Hakan'a özet
+
 - Artık `main`'e push yok; `develop`'a çalış. Dev Portal: `https://bmw-dev...:3001` (`.env.dev`, `dev` şeması).
 - Prod'a çıkış haftalık PR + mesai dışı `release-git.sh prod main`; test kapısı kırmızıysa çıkmaz.
 - Envanter tabloları (`dbo.*`) ortak ve dev'den yazılamaz; Portal tabloları dev şemasında ayrı —

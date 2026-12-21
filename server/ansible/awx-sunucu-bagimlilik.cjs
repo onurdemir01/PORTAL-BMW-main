@@ -1,14 +1,14 @@
-'use strict';
 // server/ansible/awx-sunucu-bagimlilik.cjs - bir AWX sunucusunu devre disi birakmadan once
+'use strict';
 // bagimlilik ozeti (2026-10-26).
 //
-// Kullanici: "portalin eski maestro.fwsirket.invalid yani maestro 1'e olan baglantisini
+// Kullanici: "portalin eski awx1.fwsirket.invalid yani AWX 1'e olan baglantisini
 // kapatmak istiyorum ... Burasi cok sik guncellenen ortamlar degil ... 2-3 yilda bir." Seyrek
 // yapilan bir is oldugu icin tuzaklar unutulur; bu ozet onlari ekrana getirir:
 //
 //   ENGEL   sunucuda yarim kalacak is: OCO zamanlamasi, bekleyen Smart bileti, tutulan kilit,
 //           kosan ScaleX / LogX isi, sonucu denetlenmemis OpsX WAS islemi, ucustaki Retirement.
-//           Kapatma bunlar bitmeden REDDEDILIR (AWX_SCHEDULED OCO kaydi maestro'nun KENDI
+//           Kapatma bunlar bitmeden REDDEDILIR (AWX_SCHEDULED OCO kaydi awx1'nun KENDI
 //           zamanlamasidir: Portal kesilse de orada kosar, once Portal'dan iptal edilmeli).
 //   UYARI   kapatinca calismayacak ayar: bu sunucuya bagli Self Service servisleri, Playbook
 //           Kayitlari satirlari, *_AWX_SERVER_ID / AWX_LOGX_SERVER_ID, eski tek-sunucu AWX_URL.

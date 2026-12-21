@@ -1,6 +1,6 @@
 # OCP Namespace/Uygulama Kataloğu — Mimari Karar
 
-> **Bu bir tartışmaya açık teknik tercih değil, Onur'un (proje sahibi) verdiği bir karardır.**
+> **Bu bir tartışmaya açık teknik tercih değil, proje sahibinin verdiği bir karardır.**
 > LogX'in OpenShift bacağındaki `ocp_namespace_cache` / `ocp_app_cache` + kullanıcı-tetikli
 > AWX keşif akışını (`ocp-cache.cjs`, `discoverNamespaces`/`discoverApps`) namespace/uygulama
 > **kataloğunun birincil kaynağı** olmaktan çıkarıp yerine bağımsız, zamanlanmış bir Ansible

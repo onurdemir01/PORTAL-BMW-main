@@ -94,7 +94,7 @@ export default function WebApp() {
       const birlesik: DnsDurum = { sonuc: {} };
       for (let i = 0; i < adlar.length && alive(); i += 400) {
         const c = await denetimApi.webAppDns(adlar.slice(i, i + 400)).catch(() => null);
-        if (!c || !c.ok) {
+        if (!c?.ok) {
           continue;
         }
         Object.assign(birlesik.sonuc, c.sonuc || {});
@@ -650,7 +650,7 @@ export default function WebApp() {
                           </span>
                         </summary>
                         <ul className="mt-0.5 mb-1 ml-3.5 space-y-0.5 text-[var(--text-secondary)] whitespace-normal">
-                          {(r.nasil && r.nasil.length ? r.nasil : [r.how]).map((s, i) => (
+                          {(r.nasil?.length ? r.nasil : [r.how]).map((s, i) => (
                             <li key={i}>{s}</li>
                           ))}
                         </ul>

@@ -1,4 +1,4 @@
-// Denetim Kayitlari: AWX is tetikleme satirlarinin okunur ozeti (2026-12-08, kullanici: "kim hangi job'i
+// src/components/admin/tabs/denetimIsTetikleme.ts — Denetim Kayitlari: AWX is tetikleme satirlarinin okunur ozeti (2026-12-08, kullanici: "kim hangi job'i
 // tetiklemis gormek istiyorum; Self Servis Otomasyon'dan Nginx RVP Operations, LogX, OpsX ...").
 // Sunucu (server/ansible/runner.cjs isTetiklemeDenetimi) ayrintiyi JSON yazar; burada tek satira cevrilir.
 import { fmtDateTimeSeconds } from '@/utils/datetime';

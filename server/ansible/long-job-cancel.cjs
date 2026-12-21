@@ -1,6 +1,6 @@
 // server/ansible/long-job-cancel.cjs — uzun suren AWX job'larini OTOMATIK IPTAL.
 //
-// Kullanici (2026-09-14): "Portal maestro'larda uzun suren job'lari kill etsin".
+// Kullanici (2026-09-14): "Portal AWX sunucularinda uzun suren job'lari kill etsin".
 // Kararlar (kullanici): esik 60 dk; YALNIZCA Admin ekraninda secilen template'ler;
 // mod: dogrudan iptal + Teams bildirimi.
 //
@@ -41,7 +41,7 @@
 //      Teams karti "OTOMATIK IPTAL CALISMIYOR" + denetim fail (phase 'scan'); duzelince kayit.
 //      Tarama hic bitmiyorsa (in-flight) watcher ayni yoldan haber verir.
 //   9) IPTAL TOKEN'I (kullanici, 2026-10-03: "servis kullanicisina yetki verme hakkim yok;
-//      kendi onurdemir3 token'imi admin panelinden vereyim, onunla iptal et"): AWX sunucusu
+//      kendi denizkaya3 token'imi admin panelinden vereyim, onunla iptal et"): AWX sunucusu
 //      basina Admin'in girdigi kisisel token (long-job-cancel-token.cjs; sifreli, yalniz
 //      yazilir). YALNIZ iptal cagrisi ve yetki on kontrolu bu token'i kullanir; tarama, durum
 //      okuma ve Portal'in diger tum AWX cagrilari servis kullanicisiyla DEGISMEDEN kalir.

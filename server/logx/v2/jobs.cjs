@@ -161,8 +161,8 @@ function assertTemplateMatchesRegistry(tpl, serverId, templateId, expectedPlaybo
   }
 }
 
-// BASKA SUNUCUYA GECIS DOGRULANMADAN YAPILMAZ (2026-10-26, maestro 1 kapatma incelemesi).
-// AWX template numaralari SUNUCUYA OZGUDUR: maestro2'deki #501, maestro1'deki #501 ile
+// BASKA SUNUCUYA GECIS DOGRULANMADAN YAPILMAZ (2026-10-26, AWX 1 kapatma incelemesi).
+// AWX template numaralari SUNUCUYA OZGUDUR: awx2'deki #501, AWX 1'deki #501 ile
 // ayni is olmak zorunda degil. Eski yol kayitli sunucu "yok" deyince (kapatilmis sunucu
 // da 404 doner) ayni numarayi diger sunucuda bulup BASLATIYOR, sonra kayda kalici
 // yaziyordu; tek koruma playbook karsilastirmasiydi ve o da fail-open'di (template
@@ -336,7 +336,7 @@ async function launchJob(requestId, jobType, extraVars, limit = '', { tetikleyen
   // Hangi AWX sunucusunda calisacagi: admin panelinden set edilmis awx_server_id
   // once; yoksa .env'deki AWX_LOGX_SERVER_ID (4 template'in de bulundugu tek sunucu);
   // o da yoksa 1. NOT: template'ler yanlis AWX sunucusunda aranirsa AWX HTTP 404 doner —
-  // bu degiskenin dogru AWX'i (or. Maestro 2) isaret etmesi SARTTIR.
+  // bu degiskenin dogru AWX'i (or. AWX 2) isaret etmesi SARTTIR.
   const configuredServerId = registryRow.awxServerId || Number(process.env.AWX_LOGX_SERVER_ID) || 1;
   let awxServerId = configuredServerId;
 

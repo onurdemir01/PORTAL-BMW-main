@@ -1,6 +1,6 @@
 // server/ansible/__tests__/awx-api-base.test.js
 //
-// NEDEN VAR (2026-09-08): Yeni bir AWX (maestro3) eklenirken token alinamadi:
+// NEDEN VAR (2026-09-08): Yeni bir AWX (awx3) eklenirken token alinamadi:
 //   "AWX v2/tokens yaniti JSON degil: <!doctype html> ... <title>Not Found</title>"
 // Ilk teshis "firewall" yonundeydi ama gelen sey Django'nun 404 SAYFASIYDI — yani
 // baglanti kurulmus, istek karsiya ulasmis ve uygulama cevap vermisti. Firewall olsaydi
@@ -22,8 +22,8 @@ const assert = require('node:assert');
 
 const { _normalizeApiBase: normalizeApiBase, _mapApiPath: mapApiPath } = require('../runner.cjs');
 
-const AWX = { name: 'Maestro2', apiBase: '/api/v2' };
-const AAP = { name: 'Maestro3', apiBase: '/api/controller/v2' };
+const AWX = { name: 'AWX2', apiBase: '/api/v2' };
+const AAP = { name: 'AWX3', apiBase: '/api/controller/v2' };
 
 test('taban verilmezse KLASIK AWX yolu kalir (geriye donuk uyum)', () => {
   assert.strictEqual(normalizeApiBase(''), '/api/v2');

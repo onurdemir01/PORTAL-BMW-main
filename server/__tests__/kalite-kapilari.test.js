@@ -57,7 +57,13 @@ test('KK1 sir taramasi: gercek desen her dosyada yakalanir, yer tutucu ve taniml
     `TASK [x]\\npassword=${p}`,
     `const GIZLI = '${p}';`,
     `OCP_PASS: '${p}',`,
-    `-Dkeystore.pass=${p}`
+    `-Dkeystore.pass=${p}`,
+    // 2026-12-21: ortam ekli ad ve adreste belirtec parametresi.
+    `INSTANA_API_TOKEN_PROD=${p}${p}`,
+    `INSTANA_API_TOKEN_NONPROD: '${p}',`,
+    `API_KEY_2="${p}"`,
+    `"rpc": "https://dugum.ornek.invalid?auth=${p}${p}",`,
+    `wss://dugum.ornek.invalid:8443/ws?apikey=${p}${p}`
   ];
   for (const s of yakalanir) {
     assert.ok(sir.satirTara(s).length > 0, `yakalanmadi: ${s}`);
@@ -86,7 +92,11 @@ test('KK1 sir taramasi: gercek desen her dosyada yakalanir, yer tutucu ve taniml
     "token: 'write',",
     "client_secret: 'yok',",
     "SECRET_RE='(pass|pwd|secret|token)'",
-    `"integrity": "sha512-${Buffer.from(p.repeat(4)).toString('base64')}+pwd9=="`
+    `"integrity": "sha512-${Buffer.from(p.repeat(4)).toString('base64')}+pwd9=="`,
+    "AWX_TOKEN_YOLU='/api/v1/x/tokens/'",
+    'INSTANA_API_TOKEN_PROD=${INSTANA_API_TOKEN_PROD}',
+    'https://dugum.ornek.invalid?auth=${AUTH}',
+    'const adres = `${kok}?token=${belirtec}`;'
   ];
   for (const s of gecer) {
     assert.deepEqual(sir.satirTara(s), [], `yanlis pozitif: ${s}`);

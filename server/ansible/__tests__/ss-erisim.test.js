@@ -25,7 +25,7 @@ const e = require('../ss-erisim.cjs');
 
 const DN_MW = 'CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid';
 const kullanici = (groups) => ({ username: 'ornekkisi', role: 'User', groups });
-const ADMIN = { username: 'onurdemir', role: 'Admin', groups: [] };
+const ADMIN = { username: 'denizkaya', role: 'Admin', groups: [] };
 const oge = (ek) => ({
   id: 'x',
   title: 'T',

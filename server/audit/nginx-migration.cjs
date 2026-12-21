@@ -14,15 +14,15 @@
 //   proxy_pass https://<app>-<ns>                             (upstream blogu adi)
 //   proxy_pass https://<app>-<ns>/                            (upstream blogu adi, yol)
 // Tarayici sema/yol/portu attigi icin DB'de iki bicim kalir: FQDN ya da CIPLAK AD.
-// Upstream adi her zaman <app>-<ns> DEGILDIR (takma ad olabilir: "onur", "pblc-cfa");
+// Upstream adi her zaman <app>-<ns> DEGILDIR (takma ad olabilir: "deniz", "pblc-cfa");
 // o yuzden GERCEK arka uc su sirayla bulunur:
 //   1) upstream blogunun server satiri (nginx_audit / Nginx_Audit_Upstreams)  - en kesin
 //   2) location'daki proxy_ssl_name (target_url)                               - SNI adi
 //   3) proxy_pass'teki adin kendisi (FQDN ya da ciplak <app>-<ns>)
 //
 // "-prod" EKI (kullanici, 2026-09-14): eski vhost'lardaki yazimda <Namespace> "-prod"
-// EKSIZDIR (proxy_pass https://x-app-v1-digital-banking-ch/ -> gercek namespace
-// digital-banking-ch-prod). Cozum once adi OLDUGU GIBI dener; tutmazsa "-prod"
+// EKSIZDIR (proxy_pass https://x-app-v1-veredek-bonacap-ch/ -> gercek namespace
+// veredek-bonacap-ch-prod). Cozum once adi OLDUGU GIBI dener; tutmazsa "-prod"
 // eklenmis halini dener ve bunu satirda isaretler (suffixAdded) - sessiz ek yok.
 //
 // HEDEF -> (namespace, uygulama) COZUMU: etiket <app>-<ns> kalibindadir ama hem app hem

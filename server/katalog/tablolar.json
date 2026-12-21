@@ -100,20 +100,27 @@
         "dosya": "server/ansible/runner.cjs:2876",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
+      },
+      {
+        "tur": "portal",
+        "ad": "Admin > Ansible: AWX token'ı kaydet / kaldır, şifreyi sil",
+        "dosya": "server/ansible/awx-sunucu-token.cjs",
+        "nasil": "UPDATE token (şifreli); password ve client_secret NULL yapılır",
+        "ne_zaman": "Admin işlemi"
       }
     ],
     "okuyanlar": [
       {
         "ad": "AWX bağlantı yükleme (tüm Ansible işleri)",
-        "dosya": "server/ansible/runner.cjs:109"
+        "dosya": "server/ansible/runner.cjs:125"
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2781"
+        "dosya": "server/ansible/runner.cjs:2897"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
-    "notlar": "Sır içerir (token/parola/client_secret); tam yedekte dikkat (server/db/full-backup.cjs:99).",
+    "notlar": "Sır içerir: ekrandan girilen token şifreli (enc:v1), eski parola / client_secret silinene kadar düz metin olabilir; tam yedekte dikkat (server/db/full-backup.cjs:99).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -3147,7 +3154,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4629",
+        "dosya": "server/db/mssql-setup.cjs:4920",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }

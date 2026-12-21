@@ -1,3 +1,4 @@
+// src/components/envanter/DynamicTable.tsx — envanter dinamik tablosu
 import React, { useState } from 'react';
 import {
   ChevronUpDownIcon,

@@ -150,7 +150,7 @@ const SENARYO = {
   yolSayisi: 264,
   sha256: 'b'.repeat(64),
   kaynak: 'har',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-26T10:00:00Z'
 };
 const P_H2: NlParametreler = {
@@ -180,7 +180,7 @@ function ayrinti(o: Partial<NlKosuAyrinti> = {}): NlKosuAyrinti {
     senaryoAd: 'GLOMO',
     durum: 'DONE',
     gecerlilik: 'GECERLI',
-    createdBy: 'onur',
+    createdBy: 'deniz',
     createdAt: '2026-11-02T11:45:00Z',
     startedAt: '2026-11-02T11:46:00Z',
     finishedAt: '2026-11-02T12:08:00Z',

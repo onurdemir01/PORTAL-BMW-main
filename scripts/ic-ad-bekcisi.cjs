@@ -3,6 +3,7 @@
 //   node scripts/ic-ad-bekcisi.cjs --staged         commit oncesi: sahnelenen eklenen satirlar
 //   node scripts/ic-ad-bekcisi.cjs --mesaj <dosya>  commit mesaji (commit-msg)
 //   node scripts/ic-ad-bekcisi.cjs --aralik A..B    CI: araliktaki commit mesajlari
+//   node scripts/ic-ad-bekcisi.cjs --metin <dosya>  CI (K22): PR basligi / govdesi (# satirlari DAHIL)
 //
 // Repo PUBLIC: kurumun sunucu adlari ve alan adlari koda, teste, belgeye ya da commit mesajina
 // yazilmaz. Kodun bildigi kurum listeleri kurum ayarindadir (server/util/kurum-ayari.cjs,
@@ -12,10 +13,17 @@
 // Desenler GENEL: gercek ad listesi repoya girmez. Ad kurali (iki harf kurum oneki + tur + ortam
 // harfi + numara) ve kurumun alan adi uzantisi (.com.tr) yeter. Bulunan deger YAZDIRILMAZ (CI
 // gunlugu de public): yalniz dosya:satir ve tur.
+//
+// YEREL SOZLUK (2026-12-21): gercek kurum DEGERLERI (uygulama, kume, sunucu adlari; ekip kullanici adlari)
+// desene sigmaz; genel desen bunlari goremedi (12 dosyada gercek uygulama adi kalmisti). Repoya ozet bile
+// yazilmaz: tahmin edilebilir adlarda ozet listesi "bu ad gercek mi" sorusuna cevap veren bir kapidir.
+// Sozluk git DISINDA: ana calisma agacinin .ai-workspace/ic-ad/ dizini (worktree'den de bulunur) ya da
+// IC_AD_SOZLUK_DIZINI. Yoksa kural calismaz ve rapor bunu SOYLER (sessiz atlama yok).
 'use strict';
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { aracYolu } = require('./arac-yolu.cjs');
 const { farkAyristir } = require('./sir-tarama.cjs');
@@ -148,8 +156,76 @@ function ipAgiVar(satir, aglar = IP_AGLARI) {
   return false;
 }
 
-/** Tek satir -> bulgu turleri (tekrarsiz). Saf islev. */
-function satirTara(satir) {
+// Genel sozcukler ve ornek ayarda gecen degerler sozluge girmez (kurgusal ornekle cakismasin).
+const GENEL_SOZCUK = new Set([
+  'sunucu',
+  'kullanici',
+  'ornek',
+  'dijital',
+  'digital',
+  'garanti',
+  'mail_vars.yml'
+]);
+const KACIS = /[.*+?^${}()|[\]\\]/g;
+const YEREL_AD = 'kurum degeri (yerel sozluk)';
+
+function sozlukDegeriMi(v, ornek) {
+  return v.length >= 5 && !GENEL_SOZCUK.has(v) && !ornek.includes(v) && !/^[\d\s.,:/-]+$/.test(v);
+}
+
+/** Gercek degerler -> tek duzenli ifade (buyuk / kucuk harf duyarsiz) ya da null. Saf islev. */
+function sozlukKur(degerler, ornekMetin = '') {
+  const ornek = String(ornekMetin).toLowerCase();
+  const kume = [...new Set(degerler.map((v) => String(v).trim().toLowerCase()))].filter((v) =>
+    sozlukDegeriMi(v, ornek)
+  );
+  if (kume.length === 0) {
+    return null;
+  }
+  kume.sort((a, b) => b.length - a.length);
+  return new RegExp(kume.map((v) => v.replaceAll(KACIS, String.raw`\$&`)).join('|'), 'i');
+}
+
+function dizeleriTopla(x, out) {
+  if (typeof x === 'string') {
+    out.push(x);
+  } else if (x && typeof x === 'object') {
+    for (const v of Object.values(x)) {
+      dizeleriTopla(v, out);
+    }
+  }
+  return out;
+}
+
+function okuYaDaBos(yol) {
+  try {
+    return fs.readFileSync(yol, 'utf8');
+  } catch {
+    return ''; // dosya yok: bu kaynak sozluge bir sey katmaz
+  }
+}
+
+/** Ana calisma agacinin .ai-workspace/ic-ad dizini (worktree'den de); IC_AD_SOZLUK_DIZINI onceliklidir. */
+function sozlukDizini() {
+  if (process.env.IC_AD_SOZLUK_DIZINI) {
+    return process.env.IC_AD_SOZLUK_DIZINI;
+  }
+  const ortak = git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim();
+  return path.join(path.dirname(ortak), '.ai-workspace', 'ic-ad');
+}
+
+/** Git disi gercek degerlerden sozluk; dosyalar yoksa null. */
+function yerelSozluk(dizin = sozlukDizini()) {
+  const json = okuYaDaBos(path.join(dizin, 'kurum-ayari.uretim.json'));
+  const degerler = json ? dizeleriTopla(JSON.parse(json), []) : [];
+  degerler.push(...okuYaDaBos(path.join(dizin, 'ek-sozluk.txt')).split('\n'));
+  return sozlukKur(degerler, okuYaDaBos('deploy/kurum-ayari.ornek.json'));
+}
+
+let YEREL = null;
+
+/** Tek satir -> bulgu turleri (tekrarsiz). Saf islev (sozluk verilmezse yuklenen yerel sozluk). */
+function satirTara(satir, sozluk = YEREL) {
   const out = [];
   for (const [ad, re] of DESENLER) {
     if (re.test(satir) && !out.includes(ad)) {
@@ -161,6 +237,9 @@ function satirTara(satir) {
   }
   if (ipAgiVar(satir)) {
     out.push('kurum ic IP agi');
+  }
+  if (sozluk?.test(satir)) {
+    out.push(YEREL_AD);
   }
   return out;
 }
@@ -241,6 +320,10 @@ function rapor({ bulgular, baglam }) {
 }
 
 function main(argv) {
+  YEREL = yerelSozluk();
+  if (!YEREL) {
+    console.log('[ic-ad] yerel sozluk yok (git disi .ai-workspace/ic-ad): yalniz genel desenler.');
+  }
   if (argv.includes('--tum')) {
     return rapor(tumAgac());
   }
@@ -254,6 +337,15 @@ function main(argv) {
   }
   if (argv.includes('--aralik')) {
     return rapor(aralikMesajlari(argv[argv.indexOf('--aralik') + 1]));
+  }
+  if (argv.includes('--metin')) {
+    // PR govdesi Markdown: `## Baslik` satirlari icerik tasir, yorum degildir (--mesaj gibi atlanmaz).
+    const yol = argv[argv.indexOf('--metin') + 1];
+    const bulgular = metinTara(fs.readFileSync(yol, 'utf8')).map((b) => ({
+      dosya: 'PR metni',
+      ...b
+    }));
+    return rapor({ bulgular, baglam: 'PR metni' });
   }
   // --staged (varsayilan)
   const fark = git(['diff', '--cached', '-U0', '--no-color', '--no-ext-diff']);
@@ -276,5 +368,7 @@ module.exports = {
   metinMi,
   markaVar,
   ipAgiVar,
-  ozet
+  ozet,
+  sozlukKur,
+  YEREL_AD
 };

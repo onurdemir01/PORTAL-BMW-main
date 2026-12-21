@@ -3,6 +3,7 @@
 //   node scripts/sir-tarama.cjs --staged          commit oncesi: sahnelenen fark (pre-commit)
 //   node scripts/sir-tarama.cjs --aralik A..B     CI: PR / push araligindaki fark
 //   node scripts/sir-tarama.cjs --mesaj <dosya>   commit mesaji (commit-msg)
+//   node scripts/sir-tarama.cjs --metin <dosya>   CI (K22): PR basligi / govdesi (# satirlari DAHIL)
 //
 // Repo PUBLIC: giren sir geri alinamaz (gecmis yazimi gerekir). Bu tarama son savunma degil ilk
 // savunmadir; gitleaks kuruluysa --staged ayrica onu da kosturur.
@@ -148,7 +149,25 @@ const DEGERLI = [
   // HTTP Basic: base64("kullanici:parola").
   ['Basic kimlik bilgisi', /\bBasic\s+([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])/g, 1, basicMi],
   ['adreste kimlik bilgisi', /:\/\/[\p{L}\p{N}._%+~-]+:([^@\s/'"`]+)@/gu, 1, () => true],
-  ['Bearer belirteci', /\bBearer\s+([A-Za-z0-9._~+/-]{24,})/g, 1, () => true]
+  ['Bearer belirteci', /\bBearer\s+([A-Za-z0-9._~+/-]{24,})/g, 1, () => true],
+  // 2026-12-21: sir sozcugu adin sonunda degil, ORTAM eki onde
+  // (INSTANA_API_TOKEN_PROD, API_KEY_NONPROD, SECRET_2). Ek yalniz ortam / sira: TOKEN_YOLU gibi ad degil.
+  [
+    'sir / belirtec atamasi (ortam ekli ad)',
+    new RegExp(
+      `(?<![\\w])[A-Z0-9_]*${AD_SOZ}(?:_(?:PROD|NONPROD|PRD|PREPROD|DEV|TEST|QA|UAT|STG|STAGE|LIVE|\\d+))+["']?\\s*[:=]\\s*["']?([^\\s"'\`#,;]+)`,
+      'gu'
+    ),
+    1,
+    SIR_GIBI
+  ],
+  // Adreste belirtec parametresi: dugum / servis adreslerindeki ?auth= / ?apikey= anahtardir.
+  [
+    'adreste belirtec parametresi',
+    /[?&](?:auth|api_?key|apikey|access_token|token)=([a-z0-9._~%+/-]{20,})/gi,
+    1,
+    SIR_GIBI
+  ]
 ];
 
 // Eklenmesi yasak dosyalar (yol). .env.example serbest.
@@ -301,6 +320,14 @@ function main(argv) {
   if (argv.includes('--tum')) {
     const { bulgular, baglam } = tumAgac();
     return rapor(bulgular, baglam);
+  }
+  if (argv.includes('--metin')) {
+    const yol = argv[argv.indexOf('--metin') + 1];
+    const bulgular = metinTara(fs.readFileSync(yol, 'utf8')).map((b) => ({
+      dosya: 'PR metni',
+      ...b
+    }));
+    return rapor(bulgular, 'PR metni');
   }
   if (argv.includes('--mesaj')) {
     const yol = argv[argv.indexOf('--mesaj') + 1];

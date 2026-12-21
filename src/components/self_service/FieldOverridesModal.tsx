@@ -147,35 +147,34 @@ function ChoicesSourceEditor({
           </option>
         ))}
       </Select>
-      {info &&
-        info.params.map((p) => {
-          const bound = value?.params?.[p.name] || '';
-          return (
-            <div key={p.name} className="flex items-center gap-2">
-              <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
-                {p.label}
-                {p.required ? ' *' : ''}
-              </span>
-              <Select
-                value={bound}
-                error={!!p.required && !bound}
-                onChange={(e) =>
-                  onChange({
-                    ...value!,
-                    params: { ...value?.params, [p.name]: e.target.value }
-                  })
-                }
-              >
-                <option value="">— form alanı seçin —</option>
-                {others.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          );
-        })}
+      {info?.params.map((p) => {
+        const bound = value?.params?.[p.name] || '';
+        return (
+          <div key={p.name} className="flex items-center gap-2">
+            <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+              {p.label}
+              {p.required ? ' *' : ''}
+            </span>
+            <Select
+              value={bound}
+              error={!!p.required && !bound}
+              onChange={(e) =>
+                onChange({
+                  ...value!,
+                  params: { ...value?.params, [p.name]: e.target.value }
+                })
+              }
+            >
+              <option value="">— form alanı seçin —</option>
+              {others.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </div>
+        );
+      })}
       {info &&
         (info.options || []).map((o) => (
           <div key={o.name} className="flex items-center gap-2">

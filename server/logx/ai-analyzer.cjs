@@ -1,4 +1,4 @@
-// server/logx/ai-analyzer.cjs
+// server/logx/ai-analyzer.cjs - coklu saglayicili AI gunluk analizi
 // Multi-provider AI log analysis. Supports Anthropic Claude and OpenAI GPT.
 // CRITICAL: Only reads/analyzes logs, never modifies anything.
 'use strict';

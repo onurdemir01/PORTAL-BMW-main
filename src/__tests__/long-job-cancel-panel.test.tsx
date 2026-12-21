@@ -44,7 +44,7 @@ const TEMPLATES = {
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       ok: true,
       templates: [
         { id: 42, name: 'nginx_config_audit', kind: 'job' },
@@ -56,7 +56,7 @@ const TEMPLATES = {
 };
 const job = (over: Record<string, unknown>) => ({
   serverId: 1,
-  serverName: 'maestro2',
+  serverName: 'awx2',
   kind: 'job',
   jobId: 700,
   jobName: 'nginx_config_audit',
@@ -82,7 +82,7 @@ const tick = (over: Record<string, unknown> = {}) => ({
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       ok: true,
       error: null,
       running: 3,
@@ -121,7 +121,7 @@ const STATUS = {
   attempts: [
     {
       at: '2026-10-03T10:00:00Z',
-      serverName: 'maestro2',
+      serverName: 'awx2',
       kind: 'job',
       jobId: 700,
       jobName: 'nginx_config_audit',
@@ -132,7 +132,7 @@ const STATUS = {
     },
     {
       at: '2026-10-03T09:00:00Z',
-      serverName: 'maestro2',
+      serverName: 'awx2',
       kind: 'job',
       jobId: 650,
       jobName: 'nginx_config_audit',
@@ -183,7 +183,7 @@ const TOKENS = {
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       serverKnown: true,
       defined: false,
       owner: null,
@@ -197,10 +197,10 @@ const TOKENS = {
 };
 const TANIMLI = {
   serverId: 1,
-  serverName: 'maestro2',
+  serverName: 'awx2',
   serverKnown: true,
   defined: true,
-  owner: 'onurdemir3',
+  owner: 'denizkaya3',
   ownerIsSuperuser: false,
   setBy: 'admin_ayse',
   setAt: '2026-10-03T09:00:00Z',
@@ -437,7 +437,7 @@ describe('LongJobCancelPanel', () => {
           scanHealth: [
             {
               serverId: 1,
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'workflow',
               fails: 3,
               since: 'x',
@@ -450,7 +450,7 @@ describe('LongJobCancelPanel', () => {
           attempts: [
             {
               at: '2026-10-03T10:05:00Z',
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'workflow',
               outcome: 'scan_failed',
               ok: false,
@@ -459,7 +459,7 @@ describe('LongJobCancelPanel', () => {
             },
             {
               at: '2026-10-03T10:00:00Z',
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'job',
               jobId: 650,
               jobName: 'nginx_config_audit',
@@ -474,7 +474,7 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-scan-failing');
     expect(band.textContent).toMatch(/OTOMATİK İPTAL ÇALIŞMIYOR/);
-    expect(band.textContent).toMatch(/maestro2 workflow job listesi 3 taramadır okunamıyor/);
+    expect(band.textContent).toMatch(/awx2 workflow job listesi 3 taramadır okunamıyor/);
     expect(band.textContent).toMatch(/401/);
     const den = screen.getByTestId('ljc-attempts');
     expect(den.textContent).not.toMatch(/#undefined/);
@@ -491,7 +491,7 @@ describe('LongJobCancelPanel', () => {
         json({ ...TOKENS, servers: [tanimli ? TANIMLI : TOKENS.servers[0]] }),
       'PUT /api/ansible/longjob-cancel/tokens/1': () => {
         tanimli = true;
-        return json({ ok: true, owner: 'onurdemir3', ownerIsSuperuser: false, token: TANIMLI });
+        return json({ ok: true, owner: 'denizkaya3', ownerIsSuperuser: false, token: TANIMLI });
       }
     });
     render(<LongJobCancelPanel summary={[]} />);
@@ -501,12 +501,12 @@ describe('LongJobCancelPanel', () => {
     );
     const row = await within(sec).findByTestId('ljc-token-row-1');
     expect(within(row).getByText('tanımlı değil')).toBeInTheDocument();
-    const input = within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement;
+    const input = within(row).getByLabelText("awx2 iptal token'ı") as HTMLInputElement;
     expect(input.type).toBe('password');
     fireEvent.change(input, { target: { value: SIR } });
     fireEvent.click(within(row).getByText('Kaydet'));
     const m = await screen.findByTestId('ljc-token-msg-1');
-    expect(m.textContent).toMatch(/token sahibi onurdemir3/);
+    expect(m.textContent).toMatch(/token sahibi denizkaya3/);
     const put = calls.find(
       (c) => c.method === 'PUT' && c.url === '/api/ansible/longjob-cancel/tokens/1'
     );
@@ -516,10 +516,8 @@ describe('LongJobCancelPanel', () => {
       expect(within(screen.getByTestId('ljc-token-row-1')).getByText('tanımlı')).toBeInTheDocument()
     );
     const row2 = screen.getByTestId('ljc-token-row-1');
-    expect((within(row2).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).value).toBe(
-      ''
-    );
-    expect(row2.textContent).toMatch(/Token sahibi: onurdemir3/);
+    expect((within(row2).getByLabelText("awx2 iptal token'ı") as HTMLInputElement).value).toBe('');
+    expect(row2.textContent).toMatch(/Token sahibi: denizkaya3/);
     expect(row2.textContent).toMatch(/giren: admin_ayse/);
     expect(row2.textContent).toMatch(/son doğrulama: geçerli/);
     expect(document.body.innerHTML).not.toContain(SIR);
@@ -535,7 +533,7 @@ describe('LongJobCancelPanel', () => {
           result: {
             ok: false,
             measured: true,
-            owner: 'onurdemir3',
+            owner: 'denizkaya3',
             httpStatus: 401,
             message: "İPTAL TOKEN'I GEÇERSİZ (AWX 401)"
           },
@@ -585,9 +583,9 @@ describe('LongJobCancelPanel', () => {
       /ENV_OVERRIDES_ENCRYPTION_KEY tanımlı değil/
     );
     const row = screen.getByTestId('ljc-token-row-1');
-    expect(
-      (within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).disabled
-    ).toBe(true);
+    expect((within(row).getByLabelText("awx2 iptal token'ı") as HTMLInputElement).disabled).toBe(
+      true
+    );
     expect((within(row).getByText('Kaydet') as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -609,7 +607,7 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-token-invalid');
     expect(band.textContent).toMatch(/İPTAL TOKEN'I GEÇERSİZ/);
-    expect(band.textContent).toContain('maestro2 (onurdemir3)');
+    expect(band.textContent).toContain('awx2 (denizkaya3)');
     const row = await screen.findByTestId('ljc-token-row-1');
     expect(within(row).getByText("İPTAL TOKEN'I GEÇERSİZ")).toBeInTheDocument();
   });
@@ -630,7 +628,7 @@ describe('LongJobCancelPanel', () => {
               state: 'admin',
               tokenScope: 'unknown',
               via: 'cancel_token',
-              tokenOwner: 'onurdemir3',
+              tokenOwner: 'denizkaya3',
               message: 'x'
             },
             {
@@ -640,25 +638,25 @@ describe('LongJobCancelPanel', () => {
               name: 'olculemeyen',
               state: 'no_admin',
               via: 'cancel_token',
-              tokenOwner: 'onurdemir3',
+              tokenOwner: 'denizkaya3',
               message: 'y'
             }
           ]
         });
       },
       'PUT /api/ansible/longjob-cancel/tokens/1': () =>
-        json({ ok: true, owner: 'onurdemir3', token: TANIMLI })
+        json({ ok: true, owner: 'denizkaya3', token: TANIMLI })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const c42 = await screen.findByTestId('ljc-chip-1:job:42');
-    await waitFor(() => expect(within(c42).getByText("onurdemir3 token'ı")).toBeInTheDocument(), {
+    await waitFor(() => expect(within(c42).getByText("denizkaya3 token'ı")).toBeInTheDocument(), {
       timeout: 3000
     });
     const c43 = screen.getByTestId('ljc-chip-1:job:43');
-    expect(c43.textContent).toContain('Admin YOK (onurdemir3)');
+    expect(c43.textContent).toContain('Admin YOK (denizkaya3)');
     const once = n;
     const row = await screen.findByTestId('ljc-token-row-1');
-    fireEvent.change(within(row).getByLabelText("maestro2 iptal token'ı"), {
+    fireEvent.change(within(row).getByLabelText("awx2 iptal token'ı"), {
       target: { value: SIR }
     });
     fireEvent.click(within(row).getByText('Kaydet'));
@@ -667,7 +665,7 @@ describe('LongJobCancelPanel', () => {
 
   it('P14 sunucunun AWX adresi değiştiyse satır "ADRES DEĞİŞTİ" der, bağlı adresi ve nedeni gösterir (GEÇERSİZ demez)', async () => {
     const msg =
-      "İPTAL TOKEN'I BU AWX ADRESİ İÇİN KAYDEDİLMEDİ (onurdemir3): token https://awx-eski.example/api/v2 adresi için girildi, sunucu şimdi https://awx-yeni.example/api/v2 adresini gösteriyor";
+      "İPTAL TOKEN'I BU AWX ADRESİ İÇİN KAYDEDİLMEDİ (denizkaya3): token https://awx-eski.example/api/v2 adresi için girildi, sunucu şimdi https://awx-yeni.example/api/v2 adresini gösteriyor";
     const degisti = {
       ...TANIMLI,
       invalid: true,

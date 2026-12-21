@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// server/db/seed.cjs
+// server/db/seed.cjs - ornek veri yukleyici
 // Run: node server/db/seed.cjs  (or: npm run db:seed)
 // Gelistirme/test icin ornek inventory host'lari ekler. Tekrar calistirmak guvenlidir
 // (hostname+ip ikilisi zaten varsa atlar).

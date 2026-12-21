@@ -66,13 +66,13 @@ export default function OpenshiftCheckSection() {
       <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3 shadow-[var(--shadow-md)]">
         <Field
           label="Namespace / Uygulama Listesi"
-          hint="Örn: authentication-prod, fund-coach-app-v0 veya her satıra bir tane"
+          hint="Örn: authentication-prod, dozu-turol-app-v0 veya her satıra bir tane"
         >
           <Textarea
             rows={6}
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            placeholder={'authentication-prod\nfund-coach-app-v0\nges-pension-digital-ch-prod'}
+            placeholder={'authentication-prod\ndozu-turol-app-v0\nbok-yukecuz-veredek-ch-prod'}
           />
         </Field>
 
