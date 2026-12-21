@@ -511,7 +511,7 @@ export async function ayniDegerMi(
 /** Grubun "yeniden başlatılacak" deployment'ları: seçim verildiyse yalnız seçilenler,
  *  yoksa node'a bağlı olanların hepsi. */
 export function etkilenenDeploymentlar(g: NodeGrup, secim?: readonly string[] | null): string[] {
-  if (secim && secim.length) {
+  if (secim?.length) {
     return g.deploymentlar.filter((d) => secim.includes(d.ad)).map((d) => d.ad);
   }
   const bagli = g.deploymentlar.filter((d) => d.nodeBagli).map((d) => d.ad);

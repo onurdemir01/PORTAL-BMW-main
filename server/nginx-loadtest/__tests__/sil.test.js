@@ -284,7 +284,7 @@ sahte('../../audit/index.cjs', {
 
 const yt = require('../index.cjs');
 const router = yt._yonlendiriciKurForTest();
-const ADMIN = { user: { username: 'onur', role: 'Admin' } };
+const ADMIN = { user: { username: 'deniz', role: 'Admin' } };
 const VELI = { user: { username: 'veli', role: 'User' } };
 function istek(method, url, { session = ADMIN, body } = {}) {
   const [yol, qs] = url.split('?');
@@ -332,7 +332,7 @@ function kosuEkle(id, o = {}) {
     hedef_host: 'ORNGXT33',
     hedef_ip: '10.0.0.9',
     hedef_turu: 'sunucu',
-    created_by: 'onur',
+    created_by: 'deniz',
     kilit_id: `L${id}`,
     on_kontrol_kosu_id: null,
     ...o
@@ -354,7 +354,7 @@ test(
   async () => {
     sifirla();
     kosuEkle(1, { created_by: 'veli' });
-    kosuEkle(2, { created_by: 'onur' });
+    kosuEkle(2, { created_by: 'deniz' });
     kosuEkle(3, { created_by: 'VELI ' });
     // Admin olmayan, baskasinin kosusu: 403, hicbir sey silinmez, denetim 'fail'.
     let r = await tekli(2, { session: VELI });
@@ -663,7 +663,7 @@ test(
     const d = D.denetim.at(-1);
     assert.deepEqual(
       [d.eylem, d.kim, d.result, d.targetHost, d.targetIp],
-      ['nginx_loadtest_kosu_sil', 'onur', undefined, null, null]
+      ['nginx_loadtest_kosu_sil', 'deniz', undefined, null, null]
     );
     assert.deepEqual(JSON.parse(d.detail), {
       toplu: true,

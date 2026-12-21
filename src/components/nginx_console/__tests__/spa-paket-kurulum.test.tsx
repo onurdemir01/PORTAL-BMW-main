@@ -97,7 +97,7 @@ const KALEM = {
 };
 
 function cizAdmin(ui: ReactElement, role = 'Admin') {
-  const deger = { user: { username: 'onur', role } } as unknown as ContextType<typeof AuthContext>;
+  const deger = { user: { username: 'deniz', role } } as unknown as ContextType<typeof AuthContext>;
   return render(<AuthContext.Provider value={deger}>{ui}</AuthContext.Provider>);
 }
 

@@ -39,7 +39,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { LegacyDiscoveryResult } from '@/api/logxV2Api';
 import {
-  // `toNumericSize` Onur'un uretim duzeltmesinden gelir (boyutlar tipte number,
+  // `toNumericSize` proje sahibinin uretim duzeltmesinden gelir (boyutlar tipte number,
   // calisma zamaninda string). `relativeTime`/`absoluteTime` ise buradan CIKTI:
   // artik ortak `@/utils/datetime` icindeler (asagidaki import).
   normalizeMtime,

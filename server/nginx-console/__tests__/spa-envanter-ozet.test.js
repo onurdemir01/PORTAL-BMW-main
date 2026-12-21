@@ -641,7 +641,7 @@ test('SO11 paketEsle, serverBlogu, duz paket', () => {
   assert.equal(O.serverBlogu(kume, '/usr/nginx/', 'kart-prod', 'Kart-UI'), 'var');
   assert.equal(O.serverBlogu(kume, '/usr/nginx', 'kart-prod', 'baska-ui'), 'yok');
   assert.equal(O.duzPaketTuru({ ns: 'acquiring-react-app-v0_86454', app: 'assets' }), 'duz-yedek');
-  assert.equal(O.duzPaketTuru({ ns: 'investor-dps-mngmnt-v0', app: 'assets' }), 'duz');
+  assert.equal(O.duzPaketTuru({ ns: 'zeparoda-gep-febuvo-v0', app: 'assets' }), 'duz');
   assert.equal(O.duzPaketTuru({ ns: 'Buyuk.Harf', app: 'x' }), 'duz');
   assert.equal(O.duzPaketTuru({ ns: 'kart-prod', app: 'assets' }), null, 'gercek ns duz sayildi');
   assert.equal(
@@ -650,13 +650,13 @@ test('SO11 paketEsle, serverBlogu, duz paket', () => {
     'ortam eksiz eski ns duz sayildi'
   );
   const di = O.duzPaketIndeksi([
-    { ns: 'investor-dps-mngmnt-v0', app: 'assets' },
-    { ns: 'investor-dps-mngmnt-v0', app: 'i18n' },
+    { ns: 'zeparoda-gep-febuvo-v0', app: 'assets' },
+    { ns: 'zeparoda-gep-febuvo-v0', app: 'i18n' },
     { ns: 'acquiring-react-app-v0_86454', app: 'assets' },
     { ns: 'kart-prod', app: 'kart-ui' }
   ]);
   assert.equal(di.sayi, 3);
-  assert.deepEqual([...di.adlar], ['investor-dps-mngmnt-v0']);
+  assert.deepEqual([...di.adlar], ['zeparoda-gep-febuvo-v0']);
 });
 
 test('SO12 surumHukmu: bayat / dokumsuz sunucu varken ayni DENMEZ; eksik yalniz tazeden', () => {

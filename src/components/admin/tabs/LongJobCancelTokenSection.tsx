@@ -2,7 +2,7 @@
 // Uzun süren işleri iptal).
 //
 // Kullanıcı (2026-10-03): "Portal'ın AWX servis kullanıcısına yetki verme hakkım yok. Şimdilik kendi
-// onurdemir3 kullanıcımın token'ını Portal admin panelinden vereyim; uzun süren işleri onunla iptal et."
+// denizkaya3 kullanıcımın token'ını Portal admin panelinden vereyim; uzun süren işleri onunla iptal et."
 //
 // Sunucu tarafı: server/ansible/long-job-cancel-token.cjs (şifreli saklama, ENV_OVERRIDES_ENCRYPTION_KEY)
 // + long-job-cancel.cjs uçları (/api/ansible/longjob-cancel/tokens). Ekran sözleşmesi:

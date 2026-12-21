@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// server/db/migrate.cjs
+// server/db/migrate.cjs - veritabani gocu calistirici
 // Run: node server/db/migrate.cjs  (or: npm run migrate)
 //
 // Not: PostgreSQL migration sistemi kaldirildi — portal tamamen MSSQL kullanir.

@@ -667,7 +667,7 @@ function YeniSenaryo({
     }
   }
   async function dosyaSec(files: FileList | null) {
-    if (!files || !files.length) {
+    if (!files?.length) {
       return;
     }
     setOkumaHata('');

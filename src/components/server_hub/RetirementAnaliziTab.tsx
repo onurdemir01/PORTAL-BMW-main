@@ -621,11 +621,7 @@ function AyrintiModal({
       : veri.sunucu
         ? veri.sunucu.anahtar
         : '';
-  const notlar =
-    (veri.uygulama && veri.uygulama.notlar) ||
-    (veri.kopya && veri.kopya.notlar) ||
-    veri.notlar ||
-    [];
+  const notlar = veri.uygulama?.notlar || veri.kopya?.notlar || veri.notlar || [];
   return (
     <Modal
       open
@@ -831,11 +827,7 @@ function KararKarti({
       : null;
   const ana = anaSupheOf(kopyalar.flatMap((k) => k.maddeler));
   const yap = veri.uygulama ? veri.uygulama.yapilabilecekler : [];
-  const notlar =
-    (veri.uygulama && veri.uygulama.notlar) ||
-    (veri.kopya && veri.kopya.notlar) ||
-    veri.notlar ||
-    [];
+  const notlar = veri.uygulama?.notlar || veri.kopya?.notlar || veri.notlar || [];
   const ad = veri.uygulama
     ? veri.uygulama.ad
     : veri.kopya
@@ -843,8 +835,7 @@ function KararKarti({
       : veri.sunucu
         ? veri.sunucu.ad
         : anahtar;
-  const bilinen =
-    (veri.uygulama && veri.uygulama.bilinen) || (veri.kopya && veri.kopya.bilinen) || null;
+  const bilinen = veri.uygulama?.bilinen || veri.kopya?.bilinen || null;
   return (
     <div
       className="rounded-xl border p-4 space-y-3"

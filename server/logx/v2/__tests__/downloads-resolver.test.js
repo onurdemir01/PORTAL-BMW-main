@@ -100,3 +100,22 @@ test('fallback dizininde de bulunur (NFS erişilemezse yerel yedek)', () => {
   const resolved = downloads.resolveStagedFile({ stagedPath: null, filename });
   assert.equal(resolved, path.join(fallbackDir, filename));
 });
+
+test('güvenlik: staging kökündeki sembolik bağ kök DIŞINI gösteriyorsa servis edilmez (2026-12-21)', () => {
+  const disari = path.join(tmpRoot, 'kok-disi');
+  fs.mkdirSync(disari, { recursive: true });
+  const hedef = path.join(disari, 'hassas.txt');
+  fs.writeFileSync(hedef, 'hassas-icerik');
+  const filename = `${crypto.randomBytes(8).toString('hex')}.zip`;
+  const bag = path.join(ocpDir, filename);
+  fs.symlinkSync(hedef, bag);
+  assert.equal(downloads.isUnderStagingRoot(bag), false, 'bag kok disina cozuluyor');
+  assert.equal(downloads.resolveStagedFile({ stagedPath: bag, filename }), null);
+  assert.equal(downloads.resolveStagedFile({ stagedPath: '', filename }), null);
+  // Kok ICINI gosteren bag servis edilir (davranis daraltilmadi).
+  const icHedef = path.join(legacyDir, 'gercek.zip');
+  fs.writeFileSync(icHedef, 'zip');
+  const icBag = path.join(ocpDir, 'ic-bag.zip');
+  fs.symlinkSync(icHedef, icBag);
+  assert.equal(downloads.resolveStagedFile({ stagedPath: '', filename: 'ic-bag.zip' }), icBag);
+});

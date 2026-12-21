@@ -43,11 +43,11 @@ test('NL2 degistir otomatik listenin yerine gecer; ozet buna uyar', () => {
   const etiketler = new Map([
     [
       'ORNGXP09',
-      { mod: 'degistir', etiketler: ['glomo', 'mobile'], not: null, by: 'onur', at: null }
+      { mod: 'degistir', etiketler: ['glomo', 'mobile'], not: null, by: 'deniz', at: null }
     ],
     [
       'ORNGXP01',
-      { mod: 'degistir', etiketler: ['glomo'], not: 'eski-ad aslinda glomo', by: 'onur', at: null }
+      { mod: 'degistir', etiketler: ['glomo'], not: 'eski-ad aslinda glomo', by: 'deniz', at: null }
     ]
   ]);
   const rows = et.etiketUygula(satirlar(), etiketler);
@@ -142,7 +142,7 @@ test('NL6 etiketHaritasi onbellekli, firlatmaz; yazinca bosalir ve haber verir',
       kip: 'ekle',
       etiketler: 'glomo,mobile',
       note: null,
-      updated_by: 'onur',
+      updated_by: 'deniz',
       updated_at: null
     }
   ]);
@@ -155,7 +155,7 @@ test('NL6 etiketHaritasi onbellekli, firlatmaz; yazinca bosalir ve haber verir',
   et.degisinceHaberVer(() => {
     haber += 1;
   });
-  await et.etiketYaz(db, 'ORNGXP01', { mod: 'degistir', etiketler: ['glomo'], not: null }, 'onur');
+  await et.etiketYaz(db, 'ORNGXP01', { mod: 'degistir', etiketler: ['glomo'], not: null }, 'deniz');
   assert.equal(haber, 1);
   await et.etiketHaritasi(db);
   assert.equal(db.okuma, 2, 'yazinca onbellek bosalmali');

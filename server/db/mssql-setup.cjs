@@ -1,3 +1,4 @@
+// server/db/mssql-setup.cjs - Portal tablolarini MSSQL'de olusturur
 'use strict';
 // Creates portal tables in MSSQL if they don't exist.
 // Called once at server startup.
@@ -976,7 +977,7 @@ const TABLES = [
       )`
   },
   {
-    // SELF SERVIS TASIMA (2026-11-10, maestro2 -> maestro3): servis karti (ansible_ss_items) bir
+    // SELF SERVIS TASIMA (2026-11-10, awx2 -> awx3): servis karti (ansible_ss_items) bir
     // AWX sunucusundan digerine tasinirken hazirlik / tasima / geri alma kaydi. Kart yerinde
     // UPDATE edilir (id, baslik, erisim degismez); kaynak ayar satiri kopyalanir, SILINMEZ.
     // Kart basina tek ACIK kayit (HAZIRLIK | TASINDI) filtreli tekil indeksle garanti edilir

@@ -107,13 +107,13 @@ test('SA1 adres ayristirma: ; , bosluk ayiraclari, tekil, kucuk harf; bozuk adre
 test('SA2 ONCELIK: ekran > ortam degiskeni > yok; kaynak soylenir', async () => {
   await envIle('env@x.com', null, async () => {
     const { m, restore } = yukle(
-      JSON.stringify({ to: ['ekran@x.com'], cc: ['c@x.com'], updatedBy: 'onur' })
+      JSON.stringify({ to: ['ekran@x.com'], cc: ['c@x.com'], updatedBy: 'deniz' })
     );
     try {
       const a = await m.sccAyar();
       assert.deepEqual(
         [a.to, a.cc, a.kaynak, a.guncelleyen],
-        ['ekran@x.com', 'c@x.com', 'ekran', 'onur']
+        ['ekran@x.com', 'c@x.com', 'ekran', 'deniz']
       );
     } finally {
       restore();
@@ -141,13 +141,13 @@ test('SA3 kaydet -> bir sonraki okumada GECERLI (yeniden baslatma yok); "Kime" b
   await envIle('env@x.com', null, async () => {
     const { m, restore } = yukle(null);
     try {
-      let r = await m.sccKaydet({ to: 'scc@x.com, scc2@x.com', cc: '' }, 'onur');
+      let r = await m.sccKaydet({ to: 'scc@x.com, scc2@x.com', cc: '' }, 'deniz');
       assert.equal(r.ok, true);
       assert.deepEqual(
         [(await m.sccAyar()).to, (await m.sccAyar()).kaynak],
         ['scc@x.com,scc2@x.com', 'ekran']
       );
-      r = await m.sccKaydet({ to: '', cc: '' }, 'onur');
+      r = await m.sccKaydet({ to: '', cc: '' }, 'deniz');
       assert.deepEqual(
         [r.ayar.to, r.ayar.kaynak],
         ['env@x.com', 'env'],

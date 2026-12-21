@@ -32,16 +32,10 @@ const SIFREYLE = { ...SIFRELI, token: 'yok' as const, kullanilan: 'sifre' as con
 const degisti = vi.fn(async () => {});
 const ciz = (kimlik: React.ComponentProps<typeof AwxKimlikPaneli>['kimlik'], hazir = true) =>
   render(
-    <AwxKimlikPaneli
-      no={2}
-      ad="Maestro"
-      kimlik={kimlik}
-      sifrelemeHazir={hazir}
-      onDegisti={degisti}
-    />
+    <AwxKimlikPaneli no={2} ad="AWX1" kimlik={kimlik} sifrelemeHazir={hazir} onDegisti={degisti} />
   );
 const dugme = (name: RegExp) => screen.getByRole('button', { name });
-const alan = () => screen.getByLabelText("#2 Maestro token'ı");
+const alan = () => screen.getByLabelText("#2 AWX1 token'ı");
 
 describe('AWX kimlik paneli', () => {
   beforeEach(() => {
@@ -132,7 +126,7 @@ describe('AWX kimlik paneli', () => {
   it('AK5 panel sunucu satırında, token kaldırma onaylı', async () => {
     const s = {
       no: 2,
-      name: 'Maestro',
+      name: 'AWX1',
       url: 'https://awx.example.corp',
       enabled: true,
       lastStatus: 'ok',

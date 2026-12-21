@@ -1,4 +1,4 @@
-// server/logx/masker.cjs
+// server/logx/masker.cjs - dis AI'ya gitmeden once kisisel veri maskeleme
 // PII masking before log lines are sent to external AI APIs.
 // All replacements are one-way: original data is never returned.
 //

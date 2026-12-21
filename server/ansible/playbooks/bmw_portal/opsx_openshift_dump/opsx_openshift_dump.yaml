@@ -233,11 +233,11 @@
         ansible.builtin.shell: |
           set -eu
 
-          export KUBECONFIG="/tmp/opsx-dump-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod }}.kubeconfig"
+          export KUBECONFIG="/tmp/opsx-dump-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
           trap 'rm -f "${KUBECONFIG}"' EXIT
 
-          if [ -z "{{ item.url }}" ]; then
-            echo "Cluster için API URL/kimlik bilgisi çözülemedi: {{ item.cluster_name }}" >&2
+          if [ -z {{ item.url | quote }} ]; then
+            echo "Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }} >&2
             exit 1
           fi
           "{{ oc_bin }}" login \
@@ -246,9 +246,9 @@
             --password={{ item.password | quote }} \
             --insecure-skip-tls-verify=true >/dev/null
 
-          POD="{{ item.pod }}"
-          NS="{{ item.namespace }}"
-          WORK="{{ work_dir }}"
+          POD={{ item.pod | quote }}
+          NS={{ item.namespace | quote }}
+          WORK={{ work_dir | quote }}
           CHOOSE="{{ choose }}"
           COUNT="{{ dump_count | default(1) | int }}"
           INTERVAL="{{ dump_interval | default(0) | int }}"
@@ -327,13 +327,13 @@
             echo "ARSIVLENECEK_DOSYA_YOK" >&2
             exit 1
           fi
-          BASE="opsx-{{ 'heap' if choose == 'memory' else 'thread' }}-dump-{{ pod_dump_units | map(attribute='namespace') | unique | join('_') }}-{{ inventory_hostname }}-job{{ job_id }}-$(date +%Y%m%d_%H%M%S)"
+          BASE="opsx-{{ 'heap' if choose == 'memory' else 'thread' }}-dump-{{ pod_dump_units | map(attribute='namespace') | unique | join('_') | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ inventory_hostname }}-job{{ job_id }}-$(date +%Y%m%d_%H%M%S)"
           if command -v zip >/dev/null 2>&1; then
-            zip -r -q "{{ staging_dir }}/${BASE}.zip" .
-            echo "{{ staging_dir }}/${BASE}.zip"
+            zip -r -q {{ staging_dir | quote }}"/${BASE}.zip" .
+            echo {{ staging_dir | quote }}"/${BASE}.zip"
           else
-            tar -czf "{{ staging_dir }}/${BASE}.tar.gz" .
-            echo "{{ staging_dir }}/${BASE}.tar.gz"
+            tar -czf {{ staging_dir | quote }}"/${BASE}.tar.gz" .
+            echo {{ staging_dir | quote }}"/${BASE}.tar.gz"
           fi
         args:
           executable: /bin/bash

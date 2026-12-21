@@ -87,7 +87,7 @@ async function istek(router, yol, govde) {
   const app = express();
   app.use(express.json());
   app.use((req, _r, n) => {
-    req.session = { user: { username: 'onur', role: 'Admin' } };
+    req.session = { user: { username: 'deniz', role: 'Admin' } };
     n();
   });
   app.use('/x', router);

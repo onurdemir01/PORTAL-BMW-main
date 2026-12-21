@@ -1,3 +1,4 @@
+// src/components/envanter/ColumnPicker.tsx — envanter sutun secici
 import React from 'react';
 
 interface Props {

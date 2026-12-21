@@ -84,37 +84,37 @@ test('hedef cozumu: route adresi KESIN; tireli ns/app belirsizligi dogmaz; yedek
 
 test('"-prod" eksiz yazim: once oldugu gibi, tutmazsa -prod eklenerek cozulur ve isaretlenir', () => {
   const routeByAddress = new Map([
-    ['base-app-v0-digital-banking-ch-prod' + APPS, 'digital-banking-ch-prod']
+    ['base-app-v0-veredek-bonacap-ch-prod' + APPS, 'veredek-bonacap-ch-prod']
   ]);
   const routeByLabel = new Map([
-    ['base-app-v0-digital-banking-ch-prod', 'digital-banking-ch-prod']
+    ['base-app-v0-veredek-bonacap-ch-prod', 'veredek-bonacap-ch-prod']
   ]);
   const ocpByLabel = new Map([
     ['other-app-v1-x-ch-prod', [{ namespace: 'x-ch-prod', application: 'other-app-v1' }]]
   ]);
 
   // ciplak upstream adi, -prod yok -> route etiketiyle (-prod eklenerek)
-  let r = resolveTarget('base-app-v0-digital-banking-ch', routeByAddress, ocpByLabel, routeByLabel);
+  let r = resolveTarget('base-app-v0-veredek-bonacap-ch', routeByAddress, ocpByLabel, routeByLabel);
   assert.deepEqual(
     [r.namespace, r.application, r.how, r.suffixAdded],
-    ['digital-banking-ch-prod', 'base-app-v0', 'route', true]
+    ['veredek-bonacap-ch-prod', 'base-app-v0', 'route', true]
   );
   // FQDN, -prod yok -> adres -prod eklenerek birebir
   r = resolveTarget(
-    'base-app-v0-digital-banking-ch' + APPS,
+    'base-app-v0-veredek-bonacap-ch' + APPS,
     routeByAddress,
     ocpByLabel,
     routeByLabel
   );
-  assert.deepEqual([r.namespace, r.how, r.suffixAdded], ['digital-banking-ch-prod', 'route', true]);
+  assert.deepEqual([r.namespace, r.how, r.suffixAdded], ['veredek-bonacap-ch-prod', 'route', true]);
   // -prod zaten varsa ek DENENMEZ, isaret yok
   r = resolveTarget(
-    'base-app-v0-digital-banking-ch-prod',
+    'base-app-v0-veredek-bonacap-ch-prod',
     routeByAddress,
     ocpByLabel,
     routeByLabel
   );
-  assert.deepEqual([r.namespace, r.suffixAdded], ['digital-banking-ch-prod', false]);
+  assert.deepEqual([r.namespace, r.suffixAdded], ['veredek-bonacap-ch-prod', false]);
   // envanter yedegi de -prod ile
   r = resolveTarget('other-app-v1-x-ch', routeByAddress, ocpByLabel, routeByLabel);
   assert.deepEqual(

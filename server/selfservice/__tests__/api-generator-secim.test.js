@@ -404,15 +404,15 @@ test('AG8 kaynak: job sunuculari, izinli onekli konfigurasyon adlari, etiket ve 
     [
       satir(
         'ORNGWD01',
-        'GAR.CST.REST.DIGITAL-ONBOARDING-PB_DIGITAL-ONBOARDING-PB-CH_V0.conf',
-        '/digital-onboarding-pb/digital-onboarding-pb/v0/token',
+        'GAR.CST.REST.veredek-nulidelire-PB_veredek-nulidelire-PB-CH_V0.conf',
+        '/veredek-nulidelire-pb/veredek-nulidelire-pb/v0/token',
         '',
         ''
       ),
       satir(
         'ORNGWD01',
-        'GAR.CST.REST.DIGITAL-ONBOARDING-PB_DIGITAL-ONBOARDING-PB-CH_V0.conf',
-        '/digital-onboarding-pb/digital-onboarding-pb/v0/',
+        'GAR.CST.REST.veredek-nulidelire-PB_veredek-nulidelire-PB-CH_V0.conf',
+        '/veredek-nulidelire-pb/veredek-nulidelire-pb/v0/',
         '',
         ''
       )
@@ -422,8 +422,8 @@ test('AG8 kaynak: job sunuculari, izinli onekli konfigurasyon adlari, etiket ve 
   assert.deepEqual(
     [ornek[0].label, ornek[0].alt],
     [
-      'GAR.CST.REST.DIGITAL-ONBOARDING-PB_DIGITAL-ONBOARDING-PB-CH_V0',
-      '/digital-onboarding-pb/digital-onboarding-pb/v0/'
+      'GAR.CST.REST.veredek-nulidelire-PB_veredek-nulidelire-PB-CH_V0',
+      '/veredek-nulidelire-pb/veredek-nulidelire-pb/v0/'
     ]
   );
   const adli = cs.apiGatewayConfChoices(

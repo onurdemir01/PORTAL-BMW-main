@@ -1,3 +1,4 @@
+// src/contexts/AppContext.tsx — uygulama baglami
 import React, { createContext, useState, useCallback, useContext } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { nobetciApi, type NobetciResult } from '@/api/nobetciApi';

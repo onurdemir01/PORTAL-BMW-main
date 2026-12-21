@@ -318,7 +318,7 @@
           # namespace o tireden sonra ilk NOKTAya kadar olan (birden fazla tire
           # icerebilen) kisimdir. Bazi route'larda domain hic yok (namespace
           # sondan kadar devam eder), bazilarinda ise -vN'den sonra hicbir sey
-          # yok (orn. sadece "digi-main-container-app-v0") -- bu durumda
+          # yok (orn. sadece "rotu-main-container-app-v0") -- bu durumda
           # namespace tahmin edilmez, "namespace_belirsiz" olarak isaretlenip
           # elle incelemeye birakilir.
           function extract_app(url,   rest, hostpart, after, sep, dot_pos) {

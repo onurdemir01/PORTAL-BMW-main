@@ -241,7 +241,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
       if (!r.ok) {
         throw new Error(r.message || 'Kaydedilemedi.');
       }
-      if (r.reddedilen && r.reddedilen.length) {
+      if (r.reddedilen?.length) {
         // SESSIZ ATLAMA YOK: gecersiz desenli bir anahtar kaydedilmedi ve admin bunu
         // BILMELI, yoksa "kaydettim" sanip production'in reddedilmeye devam ettigini
         // gorur - en bastaki sorunun aynisi.

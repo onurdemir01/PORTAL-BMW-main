@@ -39,7 +39,7 @@ function yukle() {
 }
 
 const KISI = {
-  sAMAccountName: 'OnurDemir',
+  sAMAccountName: 'DenizKaya',
   displayName: 'Deneme Kisi',
   mail: 'denemekisi@ornekbanka.invalid'
 };
@@ -54,10 +54,10 @@ beforeEach(() => {
 
 test('LH1 ilk deneme dizinli (ANR + person), ICEREN arama yok', async () => {
   const { searchLdapUsers } = yukle();
-  const u = await searchLdapUsers('onur dem');
-  assert.equal(u[0].username, 'onurdemir');
+  const u = await searchLdapUsers('deniz kay');
+  assert.equal(u[0].username, 'denizkaya');
   assert.equal(filtreler.length, 1);
-  assert.match(filtreler[0], /\(anr=onur dem\)/);
+  assert.match(filtreler[0], /\(anr=deniz kay\)/);
   assert.match(filtreler[0], /\(objectCategory=person\)/);
   assert.doesNotMatch(filtreler[0], /displayName=\*/);
 });
@@ -79,18 +79,18 @@ test('LH3 ANR hata verirse genis arama; ikisi de duserse hata yukari cikar', asy
     return [KISI];
   };
   let m = yukle();
-  assert.equal((await m.searchLdapUsers('onur')).length, 1);
+  assert.equal((await m.searchLdapUsers('deniz')).length, 1);
   yanit = () => {
     throw new Error('baglanti yok');
   };
   m = yukle();
-  await assert.rejects(m.searchLdapUsers('onur'), /LDAP araması yapılamadı/);
+  await assert.rejects(m.searchLdapUsers('deniz'), /LDAP araması yapılamadı/);
 });
 
 test('LH4 ayni sorgu onbellekten; hata onbelleklenmez', async () => {
   const { searchLdapUsers } = yukle();
-  await searchLdapUsers('onur');
-  await searchLdapUsers('ONUR');
+  await searchLdapUsers('deniz');
+  await searchLdapUsers('DENIZ');
   assert.equal(filtreler.length, 1, 'ikinci arama LDAP a gitti');
   await searchLdapUsers('osman');
   assert.equal(filtreler.length, 2);

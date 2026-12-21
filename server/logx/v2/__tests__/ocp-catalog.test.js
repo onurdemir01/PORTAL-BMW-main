@@ -4,7 +4,7 @@
 // "Bu namespace'i tara" sonucu ocp_*_cache'e yaziliyordu. Yani taramayi tetikleyen
 // kullanici bile sonucu goremiyordu; "A tarasin, B faydalansin" hic calismiyordu.
 //
-// SINIR: bu modul envanter tablosuna YAZMAZ (Onur'un karari — bkz.
+// SINIR: bu modul envanter tablosuna YAZMAZ (proje sahibinin karari — bkz.
 // docs/OCP-NAMESPACE-KATALOGU-KARARI.md). Testler bunu da kilitler.
 'use strict';
 

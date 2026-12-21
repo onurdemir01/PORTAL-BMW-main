@@ -197,7 +197,7 @@
           umask 077
           export KUBECONFIG="/tmp/opsx-pods-{{ tower_job_id | default(awx_job_id | default('manual')) }}-{{ item.0.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.1 | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
           trap 'rm -f "${KUBECONFIG}"' EXIT
-          if [ -z "{{ item.0.url }}" ]; then
+          if [ -z {{ item.0.url | quote }} ]; then
             echo "Cluster için API URL/kimlik bilgisi çözülemedi." >&2
             exit 1
           fi

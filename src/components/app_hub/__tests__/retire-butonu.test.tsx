@@ -11,7 +11,7 @@ import AppHubPage from '@/components/app_hub/AppHubPage';
 
 const kimlik = vi.hoisted(() => ({ role: 'Admin' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: kimlik.role }, canViewPage: () => true })
+  useAuth: () => ({ user: { username: 'deniz', role: kimlik.role }, canViewPage: () => true })
 }));
 const api = vi.hoisted(() => ({ detay: vi.fn(), config: vi.fn() }));
 vi.mock('@/api/appHubApi', () => ({

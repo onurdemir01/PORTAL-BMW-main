@@ -143,7 +143,7 @@ async function ocpPairsForEnv(env, tenant) {
 // -- SUNUCUDA KURULU SPA'LAR (2026-10-26) ---------------------------------------------------
 // Kullanici: "listelemeyi ayni zamanda sunucunun file sistemindeki uygulamalara gore de ekleme veya
 // karsilastirma yapabilir miyiz? Cunku bazi uygulamalar isim standardina uymuyor." Ornek:
-// ges-pension-digital-ch-test/public-website-v0 ORNGXT33'te /hysdeploy altinda kurulu, ama adi
+// bok-yukecuz-veredek-ch-test/public-website-v0 ORNGXT33'te /hysdeploy altinda kurulu, ama adi
 // -app-v icermedigi icin RVP Operations listesinde yoktu.
 // Kaynak: nginx_config_audit isinin dizin taramasi (dbo.Nginx_Intranet_Audit - adi tarihsel). Is HER
 // nginx sunucusunda /hysdeploy/<ns>/<app>/ ve /usr/nginx/applications/<ns>/<app>/ dizinlerini ADA
@@ -199,7 +199,7 @@ async function sunucudaKuruluSpalar(env) {
 }
 
 // -- SPA KESFI KANITI (2026-10-26) ----------------------------------------------------------------
-// Ayni gun ges-pension-digital-ch-test sorgusu: public-website-v0 uc test cluster'inda da
+// Ayni gun bok-yukecuz-veredek-ch-test sorgusu: public-website-v0 uc test cluster'inda da
 // BMW_Spa_Discovery'de is_spa=1 (konteynerde nginx-start.sh). Sunucu dizin taramasi bir uygulamayi
 // ancak bir nginx sunucusuna deploy edildikten SONRA gorur; ad standardina uymayan YENI bir SPA o ana
 // kadar listede yoktu. openshift_spa_discovery isi ada degil konteynerde nginx kosup kosmadigina bakar.
@@ -811,8 +811,8 @@ const API_GENERATOR_GRANTED_DOMAINS = ['GAR', 'GLS', 'GES', 'GFY', 'ORT', 'GSG',
  * SAF: envanter satirlari -> secenekler (DB'siz test edilir).
  *
  * Etiket YALNIZ "<konfigurasyon adi> - <kok yol>" (kullanici, 2026-10-22: "sadece API ismi gozuksun ...
- * <API Ismi> <API> bu sekilde olsun", or. "GAR.CST.REST.DIGITAL-ONBOARDING-PB_DIGITAL-ONBOARDING-PB-CH_V0 -
- * /digital-onboarding-pb/digital-onboarding-pb/v0/"). Limitler, kapsam ve birlikte etkilenecek uclar secimin
+ * <API Ismi> <API> bu sekilde olsun", or. "GAR.CST.REST.veredek-nulidelire-PB_veredek-nulidelire-PB-CH_V0 -
+ * /veredek-nulidelire-pb/veredek-nulidelire-pb/v0/"). Limitler, kapsam ve birlikte etkilenecek uclar secimin
  * sagindaki panelde. Grup basligi YOK: "Envanterde rate limit gorunmuyor" basligi limiti olan bir API'yi de
  * (eski ayristirici '/' iceren zone'lari okuyamiyordu) o gruba koyuyor, kullaniciyi yaniltiyordu.
  * Kok yol: konfigurasyondaki en kisa location (kok API; alt yollar onunla baslar). '@ad' location sayilmaz.

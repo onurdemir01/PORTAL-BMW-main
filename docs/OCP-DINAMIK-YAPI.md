@@ -224,12 +224,12 @@ kimse okumuyordu**. Taramayı tetikleyen kullanıcı bile sonucu göremiyordu.
 
 | | Kaynak | Yazan |
 |---|---|---|
-| Birincil | `dbo.Openshift_Inventory` | portal dışı, zamanlanmış Ansible job'ı (Onur'un kararı) |
+| Birincil | `dbo.Openshift_Inventory` | portal dışı, zamanlanmış Ansible job'ı (proje sahibinin kararı) |
 | Ek | `ocp_namespace_cache` / `ocp_app_cache` | kullanıcı taraması + `ocp-sync.cjs` |
 
 - Aynı ad iki kaynakta da varsa **envanter** kaynak etiketini kazanır; uygulama kaydında
   ise **önbellek** kazanır (kind/replica bilgisi orada, envanterde yalnızca ad var).
-- **Onur'un kararı korunur:** bu modül envanter tablosuna **YAZMAZ**, yalnızca okur.
+- **Proje sahibinin kararı korunur:** bu modül envanter tablosuna **YAZMAZ**, yalnızca okur.
   Test bunu kilitler (`__tests__/ocp-catalog.test.js`).
 - Kısıtlama filtresi yerinde kalır (`index.cjs`), birleştirme filtreden önce olur.
 - Rozet kaynağı gösterir: "Envanterden • 2 saat önce" / "Envanter + tarama" + satır

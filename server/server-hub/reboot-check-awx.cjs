@@ -469,7 +469,7 @@ async function tara(simdi) {
     _durum.hata = maskele(e?.message) || 'Playbook Kayıtları okunamadı';
     throw e;
   }
-  // AWX sunucusunun adi da yazilir: is BASKA bir AWX'te (or. Maestro3) kosturulduysa Portal onu hic gormez;
+  // AWX sunucusunun adi da yazilir: is BASKA bir AWX'te (or. AWX3) kosturulduysa Portal onu hic gormez;
   // ekran hangi AWX'in tarandigini soylemezse bu fark edilmez (2026-11-21 sahada boyle oldu).
   let sunucuAdi = null;
   if (s) {

@@ -1,4 +1,4 @@
-// server/db/portal-mssql.cjs
+// server/db/portal-mssql.cjs - Portal uygulama veritabani baglantisi
 // Portal uygulama DB'si: logx_sessions, audit, ansible_job_history
 // Envanter DB'sinden (server/inventory/mssql.cjs) bagimsiz connection pool.
 'use strict';

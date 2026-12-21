@@ -620,7 +620,7 @@ ${printfSatirlari(API_RESOURCES_TABLO, '      ')}
           exit 1
         fi
         printf 'scalex-state-odeme-api|odeme-api|deploy|3|scaled_down|2026-09-01T08:00:00Z|Gokce Iscen|31337\\n'
-        printf 'chaos-scale-state-batch-worker|||2|scaled_down|2026-08-20T10:00:00Z|onur|29001\\n'
+        printf 'chaos-scale-state-batch-worker|||2|scaled_down|2026-08-20T10:00:00Z|deniz|29001\\n'
         printf 'alakasiz-cm|||||||\\n'
         exit 0 ;;
       *)

@@ -1,4 +1,4 @@
-// src/components/admin/tabs/UserManagementTab.tsx
+// src/components/admin/tabs/UserManagementTab.tsx — Admin > Kullanicilar
 import React, { useCallback, useEffect, useState } from 'react';
 import { roleApi } from '@/api/adminApi';
 import { useToast } from '@/hooks/useToast';

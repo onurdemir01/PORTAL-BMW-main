@@ -81,7 +81,7 @@ export function FarkMetni({
 }: Readonly<{ f: NlFark | null | undefined; ipucu?: string }>) {
   const ton = hucreTonu(f);
   const metin = f ? farkYuzdeMetni(f.yuzde) : '—';
-  const esik = f && f.esikYuzde != null ? ` · eşik %${Math.round(f.esikYuzde * 10) / 10}` : '';
+  const esik = f?.esikYuzde != null ? ` · eşik %${Math.round(f.esikYuzde * 10) / 10}` : '';
   const gb = f?.gurultuBilinmiyor ? ' · referansta tek tekrar: gürültü bilinmiyor' : '';
   return (
     <span

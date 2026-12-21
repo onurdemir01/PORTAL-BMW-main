@@ -4,7 +4,7 @@
 //
 //   1) dbo.Openshift_Inventory  — BIRINCIL. Portaldan bagimsiz, zamanlanmis bir Ansible
 //      job'i besler; secim aninda doner, AWX job'i tetiklenmez.
-//      (ONUR'UN KARARI — bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md ve ocp-inventory.cjs)
+//      (PROJE SAHIBININ KARARI — bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md ve ocp-inventory.cjs)
 //   2) ocp_namespace_cache / ocp_app_cache — kullanici-tetikli "Bu namespace'i tara"
 //      sonuclari + periyodik sync (ocp-sync.cjs).
 //
@@ -13,7 +13,7 @@
 // goremiyordu; "A kullanicisi tarasin, B faydalansin" hic calismiyordu. Burada iki kaynak
 // BIRLESTIRILIR: envanterde olan envanterden, olmayan taramadan gelir.
 //
-// SINIR — Onur'un karari korunur: bu modul `dbo.Openshift_Inventory`'yi YALNIZCA OKUR.
+// SINIR — proje sahibinin karari korunur: bu modul `dbo.Openshift_Inventory`'yi YALNIZCA OKUR.
 // Kullanici taramasi yalnizca ocp_*_cache'e yazilmaya devam eder (bkz. ocp.cjs
 // finalizeNamespaceDiscovery / finalizeAppDiscovery). Envanter tablosuna portal YAZMAZ.
 //

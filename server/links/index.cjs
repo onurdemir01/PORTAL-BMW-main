@@ -79,7 +79,7 @@ const SEED_LINKS = [
   {
     id: '6',
     label: 'AWX/Ansible Tower',
-    url: 'https://maestro2',
+    url: 'https://awx.example.com',
     category: 'Automation',
     description: 'Ansible AWX job ve template yönetimi.',
     isActive: true,

@@ -1,3 +1,4 @@
+// src/api/nobetciApi.ts — nobetci listesi API istemcisi
 import { safeJson } from './http';
 export interface NobetPerson {
   name: string | null;

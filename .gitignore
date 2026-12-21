@@ -34,6 +34,18 @@ dist-ssr
 # TLS certificates & private keys
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+
+# Gercek kurum ayari repoya girmez (2026-12-21): ornek dosya deploy/kurum-ayari.ornek.json'dur; uretim
+# dosyasi bu adlarla yanlislikla agaca kopyalansa da commit'e girmesin.
+deploy/kurum-ayari.json
+**/*.uretim.json
+**/kurum-ayari.uretim*.json
 *.crt
 *.cer
 

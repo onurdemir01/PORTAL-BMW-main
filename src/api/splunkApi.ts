@@ -1,5 +1,5 @@
-import { safeJson } from './http';
 // src/api/splunkApi.ts — Splunk REST API proxy client
+import { safeJson } from './http';
 //
 // dynatraceApi.ts ile aynı şekli takip eder (health/friendly-error deseni).
 const BASE = '/api/splunk';

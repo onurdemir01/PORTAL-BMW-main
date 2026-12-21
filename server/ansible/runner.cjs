@@ -1,4 +1,4 @@
-// server/ansible/runner.cjs
+// server/ansible/runner.cjs - AWX is baslatma, izleme ve sonuc yolu
 'use strict';
 
 const https = require('node:https');
@@ -55,7 +55,7 @@ function isConfigured() {
 // eski davranis (yalniz env) aynen korunur.
 // null → DB henuz yuklenmedi
 let _awxServersCache = null;
-// DEVRE DISI SUNUCULAR (2026-10-26, maestro 1 kapatma): DB'de enabled=0 olan server_no'lar.
+// DEVRE DISI SUNUCULAR (2026-10-26, AWX 1 kapatma): DB'de enabled=0 olan server_no'lar.
 // Uc is gorur: (1) env fallback (AWX_<no>_*) kapatilmis sunucuyu geri DIRILTMEZ; (2) bu
 // sunucuya giden istek "bulunamadi" yerine "devre disi" der; (3) sirlari loglarda
 // maskelenmeye devam eder (eski isin ciktisinda gecebilir).
@@ -387,7 +387,7 @@ async function getTokenForServer(server) {
 }
 
 // ── 401: PORTAL'IN TOKEN'I REDDEDILDI (2026-12-02) ───────────────────────────
-// Uretim: "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu
+// Uretim: "AWX3: AWX HTTP 401: Authentication credentials were not provided." Sunucu
 // basina yolda 401 onbellegi HIC dusurmuyordu: AWX'te erken iptal edilen / suresi dolan
 // token, onbellekteki bitis tarihine kadar her istekte gonderiliyor ve her cagri 401
 // aliyordu (eski tek-sunucu awxRequest onbellegi 401'de zaten bosaltir).
@@ -1027,7 +1027,7 @@ function fetchTokenV2(baseUrl, user, pass, apiBase = DEFAULT_API_BASE) {
 // ── AAP 2.5+ GATEWAY TOKEN'I (2026-12-02, SAHADA DOGRULANMADI) ────────────────
 // AAP 2.5+ platform gateway'i, controller'in /api/controller/v2/tokens/ ile verdigi token'i
 // kabul etmeyebilir ve istegi kimliksiz iletir: AWX "Authentication credentials were not
-// provided" der (Maestro 3 belirtisi). Gateway'in kendi ucu: POST /api/gateway/v1/tokens/
+// provided" der (AWX3 belirtisi). Gateway'in kendi ucu: POST /api/gateway/v1/tokens/
 // (Basic). Yalniz varsayilan disi (/api/controller/...) tabanda ONCE denenir; basarisizsa
 // mevcut zincir (OAuth2, apiBase + /tokens/) aynen calisir.
 const AWX_GATEWAY_TOKEN_YOLU = '/api/gateway/v1/tokens/';
@@ -2717,6 +2717,8 @@ async function performSsLaunchOnServer(serverId, templateId, args) {
   return _ssLaunch(server, templateId, args);
 }
 
+const { awxAdNormal, awxAdOneki } = require('./awx-adlari.cjs');
+
 function initAnsibleRunner(app) {
   // Tum /api/ansible mutasyonlari (launch, SS item/customization, OCP cluster CRUD)
   // portal_audit_logs'a yazilir — bkz. server/audit/index.cjs (secret'lar redakte edilir).
@@ -2867,11 +2869,16 @@ function initAnsibleRunner(app) {
       name: s.name,
       configured: !!(s.token || (s.user && s.password))
     }));
-    res.json({ ok: true, servers });
+    // Self Servis Tasima varsayilan cifti (kurum ayari `awx`): ad onekleri, sunucu adi degil.
+    const tasimaVarsayilan = {
+      kaynak: awxAdOneki('tasimaKaynak'),
+      hedef: awxAdOneki('tasimaHedef')
+    };
+    res.json({ ok: true, servers, tasimaVarsayilan });
   });
 
   // -- AWX SUNUCU YONETIMI (2026-10-26) -----------------------------------------
-  // Kullanici: "maestro 1'e olan baglantiyi kapatmak istiyorum ... Ansible info'da bunu
+  // Kullanici: "AWX 1'e olan baglantiyi kapatmak istiyorum ... Ansible info'da bunu
   // kaldiramiyorum ... 2-3 yilda bir." Yalniz ETKIN / DEVRE DISI anahtari: satir SILINMEZ
   // (silinirse acilistaki env seed'i AWX_<no>_URL'den geri ekler) ve adres bu ekrandan
   // duzenlenmez. Kimlik: yalniz token YAZILIR (awx-sunucu-token.cjs); hicbir sir ekrana
@@ -3063,19 +3070,13 @@ function initAnsibleRunner(app) {
   });
 
   // GET /api/ansible/awx/recent-jobs — Dashboard "Kuyruktaki Ansible Isleri" karti icin
-  // Maestro/Maestro2 AWX sunucularinda su an kuyrukta/calisan (pending|waiting|running)
-  // job'lari doner. Sunucu adi "maestro" ile BASLAYANLAR taranir (case-insensitive) —
-  // onceki halde tam "maestro"/"maestro2" esitligi araniyordu; "Maestro" eslesince
-  // fallback hic tetiklenmiyordu, "Maestro2" adi ufak bir bosluk/tire farkiyla bile
-  // kayiyordu (bkz. kullanici bildirimi: Maestro gorunuyor, Maestro2 gorunmuyor).
+  // kurumun ana AWX sunucularinda su an kuyrukta/calisan (pending|waiting|running) job'lari
+  // doner. Sunucu adi kurum ayarindaki `awx.kuyrukSunucuOneki` ile BASLAYANLAR taranir
+  // (bosluk / tire / alt cizgi yok sayilir); onek yoksa ya da eslesen yoksa tum sunucular.
   app.get('/api/ansible/awx/recent-jobs', requireAuth, async (req, res) => {
     const all = getServers();
-    const targets = all.filter((s) =>
-      String(s.name || '')
-        .toLowerCase()
-        .replace(/[\s_-]/g, '')
-        .startsWith('maestro')
-    );
+    const onek = awxAdOneki('kuyrukSunucuOneki');
+    const targets = onek ? all.filter((s) => awxAdNormal(s.name).startsWith(onek)) : [];
     const servers = targets.length > 0 ? targets : all;
 
     // Tek bir sunucunun yanit vermemesi TUM panoyu bekletmesin (bkz. sonTarihli).
@@ -6010,7 +6011,7 @@ function initAnsibleRunner(app) {
     }
   );
 
-  // SELF SERVIS TASIMA (2026-11-10, maestro2 -> maestro3): Admin > Self Servis Tasima uclari.
+  // SELF SERVIS TASIMA (2026-11-10, awx2 -> awx3): Admin > Self Servis Tasima uclari.
   // Ayri modul (sahte app / sahte DB ile test edilir); kapanis icindeki onbellek ve kapi
   // fonksiyonlari disaridan enjekte edilir. Bkz. server/ansible/ss-tasima-rotalari.cjs.
   require('./ss-tasima-rotalari.cjs').kaydet(app, {
@@ -8004,7 +8005,7 @@ async function getSurveySpecOnServer(serverId, templateId) {
 }
 
 // ---------------------------------------------------------------------------
-// SELF SERVIS TASIMA (2026-11-10, maestro2 -> maestro3) icin dar sarmalayicilar.
+// SELF SERVIS TASIMA (2026-11-10, awx2 -> awx3) icin dar sarmalayicilar.
 // awxRequestToServer DISARI ACILMAZ; tasima modulu yalniz bunlari kullanir. Hepsi hata
 // FIRLATIR (cagiran "olculemedi" der). Yazicilar YALNIZ verilen sunucuya yazar.
 // ---------------------------------------------------------------------------

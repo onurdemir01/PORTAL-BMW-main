@@ -1,3 +1,4 @@
+// src/App.tsx — uygulama kabugu ve yonlendirmeler
 import React, { Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 

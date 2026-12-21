@@ -31,7 +31,7 @@ const onayGecerli = (m: string): boolean => ['SIL', 'SİL'].includes(m.trim());
 /** Gizlenen sunucu varsa kısa not; yoksa hiçbir şey. */
 export function EskiSunucuNotu({ kaynaklar }: Readonly<{ kaynaklar: readonly EskiKaynak[] }>) {
   const e = useEskiGizli(kaynaklar);
-  if (!kaynaklar.length || !e || !e.sayi) {
+  if (!kaynaklar.length || !e?.sayi) {
     return null;
   }
   const liste =

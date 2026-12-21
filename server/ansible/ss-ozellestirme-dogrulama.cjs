@@ -1,6 +1,6 @@
 // server/ansible/ss-ozellestirme-dogrulama.cjs - Self Servis ayar (customization) dogrulamasi.
 //
-// 2026-11-10 (Self Servis Tasima, maestro2 -> maestro3): bu kurallar eskiden yalniz
+// 2026-11-10 (Self Servis Tasima, awx2 -> awx3): bu kurallar eskiden yalniz
 // POST /api/ansible/ss/custom/:serverId/:templateId icinde satir-ici yaziliydi. Tasima ekrani
 // AYNI kurallari hedef template'in survey spec'ine karsi "kuru" calistirmak zorunda (ayar
 // kopyasi /ss/custom'un dogrulamasini atlamasin). Ikinci bir kopya yazmak yerine kurallar

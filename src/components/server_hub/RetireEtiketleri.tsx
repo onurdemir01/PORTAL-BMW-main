@@ -486,7 +486,7 @@ export function EtiketAyrinti({
       )}
       {e.kurallar.map((r) => {
         const k = kAd.get(r);
-        if (!k || !k.dogrulama) {
+        if (!k?.dogrulama) {
           return null;
         }
         return (

@@ -149,8 +149,8 @@ test('YT4 yeni OCO degiskenleri kaynagi degistirmez', () => {
     oco_window_end: 'E'
   });
   assert.deepEqual(kaynak, { a: '1', oco_number: '1' });
-  const m = rt.sonucMetni({ admin: 'onur', mod: 'pencereDisi', smartDurum: 'bekliyor', not: NOT });
-  assert.match(m, /admin onur/);
+  const m = rt.sonucMetni({ admin: 'deniz', mod: 'pencereDisi', smartDurum: 'bekliyor', not: NOT });
+  assert.match(m, /admin deniz/);
   assert.match(m, /DIŞINDA/);
   assert.match(m, /atlandı/);
   assert.match(

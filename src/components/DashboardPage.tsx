@@ -260,7 +260,7 @@ const DashboardPage: React.FC = () => {
     };
   }, []);
 
-  // "Kuyruktaki Ansible İşleri" — Maestro/Maestro2'de pending/waiting/running job'lar,
+  // "Kuyruktaki Ansible İşleri" — AWX1/AWX2'de pending/waiting/running job'lar,
   // sayfa yenilenmeden kendiliğinden güncellensin diye periyodik olarak yeniden çekilir.
   useEffect(() => {
     if (!visibilityReady || !canViewPage('Ansible')) {
@@ -615,7 +615,7 @@ const DashboardPage: React.FC = () => {
         </CardShell>
       )}
 
-      {/* ── Kuyruktaki Ansible İşleri (Maestro/Maestro2, canlı) ─────────── */}
+      {/* ── Kuyruktaki Ansible İşleri (AWX1/AWX2, canlı) ─────────── */}
       {canViewPage('Ansible') && (
         <CardShell title="Kuyruktaki Ansible İşleri">
           {awxJobsFetchError && (

@@ -68,7 +68,7 @@ test('RR4 rapor ekip arkadasinin tasarimini tasir ve tum veriyi KACISLAR', () =>
     id: 7,
     hosts: ['ORX01', 'ORY02'],
     not: '<script>alert(1)</script>',
-    olusturan: 'onur',
+    olusturan: 'deniz',
     once: {
       sonuc: {
         sunucular: {

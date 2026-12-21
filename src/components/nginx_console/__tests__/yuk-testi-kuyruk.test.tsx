@@ -132,7 +132,7 @@ const SENARYO = {
   yolSayisi: 264,
   sha256: 'b'.repeat(64),
   kaynak: 'har',
-  createdBy: 'onur',
+  createdBy: 'deniz',
   createdAt: '2026-10-26T10:00:00Z'
 };
 
@@ -147,7 +147,7 @@ function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
     onayHedefi: 'ORNGXT33',
     hedefTuru: 'sunucu',
     onaylananTurler: [],
-    createdBy: 'onur',
+    createdBy: 'deniz',
     createdAt: '2026-11-03T20:55:00Z',
     iptalEden: null,
     iptalAt: null,

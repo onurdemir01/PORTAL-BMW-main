@@ -1,3 +1,4 @@
+// src/components/SelfServicePage.tsx — Self Servis sayfasi
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { createPortal } from 'react-dom';
@@ -1513,7 +1514,7 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
 
   useAsyncEffect(
     async (alive) => {
-      if (!selected || !selected.job_id || !alive()) {
+      if (!selected?.job_id || !alive()) {
         return;
       }
       setLogLoading(true);

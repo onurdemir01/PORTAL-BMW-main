@@ -1,3 +1,4 @@
+// src/components/DutyRosterPage.tsx — nobet listesi sayfasi
 import React, { useEffect, useState } from 'react';
 import {
   nobetciApi,

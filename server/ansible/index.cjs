@@ -1,4 +1,4 @@
-// server/ansible/index.cjs
+// server/ansible/index.cjs - Ansible / AWX modulunun Express girisi
 const express = require('express');
 const { initAnsibleRunner, isConfigured: isAwxConfigured } = require('./runner.cjs');
 
@@ -6,8 +6,14 @@ function initAnsible(app) {
   const router = express.Router();
   router.use(express.json({ limit: '2mb' }));
 
+  // Oturumsuz cagri (yuk dengeleyici / izleme) yalniz "ayakta" bilgisini alir; yapilandirma ayrintisi
+  // yalniz oturumlu kullaniciya (2026-12-21).
   router.get('/health', (req, res) => {
-    res.json({ ok: true, service: 'ansible', awxConfigured: isAwxConfigured() });
+    const temel = { ok: true, service: 'ansible' };
+    if (!require('../auth/utils.cjs').getRequestUser(req)) {
+      return res.json(temel);
+    }
+    return res.json({ ...temel, awxConfigured: isAwxConfigured() });
   });
 
   // ── AWX Runner routes must be registered BEFORE the /api/ansible router

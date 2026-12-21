@@ -238,7 +238,7 @@ const TelnetWizardPage: React.FC = () => {
   }
 
   async function cancelJob() {
-    if (!result || result.jobId == null || cancelling) {
+    if (result?.jobId == null || cancelling) {
       return;
     }
     setCancelling(true);

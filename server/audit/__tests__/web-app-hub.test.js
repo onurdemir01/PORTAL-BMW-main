@@ -100,7 +100,7 @@ test('WH1 3-tier OPJBAB03: sertifikada yok, Server Hub OPJBWP03 vhostu bulunur v
 
 test('WH2 ad tutmuyor ama vhost JkMount hedefi uygulamanin JVM portu: AJP ile bulunur', async () => {
   veri = {
-    apps: [{ app: 'onur', host: 'ORCJAP01', env: 'PROD', domain: 'fw.sirket.invalid' }],
+    apps: [{ app: 'deniz', host: 'ORCJAP01', env: 'PROD', domain: 'fw.sirket.invalid' }],
     vhosts: [
       {
         host: 'ORCJAP01',
@@ -112,7 +112,7 @@ test('WH2 ad tutmuyor ama vhost JkMount hedefi uygulamanin JVM portu: AJP ile bu
         proxy_targets: 'localhost:8159'
       }
     ],
-    jvms: [{ host: 'ORCJAP01', jvm: 'onur', ports: '', cfg_ports: '8159,8230' }]
+    jvms: [{ host: 'ORCJAP01', jvm: 'deniz', ports: '', cfg_ports: '8159,8230' }]
   };
   const j = await getir();
   const r = j.rows[0];

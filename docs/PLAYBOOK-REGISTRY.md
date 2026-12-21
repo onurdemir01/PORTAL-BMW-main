@@ -104,7 +104,7 @@ Bazı kayıtlar AI tanılama aracı değildir: Portal ekranı onları anahtarla 
 aynıdır, OpenShift kimliği (`bmw_openshift_jobs/global_variables/credentials.yaml`) gerekmez. `application.json`
 uygulamanın route'undaki `/config`'ten Nginx sunucusunca çekilir.
 
-## AWX sunucu geçişi (maestro2 → maestro3): Self Servis Taşıma
+## AWX sunucu geçişi (awx2 → awx3): Self Servis Taşıma
 
 OpsX, ScaleX, LogX gibi modüllerin template bağları bu ekranda (Playbook Kayıtları) sunucu ve
 template numarası değiştirilerek taşınır. **Self Servis servisleri burada değildir**; onlar
@@ -112,7 +112,7 @@ template numarası değiştirilerek taşınır. **Self Servis servisleri burada 
 
 Her servis (Self Servis kartı) bağımsız bir birimdir. Akış:
 
-1. **Rapor (kuru):** Kaynak/hedef sunucu seçilir (varsayılan maestro2 → maestro3). Hedefte
+1. **Rapor (kuru):** Kaynak/hedef sunucu seçilir (varsayılan awx2 → awx3). Hedefte
    **aynı adlı** (boşluk kırpılır, büyük/küçük harf duyarlı) template otomatik eşlenir;
    eşleşmeyen ya da birden çok aday olan servis için hedef listeden elle seçilir.
 2. **Durum çipleri:** `ESLESME_YOK > ENGEL > SURVEY_BOS > SURVEY_FARKLI > OZELLESTIRME_UYUMSUZ > HAZIR`,
@@ -141,7 +141,7 @@ Her servis (Self Servis kartı) bağımsız bir birimdir. Akış:
 Taşınmayanlar: iş geçmişi, Smart talepleri ve OCO kayıtları kaynak sunucuda salt-okunur kalır
 (servisin Geçmiş sekmesi eski işleri göstermeye devam eder). **Kaynak ayar satırı silinmez,
 kopyalanır**: eski işlerin çıktı filtresi oradan okunur. Envanter yenilemenin sabit #612 /
-"maestro2" bağı, uzun iş iptal listesi/token'ı ve AWX'te Portal dışında kurulmuş zamanlamalar
+"awx2" bağı, uzun iş iptal listesi/token'ı ve AWX'te Portal dışında kurulmuş zamanlamalar
 bu ekranın kapsamı dışındadır (ekran uyarır).
 
 Kayıt tablosu: `ansible_ss_migrations` (kart başına tek açık kayıt, filtreli tekil indeks).

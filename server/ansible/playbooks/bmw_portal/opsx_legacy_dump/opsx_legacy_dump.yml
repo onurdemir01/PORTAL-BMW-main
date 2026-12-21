@@ -139,7 +139,7 @@
       ansible.builtin.shell: |
         set -eu
 
-        PID="{{ item.pid }}"
+        PID={{ item.pid | quote }}
         DUMP_TYPE="{{ dump_type }}"
         LOCAL_DIR="{{ local_dump_dirs[item.jbossMajor] }}"
 
@@ -196,11 +196,11 @@
       ansible.builtin.shell: |
         set -eu
         FILE="{{ (dump_item.stdout | trim).split(opsx_satir_sonu)[-1].split('|')[1] }}"
-        cp "{{ local_dir_for_item }}/${FILE}" "{{ staging_dir }}/${FILE}"
+        cp "{{ local_dir_for_item }}/${FILE}" {{ staging_dir | quote }}"/${FILE}"
         # Portal sunucusu (Node.js, "was" DEGIL) bu dosyayi indirme aninda okuyabilmeli —
         # kaynak "was" sahipliginde olsa da cp SONRASI kopya artik normal kullanicinin.
-        chmod 644 "{{ staging_dir }}/${FILE}" 2>/dev/null || true
-        SIZE="$(stat -c %s "{{ staging_dir }}/${FILE}" 2>/dev/null || stat -f %z "{{ staging_dir }}/${FILE}")"
+        chmod 644 {{ staging_dir | quote }}"/${FILE}" 2>/dev/null || true
+        SIZE="$(stat -c %s {{ staging_dir | quote }}"/${FILE}" 2>/dev/null || stat -f %z {{ staging_dir | quote }}"/${FILE}")"
         rm -f "{{ local_dir_for_item }}/${FILE}"
         echo "OK|${FILE}|${SIZE}"
       args:

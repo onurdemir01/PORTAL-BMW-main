@@ -1,4 +1,4 @@
-// server/inventory/index.cjs
+// server/inventory/index.cjs - envanter API ucu
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -2084,7 +2084,7 @@ function initInventory(app) {
   });
 
   // ── Envanter Yenile ("Urun Envanteri" tablosu icin AWX tetikleme) ────────────
-  // Kullanicinin acikca belirttigi sabit hedef: AWX job template #612, "Maestro2"
+  // Kullanicinin acikca belirttigi sabit hedef: AWX job template #612, "AWX2"
   // sunucusu — Dashboard'daki "Kuyruktaki Ansible Isleri" karti ile AYNI isim-onekli
   // sunucu cozumlemesi kullanilir (server_no ortamdan ortama degisebilir, isim sabit).
   // Template ID KOD ICINDE sabit tutulur (playbook-registry'ye BILINCLI OLARAK
@@ -2094,17 +2094,15 @@ function initInventory(app) {
   const INVENTORY_REFRESH_TEMPLATE_ID = 612;
   const INVENTORY_REFRESH_CHOICES = new Set(['all', 'nginx', 'ihs', 'rha', 'jboss', 'was', 'ctg']);
 
+  // Hedef AWX sunucusu kurum ayarindan (`awx.envanterYenilemeSunucusu`); ad koda yazilmaz.
   function resolveInventoryRefreshServer() {
-    const runner = require('../ansible/runner.cjs');
-    const servers = runner.getServers();
-    return (
-      servers.find((s) =>
-        String(s.name || '')
-          .toLowerCase()
-          .replace(/[\s_-]/g, '')
-          .startsWith('maestro2')
-      ) || null
-    );
+    const { awxAdNormal, awxAdOneki } = require('../ansible/awx-adlari.cjs');
+    const onek = awxAdOneki('envanterYenilemeSunucusu');
+    if (!onek) {
+      return null;
+    }
+    const servers = require('../ansible/runner.cjs').getServers();
+    return servers.find((s) => awxAdNormal(s.name).startsWith(onek)) || null;
   }
 
   // POST /api/inventory/refresh/run — secilen deger(ler) icin AWX job'ini tetikler.
@@ -2145,9 +2143,11 @@ function initInventory(app) {
 
     const server = resolveInventoryRefreshServer();
     if (!server) {
-      return res
-        .status(503)
-        .json({ ok: false, message: 'Maestro2 AWX sunucusu yapılandırılmamış.' });
+      return res.status(503).json({
+        ok: false,
+        message:
+          'Envanter yenileme AWX sunucusu bulunamadı (kurum ayarı awx.envanterYenilemeSunucusu).'
+      });
     }
 
     try {
@@ -2217,9 +2217,11 @@ function initInventory(app) {
     }
     const server = resolveInventoryRefreshServer();
     if (!server) {
-      return res
-        .status(503)
-        .json({ ok: false, message: 'Maestro2 AWX sunucusu yapılandırılmamış.' });
+      return res.status(503).json({
+        ok: false,
+        message:
+          'Envanter yenileme AWX sunucusu bulunamadı (kurum ayarı awx.envanterYenilemeSunucusu).'
+      });
     }
 
     try {
@@ -2506,7 +2508,12 @@ async function getHostsForAiTools() {
  * ayrintilar agdaki herkese aciktir).
  */
 function saglikYaniti(req) {
-  const temel = { ok: true, service: 'inventory', mssqlAvailable: isAvailable() };
+  const temel = { ok: true, service: 'inventory' };
+  // Oturumsuz cagri yalniz "ayakta" bilgisini alir; veritabani durumu oturumlu kullaniciya.
+  if (!getRequestUser(req)) {
+    return temel;
+  }
+  temel.mssqlAvailable = isAvailable();
   if (getRequestRole(req) !== 'Admin') {
     return temel;
   }

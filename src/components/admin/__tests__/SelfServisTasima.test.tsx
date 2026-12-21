@@ -1,5 +1,5 @@
 // src/components/admin/__tests__/SelfServisTasima.test.tsx — Admin > Self Servis Taşıma (2026-11-10).
-//   UI1a varsayılan sunucu çifti adlardan (maestro2 → maestro3); rapor bu çiftle istenir
+//   UI1a varsayılan sunucu çifti adlardan (awx2 → awx3); rapor bu çiftle istenir
 //   UI1b çipler sunucunun öncelik sırasıyla; HAZIR değilken "Taşı" pasif
 //   UI1c toplu işlem: bir servisin hatası diğerini durdurmaz, sonuç her servis için ayrı
 //   UI1d Taşı penceresi: deneme yoksa gerekçe kutusu (≥10 karakter) olmadan düğme pasif
@@ -82,23 +82,27 @@ function satir(ek: Partial<SsTasimaSatiri>): SsTasimaSatiri {
 }
 
 const SUNUCULAR = [
-  { id: 1, name: 'maestro', configured: true },
-  { id: 2, name: 'maestro2', configured: true },
-  { id: 3, name: 'Maestro3 yeni', configured: true }
+  { id: 1, name: 'awx1', configured: true },
+  { id: 2, name: 'awx2', configured: true },
+  { id: 3, name: 'AWX3 yeni', configured: true }
 ];
 
 describe('Self Servis Taşıma', () => {
   beforeEach(() => {
     Object.values(api).forEach((f) => f.mockReset());
     Object.values(tasima).forEach((f) => f.mockReset());
-    api.servers.mockResolvedValue({ ok: true, servers: SUNUCULAR });
+    api.servers.mockResolvedValue({
+      ok: true,
+      servers: SUNUCULAR,
+      tasimaVarsayilan: { kaynak: 'awx2', hedef: 'awx3' }
+    });
   });
 
-  it('UI1a varsayılan çift maestro2 → maestro3; rapor bu çiftle istenir', async () => {
+  it('UI1a varsayılan çift awx2 → awx3; rapor bu çiftle istenir', async () => {
     tasima.plan.mockResolvedValue({
       ok: true,
-      kaynak: { id: 2, name: 'maestro2' },
-      hedef: { id: 3, name: 'Maestro3 yeni' },
+      kaynak: { id: 2, name: 'awx2' },
+      hedef: { id: 3, name: 'AWX3 yeni' },
       izinListesiDolu: false,
       sunucuHatalari: [],
       kayitHatasi: null,
@@ -108,7 +112,7 @@ describe('Self Servis Taşıma', () => {
     render(<SelfServisTasima />);
     await waitFor(() => expect(tasima.plan).toHaveBeenCalled());
     expect(tasima.plan.mock.calls[0].slice(0, 2)).toEqual([2, 3]);
-    expect(screen.getByText('Self Servis Taşıma (maestro2 → Maestro3 yeni)')).toBeTruthy();
+    expect(screen.getByText('Self Servis Taşıma (awx2 → AWX3 yeni)')).toBeTruthy();
     expect(varsayilanCift([{ id: 5, name: 'x', configured: true }])).toEqual({
       from: null,
       to: null
@@ -118,8 +122,8 @@ describe('Self Servis Taşıma', () => {
   it('UI1b çipler sunucu sırasıyla; HAZIR değilken Taşı pasif', async () => {
     tasima.plan.mockResolvedValue({
       ok: true,
-      kaynak: { id: 2, name: 'maestro2' },
-      hedef: { id: 3, name: 'Maestro3 yeni' },
+      kaynak: { id: 2, name: 'awx2' },
+      hedef: { id: 3, name: 'AWX3 yeni' },
       izinListesiDolu: true,
       sunucuHatalari: [],
       kayitHatasi: null,
@@ -246,8 +250,8 @@ describe('Self Servis Taşıma', () => {
     });
     tasima.plan.mockResolvedValue({
       ok: true,
-      kaynak: { id: 2, name: 'maestro2' },
-      hedef: { id: 3, name: 'Maestro3 yeni' },
+      kaynak: { id: 2, name: 'awx2' },
+      hedef: { id: 3, name: 'AWX3 yeni' },
       izinListesiDolu: false,
       sunucuHatalari: [],
       kayitHatasi: null,
@@ -279,8 +283,8 @@ describe('Self Servis Taşıma', () => {
   it('UI5 toplu survey penceresi onay kutusu olmadan başlamaz', async () => {
     tasima.plan.mockResolvedValue({
       ok: true,
-      kaynak: { id: 2, name: 'maestro2' },
-      hedef: { id: 3, name: 'Maestro3 yeni' },
+      kaynak: { id: 2, name: 'awx2' },
+      hedef: { id: 3, name: 'AWX3 yeni' },
       izinListesiDolu: false,
       sunucuHatalari: [],
       kayitHatasi: null,
@@ -310,7 +314,7 @@ describe('Self Servis Taşıma', () => {
     tasima.geriAlOnizleme.mockResolvedValue({
       ok: true,
       kayit: { id: 7, itemId: 'a', fromServer: 2, fromTemplate: 20, toServer: 3, toTemplate: 30 },
-      kaynakSunucuAdi: 'maestro2',
+      kaynakSunucuAdi: 'awx2',
       bagUygun: false,
       bilgiDegisiklikleri: [],
       onayGerekenDegisiklikler: [],
@@ -324,7 +328,7 @@ describe('Self Servis Taşıma', () => {
       <GeriAlPenceresi satir={satir({ durum: 'ENGEL' })} onKapat={() => {}} onBitti={onBitti} />
     );
     const dugme = (await screen.findByText('Kaydı kapat')).closest('button') as HTMLButtonElement;
-    expect(screen.getByText(/maestro2, template #/)).toBeTruthy();
+    expect(screen.getByText(/awx2, template #/)).toBeTruthy();
     expect(dugme.disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/yalnız kayıt kapatılsın/));
     expect(dugme.disabled).toBe(false);
@@ -359,8 +363,8 @@ describe('Self Servis Taşıma', () => {
     const hazirlik = { id: 9, itemId: 'a', status: 'HAZIRLIK' } as SsTasimaSatiri['kayit'];
     tasima.plan.mockResolvedValue({
       ok: true,
-      kaynak: { id: 2, name: 'maestro2' },
-      hedef: { id: 3, name: 'Maestro3 yeni' },
+      kaynak: { id: 2, name: 'awx2' },
+      hedef: { id: 3, name: 'AWX3 yeni' },
       izinListesiDolu: false,
       sunucuHatalari: [],
       kayitHatasi: null,

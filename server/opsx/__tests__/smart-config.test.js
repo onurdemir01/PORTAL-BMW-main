@@ -459,7 +459,7 @@ test('SC17 kapi KAPALIYKEN denetim kaydi GERCEKTEN yazilir (davranissal)', async
       limitValue: 'ORJBOSSPROD01',
       // URETIM etiketi: kapi tetiklenmeli, aksi halde test hicbir sey olcmez
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
-      req: { session: { user: { username: 'onurd' } } },
+      req: { session: { user: { username: 'denizk' } } },
       islemAdi: 'OpsX Legacy restart'
     });
     assert.equal(k.proceed, true, 'kapi kapaliyken islem GECMEDI');

@@ -1,3 +1,4 @@
+// src/components/common/Collapse.tsx — acilir / kapanir bolum
 import React from 'react';
 
 interface CollapseProps {

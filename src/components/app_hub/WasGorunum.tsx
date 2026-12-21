@@ -142,7 +142,7 @@ export default function WasGorunum({ d }: Readonly<{ d: WasDetay }>) {
                           args={s.jvm?.jvmArgs}
                           aciklama="WAS parametreleri Portal’dan değiştirilemez: değişiklik DMGR üzerinden (wsadmin + node senkronu) yapılmalı; güvenli bir otomasyonu henüz yok."
                           bosMetin={
-                            !s.jvm || !s.jvm.jvmDurumu
+                            !s.jvm?.jvmDurumu
                               ? 'WAS JVM ayarları henüz toplanmadı: Uygulama Envanteri taraması bu sunucuyu yeni tarayıcıyla taradığında (server.xml) burada görünür.'
                               : s.jvm.jvmDurumu === 'OKUNDU'
                                 ? 'server.xml okundu, genericJvmArguments boş.'

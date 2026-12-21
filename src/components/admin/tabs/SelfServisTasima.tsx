@@ -1,6 +1,6 @@
 // src/components/admin/tabs/SelfServisTasima.tsx — Admin > Otomasyon > Self Servis Taşıma (2026-11-10).
 //
-// Kullanıcı: "maestro2 emekli oluyor ... maestro2'deki job'ları tetiklemesi için kullanılan çok
+// Kullanıcı: "awx2 emekli oluyor ... awx2'deki job'ları tetiklemesi için kullanılan çok
 // fazla self servis otomasyonu var ... survey + smart onayı vb. tüm sayfaları ilmek ilmek
 // hazırlanmıştı." Her servis (Self Servis kartı) bağımsız bir birimdir:
 //   1. Rapor (kuru): aynı adlı hedef template otomatik eşlenir, eşleşmeyen elle seçilir.
@@ -15,7 +15,7 @@ import {
   InformationCircleIcon,
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
-import { ansibleApi, type AwxServer } from '@/api/ansibleApi';
+import { ansibleApi, type AwxServer, type TasimaVarsayilan } from '@/api/ansibleApi';
 import {
   ssTasimaApi,
   type SsTasimaPlani,
@@ -52,10 +52,16 @@ export const CIP_RENK: Record<SsTasimaDurumu, string> = {
   HAZIR: 'bg-green-50 text-green-700 border-green-100'
 };
 
-/** Varsayılan sunucu çifti: adı maestro2 ile başlayan kaynak, maestro3 ile başlayan hedef. */
-export function varsayilanCift(sunucular: AwxServer[]): { from: number | null; to: number | null } {
-  const bul = (on: string) => sunucular.find((s) => s.name.trim().toLowerCase().startsWith(on));
-  return { from: bul('maestro2')?.id ?? null, to: bul('maestro3')?.id ?? null };
+const adNormal = (ad: string) => ad.toLowerCase().replaceAll(/[\s_-]/g, '');
+
+/** Varsayılan sunucu çifti: kurum ayarındaki ad önekleriyle (sunucudan); önek yoksa seçim boş. */
+export function varsayilanCift(
+  sunucular: AwxServer[],
+  onek?: TasimaVarsayilan
+): { from: number | null; to: number | null } {
+  const bul = (on = '') =>
+    on ? sunucular.find((s) => adNormal(s.name).startsWith(on)) : undefined;
+  return { from: bul(onek?.kaynak)?.id ?? null, to: bul(onek?.hedef)?.id ?? null };
 }
 
 type TopluTur = 'survey' | 'dogrula' | 'tasi' | 'gerial';
@@ -303,7 +309,7 @@ export default function SelfServisTasima() {
       .then((r) => {
         const l = (r.servers || []).filter((s) => s.configured);
         setSunucular(l);
-        const v = varsayilanCift(l);
+        const v = varsayilanCift(l, r.tasimaVarsayilan);
         setFrom(v.from);
         setTo(v.to);
       })
@@ -495,9 +501,8 @@ export default function SelfServisTasima() {
           iş olarak ele alınmalı.
         </p>
         <p>
-          Envanter yenileme sabit template #612'ye ve "maestro2" adına bağlı; uzun iş iptal izin
-          listesi ve iptal token'ı sunucuya özgü; AWX'te Portal dışında kurulmuş zamanlamalar
-          taşınmaz.
+          Envanter yenileme sabit template #612'ye ve "awx2" adına bağlı; uzun iş iptal izin listesi
+          ve iptal token'ı sunucuya özgü; AWX'te Portal dışında kurulmuş zamanlamalar taşınmaz.
         </p>
       </div>
 

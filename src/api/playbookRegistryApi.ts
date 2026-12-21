@@ -1,5 +1,5 @@
-import { safeJson, okJson } from './http';
 // src/api/playbookRegistryApi.ts — AI'ın çağırabildiği salt-okunur tanılama
+import { safeJson, okJson } from './http';
 // playbook'larının DB-destekli kaydı (Admin > Playbook Kayıtları).
 const BASE = '/api/ansible/playbooks';
 

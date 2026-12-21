@@ -12,14 +12,14 @@
 // asagida) ayri bir sistem/ayardir, kendi bos-deger kontrolunu checkTicketStatus() icinde yapar.
 //
 // 2026-08-10: SOS02-KL-001-EN "SMART Request Fulfillment (RFF) Services User Guide"
-// (Onur'un servis ekibinden aldigi resmi dokuman) okunup path/govde sekli buna gore
+// (proje sahibinin servis ekibinden aldigi resmi dokuman) okunup path/govde sekli buna gore
 // DOGRULANDI. Onemli bulgular:
 //   - Talep ACMA (createoperationalrequest/v1) DOGRULANDI — path + govde + Basic Auth +
 //     RFF-Request-Token header'i BIREBIR eslesiyor (bkz. client.cjs).
 //   - Talep DURUMU SORGULAMA icin dokumanda HICBIR REST endpoint'i YOK.
 //
 // 2026-08-13: kardes ekibin GERCEK Django kaynagi (gar_selfserviceportal_uft paketi,
-// dashboard/servicerepository.py + loadbalancer/tasks.py check_state_all_ticket())
+// eski ic arac: durum sorgulayan betik + check_state_all_ticket())
 // incelenerek "ServiceRepository" adli AYRI bir sistem/host uzerinden reverse-engineer
 // edilmis bir durum sorgulama protokolu kullanildi (GET, authsiz, ayri host/config).
 //

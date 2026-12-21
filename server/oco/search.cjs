@@ -170,7 +170,7 @@ function fail(message, status) {
  * Arama ucunun KOKU — `OCO_API_URL` bir kok adres DEGIL.
  *
  * URETIMDE OLCULDU (kullanici, 2026-09-28): ayar su sekilde girilmis —
- *   https://servicerepository/ChangeManagement/…ServiceRepository.svc/Change/
+ *   https://oco-servis.ornek.invalid/ChangeManagement/…ServiceRepository.svc/Change/
  *   getChangeOrderByWfInstanceId/?wfInstanceId=
  * yani DETAY UCUNUN TAM URL'I, sorgu parametresi dahil (detay cagrisi numarayi sonuna
  * ekleyerek calisiyor). Arama yolunu bu dizginin sonuna eklemek, yolu `wfInstanceId`

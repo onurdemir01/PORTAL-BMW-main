@@ -13,7 +13,7 @@ function getConfig() {
   return {
     // VARSAYILAN YOK — ve bu BILEREK boyle.
     //
-    // Onceden burada `|| 'https://servicerepository'` vardi. Sonucu: `baseUrl`
+    // Onceden burada `|| 'https://oco-servis.ornek.invalid'` vardi. Sonucu: `baseUrl`
     // HER ZAMAN doluydu, dolayisiyla `client.cjs`teki
     //   if (!cfg.baseUrl) throw 'OCO servisi yapilandirilmamis...'
     // korumasi HIC ATESLENEMIYORDU ve `isConfigured()` DAIMA true donuyordu.

@@ -39,7 +39,7 @@ export function kapsamAyristir(s: string | undefined): KapsamDegeri {
   if (s === 'SORUNLU' || s === 'WEB' || s === 'FILO_WEB') {
     return { tur: s, ortamlar: [] };
   }
-  if (s && s.startsWith('ORTAM:')) {
+  if (s?.startsWith('ORTAM:')) {
     return { tur: 'ORTAM', ortamlar: s.slice(6).split(',').filter(Boolean) };
   }
   return { tur: 'FILO', ortamlar: [] };
@@ -407,7 +407,7 @@ export function PlanKarti({
       </Alan>
       <div className="text-[11px] pt-1" style={{ color: 'var(--text-secondary)' }}>
         <b>Sonraki çalışmalar:</b>{' '}
-        {ozetPlan && ozetPlan.sonraki.length
+        {ozetPlan?.sonraki.length
           ? ozetPlan.sonraki.map((s) => fmtDateTime(s)).join(' · ')
           : 'plan kapalı'}
         {degisen.length > 0 && ' (kaydedince güncellenir)'}

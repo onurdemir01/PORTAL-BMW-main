@@ -1,4 +1,4 @@
-// server/inventory/mssql.cjs
+// server/inventory/mssql.cjs - envanter MSSQL sorgulari
 const sql = require('mssql');
 const { timeQuery, tarnPoolStats } = require('../metrics.cjs');
 

@@ -121,7 +121,7 @@ function ocoPlani(over = {}) {
     resolvedLaunchOptions: {},
     specFields: [],
     overrides: { smartApproval: { enabled: true, flowKey: 'FLOW-1' } },
-    username: 'onurd',
+    username: 'denizk',
     templateName: 'Nginx Ops',
     ocoWindowStartIso: PENCERE_BAS,
     ocoWindowEndIso: PENCERE_SON,

@@ -832,5 +832,12 @@
   },
   "smart": {
     "domain": "KURUM"
+  },
+  "awx": {
+    "aciklama": "AWX sunucu ADLARININ onekleri (Admin > Ansible'daki sunucu adi; bosluk, tire ve alt cizgi yok sayilir, buyuk / kucuk harf duyarsiz). Kuruma ozgu: koda yazilmaz.",
+    "kuyrukSunucuOneki": "ornekawx",
+    "envanterYenilemeSunucusu": "ornekawx2",
+    "tasimaKaynak": "ornekawx2",
+    "tasimaHedef": "ornekawx3"
   }
 }

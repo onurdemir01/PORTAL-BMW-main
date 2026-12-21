@@ -156,7 +156,7 @@ test('PT6 @@SPAPKG ayristirma: CRLF, bicim disi satir atlanir, bolum yoksa null'
     [
       '@@HOST ORNGXP40',
       '@@SPAPKG',
-      'ges-pension-fund-ch-prod\tfund-coach-app-v0\tvar\t0.0.11-1-prod\tc7e374461abb\tb7d870101bd9\t953\t2026-11-16 16:44\t1',
+      'bok-yukecuz-dozu-ch-prod\tdozu-turol-app-v0\tvar\t0.0.11-1-prod\tc7e374461abb\tb7d870101bd9\t953\t2026-11-16 16:44\t1',
       'ns\tgone\tyok\t-\t-\t-\t0\t-\t1',
       'ns\tkisa\tvar',
       'ns/kotu\tapp\tvar\tv\ti\tc\t1\t-\t1',
@@ -168,8 +168,8 @@ test('PT6 @@SPAPKG ayristirma: CRLF, bicim disi satir atlanir, bolum yoksa null'
   );
   assert.equal(d.pkgs.length, 2);
   assert.deepEqual(d.pkgs[0], {
-    ns: 'ges-pension-fund-ch-prod',
-    app: 'fund-coach-app-v0',
+    ns: 'bok-yukecuz-dozu-ch-prod',
+    app: 'dozu-turol-app-v0',
     durum: 'var',
     version: '0.0.11-1-prod',
     icerik: 'c7e374461abb',
