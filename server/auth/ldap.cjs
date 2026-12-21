@@ -1,6 +1,7 @@
 // server/auth/ldap.cjs — ldapts tabanli LDAP/LDAPS kimlik dogrulama
 'use strict';
 
+const { esitSabitZaman } = require('../util/guvenlik-yardimci.cjs');
 const fs = require('node:fs');
 const { Client } = require('ldapts');
 const { normalizeUsername } = require('./utils.cjs');
@@ -746,7 +747,7 @@ function authenticateLocal(username, password) {
     }
   }
 
-  if (adminMi && localAdminPass && password === localAdminPass) {
+  if (adminMi && esitSabitZaman(password, localAdminPass)) {
     return {
       username: localAdmin.toLowerCase(),
       dn: null,
@@ -758,7 +759,7 @@ function authenticateLocal(username, password) {
       photoUrl: null
     };
   }
-  if (userMi && localUserPass && password === localUserPass) {
+  if (userMi && esitSabitZaman(password, localUserPass)) {
     return {
       username: localUser.toLowerCase(),
       dn: null,

@@ -196,7 +196,7 @@ beforeEach(() => {
     adim: 'stop',
     jobId: 500,
     awxServerId: 1,
-    sunucuAdi: 'maestro',
+    sunucuAdi: 'awx1',
     status: 'successful',
     bitti: true,
     output: 'PLAY RECAP',

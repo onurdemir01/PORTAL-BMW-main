@@ -350,7 +350,7 @@ const AppNameStep: React.FC<Props> = ({
           return;
         }
         setDeniedMessage('');
-        if (!r || !r.cached) {
+        if (!r?.cached) {
           setItems([]);
           setFailed([]);
           setDenied(false);

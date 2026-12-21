@@ -311,9 +311,9 @@ function ortam(ayar = {}) {
     dbx: db,
     getServerById: (n) =>
       ({
-        2: { id: 2, name: 'maestro2', url: 'https://maestro2.local' },
-        3: { id: 3, name: 'maestro3', url: 'https://maestro3.local' },
-        4: { id: 4, name: 'maestro2-takma', url: 'https://MAESTRO2.local/' },
+        2: { id: 2, name: 'awx2', url: 'https://awx2.local' },
+        3: { id: 3, name: 'awx3', url: 'https://awx3.local' },
+        4: { id: 4, name: 'awx2-takma', url: 'https://AWX2.local/' },
         ...(ayar.sunucular || {})
       })[Number(n)] || null,
     readSsItems: () => items.map((i) => ({ ...i })),
@@ -899,7 +899,7 @@ test('ST23 geri alma: kaynak sunucu yoksa 409; kart baska baga donmusse yalniz k
     body: { to: 3, toT: 30, planHash: s.planHash, denemesizGerekce: 'zararsiz okuma servisi' }
   });
   let kayit = o.gocler.find((g) => g.status === 'TASINDI');
-  // maestro2 Portal'dan kaldirildi
+  // awx2 Portal'dan kaldirildi
   const asilSunucu = o.deps.getServerById;
   o.deps.getServerById = (n) => (Number(n) === 2 ? null : asilSunucu(n));
   let k2 = sahteApp();
@@ -995,7 +995,7 @@ test('ST24 denetim kayitlari, onbellek kirli isareti, hazirlik yarisi, istemciye
   assert.ok(!/flowKey/.test(JSON.stringify(d.govde)), 'detay ayar JSONunu donduruyor');
   const on = await cagir(o.rotalar, 'get', `${P}/geri-al-onizleme`);
   assert.equal(on.govde.kayit.uygulanan, undefined, 'onizleme ayar JSONunu donduruyor');
-  assert.equal(on.govde.kaynakSunucuAdi, 'maestro2');
+  assert.equal(on.govde.kaynakSunucuAdi, 'awx2');
   // Hazirlik iptali denetlenir
   const o2 = ortam();
   await cagir(o2.rotalar, 'post', `${P}/hedef`, { body: { to: 3, toT: 30 } });

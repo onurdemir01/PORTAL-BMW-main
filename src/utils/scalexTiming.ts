@@ -1,4 +1,4 @@
-// ScaleX keşif SÜRE KIRILIMI — iş başına "40 sn nerede" cevabı.
+// src/utils/scalexTiming.ts — ScaleX keşif SÜRE KIRILIMI — iş başına "40 sn nerede" cevabı.
 //
 // AWX 3365168/81/88 (2026-09-30): runner 3–8 sn sürerken iş 40+ sn sürüyordu ve
 // fark loglardaki zaman damgalarından ELLE çıkarıldı (asıl kayıp SSH modül

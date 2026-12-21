@@ -1,3 +1,4 @@
+// src/components/common/Toast.tsx — bildirim balonu
 import React, { useEffect } from 'react';
 import {
   CheckCircleIcon,

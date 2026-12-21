@@ -353,7 +353,7 @@ function initUyumMetni(init: ShSummaryV3['init']): { metin: string; tone: ShSeve
   if (init.missingFiles) {
     parca.push(`${init.missingFiles} eksik`);
   }
-  if (init.refDiffFiles && init.refDiffFiles.length) {
+  if (init.refDiffFiles?.length) {
     parca.push(`${init.refDiffFiles.length} dosyada çoğunluk repo referansından farklı`);
   }
   // OLCUT DOSYASI (kullanici 2026-10-06): uyum yalniz start.sh uzerinden olculuyor. Bunu
@@ -965,7 +965,7 @@ export function retirementAyrimMetni(toplam: number, ret: number | null | undefi
  */
 function TaramadanDusenBandi({ td }: Readonly<{ td: TaramadanDusen | null | undefined }>) {
   const [acik, setAcik] = useState(false);
-  if (!td || !td.sayi) {
+  if (!td?.sayi) {
     return null;
   }
   return (
@@ -1513,7 +1513,7 @@ function KapsamaSatiri({
         className="px-2.5 py-1.5 text-right tabular-nums"
         style={{ color: env - tar > 0 ? SEV.danger.color : 'var(--text-muted)' }}
         title={
-          eksikHosts && eksikHosts.length
+          eksikHosts?.length
             ? `Veri gelmeyen (ilk ${eksikHosts.length}): ${eksikHosts.join(', ')}`
             : undefined
         }
@@ -4555,7 +4555,7 @@ function HostModal({
  * yokluğudur — "7 gündür istek yok" iddiasının dayanağı sayılamaz.
  */
 function LogKanit({ f }: Readonly<{ f: ShFinding }>) {
-  if (!f.logs || !f.logs.length) {
+  if (!f.logs?.length) {
     return null;
   }
   // OLCULDU = okundu VE sayi >= 0 (v3: -1 degismezi). Sunucu read=true dese bile -1/null kanit degil.
@@ -4964,7 +4964,7 @@ export function FindingsTab({
   const autoStartDuzelt = useCallback(
     async (f: { host: string; fix?: ShFix | null }) => {
       const fix = f.fix;
-      if (!fix || !fix.jvm || fix.gen == null) {
+      if (!fix?.jvm || fix.gen == null) {
         return;
       }
       const ac = fix.action === 'jboss_autostart_on';

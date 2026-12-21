@@ -433,7 +433,7 @@ let ALIM: unknown = {
   aralikSn: 120,
   geriGun: 7,
   sonTarama: '2026-11-21T09:00:00Z',
-  sablon: { templateId: 77, serverId: 1, sunucuAdi: 'Maestro2' },
+  sablon: { templateId: 77, serverId: 1, sunucuAdi: 'AWX2' },
   neden: null,
   hata: null,
   bulunan: 2,
@@ -1201,7 +1201,7 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
     alimMock.mockClear();
     const { unmount } = render(<RebootKontroluTab />);
     const not = await screen.findByTestId('rc-awx-alim');
-    expect(not.textContent).toMatch(/Maestro2 · şablon #77/);
+    expect(not.textContent).toMatch(/AWX2 · şablon #77/);
     expect(not.textContent).toMatch(/son 7 günde 2 biten iş/);
     expect(not.textContent).toMatch(/iş #501: kayıt #3 \(önce\) olarak alındı/);
     expect(not.textContent).toMatch(/iş #502: alınmadı — Portal'dan başlatılmış/);

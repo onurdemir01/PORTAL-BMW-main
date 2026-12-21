@@ -524,7 +524,7 @@ Tanımsız
 LogX — Legacy Log Keşfi
 logx_legacy_discovery · legacy_discovery
 Bir uygulamanın /vhosting ve /vhosting8 altındaki log dosyalarını (salt-okunur, find) keşfeder.
-AWX: Maestro 2
+AWX: AWX 2
 DB: #2139
 ```
 
@@ -534,7 +534,7 @@ DB: #2139
 LogX — Legacy Log Transferi
 logx_legacy_transfer · legacy_transfer
 Seçilen log dosyalarını zip'leyip portalın okuyabildiği staging dizinine bırakır.
-AWX: Maestro 2
+AWX: AWX 2
 DB: #2140
 ```
 
@@ -544,7 +544,7 @@ DB: #2140
 LogX — OCP Namespace Keşfi
 logx_ocp_namespace_discovery · ocp_namespace_discovery
 Seçilen cluster(lar)da kullanıcının erişebildiği namespace/proje listesini (oc get projects, salt-okunur) getirir.
-AWX: Maestro 2
+AWX: AWX 2
 DB: #2142
 ```
 
@@ -554,7 +554,7 @@ DB: #2142
 LogX — OCP Pod Log Keşfi+Çekme
 logx_ocp_discover_fetch · ocp_discover_fetch
 Seçilen cluster(lar)da uygulama adına eşleşen tüm pod'ların loglarını çeker, zip'ler, staging dizinine bırakır.
-AWX: Maestro 2
+AWX: AWX 2
 DB: #2141
 ```
 

@@ -1,6 +1,6 @@
 // server/ansible/__tests__/awx-sunucu-devre-disi.test.js
 //
-// AWX sunucusunu devre disi birakma (2026-10-26). Kullanici: "maestro 1'e olan baglantiyi
+// AWX sunucusunu devre disi birakma (2026-10-26). Kullanici: "AWX 1'e olan baglantiyi
 // kapatmak istiyorum ... Ansible info'da bunu kaldiramiyorum ... 2-3 yilda bir."
 //   AD1 ozet temiz: engel / uyari yok, kapatilabilir
 //   AD2 her engel sayilir ve kapatmayi engeller
@@ -46,7 +46,7 @@ const bos = () => ({ rows: [{ n: 0 }] });
 
 test('AD1 ozet temiz: kapatilabilir', async () => {
   const db = sahteDb((sql) => (/COUNT|CASE WHEN/.test(sql) ? bos() : { rows: [] }));
-  const o = await bagimlilikOzeti(2, { db, env: {}, sunucuUrl: 'https://maestro2.fw' });
+  const o = await bagimlilikOzeti(2, { db, env: {}, sunucuUrl: 'https://awx2.fw' });
   assert.deepEqual(o.engeller, []);
   assert.deepEqual(o.uyarilar, []);
   assert.deepEqual(o.okunamayan, []);
@@ -74,7 +74,7 @@ test('AD2 her engel sayilir ve kapatmayi engeller', async () => {
   const anahtarlar = _ENGELLER.map((e) => e.anahtar).sort();
   assert.deepEqual(anahtarlar, ['kilit', 'logx', 'oco', 'opsx', 'retirement', 'scalex', 'smart']);
   const oco = _ENGELLER.find((e) => e.anahtar === 'oco').sql;
-  assert.match(oco, /'AWX_SCHEDULED'/, 'maestro nun kendi zamanlamasi engel sayilmiyor');
+  assert.match(oco, /'AWX_SCHEDULED'/, 'awx1 nun kendi zamanlamasi engel sayilmiyor');
 });
 
 test('AD2b Retirement ucus sahipligi guncel registry konumundan bagimsizdir', async () => {
@@ -330,9 +330,9 @@ test('AD4 uyarilar', async () => {
     AWX_LOGX_SERVER_ID: '1',
     OPSX_AWX_SERVER_ID: '2',
     SCALEX_AWX_SERVER_ID: ' 1 ',
-    AWX_URL: 'https://MAESTRO.fwsirket.invalid/'
+    AWX_URL: 'https://AWX1.fwsirket.invalid/'
   };
-  const o = await bagimlilikOzeti(1, { db, env, sunucuUrl: 'https://maestro.fwsirket.invalid' });
+  const o = await bagimlilikOzeti(1, { db, env, sunucuUrl: 'https://awx1.fwsirket.invalid' });
   const k = Object.fromEntries(o.uyarilar.map((u) => [u.anahtar, u]));
   assert.deepEqual(k.ss.ornekler, ['Nginx - RVP Operations']);
   assert.deepEqual(k.kayit.ornekler, ['opsx_was_restart']);
@@ -342,7 +342,7 @@ test('AD4 uyarilar', async () => {
   assert.equal(o.kapatilabilir, true, 'uyari kapatmayi engellememeli');
 
   // #1 disi sunucuda sunucusuz kayit uyarisi yok; AWX_URL baska sunucudaysa uyari yok
-  const o2 = await bagimlilikOzeti(2, { db, env, sunucuUrl: 'https://maestro2.fwsirket.invalid' });
+  const o2 = await bagimlilikOzeti(2, { db, env, sunucuUrl: 'https://awx2.fwsirket.invalid' });
   assert.equal(
     o2.uyarilar.some((u) => u.anahtar === 'kayit_bos'),
     false
@@ -365,21 +365,21 @@ test('AD5 sorgular parametreli', async () => {
 
 test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, sirri maskelenir', async () => {
   for (const no of [1, 2]) {
-    process.env[`AWX_${no}_URL`] = `https://maestro${no}.ornek.test`;
+    process.env[`AWX_${no}_URL`] = `https://awx1${no}.ornek.test`;
     process.env[`AWX_${no}_TOKEN`] = ENV_SIR[no];
   }
   let satirlar = [
     {
       server_no: 1,
-      name: 'maestro',
-      url: 'https://maestro1.ornek.test',
+      name: 'awx1',
+      url: 'https://awx1.ornek.test',
       enabled: false,
       token: DB_SIR_1
     },
     {
       server_no: 2,
-      name: 'maestro2',
-      url: 'https://maestro2.ornek.test',
+      name: 'awx2',
+      url: 'https://awx2.ornek.test',
       enabled: true,
       token: DB_SIR_2
     }
@@ -403,7 +403,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
   assert.equal(runner.getServerById(1), null);
   const h = runner._sunucuYokHatasi(1);
   assert.equal(h.code, 'awx_server_missing');
-  assert.match(h.message, /#1 \(maestro\) devre dışı/);
+  assert.match(h.message, /#1 \(awx1\) devre dışı/);
   assert.equal(runner._sunucuYokHatasi(5).message, 'AWX sunucusu bulunamadı.');
   assert.equal(runner.redactSecrets(`cikti ${DB_SIR_1} ${ENV_SIR[1]}`), 'cikti *** ***');
   await assert.rejects(
@@ -422,21 +422,21 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
 });
 
 test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltmez', async () => {
-  process.env.AWX_1_URL = 'https://maestro1.reload.test';
+  process.env.AWX_1_URL = 'https://awx1.reload.test';
   process.env.AWX_1_TOKEN = YENI_ENV_SIR;
   let hata = false;
   const satirlar = [
     {
       server_no: 1,
-      name: 'maestro',
+      name: 'awx1',
       url: process.env.AWX_1_URL,
       enabled: true,
       token: YENI_DB_SIR_1
     },
     {
       server_no: 2,
-      name: 'maestro2',
-      url: 'https://maestro2.reload.test',
+      name: 'awx2',
+      url: 'https://awx2.reload.test',
       enabled: true,
       token: YENI_DB_SIR_2
     }

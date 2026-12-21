@@ -118,7 +118,7 @@ export default function VeriKatalogu() {
         setData(r);
         setErr('');
       } else {
-        setErr((r && r.message) || 'Veri kataloğu alınamadı.');
+        setErr(r?.message || 'Veri kataloğu alınamadı.');
       }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));

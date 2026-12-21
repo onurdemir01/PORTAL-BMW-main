@@ -186,8 +186,10 @@ export interface ScaleXStateItem {
 }
 
 export interface ScaleXDiscoveryResult {
-  overallStatus: 'ok' | 'warning' | 'partial' | 'error' | string;
-  mode: DiscoveryMode | string;
+  /** Bilinen: 'ok', 'warning', 'partial', 'error' (baska deger de gelebilir). */
+  overallStatus: string;
+  /** Bilinen: DiscoveryMode (baska deger de gelebilir). */
+  mode: string;
   namespace: string;
   clusters: string[];
   failedClusters: string[];
@@ -212,20 +214,24 @@ export interface ScaleXTargetResult {
   cluster: string;
   app: string;
   kind: string;
-  status: 'OK' | 'WARN' | 'FAIL' | string;
+  /** Bilinen: 'OK', 'WARN', 'FAIL' (baska deger de gelebilir). */
+  status: string;
   detail: string;
 }
 
 export interface ScaleXRunResult {
-  overallStatus: 'OK' | 'WARN' | 'FAIL' | string;
+  /** Bilinen: 'OK', 'WARN', 'FAIL' (baska deger de gelebilir). */
+  overallStatus: string;
   /** `validation` = girdi doğrulaması düştü, cluster'a hiç dokunulmadı. */
-  stage: 'execution' | 'validation' | string;
+  /** Bilinen: 'execution', 'validation' (baska deger de gelebilir). */
+  stage: string;
   mode: string;
   action: string;
   namespace: string;
   clusters: string[];
   apps: string[];
-  catalogSource: 'portal' | 'file' | string;
+  /** Bilinen: 'portal', 'file' (baska deger de gelebilir). */
+  catalogSource: string;
   /** Hiçbir şey uygulanmadı çünkü ön kontrol düştü — FAIL'den AYRI gösterilmeli. */
   strictBlocked: boolean;
   counts: {
@@ -491,7 +497,8 @@ export interface ScaleXStoppedItem {
   stoppedBy: string | null;
   stoppedAt: string | null;
   lastSeenAt: string | null;
-  driftStatus: 'in_sync' | 'missing_on_cluster' | 'unknown_to_portal' | string;
+  /** Bilinen: 'in_sync', 'missing_on_cluster', 'unknown_to_portal' (baska deger de gelebilir). */
+  driftStatus: string;
   /**
    * Kaç kez geri alınmaya ÇALIŞILDI. `0` = hiç denenmedi, `>0` = denendi ve OLMADI.
    * Başarılı geri almada satır zaten silinir, yani bu alan yalnızca başarısız

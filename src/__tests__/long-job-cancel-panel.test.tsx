@@ -44,7 +44,7 @@ const TEMPLATES = {
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       ok: true,
       templates: [
         { id: 42, name: 'nginx_config_audit', kind: 'job' },
@@ -56,7 +56,7 @@ const TEMPLATES = {
 };
 const job = (over: Record<string, unknown>) => ({
   serverId: 1,
-  serverName: 'maestro2',
+  serverName: 'awx2',
   kind: 'job',
   jobId: 700,
   jobName: 'nginx_config_audit',
@@ -82,7 +82,7 @@ const tick = (over: Record<string, unknown> = {}) => ({
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       ok: true,
       error: null,
       running: 3,
@@ -121,7 +121,7 @@ const STATUS = {
   attempts: [
     {
       at: '2026-10-03T10:00:00Z',
-      serverName: 'maestro2',
+      serverName: 'awx2',
       kind: 'job',
       jobId: 700,
       jobName: 'nginx_config_audit',
@@ -132,7 +132,7 @@ const STATUS = {
     },
     {
       at: '2026-10-03T09:00:00Z',
-      serverName: 'maestro2',
+      serverName: 'awx2',
       kind: 'job',
       jobId: 650,
       jobName: 'nginx_config_audit',
@@ -183,7 +183,7 @@ const TOKENS = {
   servers: [
     {
       serverId: 1,
-      serverName: 'maestro2',
+      serverName: 'awx2',
       serverKnown: true,
       defined: false,
       owner: null,
@@ -197,7 +197,7 @@ const TOKENS = {
 };
 const TANIMLI = {
   serverId: 1,
-  serverName: 'maestro2',
+  serverName: 'awx2',
   serverKnown: true,
   defined: true,
   owner: 'denizkaya3',
@@ -437,7 +437,7 @@ describe('LongJobCancelPanel', () => {
           scanHealth: [
             {
               serverId: 1,
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'workflow',
               fails: 3,
               since: 'x',
@@ -450,7 +450,7 @@ describe('LongJobCancelPanel', () => {
           attempts: [
             {
               at: '2026-10-03T10:05:00Z',
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'workflow',
               outcome: 'scan_failed',
               ok: false,
@@ -459,7 +459,7 @@ describe('LongJobCancelPanel', () => {
             },
             {
               at: '2026-10-03T10:00:00Z',
-              serverName: 'maestro2',
+              serverName: 'awx2',
               kind: 'job',
               jobId: 650,
               jobName: 'nginx_config_audit',
@@ -474,7 +474,7 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-scan-failing');
     expect(band.textContent).toMatch(/OTOMATİK İPTAL ÇALIŞMIYOR/);
-    expect(band.textContent).toMatch(/maestro2 workflow job listesi 3 taramadır okunamıyor/);
+    expect(band.textContent).toMatch(/awx2 workflow job listesi 3 taramadır okunamıyor/);
     expect(band.textContent).toMatch(/401/);
     const den = screen.getByTestId('ljc-attempts');
     expect(den.textContent).not.toMatch(/#undefined/);
@@ -501,7 +501,7 @@ describe('LongJobCancelPanel', () => {
     );
     const row = await within(sec).findByTestId('ljc-token-row-1');
     expect(within(row).getByText('tanımlı değil')).toBeInTheDocument();
-    const input = within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement;
+    const input = within(row).getByLabelText("awx2 iptal token'ı") as HTMLInputElement;
     expect(input.type).toBe('password');
     fireEvent.change(input, { target: { value: SIR } });
     fireEvent.click(within(row).getByText('Kaydet'));
@@ -516,9 +516,7 @@ describe('LongJobCancelPanel', () => {
       expect(within(screen.getByTestId('ljc-token-row-1')).getByText('tanımlı')).toBeInTheDocument()
     );
     const row2 = screen.getByTestId('ljc-token-row-1');
-    expect((within(row2).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).value).toBe(
-      ''
-    );
+    expect((within(row2).getByLabelText("awx2 iptal token'ı") as HTMLInputElement).value).toBe('');
     expect(row2.textContent).toMatch(/Token sahibi: denizkaya3/);
     expect(row2.textContent).toMatch(/giren: admin_ayse/);
     expect(row2.textContent).toMatch(/son doğrulama: geçerli/);
@@ -585,9 +583,9 @@ describe('LongJobCancelPanel', () => {
       /ENV_OVERRIDES_ENCRYPTION_KEY tanımlı değil/
     );
     const row = screen.getByTestId('ljc-token-row-1');
-    expect(
-      (within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).disabled
-    ).toBe(true);
+    expect((within(row).getByLabelText("awx2 iptal token'ı") as HTMLInputElement).disabled).toBe(
+      true
+    );
     expect((within(row).getByText('Kaydet') as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -609,7 +607,7 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-token-invalid');
     expect(band.textContent).toMatch(/İPTAL TOKEN'I GEÇERSİZ/);
-    expect(band.textContent).toContain('maestro2 (denizkaya3)');
+    expect(band.textContent).toContain('awx2 (denizkaya3)');
     const row = await screen.findByTestId('ljc-token-row-1');
     expect(within(row).getByText("İPTAL TOKEN'I GEÇERSİZ")).toBeInTheDocument();
   });
@@ -658,7 +656,7 @@ describe('LongJobCancelPanel', () => {
     expect(c43.textContent).toContain('Admin YOK (denizkaya3)');
     const once = n;
     const row = await screen.findByTestId('ljc-token-row-1');
-    fireEvent.change(within(row).getByLabelText("maestro2 iptal token'ı"), {
+    fireEvent.change(within(row).getByLabelText("awx2 iptal token'ı"), {
       target: { value: SIR }
     });
     fireEvent.click(within(row).getByText('Kaydet'));

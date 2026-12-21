@@ -1,5 +1,5 @@
-import { safeJson, okJson } from './http';
 // src/api/ansibleApi.ts — AWX runner API client
+import { safeJson, okJson } from './http';
 
 const BASE = '/api/ansible';
 
@@ -135,6 +135,12 @@ export interface AwxServer {
   configured: boolean;
 }
 
+/** Self Servis Tasima varsayilan cifti: kurum ayarindaki AWX ad onekleri (normal bicim). */
+export interface TasimaVarsayilan {
+  kaynak: string;
+  hedef: string;
+}
+
 export interface AwxServerHealth {
   id: number;
   name: string;
@@ -177,8 +183,11 @@ export const ansibleApi = {
     message?: string;
   }> => fetch(`${BASE}/awx/health`).then(safeJson),
 
-  servers: (): Promise<{ ok: boolean; servers: AwxServer[] }> =>
-    fetch(`${BASE}/servers`).then(okJson),
+  servers: (): Promise<{
+    ok: boolean;
+    servers: AwxServer[];
+    tasimaVarsayilan?: TasimaVarsayilan;
+  }> => fetch(`${BASE}/servers`).then(okJson),
 
   templates: (
     serverId: number
@@ -203,7 +212,7 @@ export const ansibleApi = {
   clusters: (): Promise<{ ok: boolean; clusters: OcpCluster[] }> =>
     fetch(`${BASE}/clusters`).then(safeJson),
 
-  // Dashboard "Kuyruktaki Ansible İşleri" karti — Maestro/Maestro2'de su an
+  // Dashboard "Kuyruktaki Ansible İşleri" karti — AWX1/AWX2'de su an
   // kuyrukta/calisan job'lar (pending|waiting|running).
   recentJobs: (): Promise<{ ok: boolean; servers: RecentAwxJobsServer[] }> =>
     fetch(`${BASE}/awx/recent-jobs`).then(okJson),

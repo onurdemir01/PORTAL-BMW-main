@@ -1,3 +1,4 @@
+// src/components/common/StatTile.tsx — istatistik kutusu
 import React from 'react';
 import { ArrowUpIcon, ArrowDownIcon, MinusIcon } from '@heroicons/react/24/outline';
 

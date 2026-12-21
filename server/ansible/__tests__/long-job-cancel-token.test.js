@@ -258,7 +258,7 @@ before(async () => {
   awx.port = awx.srv.address().port;
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.port}`;
   process.env.AWX_1_TOKEN = SVC;
-  process.env.AWX_1_NAME = 'maestro-test';
+  process.env.AWX_1_NAME = 'awx1-test';
 
   awx2.srv = http.createServer((req, res) => {
     req.resume();

@@ -132,7 +132,7 @@ const ANAHTAR = 'ENV_OVERRIDES_ENCRYPTION_KEY';
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${awx.address().port}`;
-  satir = { server_no: 2, name: 'Maestro', url, enabled: 1 };
+  satir = { server_no: 2, name: 'AWX1', url, enabled: 1 };
   const log = console.log;
   console.log = () => {};
   runner = require('../runner.cjs');
@@ -164,7 +164,7 @@ beforeEach((t) => {
   process.env[ANAHTAR] = randomBytes(32).toString('hex');
   satir = {
     server_no: 2,
-    name: 'Maestro',
+    name: 'AWX1',
     url,
     enabled: 1,
     username: 'svc',

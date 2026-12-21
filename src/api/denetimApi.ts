@@ -88,7 +88,8 @@ export interface NginxAuditRefFile {
   /** sunucuda var, referansta yok */
   extra: number;
   details: {
-    kind: 'missing' | 'changed' | 'extra' | string;
+    /** Bilinen: 'missing', 'changed', 'extra' (baska deger de gelebilir). */
+    kind: string;
     key: string;
     ref: string | null;
     server: string | null;
@@ -287,7 +288,8 @@ export interface InitScriptStat {
   unreadableHosts?: string[];
   rawVariantCount?: number;
   /** 'ekip' = depodaki surum (dbo.InitScriptsReference), 'cogunluk' = en yaygin surum. */
-  referenceSource?: 'ekip' | 'cogunluk' | string | null;
+  /** Bilinen: 'ekip', 'cogunluk' (baska deger de gelebilir). */
+  referenceSource?: string | null;
   referenceHash?: string | null;
   referenceNorm?: string | null;
   referenceCount?: number;
@@ -333,7 +335,8 @@ export interface InitScriptsResult {
   formatOnlyHosts?: number;
   crlfHosts?: number;
   /** 'ekip' (hepsi depo surumu), 'karma' (bazilari), 'cogunluk'. */
-  referenceSource?: 'ekip' | 'karma' | 'cogunluk' | string | null;
+  /** Bilinen: 'ekip', 'karma', 'cogunluk' (baska deger de gelebilir). */
+  referenceSource?: string | null;
   detailAvailable?: boolean;
   teamReferenceAvailable?: boolean;
   /** Ayrinti/referans tablolari okunamadi; ekran ham hash + cogunlukla calisiyor. */
@@ -345,7 +348,8 @@ export interface InitScriptsResult {
   loadedAt?: string | null;
   ageMinutes?: number | null;
   ageDays?: number | null;
-  ageSource?: 'load_date' | 'scan_date' | string | null;
+  /** Bilinen: 'load_date', 'scan_date' (baska deger de gelebilir). */
+  ageSource?: string | null;
   /**
    * 2026-09-24: OREVM / ORPRV onekli sunucular genel envanterden AYRI raporlanir.
    * Cogunluk genel envanterden hesaplanir, bu sunucular AYNI cogunluga gore olculur.
@@ -506,13 +510,15 @@ export interface WebAppVhost {
   confFile: string;
   product: string;
   /** Nereden bulundu: 'ad' (sertifika/Server Hub ad eslesmesi), 'ajp' (yalniz AJP/proxy hedefi), 'ad+ajp'. */
-  kaynak?: 'ad' | 'ajp' | 'ad+ajp' | string;
+  /** Bilinen: 'ad', 'ajp', 'ad+ajp' (baska deger de gelebilir). */
+  kaynak?: string;
   /** AJP/proxy eslesmesinde vhost'un hedefi (host:port). */
   ajpHedef?: string;
   /** mod_cluster: vhost'un balancer adi (= uygulama adi). */
   mcBalancer?: string;
   /** Web sunucusunun sitesi (ad kuralindan): DNS -> VIP bu sitenin cozucusuyla okunur. */
-  site?: 'Pendik' | 'Ankara' | string;
+  /** Bilinen: 'Pendik', 'Ankara' (baska deger de gelebilir). */
+  site?: string;
   /** DNS bolgesi (2026-10-16): server_name'in kendi alanindan ('dmz' | 'fw'), yoksa uygulama domain'inden; null = Portal cozucusu. */
   dnsBolge?: string | null;
 }

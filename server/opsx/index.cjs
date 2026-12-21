@@ -315,6 +315,16 @@ async function resolveLegacyTargets(application, hosts, hostMajors) {
 // pod listesi zaten namespace'in tum pod'larini getiriyordu (arama kutusu uygulama adiyla
 // doldugu icin batch pod'lari gizli kaliyordu).
 const TUM_PODLAR = '*';
+// Kubernetes ad bicimi (2026-12-21): namespace ve uygulama adi OpsX playbook'larinda kabuga girer;
+// bicim disi deger (tirnak, $, bosluk, ters tirnak ...) AWX'e HIC gitmez. Namespace RFC 1123 etiketi
+// (en cok 63), uygulama nesne adi / etiket degeri (en cok 253) ya da TUM_PODLAR.
+const NAMESPACE_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/i;
+const UYGULAMA_ADI_RE = /^[a-z0-9]([-a-z0-9._]*[a-z0-9])?$/i;
+function k8sAdGecerli(ns, appN) {
+  const nsOk = ns.length <= 63 && NAMESPACE_RE.test(ns);
+  const appOk = appN === TUM_PODLAR || (appN.length <= 253 && UYGULAMA_ADI_RE.test(appN));
+  return nsOk && appOk;
+}
 
 async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzinli = false } = {}) {
   const envKey = String(env || '').trim();
@@ -364,6 +374,14 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
       throw Object.assign(new Error('Namespace/uygulama adı "," veya ";" içeremez.'), {
         status: 400
       });
+    }
+    if (!k8sAdGecerli(ns, appN)) {
+      throw Object.assign(
+        new Error(
+          'Geçersiz namespace ya da uygulama adı (Kubernetes ad biçimi: harf, rakam, - . _).'
+        ),
+        { status: 400 }
+      );
     }
     // YETKI KONTROLU: bu tenant/env grubundaki HERHANGI bir gercek cluster icin bu
     // namespace acikca kisitlanmissa (LogX v2 > Erisim Kisitlamalari) tum istek
@@ -2278,6 +2296,7 @@ function initOpsX(app) {
 }
 
 module.exports = {
+  _k8sAdGecerli: k8sAdGecerli,
   _resolveOpenshiftTargets: resolveOpenshiftTargets,
   TUM_PODLAR,
   initOpsX,

@@ -1,6 +1,6 @@
 // server/ansible/long-job-cancel.cjs — uzun suren AWX job'larini OTOMATIK IPTAL.
 //
-// Kullanici (2026-09-14): "Portal maestro'larda uzun suren job'lari kill etsin".
+// Kullanici (2026-09-14): "Portal AWX sunucularinda uzun suren job'lari kill etsin".
 // Kararlar (kullanici): esik 60 dk; YALNIZCA Admin ekraninda secilen template'ler;
 // mod: dogrudan iptal + Teams bildirimi.
 //

@@ -54,7 +54,7 @@ baglandigini dogrular. Teshis: `./deploy/run.sh prod status`, `tail -n 60 logs/p
 |---|---|---|
 | MSSQL (10.253.111.44) | 1453 TCP | TBMWANS — portal + envanter verisi |
 | LDAP (adds.fw.sirket.invalid) | 636 TCP | LDAPS kimlik dogrulama |
-| AWX (maestro/maestro2) | 443 TCP | Ansible template/job |
+| AWX (awx1/awx2) | 443 TCP | Ansible template/job |
 | Nobet API (gbnys) | 443 TCP | Nobetci bilgisi |
 | Dynatrace/Instana MCP | 443 TCP | Performance/AI Analist |
 

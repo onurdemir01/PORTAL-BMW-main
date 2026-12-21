@@ -251,7 +251,7 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
         return null;
       }
       const d = await r.json();
-      return d && d.ok ? (d as OturumOzeti) : null;
+      return d?.ok ? (d as OturumOzeti) : null;
     } catch {
       return null;
     }

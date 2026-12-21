@@ -1,7 +1,7 @@
 // server/inventory/__tests__/yenileme-gecmis-uclari.test.js - Envanter yenileme (AWX) ve gecmis yapilandirma
 // uclari gercek express ile (2026-11-24, kapsam PR-2). refresh-admin-only ve history-routes kaynak metnine bakar;
 // burada uclar kosar. Sahte: dis DB (mssql), Portal DB, AWX runner, gecmis modulleri.
-//   EY1 /refresh/run: Admin disi 403; secim dogrulamasi (bos, gecersiz, "tumu" + baska); Maestro2 yoksa 503;
+//   EY1 /refresh/run: Admin disi 403; secim dogrulamasi (bos, gecersiz, "tumu" + baska); AWX2 yoksa 503;
 //       tetik: tekillestirilmis secim AWX'e, gecmis + denetim; gecmis yazilamasa da basari; AWX hatasi durumu tasir
 //   EY2 /refresh/job-status: gecersiz no 400; baskasinin isi 403 (Admin acik, DB hiccup fail-open); durum + cikti
 //   EY3 gecmis okuma: /at /diff /series tarih dogrulamasi, gun sonu, gun tavani
@@ -124,6 +124,25 @@ sahte('inventory/history-scheduler.cjs', { tick: async (o) => ({ zorla: o.force,
 let srv;
 let base;
 let tazelendi = 0;
+// AWX sunucu ad onekleri kurum ayarindan (awx-adlari.cjs): ornek dosya acikca baglanir.
+const ORNEK_KURUM_AYARI = path.join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'deploy',
+  'kurum-ayari.ornek.json'
+);
+const oncekiKurumAyari = process.env.KURUM_AYAR_DOSYASI;
+process.env.KURUM_AYAR_DOSYASI = ORNEK_KURUM_AYARI;
+after(() => {
+  if (oncekiKurumAyari === undefined) {
+    delete process.env.KURUM_AYAR_DOSYASI;
+  } else {
+    process.env.KURUM_AYAR_DOSYASI = oncekiKurumAyari;
+  }
+});
+
 before(async () => {
   const hc = require('../history-config.cjs');
   const orijinal = hc.invalidateCache;
@@ -147,7 +166,7 @@ before(async () => {
 });
 after(() => srv.close());
 beforeEach((t) => {
-  R.sunucular = [{ id: 3, name: 'Maestro 2 AWX' }];
+  R.sunucular = [{ id: 3, name: 'Ornek AWX 2' }];
   Object.assign(R, {
     launch: { jobId: 77, status: 'pending' },
     launchHata: null,
@@ -180,7 +199,7 @@ async function istek(yol, { rol = 'Admin', kim, method = 'GET', body } = {}) {
   return { status: r.status, body: await r.json() };
 }
 
-test('EY1 /refresh/run: yetki, secim dogrulamasi, Maestro2, tetik', async () => {
+test('EY1 /refresh/run: yetki, secim dogrulamasi, AWX2, tetik', async () => {
   const run = (body, rol) => istek('/refresh/run', { method: 'POST', body, rol });
   assert.equal((await run({ choices: ['all'] }, 'User')).status, 403);
   for (const [body, re] of [
@@ -193,11 +212,15 @@ test('EY1 /refresh/run: yetki, secim dogrulamasi, Maestro2, tetik', async () => 
     assert.equal(r.status, 400, JSON.stringify(body));
     assert.match(r.body.message, re);
   }
-  R.sunucular = [{ id: 1, name: 'Maestro AWX' }];
-  assert.equal((await run({ choices: ['nginx'] })).status, 503, 'maestro (2 olmayan) secildi');
+  R.sunucular = [{ id: 1, name: 'Ornek AWX' }];
+  assert.equal(
+    (await run({ choices: ['nginx'] })).status,
+    503,
+    'kurum ayari oneki (ornekawx2) olmayan secildi'
+  );
   R.sunucular = [
     { id: 1, name: 'AWX Ana' },
-    { id: 3, name: 'maestro_2' }
+    { id: 3, name: 'ornek_awx_2' }
   ];
   const r = await run({ choices: [' NGINX ', 'jboss', 'nginx', ''] });
   assert.equal(r.status, 200, JSON.stringify(r.body));

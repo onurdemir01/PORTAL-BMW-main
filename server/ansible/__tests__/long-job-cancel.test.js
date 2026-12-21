@@ -9,13 +9,13 @@ const ljc = require('../long-job-cancel.cjs');
 const T0 = Date.parse('2026-09-14T10:00:00Z');
 const job = (over = {}) => ({
   serverId: 1,
-  serverName: 'maestro2',
+  serverName: 'awx2',
   jobId: 500,
   jobName: 'nginx_config_audit',
   templateId: 42,
   executer: 'odemir',
   started: '2026-09-14T08:00:00Z',
-  url: 'https://maestro2/#/jobs/500',
+  url: 'https://awx2/#/jobs/500',
   ...over
 });
 const CFG = ljc.normalizeConfig({
@@ -141,7 +141,7 @@ test('Teams karti: sunucu, job, baslatan, sure ve esik yazar', () => {
   const card = ljc.teamsCard(job(), 125.7, CFG);
   const txt = JSON.stringify(card);
   for (const s of [
-    'maestro2',
+    'awx2',
     '#500',
     'nginx_config_audit',
     'odemir',

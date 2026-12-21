@@ -52,9 +52,24 @@ function stagingRoots() {
   return [stagingRoot()];
 }
 
+// Var olan en derin ust dizin realpath ile cozulur, kalan parcalar eklenir: henuz olmayan bir yol da
+// kokle ayni bicimde karsilastirilir (macOS /var -> /private/var gibi bagli kokler).
+function gercekYol(p) {
+  const tam = path.resolve(p);
+  try {
+    return fs.realpathSync(tam);
+  } catch {
+    const ust = path.dirname(tam);
+    return ust === tam ? tam : path.join(gercekYol(ust), path.basename(tam));
+  }
+}
+
+// Sembolik bag cozulur (2026-12-21): staging altindaki bir bag kok DISINI gosteriyorsa reddedilir.
 function isUnderStagingRoot(filePath) {
-  const resolved = path.resolve(filePath);
-  return stagingRoots().some((root) => resolved === root || resolved.startsWith(root + path.sep));
+  const resolved = gercekYol(filePath);
+  return stagingRoots()
+    .map(gercekYol)
+    .some((root) => resolved === root || resolved.startsWith(root + path.sep));
 }
 
 // logx/v2/downloads.cjs.resolveStagedFile ile AYNI mantik: playbook'un bildirdigi yola
@@ -77,7 +92,7 @@ function resolveStagedFile({ stagedPath, filename }) {
   }
   for (const c of candidates) {
     try {
-      if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+      if (fs.existsSync(c) && fs.statSync(c).isFile() && isUnderStagingRoot(c)) {
         return c;
       }
     } catch {

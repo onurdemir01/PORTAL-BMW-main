@@ -1,7 +1,7 @@
 // server/ansible/__tests__/awx-token-401-yenile.test.js
 //
 // NEDEN VAR (2026-12-02): Portal ekraninda
-//   "Maestro 3: AWX HTTP 401: Authentication credentials were not provided."
+//   "AWX3: AWX HTTP 401: Authentication credentials were not provided."
 // Iki kusur:
 //   (1) Sunucu basina yolda 401 token onbellegini HIC dusurmuyordu: AWX'te erken iptal
 //       edilen token bitis tarihine kadar gonderiliyor, her istek 401 aliyordu.

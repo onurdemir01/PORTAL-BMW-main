@@ -300,7 +300,7 @@ describe('GeriAlPenceresi', () => {
   const onizleme = (ek: Record<string, unknown> = {}) => ({
     bagUygun: true,
     kayit: { id: 9, toTemplate: 30, fromServer: 2, fromTemplate: 20 },
-    kaynakSunucuAdi: 'maestro2',
+    kaynakSunucuAdi: 'awx2',
     engeller: [],
     okunamayan: [],
     bilgiDegisiklikleri: [{ alan: 'title', once: 'Eski', simdi: 'Yeni' }],
@@ -324,7 +324,7 @@ describe('GeriAlPenceresi', () => {
     const bitti = vi.fn();
     render(<GeriAlPenceresi satir={satir()} onKapat={vi.fn()} onBitti={bitti} />);
     expect(
-      await screen.findByText(/Kart #30 bağından kaynağa \(maestro2, template #20\)/)
+      await screen.findByText(/Kart #30 bağından kaynağa \(awx2, template #20\)/)
     ).toBeTruthy();
     expect(screen.getByText('Taşımadan sonra kartta değişenler (korunur)')).toBeTruthy();
     expect(screen.getByText('Hedefte 2 is gecmisi kalir')).toBeTruthy();

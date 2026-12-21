@@ -86,7 +86,7 @@ const veri = (o: Partial<RtIsCiktisi> = {}): RtIsCiktisi => ({
   adim: 'stop',
   jobId: 500,
   awxServerId: 1,
-  sunucuAdi: 'maestro',
+  sunucuAdi: 'awx1',
   status: 'running',
   bitti: false,
   output: 'PLAY [x]',
@@ -182,10 +182,8 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
     expect(kaliciMesaj('template_uyusmuyor', '', { jobId: 77 })).toBe(
       'AWX’teki #77 bu adımın playbook’u değil; çıktı gösterilmedi.'
     );
-    expect(
-      kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (maestro) devre dışı bırakıldı.')
-    ).toBe(
-      'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Bu işin çıktısı Portal arşivinde de yok.'
+    expect(kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (awx1) devre dışı bırakıldı.')).toBe(
+      'AWX sunucusu #1 (awx1) devre dışı bırakıldı. Bu işin çıktısı Portal arşivinde de yok.'
     );
     expect(kaliciMesaj('is_yok', '', { gecis: true })).toMatch(/‘Durumu tazele’/);
     expect(kaliciMesaj('http_403')).toMatch(/yalnız Admin/);
@@ -413,7 +411,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
         sunucuAdi: null,
         awxUrl: null,
         arsivTarihi: '2026-10-22T08:00:00.000Z',
-        uyari: 'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Portal arşivi gösteriliyor.'
+        uyari: 'AWX sunucusu #1 (awx1) devre dışı bırakıldı. Portal arşivi gösteriliyor.'
       })
     );
     goster();
@@ -421,7 +419,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
     expect(screen.getByText('arşivden')).toBeTruthy();
     expect(
       screen.getByText(
-        /AWX sunucusu #1 \(maestro\) devre dışı bırakıldı\. Portal arşivi gösteriliyor\./
+        /AWX sunucusu #1 \(awx1\) devre dışı bırakıldı\. Portal arşivi gösteriliyor\./
       )
     ).toBeTruthy();
     expect(screen.getByText('arşiv · durum bilinmiyor')).toBeTruthy();

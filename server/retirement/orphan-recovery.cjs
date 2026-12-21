@@ -1,3 +1,4 @@
+// server/retirement/orphan-recovery.cjs - sahipsiz Retirement kayitlarinin kurtarilmasi
 'use strict';
 
 const MAX_HISTORY_CLOCK_SKEW_MS = 5 * 60 * 1000;

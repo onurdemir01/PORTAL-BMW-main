@@ -24,6 +24,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **K21 (yeni):** CI'da ikinci, bağımsız sır tarayıcısı. gitleaks, sürüm ve digest sabit; ağ kapalı; değer gizli.
 - **K22 (yeni):** PR başlığı ve gövdesi K17 + K18 ile taranır (`--metin` kipi; `#` başlık satırları dahil). Gövde sonradan düzenlenirse `pr-metni.yml` yeniden tarar.
 - **`.gitignore`:** gerçek kurum ayarı adları (`deploy/kurum-ayari.json`, `*.uretim.json`) ve anahtar deposu uzantıları.
+- **AWX sunucu adları kurum ayarına taşındı (`awx.*`, `server/ansible/awx-adlari.cjs`):** Dashboard kuyruk kartı, envanter yenileme ve Self Servis Taşıma varsayılan çifti adları artık koddan değil kurum ayarından okur. Belge: `docs/KURUM-AYARI.md`. **Dağıtım:** üretim kurum ayarına `awx` bölümü eklenmeli; yoksa kuyruk kartı tüm sunucuları sorar, envanter yenileme "sunucu bulunamadı" der.
+- **Kod güvenlik incelemesi düzeltmeleri:**
+  - **OpsX komut enjeksiyonu:** namespace ve uygulama adı istemciden gelip bastion'da kabuğa giriyordu; yalnız `,` ve `;` reddediliyordu. Artık Kubernetes ad biçimi zorunlu (Portal). İkinci katman: OpsX playbook'larında istemci kaynaklı değerler `| quote` ile giriyor (değişen 5 playbook AWX'e kopyalanmalı). Test: KE1, KE2.
+  - **Sembolik bağ:** LogX ve OpsX indirmede staging kök denetimi `realpath` ile yapılıyor; kök dışını gösteren bağ servis edilmiyor.
+  - **Sabit zamanlı karşılaştırma:** yerel giriş parolası ve güvenilir başlık gizlisi `esitSabitZaman` (sha256 + `timingSafeEqual`) ile karşılaştırılıyor.
+  - **Oturumsuz health:** `/api/ansible/health`, `/api/logx/health` ve `/api/inventory/health` oturumsuz çağırana yalnız `ok` / `service` döner (SY1, SY5).
 
 ### Added (Server Hub › EAR Temizliği: içi dolu sahipsiz EAR / WAR'lar, 2026-12-17)
 
@@ -1051,7 +1057,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ### Fixed (AWX token: 401'de yenileme + AAP 2.5+ gateway token'ı, 2026-12-02)
 
-- **Belirti:** "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu başına AWX isteğinde 401 token önbelleğini düşürmüyordu: AWX'te erken iptal edilen / reddedilen token, önbellekteki bitiş tarihine kadar her istekte gönderiliyordu.
+- **Belirti:** "AWX3: AWX HTTP 401: Authentication credentials were not provided." Sunucu başına AWX isteğinde 401 token önbelleğini düşürmüyordu: AWX'te erken iptal edilen / reddedilen token, önbellekteki bitiş tarihine kadar her istekte gönderiliyordu.
 - **401'de tek yenileme:** Portal'ın kullanıcı adı/parola ile aldığı token 401 alırsa önbellekten düşer, yeni token alınır ve istek **bir kez** tekrarlanır (401 isteğin işlenmediği demek; launch için de güvenli). Döngü yok; yine 401 ise mesaj token kaynağını (uç) ve yenilendiğini söyler. JSON istekleri ve düz metin stdout aynı kuralda; eş zamanlı 401'ler tek token alımına iner. Statik token (Admin > AWX sunucuları > Token / `AWX_<no>_TOKEN`) yenilenmez, mesajı alanı değiştirmeyi ya da boşaltmayı söyler; çağıranın verdiği token (uzun iş iptal token'ı) aynen kalır.
 - **AAP 2.5+ gateway token'ı (sahada doğrulanmadı):** API tabanı `/api/controller/...` olan sunucuda token önce gateway'in `POST /api/gateway/v1/tokens/` ucundan (Basic) istenir; başarısızsa eski zincir (OAuth2, `<taban>/tokens/`) aynen çalışır, hata denenen her ucu HTTP koduyla yazar. Varsayılan `/api/v2` sunucularında davranış ve istekler değişmez. Önbellekten düşen token'lar da hata metinlerinde maskelenir.
 - **Token birikmesi yok:** yenilenen token da 401 alırsa sunucu 5 dk boyunca 401'de yeni token almaz (mesaj kalan süreyi söyler); ilk başarılı istekte ya da token önbelleği temizlenince bu bekleme kalkar. Önceden kalıcı 401'de her istek (iş izleyici 1,5 sn'de bir) AWX'te yeni bir token bırakıyordu. Çağıranın elinde kalan eski Portal token'ı, önbellekte geçerli yenisi varsa istekten önce onunla değişir (sayfalı / çok adımlı akışta her istek 401 + tekrar ödemez).

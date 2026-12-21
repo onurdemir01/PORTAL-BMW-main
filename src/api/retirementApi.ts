@@ -11,7 +11,8 @@ export interface RtWeb {
   confFile: string;
   trafik?: RtVhostTrafik;
   /** Nasil bulundu (2026-10-12): 'ad' = ServerName eslesmesi, 'ajp' = vhost'un mod_jk/proxy hedefi JVM portu, 'ad+ajp' = ikisi. */
-  kaynak?: 'ad' | 'ajp' | 'ad+ajp' | 'mc' | 'ad+mc' | 'ajp+mc' | 'ad+ajp+mc' | string;
+  /** Bilinen: 'ad', 'ajp', 'ad+ajp', 'mc', 'ad+mc', 'ajp+mc', 'ad+ajp+mc' (baska deger de gelebilir). */
+  kaynak?: string;
   ajpHedef?: string;
   /** mod_cluster: vhost'un balancer adi (= uygulama adi). Uye JVM dogrulanmaz. */
   mcBalancer?: string;

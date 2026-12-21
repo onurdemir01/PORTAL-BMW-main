@@ -189,7 +189,7 @@ function yenidenKullanilabilirSatirlar(
   rows: ScaleXWorkload[] | undefined,
   fetchedAt: number | null | undefined
 ): ScaleXWorkload[] | null {
-  if (!rows || !rows.length) {
+  if (!rows?.length) {
     return null;
   }
   if (typeof fetchedAt !== 'number' || !Number.isFinite(fetchedAt)) {

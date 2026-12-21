@@ -226,7 +226,7 @@ async function yoklaKayit(id: number): Promise<YoklamaSonucu> {
     }
     return {
       id,
-      hata: (r && r.message) || 'Kayıt okunamadı.',
+      hata: r?.message || 'Kayıt okunamadı.',
       kalici: !!r && r._httpStatus === 404
     };
   } catch (e) {
@@ -275,7 +275,7 @@ function YoklamaUyarisi({ h }: Readonly<{ h: YoklamaHatasi | undefined }>) {
 /** safeJson ok:false gövdesini döndürür (fırlatmaz): ikisini tek yola indirir. */
 function kayitAl(r: EtKayitYanit, varsayilan: string): EtKayit {
   if (!r || !r.ok || !r.kayit) {
-    throw new Error((r && r.message) || varsayilan);
+    throw new Error(r?.message || varsayilan);
   }
   return r.kayit;
 }
@@ -613,8 +613,8 @@ export default function EarTemizlikTab() {
     setHata(null);
     try {
       const r = await serverHubApi.earTemizlikListe();
-      if (!r || !r.ok) {
-        throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+      if (!r?.ok) {
+        throw new Error(r?.message || 'EAR temizliği listesi okunamadı.');
       }
       veriYaz(r);
       const hepsi = [...(r.kayitlar || [])];
@@ -693,8 +693,8 @@ export default function EarTemizlikTab() {
       let sonuc: YoklamaSonucu[];
       try {
         const r = await serverHubApi.earTemizlikListe();
-        if (!r || !r.ok) {
-          throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+        if (!r?.ok) {
+          throw new Error(r?.message || 'EAR temizliği listesi okunamadı.');
         }
         veriYaz(r);
         const hepsi = [...(r.kayitlar || [])];
@@ -834,7 +834,7 @@ export default function EarTemizlikTab() {
     try {
       const r = await serverHubApi.earTemizlikTopluOnKontrol(secim);
       if (!r || !Array.isArray(r.sonuclar)) {
-        throw new Error((r && r.message) || 'Toplu ön kontrol başlatılamadı.');
+        throw new Error(r?.message || 'Toplu ön kontrol başlatılamadı.');
       }
       setTopluSonuc(r);
       const baslayan = r.sonuclar.flatMap((x) => (x.ok && x.id != null ? [x.id] : []));

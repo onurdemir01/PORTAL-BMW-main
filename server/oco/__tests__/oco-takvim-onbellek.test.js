@@ -315,14 +315,14 @@ test('T7 kalici dispatcher: ayni anahtar ayni nesne; proxy ya da CA degisince es
   };
   let ca = ['ca1'];
   const caOku = () => ({ ca });
-  const url = 'https://servicerepository/x';
+  const url = 'https://oco-servis.ornek.invalid/x';
   const eskiProxy = process.env.OCO_PROXY_URL;
   try {
     delete process.env.OCO_PROXY_URL;
     const a = search.getDispatcher(url, { fabrika, caOku });
     const b = search.getDispatcher(url + '/y?z=1', { fabrika, caOku });
     assert.equal(a, b, 'her sayfada yeni dispatcher kuruldu (keep-alive yok)');
-    assert.equal(a.o.tlsOpts.servername, 'servicerepository');
+    assert.equal(a.o.tlsOpts.servername, 'oco-servis.ornek.invalid');
     assert.equal(a.o.tlsOpts.rejectUnauthorized, true);
     process.env.OCO_PROXY_URL = 'http://proxy:8080';
     const c = search.getDispatcher(url, { fabrika, caOku });

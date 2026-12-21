@@ -290,9 +290,9 @@ export function TopluTeyitPenceresi({
         kayitlar,
         ...(prodSayisi > 0 ? { ocoNo: ocoNo.trim() } : {})
       });
-      if (!r || !r.ok) {
-        setReddedilenler((r && r.reddedilenler) || []);
-        throw new Error((r && r.message) || 'Toplu silme başlatılamadı.');
+      if (!r?.ok) {
+        setReddedilenler(r?.reddedilenler || []);
+        throw new Error(r?.message || 'Toplu silme başlatılamadı.');
       }
       onGonderildi(
         kayitlar.map((x) => x.id),
@@ -489,7 +489,7 @@ export function UzlastirPenceresi({
         ...(not.trim() ? { not: not.trim() } : {})
       });
       if (!r || !r.ok || !r.kayit) {
-        throw new Error((r && r.message) || 'Kayıt uzlaştırılamadı.');
+        throw new Error(r?.message || 'Kayıt uzlaştırılamadı.');
       }
       onUzlasti(r.kayit);
     } catch (e) {
@@ -635,8 +635,8 @@ export function TopluIptalPenceresi({
     setHata(null);
     try {
       const r = await serverHubApi.earTemizlikTopluIptal(topluId);
-      if (!r || !r.ok) {
-        throw new Error((r && r.message) || 'Sıradakiler iptal edilemedi.');
+      if (!r?.ok) {
+        throw new Error(r?.message || 'Sıradakiler iptal edilemedi.');
       }
       onBitti(r.iptal ?? 0, r.suren ?? 0);
     } catch (e) {

@@ -664,7 +664,7 @@ export function NodePanel({
         }
         // Ankara önerisinden gelindi: sihirbaz bu grupla bir kez açılır.
         const b = baslangicRef.current;
-        if (b && b.grup) {
+        if (b?.grup) {
           baslangicRef.current = null;
           const es = b.esTalepId;
           if (es != null) {

@@ -1,5 +1,5 @@
-'use strict';
 // server/ansible/ss-erisim.cjs - Self Service otomasyonlarinda ekip bazli erisim (2026-10-26).
+'use strict';
 //
 // Kullanici: "bazi playbooklari sadece bazi ekiplere acabilmek istiyoruz ... default olarak
 // eklenen servisler kullanicilara kapali gelsin, istersek bazi ekiplere, istersek tum ekiplere

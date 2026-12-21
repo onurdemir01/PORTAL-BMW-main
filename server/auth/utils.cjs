@@ -1,4 +1,7 @@
+// server/auth/utils.cjs - kimlik dogrulama yardimcilari
 'use strict';
+
+const { esitSabitZaman } = require('../util/guvenlik-yardimci.cjs');
 
 function normalizeUsername(username) {
   if (!username) {
@@ -21,7 +24,7 @@ function trustedHeaderUser(req) {
   if (!secret) {
     return null;
   }
-  if (req.headers['x-portal-auth-secret'] !== secret) {
+  if (!esitSabitZaman(req.headers['x-portal-auth-secret'], secret)) {
     return null;
   }
   const username = req.headers['x-portal-user'];

@@ -1,5 +1,5 @@
-import { safeJson } from './http';
 // src/api/aiAnalystApi.ts — AI Analist API client (SSE stream tüketimi)
+import { safeJson } from './http';
 
 const BASE = '/api/ai-analyst';
 

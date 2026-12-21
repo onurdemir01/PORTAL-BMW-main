@@ -1,3 +1,4 @@
+// src/routes/ProtectedRoute.tsx — oturum isteyen yol
 import React, { useContext } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '@/contexts/AuthContext';

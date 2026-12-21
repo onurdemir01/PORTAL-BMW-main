@@ -19,7 +19,7 @@
 //   - Talep DURUMU SORGULAMA icin dokumanda HICBIR REST endpoint'i YOK.
 //
 // 2026-08-13: kardes ekibin GERCEK Django kaynagi (gar_selfserviceportal_uft paketi,
-// dashboard/servicerepository.py + loadbalancer/tasks.py check_state_all_ticket())
+// eski ic arac: durum sorgulayan betik + check_state_all_ticket())
 // incelenerek "ServiceRepository" adli AYRI bir sistem/host uzerinden reverse-engineer
 // edilmis bir durum sorgulama protokolu kullanildi (GET, authsiz, ayri host/config).
 //

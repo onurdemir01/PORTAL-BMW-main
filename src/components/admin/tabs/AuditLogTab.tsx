@@ -1,3 +1,4 @@
+// src/components/admin/tabs/AuditLogTab.tsx — Admin > Denetim Kaydi
 import React, { useState, useEffect, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { auditApi, type AuditLog } from '@/api/adminApi';

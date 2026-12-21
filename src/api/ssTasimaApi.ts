@@ -1,4 +1,4 @@
-// src/api/ssTasimaApi.ts — Admin > Self Servis Taşıma (maestro2 → maestro3, 2026-11-10).
+// src/api/ssTasimaApi.ts — Admin > Self Servis Taşıma (awx2 → awx3, 2026-11-10).
 // Sunucu: server/ansible/ss-tasima-rotalari.cjs. Hepsi Admin.
 //
 // Okuma uçları `okJson` (KATI): okunamayan rapor "servis yok" diye gösterilmesin.

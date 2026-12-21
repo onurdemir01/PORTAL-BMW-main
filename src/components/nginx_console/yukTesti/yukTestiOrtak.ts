@@ -1042,11 +1042,11 @@ export function turKodunuCoz(tur: string): { hiz: number; tekrar: number } | nul
  *  olmazsa TUR adi oldugu gibi. */
 export function turCumlesi(tur: string, adimlar: NlAdim[], birim: AdimBirimi): string {
   const a = adimlar.find((x) => x.tur === tur);
-  const c = a && a.hiz != null ? { hiz: a.hiz, tekrar: a.tekrar } : turKodunuCoz(tur);
+  const c = a?.hiz != null ? { hiz: a.hiz, tekrar: a.tekrar } : turKodunuCoz(tur);
   if (!c) {
     return tur;
   }
-  const deneme = a && a.deneme != null && a.deneme > 1 ? ` (deneme ${fmtNumber(a.deneme)})` : '';
+  const deneme = a?.deneme != null && a.deneme > 1 ? ` (deneme ${fmtNumber(a.deneme)})` : '';
   return `${kademeMetni(c.hiz, birim)} adımının ${c.tekrar == null ? '?' : fmtNumber(c.tekrar)}. tekrarında${deneme}`;
 }
 /**

@@ -1,3 +1,4 @@
+// src/components/common/Tabs.tsx — sekme bileseni
 import React, { useState } from 'react';
 
 interface Tab {
