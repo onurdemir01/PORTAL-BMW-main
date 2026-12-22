@@ -245,6 +245,5 @@ function initNginxExpose(app) {
 module.exports = {
   initNginxExpose,
   _groupTestApis: groupTestApis,
-  _CONFIG_NAME: CONFIG_NAME,
   varsayilanHedef
 };

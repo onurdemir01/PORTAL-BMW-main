@@ -2552,7 +2552,6 @@ module.exports = {
   _filterTablesByRole: filterTablesByRole,
   _reconcileTableVisibility: reconcileTableVisibility,
   _migrateLegacyVisibleTablesIfNeeded: migrateLegacyVisibleTablesIfNeeded,
-  _getUserOverridesForUser: getUserOverridesForUser,
   _resetVisibleTablesTestState: () => {
     _visibleTablesCache = null;
     _visibleTablesCacheAt = 0;

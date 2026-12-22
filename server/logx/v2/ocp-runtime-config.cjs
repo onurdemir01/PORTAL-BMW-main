@@ -61,13 +61,6 @@ const DEFAULTS = Object.freeze({
   periodicSyncMaxNamespaces: 40
 });
 
-// Playbook'a giden degisken adlari — kod icinde tekrarlanmasin diye tek yerde.
-const TIMEOUT_KEYS = Object.freeze({
-  ocAsyncTimeout: 'oc_async_timeout',
-  ocListTimeout: 'oc_list_timeout',
-  ocLogTimeout: 'oc_log_timeout'
-});
-
 // Mutlak yol; kabuk metakarakterine izin YOK (deger playbook'a ve oradan komut satirina gider).
 const ABS_PATH = /^\/[A-Za-z0-9._\-/]+$/;
 const MAX_CANDIDATES = 10;
@@ -213,6 +206,5 @@ module.exports = {
   invalidate,
   normalize,
   DEFAULTS,
-  TIMEOUT_KEYS,
   BLOB_NAME
 };

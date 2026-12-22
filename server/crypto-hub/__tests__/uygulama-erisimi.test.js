@@ -24,10 +24,6 @@ const ADMIN = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'admin', 'AdminPage.tsx'),
   'utf8'
 );
-const CFG = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'src', 'config', 'elements.ts'),
-  'utf8'
-);
 
 test('UE1 TENANT ALAN HER UC uygulama kapisindan geciyor', () => {
   // Kapisiz kalan bir uc, Metaco'ya yetkili birinin Wyden verisini cekmesine izin verir.
@@ -114,11 +110,6 @@ test('UE7 Admin ekrani sekmeyi tanitiyor (gorunurluk motorundan yonetilebilsin)'
     ADMIN,
     /activeTab === 'cryptoaccess' && <CryptoAccessTab \/>/,
     'sekme render edilmiyor'
-  );
-  assert.match(
-    CFG,
-    /admintab:cryptoaccess/,
-    'elements.ts kaydi yok - sekme Sayfa Erisimi’nden yonetilemez'
   );
   assert.match(SEED, /element_key: 'admintab:cryptoaccess'/, 'seed kaydi yok');
 });

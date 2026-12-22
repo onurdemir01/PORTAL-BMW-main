@@ -393,14 +393,6 @@ async function createRestriction({ resourceType, resourceKey, description }, cre
   return rows[0];
 }
 
-async function updateRestriction(id, { description }) {
-  const { rows } = await db.query(
-    `UPDATE logx_v2_restrictions SET description = $1 OUTPUT INSERTED.* WHERE id = $2`,
-    [description || null, id]
-  );
-  return rows[0] || null;
-}
-
 async function getRestrictionById(id) {
   const { rows } = await db.query(
     `SELECT id, resource_type, resource_key, description FROM logx_v2_restrictions WHERE id = $1`,
@@ -484,7 +476,6 @@ module.exports = {
   getRestrictionById,
   listRestrictions,
   createRestriction,
-  updateRestriction,
   deleteRestriction,
   addGrant,
   removeGrant,

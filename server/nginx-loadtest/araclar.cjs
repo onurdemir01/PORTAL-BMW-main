@@ -45,7 +45,6 @@ const PROXY_HATASI = 'NGINX_LOADTEST_ARAC_PROXY geçersiz';
 // hazirlama kapanir ve sebebi ekranda yazar. Vekilsiz kurulum icin acikca 'yok' yazilir.
 const PROXY_TANIMSIZ = 'NGINX_LOADTEST_ARAC_PROXY tanımlı değil';
 const ARAC_STATS_ANAHTARI = 'nginx_loadtest_result';
-const AKTIF_ARAC = Object.freeze(['QUEUED', 'RUNNING', 'FINALIZING']);
 const BAYAT_KUYRUK_DK = 15;
 // Derleme isinin uzaktaki ust siniri (Play 8: timeout -k 30 1800) + 404 payi.
 const ARAC_IS_SURESI_SN = 1800;
@@ -1247,7 +1246,6 @@ module.exports = {
   PROXY_HATASI,
   ARAC_EKSTRA_ANAHTARLAR,
   ARAC_KOLONLARI,
-  AKTIF_ARAC,
   MESAJ,
   NEDEN,
   ESKI_PLAYBOOK_NOTU,

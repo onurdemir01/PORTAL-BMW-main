@@ -170,6 +170,4 @@ module.exports = {
   ssErisimDogrula,
   ssKullaniciListesi,
   grupListesiOku,
-  _grupAnahtari: grupAnahtari,
-  _kullaniciGrupAnahtarlari: kullaniciGrupAnahtarlari
 };

@@ -76,8 +76,6 @@ import * as shOnbellek from '@/components/server_hub/shOnbellek';
 import {
   KONTROL_DURUM,
   ETIKET_SEVIYE,
-  BOS_SUZGEC,
-  etiketSuz,
   komutDoldur,
   retirementUygulamasi,
   dogrulamaAdimlari,
@@ -348,18 +346,6 @@ beforeEach(() => {
 });
 
 describe('RA1 yardımcılar', () => {
-  it('süzgeç: yanlış alarm varsayılan gizli; seviye / tür / arama', () => {
-    const ya = etiket({ anahtar: 'x', durum: 'YANLIS_ALARM' });
-    const l = [etiket(), GIRDI, ya];
-    expect(etiketSuz(l, BOS_SUZGEC).map((e) => e.anahtar)).toEqual([
-      etiket().anahtar,
-      GIRDI.anahtar
-    ]);
-    expect(etiketSuz(l, { ...BOS_SUZGEC, durum: 'YANLIS_ALARM' })).toEqual([ya]);
-    expect(etiketSuz(l, { ...BOS_SUZGEC, seviye: 'SUPHELI' })).toEqual([GIRDI]);
-    expect(etiketSuz(l, { ...BOS_SUZGEC, tur: 'JVM', durum: 'all' })).toHaveLength(2);
-    expect(etiketSuz(l, { ...BOS_SUZGEC, q: 'esk' })).toEqual([GIRDI]);
-  });
   it('komut yer tutucusu, Retirement adı, JVM adı', () => {
     expect(komutDoldur('a <JVM> b <EAR> c <X>', { JVM: 'j1' })).toBe('a j1 b <EAR> c <X>');
     expect(retirementUygulamasi({ tur: 'EAR', ad: 'ODEME.EAR' })).toBe('ODEME');

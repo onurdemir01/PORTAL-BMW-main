@@ -20,19 +20,6 @@ export const SCALEX_CAPS: DataSource = {
 };
 
 /**
- * LogX OCP namespace/uygulama kataloğu.
- * Teyit: `server/logx/v2/ocp-inventory.cjs` (dbo.Openshift_Inventory, portal
- * DIŞINDA AWX'te zamanlanmış bir job yazar) ∪ `ocp-cache.cjs` (canlı keşif
- * sonuçlarının paylaşılan önbelleği).
- */
-export const LOGX_OCP_CATALOG: DataSource = {
-  job: 'openshift_inventory (AWX zamanlı) + logx_ocp_namespace_discovery (canlı)',
-  what: 'dbo.Openshift_Inventory ∪ paylaşılan keşif önbelleği (cluster/namespace/uygulama)',
-  refresh:
-    'Aradığınız namespace listede yoksa “Canlı tara” ile AWX keşfi başlatın; tam liste gece koşan envanter job’ından gelir.'
-};
-
-/**
  * Telnet/LogX/OpsX/ScaleX'in ORTAK cluster kataloğu — portal DB'sinde,
  * admin tarafından düzenlenir (AWX taraması DEĞİL).
  * Teyit: `server/logx/v2/admin.cjs` (`listClusterIndex`), Admin > OCP Yapılandırma.

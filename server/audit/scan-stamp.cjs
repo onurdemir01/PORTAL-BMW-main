@@ -45,9 +45,4 @@ async function scanStamp(query, table, where = '') {
   }
 }
 
-/** Test/yeniden kurulum icin: sutun var mi onbellegini temizler. */
-function _resetScanStampCache() {
-  _colCache.clear();
-}
-
-module.exports = { scanStamp, _resetScanStampCache };
+module.exports = { scanStamp,  };

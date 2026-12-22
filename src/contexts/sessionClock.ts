@@ -399,8 +399,6 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
   };
 }
 
-export type OturumSaati = ReturnType<typeof oturumSaatiOlustur>;
-
 /**
  * Uyari ne zaman acilir ve "Surdur" ise yarar mi. Mutlak sinir bosta kalma
  * sinirindan once geliyorsa uzatmak ise YARAMAZ — kullaniciya bu acikca soylenir.

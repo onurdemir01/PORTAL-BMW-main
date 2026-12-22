@@ -28,14 +28,6 @@ function isConfigured() {
   return !!getConfig().webhookUrl;
 }
 
-// Otomatik iptal (long-job-cancel.cjs) Teams webhook'u OLMASA DA calisir: bildirim
-// yalnizca webhook varsa gider, iptal karari DB'deki izin listesine baglidir.
-// readConfig DB hatasinda son gecerli yapilandirmayi doner (ve hatayi durum ekranina yazar).
-async function cancelEnabled(db) {
-  const cfg = await require('./long-job-cancel.cjs').readConfig(db || require('../db/index.cjs'));
-  return cfg.enabled && cfg.templates.length > 0;
-}
-
 const _notified = new Set(); // "serverId:jobId"
 
 async function sendTeamsNotification(job, elapsedMinutes) {
@@ -322,17 +314,6 @@ function startWatcher() {
   _firstTimer.unref?.();
 }
 
-function stopWatcher() {
-  if (_timer) {
-    clearInterval(_timer);
-    _timer = null;
-  }
-  if (_firstTimer) {
-    clearTimeout(_firstTimer);
-    _firstTimer = null;
-  }
-}
-
 /** Durum ekrani: izleyici hic baslamadiysa bu da "sessiz" bir arizadir — gosterilir. */
 function getWatcherInfo() {
   return {
@@ -349,10 +330,8 @@ function getWatcherInfo() {
 
 module.exports = {
   startWatcher,
-  stopWatcher,
   tick,
   isConfigured,
   getConfig,
-  cancelEnabled,
   getWatcherInfo
 };

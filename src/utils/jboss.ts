@@ -67,11 +67,6 @@ export function majorOfHost(h: { jbossVersion?: string | null }): string {
   return jbossMajorOf(normalizeJbossVersion(h.jbossVersion));
 }
 
-/** Secilen anahtar kumesinden sunucuya gonderilecek `{host, jbossMajor}` cifti. */
-export function toHostPairs(keys: Iterable<string>): { host: string; jbossMajor: string }[] {
-  return [...keys].map(parseHostKey);
-}
-
 // ── KURULUM DIZINI (OpsX, 2026-10-08) ─────────────────────────────────────────────
 // OpsX playbook'lari kurulumu DIZINE gore secer ("7" kolu = /usr/jboss, "8" kolu = /usr/jboss8).
 // Standart disi bir sunucuda /usr/jboss altinda da JBoss 8 olabiliyor (ORJBOP18): iki satir da

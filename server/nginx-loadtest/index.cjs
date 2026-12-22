@@ -3892,7 +3892,6 @@ module.exports = {
   _ADMIN_DISI_OKUMA: ADMIN_DISI_OKUMA,
   _yonlendiriciKurForTest: yonlendiriciKur,
   _kosuPlaniForTest: kosuPlani,
-  _kararliJsonForTest: kararliJson,
   _adimApiForTest: adimApi,
   _kosuApiForTest: kosuApi,
   _protokolOfForTest: protokolOf,

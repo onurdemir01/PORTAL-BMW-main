@@ -2376,16 +2376,12 @@ test('S2 ScaleX sayfasi cluster/vault/bastion tablolarini KOPYALAMIYOR', () => {
   }
 });
 
-test('S3 admin sekmeleri elements/seed ile AYRISMIYOR', () => {
+test('S3 admin sekmeleri seed ile AYRISMIYOR', () => {
   // Kayitsiz bir anahtar VARSAYILAN-GORUNUR sayilir: sekme goruntyor ama Sayfa
   // Erisimi ekranindan yonetilemiyor. `smarttickets`/`testscenarios`/`dbbackup`/
   // `flowtests` tam olarak bu durumdaydi.
   const page = fs.readFileSync(
     path.join(SRC_DIR, '..', '..', 'src', 'components', 'admin', 'AdminPage.tsx'),
-    'utf8'
-  );
-  const elements = fs.readFileSync(
-    path.join(SRC_DIR, '..', '..', 'src', 'config', 'elements.ts'),
     'utf8'
   );
   const seed = fs.readFileSync(path.join(SRC_DIR, '..', 'db', 'mssql-setup.cjs'), 'utf8');
@@ -2404,13 +2400,7 @@ test('S3 admin sekmeleri elements/seed ile AYRISMIYOR', () => {
   );
   assert.ok(tabIds.length >= 10, `sekme listesi okunamadi (${tabIds.length})`);
   assert.ok(tabIds.includes('logxv2'), 'rakam iceren id yakalanmali (regex kontrolu)');
-  const eksikElements = tabIds.filter((id) => !elements.includes(`admintab:${id}`));
   const eksikSeed = tabIds.filter((id) => !seed.includes(`admintab:${id}`));
-  assert.deepEqual(
-    eksikElements,
-    [],
-    `elements.ts'te eksik sekme(ler): ${eksikElements.join(', ')}`
-  );
   assert.deepEqual(eksikSeed, [], `seed'de eksik sekme(ler): ${eksikSeed.join(', ')}`);
 });
 

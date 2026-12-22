@@ -3249,7 +3249,6 @@ module.exports = {
     fxs,
     fd
   },
-  _kosulariHazirlaForTest: kosulariHazirla,
   _adimUyarilariniKatForTest: adimUyarilariniKat,
   // 2026-11-04: bant genisligi / bellek ayrisimi ic islevleri (yalniz test; elle kurulan ctx ile).
   _agBellekForTest: {

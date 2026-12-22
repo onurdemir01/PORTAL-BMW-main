@@ -33,13 +33,6 @@ const KARAR_SIRA = Object.freeze([
   'AYNI',
   'TEK'
 ]);
-const KUTUPHANE_SONUCLARI = Object.freeze([
-  'AYNI',
-  'FARKLI',
-  'AYNI_SURUM_FARKLI_DOSYA',
-  'KARSILASTIRILAMADI'
-]);
-const YAPI_SONUCLARI = Object.freeze(['AYNI', 'FARKLI', 'KARSILASTIRILAMADI']);
 const FARK_KATEGORILERI = Object.freeze(['WAR', 'EKSIK', 'SURUM', 'BOYUT']);
 const EAR_KONUM = '';
 const GUN_MS = 86400000;
@@ -776,8 +769,6 @@ async function farkAyrintisi({
 
 module.exports = {
   KARAR_SIRA,
-  KUTUPHANE_SONUCLARI,
-  YAPI_SONUCLARI,
   FARK_KATEGORILERI,
   ortamOf,
   kopyaAnahtari,

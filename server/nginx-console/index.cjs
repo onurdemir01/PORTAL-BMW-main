@@ -2552,7 +2552,6 @@ module.exports = {
   seenMap,
   _unutHost: unutHost,
   _eskiUclariForTest: { adaylar: eskiAdaylarUcu, temizle: eskiTemizleUcu },
-  _loadDumpForTest: loadDump,
   _loadFullForTest: loadFull,
   _loadSummaryForTest: loadSummary,
   _seenAtOfForTest: seenAtOf,
