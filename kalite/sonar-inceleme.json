@@ -1,4 +1,0 @@
-{
-  "aciklama": "SonarQube Security Hotspot incelemeleri (docs/KALITE-KAPILARI.md K13). scripts/sonar-kapi.cjs her taramadan sonra eslesen hotspot'u gerekcesiyle 'Reviewed - Safe', sunucu ayni kurali sorun (issue) olarak acmissa 'Accepted' isaretler; kaydi olmayan bulgu acik kalir ve kapi kirmizi olur. Kayit yalniz gercekten guvenli olan, kodda durust duzeltmesi olmayan bulgu icindir. Eslesme: kural + dosya + satirin icerdigi metin (satir numarasi degil). Yeni kayit CODEOWNERS incelemesinden gecer; kurumsal SonarQube'da ayni karari yetkili kisi verir.",
-  "incelemeler": []
-}

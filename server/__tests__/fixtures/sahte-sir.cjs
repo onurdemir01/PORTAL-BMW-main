@@ -2,7 +2,7 @@
 // (2026-12-02).
 //
 // Repoda sabit parola, belirtec ya da anahtar durmaz; testte de. Kurumsal Sonar testteki sahte
-// parolayi da guvenlik bulgusu sayar ve scripts/sir-tarama.cjs (K0 / K18) her dosyayi tarar.
+// parolayi da guvenlik bulgusu sayar.
 // Maskeleme ve sir taramasi testleri gercek bicimde girdi ister: deger her cagrida yeniden uretilir,
 // test "deger ciktida YOK" diye de bakar (sabit degerden guclu: tesaduf eslesme olmaz).
 'use strict';

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/fetch-ca.sh — Bir HTTPS hedefinin sundugu TLS sertifika zincirini yakalar.
-# Linux/macOS (openssl gerektirir). Windows eslenigi: scripts/fetch-ca.ps1
+# Linux/macOS (openssl gerektirir).
 #
 # KULLANIM (kurumsal agda):
 #   bash scripts/fetch-ca.sh api.openai.com
@@ -16,7 +16,7 @@
 #   <host>-ca-chain.pem    → leaf HARIC CA zinciri (CORP_CA_CERT_PATH icin)
 #
 # Sonraki adimlar: node scripts/build-ca-bundle.cjs  →  node scripts/test-tls.cjs
-# Tam rehber: docs/TLS-SETUP.md
+# Rehber: README "TLS"
 set -euo pipefail
 
 HOST="${1:?Kullanım: fetch-ca.sh <host> [port] [outdir] [proxy_host:port]}"

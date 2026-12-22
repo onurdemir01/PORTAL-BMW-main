@@ -7,7 +7,7 @@
 //     AWX'e limit GONDERILMEZ (AWX limit'i sessizce yutar), playbook'ta da 'limit' ve
 //     'hosts: all' yok.
 //   * Onay: consent + confirm_text == was_server, playbook assert'inde de.
-//   * '#' satiri yok (aciklama README.md'de), ansible.builtin.script yok (copy + bash),
+//   * '#' satiri yok, ansible.builtin.script yok (copy + bash),
 //     ansible_pipelining: true.
 //   * Kume duzeyi komutlar, wsadmin kume betigi, komut satirinda kullanici/parola argumani,
 //     toplu oldurme/baslatma opsx_was/** icinde GECMEZ.
@@ -20,7 +20,7 @@
 //
 // DAVRANIS burada OLCULMEZ (metin bekcisi): betik davranisi opsx-was-script.test.js'te, playbook'larin
 // GERCEK ansible-playbook ile kosulmasi opsx-was-gercek-kosum.test.js'te (Ansible deposundaki W5 Jinja2'yi
-// Ansible'siz kosturur ve ters bolu ciftlemesini goremez; README "Bekciler"). Gercek AWX: README "Kanarya".
+// Ansible'siz kosturur ve ters bolu ciftlemesini goremez). Gercek AWX: kanarya kosusu.
 //
 // OPSX_WAS_DIR: mutasyon kopyasi icin dizin (verilmezse depodaki ayna).
 // OPSX_WAS_ANSIBLE_DEPO: Ansible deposu koku verilirse iki kopyanin BAYT BAYT ayni oldugu
@@ -40,7 +40,6 @@ const KESIF = path.join(DIR, 'opsx_was_discover.yml');
 const ISLEM = path.join(DIR, 'opsx_was_operation.yml');
 const BETIK = path.join(DIR, 'files', 'opsx_was.sh');
 const ENVANTER = path.join(DIR, 'files', 'update_wasapp_status.py');
-const README = path.join(DIR, 'README.md');
 const oku = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
 // Kolon-0 "- " ile baslayan her blok bir play (playbook-jinja-traps.test.js ile ayni olcut).
@@ -114,7 +113,7 @@ for (const [ad, yol] of [
 ]) {
   test(`OW1 ${ad}: '#' satiri, SEKME ve ansible.builtin.script yok`, () => {
     const src = oku(yol);
-    assert.deepEqual(yorumSatirlari(src), [], "'#' satiri var (aciklama README.md'ye)");
+    assert.deepEqual(yorumSatirlari(src), [], "'#' satiri var");
     assert.ok(!src.includes('\t'), 'SEKME karakteri var (YAML sekmeyi kabul etmez)');
     assert.ok(
       !/ansible\.builtin\.script\b/.test(src),
@@ -280,7 +279,7 @@ test("OW7 envanter: parola yalniz no_log gorevin stdin'inden; SQL yalniz tek sat
   );
 });
 
-test('OW8 opsx_was/** icinde yasak belirtec yok (README dahil)', () => {
+test('OW8 opsx_was/** icinde yasak belirtec yok', () => {
   const bulgu = [];
   for (const f of tumDosyalar(DIR)) {
     for (const y of yasakBul(fs.readFileSync(f, 'utf8'))) {
@@ -305,25 +304,6 @@ test('OW9 betik: dzdo/sudo yok, was kapisi var, WAS komutlari timeout + </dev/nu
   }
   assert.ok(kod.includes('ps -eo pid=,args= -ww'), 'ps -ww yok');
   assert.ok(kod.includes('$NF == s && $(NF-1) == n && $(NF-2) == c'), 'ps uclu TAM eslesme yok');
-});
-
-test('OW10 README sozlesmeyi anlatiyor', () => {
-  const r = oku(README);
-  for (const a of [
-    'opsx_was_discover_result',
-    'opsx_was_op_result',
-    'OPSX_WAS_DISCOVER_TEMPLATE_ID',
-    'OPSX_WAS_OPERATION_TEMPLATE_ID',
-    'allow_simultaneous',
-    'tbmwans_pwd',
-    'portal_yazici_host',
-    'portal_envanter_sql_sunucusu',
-    'Kanarya',
-    'ADMU0509I',
-    'kill -9'
-  ]) {
-    assert.ok(r.includes(a), `README'de yok: ${a}`);
-  }
 });
 
 // -- bekcilerin KOR OLMADIGI: sentetik ihlaller yakalanir ---------------------------------
@@ -352,7 +332,7 @@ test(
   {
     skip: ANSIBLE_DEPO
       ? false
-      : 'OPSX_WAS_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -r elle (README "Bekciler")'
+      : 'OPSX_WAS_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -r elle'
   },
   () => {
     const karsi = path.join(ANSIBLE_DEPO, 'bmw_portal', 'opsx_was');

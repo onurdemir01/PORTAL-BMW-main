@@ -1806,7 +1806,7 @@
     "yazanlar": [],
     "okuyanlar": [],
     "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
-    "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat). docs/SCALABILITY.md:92 de bayat.",
+    "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat).",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -4346,7 +4346,7 @@
         "tur": "playbook",
         "ad": "bmw_wds_scripts/initialize/check_initialize.yaml (initiliaze_scripts_inventory.py)",
         "dosya": "bmw_wds_scripts/initialize/files/initiliaze_scripts_inventory.py",
-        "nasil": "TRUNCATE + yeniden yaz; load_date sutunu varsa kosu zamani (sozlesme: docs/INIT-SCRIPTS-SOZLESME.md)",
+        "nasil": "TRUNCATE + yeniden yaz; load_date sutunu varsa kosu zamani",
         "ne_zaman": "bilinmiyor (AWX zamanlamasi depoda yok)"
       }
     ],
@@ -4395,7 +4395,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_wds_scripts/initialize/check_initialize.yaml (initiliaze_scripts_inventory.py)",
-        "dosya": "(Ansible tarafi kullanicida; sozlesme docs/INIT-SCRIPTS-SOZLESME.md)",
+        "dosya": "(Ansible tarafi kullanicida)",
         "nasil": "TRUNCATE + yeniden yaz (beklenen; sozlesme §3)",
         "ne_zaman": "check_initialize her kostugunda (loader henuz uretimde degil)"
       }
@@ -4407,7 +4407,7 @@
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); scan_date = kosunun zaman damgasi",
-    "notlar": "2026-11-14 eklendi; Portal OPSIYONEL okur (sozlesme: docs/INIT-SCRIPTS-SOZLESME.md). Ansible tarafi kullanicida: yazan dosya/satir bilerek verilmedi (loader yeniden yaziliyor); tablo uretimde olusunca KESIN yapilip satir baglanir. Tablo yoksa ya da bu kokte satir yoksa Portal eski davranisa (ham hash + cogunluk) birebir duser.",
+    "notlar": "2026-11-14 eklendi; Portal OPSIYONEL okur. Ansible tarafi kullanicida: yazan dosya/satir bilerek verilmedi (loader yeniden yaziliyor); tablo uretimde olusunca KESIN yapilip satir baglanir. Tablo yoksa ya da bu kokte satir yoksa Portal eski davranisa (ham hash + cogunluk) birebir duser.",
     "kullanilmiyor": false,
     "guven": "MAKUL"
   },
@@ -4420,7 +4420,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_wds_scripts/initialize/check_initialize.yaml (initiliaze_scripts_inventory.py)",
-        "dosya": "(Ansible tarafi kullanicida; sozlesme docs/INIT-SCRIPTS-SOZLESME.md)",
+        "dosya": "(Ansible tarafi kullanicida)",
         "nasil": "TRUNCATE + yeniden yaz (beklenen; sozlesme §4); referans dizini yok/bossa dokunulmaz",
         "ne_zaman": "check_initialize her kostugunda (loader henuz uretimde degil)"
       }
@@ -4432,7 +4432,7 @@
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
-    "notlar": "2026-11-14 eklendi; Portal OPSIYONEL okur (sozlesme: docs/INIT-SCRIPTS-SOZLESME.md). Ansible tarafi kullanicida: yazan dosya/satir bilerek verilmedi (loader yeniden yaziliyor); tablo uretimde olusunca KESIN yapilip satir baglanir. Satiri olmayan dosyada (startWEB.sh, exceptionList.ini, stopApplicationServers.jy, startCustom.sh) referans cogunluktur.",
+    "notlar": "2026-11-14 eklendi; Portal OPSIYONEL okur. Ansible tarafi kullanicida: yazan dosya/satir bilerek verilmedi (loader yeniden yaziliyor); tablo uretimde olusunca KESIN yapilip satir baglanir. Satiri olmayan dosyada (startWEB.sh, exceptionList.ini, stopApplicationServers.jy, startCustom.sh) referans cogunluktur.",
     "kullanilmiyor": false,
     "guven": "MAKUL"
   },

@@ -25,7 +25,6 @@
     "undici": "^8.14.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -33,22 +32,12 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.74.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.1.0",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-sonarjs": "^4.2.3",
     "fast-check": "^4.11.0",
-    "globals": "^17.15.0",
-    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "lint-staged": "^17.7.0",
     "postcss": "^8.5.35",
-    "prettier": "^3.10.3",
     "tailwindcss": "^4.1.18",
     "typescript": "^6.0.3",
     "vite": "^8.4.2",
@@ -60,14 +49,6 @@
     },
     "express-session": {
       "debug": "^4.4.3"
-    },
-    "minimatch": "^11.0.8",
-    "@babel/core": {
-      "semver": "^7.8.5"
-    },
-    "@babel/helper-compilation-targets": {
-      "semver": "^7.8.5"
-    },
-    "uri-js": "npm:fast-uri@^3.1.9"
+    }
   }
 }

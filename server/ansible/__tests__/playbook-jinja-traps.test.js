@@ -9,7 +9,7 @@
 //   arasindaki bosluklar CIKTIYA SIZAR. `| trim` yalniz IFADENIN SONUCUNU kirpar,
 //   etiketlerden gelen bu bosluklari DEGIL. Portal `"failed"` bekler, `"      failed"`
 //   gorur, eslesmez ve durum SESSIZCE yanlis yorumlanir.
-//   Buna ragmen ayni hata `ocp_pod_source_extract.yml`de aynen tekrarlanmisti.
+//   Buna ragmen ayni hata baska bir playbook'ta aynen tekrarlanmisti.
 //
 // TUZAK 3 · "NO MORE HOSTS LEFT" — SONUC SOZLESMESI HIC YAYINLANMAZ
 //   Ansible bir play'deki TUM host'lar duserse calistirmayi bitirir ve SONRAKI
@@ -253,16 +253,10 @@ test("TUZAK 3: ayri toplayici play varsa, oncesindeki host play'leri rescue + ig
 //     sorunsuz calisiyorlar. Portal bu akislarda `overall_status`i okuyup hatayi
 //     kendi gosteriyor; AWX is durumunu degistirmek CALISAN uc akisi yeniden
 //     dogrulamayi gerektirir — ayri ve daha riskli bir karar.
-//   * nginx_config_migration.yml : portal bu playbook'u HIC calistirmiyor (kod
-//     tabaninda tek referans yok), yani "sonuc yayinlanmadi" hicbir ekrani
-//     etkilemiyor. Ayrica ic ice `block` yapisi var; otomatik sarma denendi ve
-//     gorevleri BOZDU (16 gorev 3'e dustu), geri alindi. Elle ve dikkatli bir
-//     calisma gerektiriyor.
 const FAIL_GUARD_EXEMPT = new Set([
   'logx_ocp_app_discovery.yml',
   'logx_ocp_discover_fetch.yml',
-  'logx_ocp_namespace_discovery.yml',
-  'nginx_config_migration.yml'
+  'logx_ocp_namespace_discovery.yml'
 ]);
 
 test('TUZAK 3: toplayici play, hicbir sonuc yoksa isi BASARISIZ yapar', () => {
@@ -362,21 +356,10 @@ const DEFAULTLI = (text, name) => {
   }
   return gorulen > 0;
 };
-//
-// ISTISNA — nginx_config_migration.yml: play#5 `source_host`a basvuruyor, deger
-// play#1 `vars:`inda. Playbook basligi bunu bir extra_var olarak belgeliyor
-// (satir ~40), yani AWX'ten gelirse calisir; gelmezse play#5'te tanimsiz kalir.
-// Bu playbook'u PORTAL HIC CALISTIRMIYOR (kod tabaninda tek referans yok) ve bu
-// tur duzeltmeler icin dokunulmamasi gereken calisan bir yapisi var — bilincli
-// olarak kapsam disi birakildi, kullaniciya ayrica bildirildi.
-const CROSS_PLAY_VARS_EXEMPT = new Set(['nginx_config_migration.yml']);
 
 test('TUZAK 4: bir play, onceki play’in `vars:` blogundaki degiskene basvurmuyor', () => {
   const offenders = [];
   for (const f of FILES) {
-    if (CROSS_PLAY_VARS_EXEMPT.has(baseName(f))) {
-      continue;
-    }
     const plays = parsePlays(codeOnly(read(f)));
     if (plays.length < 2) {
       continue;

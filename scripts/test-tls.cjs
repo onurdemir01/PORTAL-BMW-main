@@ -14,7 +14,7 @@
 //
 // DOGRULAMA HER ZAMAN ACIK: el sikisma dogrulanamazsa baglanti kurulmaz ve hata kodu basilir
 // (<ONEK>_TLS_DOGRULAMA=kapali olsa bile; bu betik "dogrulama acik olsa calisir mi" sorusunu cevaplar).
-// Sunulan zinciri gormek / cekmek icin: bash scripts/fetch-ca.sh <host>. Tam rehber: docs/TLS-SETUP.md
+// Sunulan zinciri gormek / cekmek icin: bash scripts/fetch-ca.sh <host>. README "TLS"
 'use strict';
 
 const fs = require('fs');
@@ -208,7 +208,7 @@ function ipucuYaz(h, hata) {
     console.log(
       onek
         ? `    → CA'yi ${onek}_TLS_CA=<pem yolu> ile verin ya da sunucunun sistem CA paketine ekleyin.`
-        : '    → build-ca-bundle ile CORP_CA_CERT_PATH paketine ekleyin (docs/TLS-SETUP.md).'
+        : '    → build-ca-bundle ile CORP_CA_CERT_PATH paketine ekleyin.'
     );
   } else if (/ALTNAME|HOSTNAME/.test(metin)) {
     console.log(

@@ -267,8 +267,7 @@ export default function VeriKatalogu() {
         (Portal işi, AWX playbook’u ya da betik), <b>kimin okuduğunu</b> ve saklama kuralını
         gösterir. Açıklamalar <code>server/katalog/tablolar.json</code> kataloğundan gelir; satır
         sayısı ve boyut veritabanından <b>canlı</b> okunur (10 dk önbellek, “Yenile” atlar). Yeni
-        bir tablo eklendiğinde kataloğa da yazılmalıdır — test bekçisi eksik girdiyi yakalar
-        (docs/VERI-KATALOGU.md).
+        bir tablo eklendiğinde kataloğa da yazılmalıdır — test bekçisi eksik girdiyi yakalar.
       </Note>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">

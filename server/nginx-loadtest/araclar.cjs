@@ -67,7 +67,6 @@ const OZET_ENVLERI = Object.freeze({
   k6Arsiv: 'NGINX_LOADTEST_K6_ARSIV_SHA256',
   wrkKaynak: 'NGINX_LOADTEST_WRK_KAYNAK_SHA256'
 });
-const BELGE_BOLUMU = 'docs/NGINX-YUK-TESTI.md › “Arşiv özetlerini sabitleme”';
 
 // Sozlesme 2.3: TAM 10 anahtar, sira baglayici (playbook README tablosu / bekci ARAC_VARS).
 const ARAC_EKSTRA_ANAHTARLAR = Object.freeze([
@@ -100,7 +99,7 @@ const MESAJ = Object.freeze({
 
 /** Eksik / gecersiz sabit ozet listesi -> kapi metni (on kontrol / kosu / ekran). */
 function ozetSabitYokMesaji(eksikler) {
-  return `Yük aracı arşiv özetleri sabitlenmemiş (${eksikler.join(', ')}): iki özeti de Portal ortamına (.env) 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın; komutlar ${BELGE_BOLUMU} bölümünde.`;
+  return `Yük aracı arşiv özetleri sabitlenmemiş (${eksikler.join(', ')}): iki özeti de Portal ortamına (.env) 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın (özet: kurum vekili dışında indirilen k6 / wrk arşivinin sha256sum çıktısı).`;
 }
 
 const NEDEN = Object.freeze({

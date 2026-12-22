@@ -21,7 +21,7 @@
 # .env.<env> dosyalari zip icinde YOKTUR (gitignore) — eski agactan yeni agaca kopyalanir.
 set -euo pipefail
 
-# PORTAL_BASE_DIR ile ikinci bir ornek (DEV) ayri agacta kurulur: PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev (bkz. docs/DEV-PROD.md)
+# PORTAL_BASE_DIR ile ikinci bir ornek (DEV) ayri agacta kurulur: PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev
 BASE_DIR="${PORTAL_BASE_DIR:-/vhosting8/bmw_portal}"
 DEPLOY_DIR="$BASE_DIR/deploy"
 APP_DIR="$BASE_DIR/app"

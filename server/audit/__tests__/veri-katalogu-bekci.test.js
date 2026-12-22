@@ -89,7 +89,7 @@ test('VB1 Portal kodundaki her CREATE TABLE katalogda (db=Portal)', () => {
   assert.deepEqual(
     eksik,
     [],
-    `Kataloga yazilmamis Portal tablolari (server/katalog/tablolar.json, bkz. docs/VERI-KATALOGU.md):\n${eksik.join('\n')}`
+    `Kataloga yazilmamis Portal tablolari (server/katalog/tablolar.json):\n${eksik.join('\n')}`
   );
 });
 

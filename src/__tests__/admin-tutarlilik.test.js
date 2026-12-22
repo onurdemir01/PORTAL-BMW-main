@@ -136,13 +136,12 @@ const ESKI_METINLER = [
   'ekibiniz bu kaynağı kısıtlamış olabilir',
   'LogX v2 > Erişim'
 ];
-const ISTISNA =
-  /^(server\/opsx\/|src\/components\/opsx\/|docs\/archive\/|actions\.md$)|__tests__\//;
+const ISTISNA = /^(server\/opsx\/|src\/components\/opsx\/)|__tests__\//;
 
 test('AD3 eski ekran adlari kaynakta ve belgelerde geri gelmiyor', () => {
   const dosyalar = execFileSync(
     'git',
-    ['ls-files', 'src', 'server', 'docs', 'scripts', 'README.md'],
+    ['ls-files', 'src', 'server', 'scripts', 'README.md'],
     {
       cwd: ROOT,
       encoding: 'utf8'

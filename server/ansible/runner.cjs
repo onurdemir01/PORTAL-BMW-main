@@ -3443,7 +3443,7 @@ function initAnsibleRunner(app) {
     if (!isConfigured()) {
       return res
         .status(503)
-        .json({ ok: false, message: 'AWX yapılandırılmamış. NEEDS.md dosyasına bakın.' });
+        .json({ ok: false, message: 'AWX yapılandırılmamış (Admin > Ansible ayarlarında AWX sunucusu ya da AWX_URL tanımlı değil).' });
     }
 
     const { templateId, extraVars = {}, limit = '' } = req.body || {};
@@ -5455,7 +5455,7 @@ function initAnsibleRunner(app) {
   //
   // GUVENLIK: bu endpoint yalnizca admin'in `ansible-ss-items.json`'a KAYITLI VE
   // ENABLED isaretledigi (serverId, templateId) ciftlerini calistirabilmeli — self
-  // service'in tum guvenlik modeli bu curated listeye dayanir (bkz. NEEDS.md).
+  // service'in tum guvenlik modeli bu curated listeye dayanir.
   // Onceki halde bu kontrol EKSIKTI: route dogrudan awxRequestToServer cagiriyordu,
   // yalnizca requireAuth (requireAdmin DEGIL) istiyordu ve templateId URL'den
   // geldigi gibi kullaniliyordu — herhangi bir authenticated kullanici, UI'i hic

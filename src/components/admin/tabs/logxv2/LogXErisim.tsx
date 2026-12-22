@@ -664,7 +664,7 @@ const Altyapi: React.FC = () => {
       <p className="text-xs text-[var(--text-muted)]">
         Kural izin verdiği hâlde prod&apos;da hata alınıyorsa sebep çoğunlukla altyapıdadır:
         OCP&apos;de servis hesabının <code>projects</code> list ve <code>pods/log</code> get yetkisi
-        (cluster başına; bkz. docs/OCP-YETKILERI.yaml), Legacy&apos;de <code>dzdo</code> ile{' '}
+        (cluster başına), Legacy&apos;de <code>dzdo</code> ile{' '}
         <code>was</code> olabilme ve dump dizini, ve prod host&apos;unun AWX envanterinde olması.
       </p>
       {sorunlu.length === 0 ? (

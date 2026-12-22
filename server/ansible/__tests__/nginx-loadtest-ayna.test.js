@@ -23,8 +23,7 @@
 //       (ignore_unreachable altinda erisilemeyen hostta getent yok sayilir; yoksa sonraki gorev tanimsiz getent_passwd
 //       ile duser ve operator 'undefined variable' gorur; 2026-10-28).
 //   NA7 Portal ile playbook'un ortak yuzeyi: dogrula.cjs EKSTRA_ANAHTARLAR (38; h2: yuk_protokol, sunucu ayari: yuk_srv_*) ve
-//       araclar.cjs ARAC_EKSTRA_ANAHTARLAR (10) birlesimi = aynadaki README'nin '| `yuk_*` |' tablo satirlari (44 degisken;
-//       bekcinin L3'u README = playbook kapisi der).
+//       araclar.cjs ARAC_EKSTRA_ANAHTARLAR (10): her anahtar playbook'ta geciyor (kapinin denetledigi yuzey).
 //   Tur 4: NA5 play sayisi 10; rescue'daki delegate temizlik gorevi ('failed_when: false', ardinda fail yok) istisna;
 //       (7) Play 8 (derleme makinesi) de getent + erisilemezlik fail'i. Araclar metin kurallari NA8'de
 //       (nginx-loadtest-arac.test.js).
@@ -49,7 +48,6 @@ const DIR = process.env.NGINX_LOADTEST_AYNA || AYNA;
 
 // Ayna degistiginde: dosyalari Ansible deposuyla ESLE, sonra bu listeyi guncelle (sha256sum).
 const BEKLENEN = {
-  'README.md': 'e8bb69bfc983c72ca5c27a04061bf0f59a3bd945b2d556ad723177f89c8aea5f',
   'files/arac_hazirla.sh': 'ef1a342b21bcad90fa0b858769ad41a9a1e788422ee39dac8b174205ea55772b',
   'files/cpu_kaydedici.sh': 'f3bb50a522c0dbf3037271cb255e3b26bf5a18a3a1dfd82695d86d32d13d9ac5',
   'files/durdur.sh': '087f8976083058175bceb4ee7a1fd9982d3072ca126f3ebd4bc96f0b627460cd',
@@ -102,7 +100,7 @@ test(
   {
     skip: ANSIBLE_DEPO
       ? false
-      : 'NGINX_LOADTEST_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin elle (README "Bekciler")'
+      : 'NGINX_LOADTEST_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin elle'
   },
   () => {
     const karsi = path.join(ANSIBLE_DEPO, 'bmw_portal', 'nginx_loadtest');
@@ -182,7 +180,7 @@ test('NA4 metin kurallari: LF, yorum/script/strategy/poll 0 yok, betikler var, s
   assert.deepEqual(
     yml.split('\n').filter((l) => /^\s*#/.test(l)),
     [],
-    "playbook'ta '#' satiri (aciklama README'ye)"
+    "playbook icinde '#' satiri"
   );
   assert.ok(
     !/ansible\.builtin\.script\b|^\s*script:/m.test(yml),
@@ -431,14 +429,10 @@ test('NA5 S8: delegate/unreachable, korumali yuk_islem, kaydedici KILL/bekleme, 
   }
 });
 
-test('NA7 Portal EKSTRA_ANAHTARLAR + ARAC_EKSTRA_ANAHTARLAR = aynadaki README degisken tablosu (44 yuk_* satiri)', () => {
-  // Ortak yuzey (sozlesme 3. bolum, tur 4 2.3 / 3.1): Portal'in gonderdigi anahtarlar (kosu kipleri 38 + araclar 10) ile
-  // playbook'un kapisinin denetledigi anahtarlar. Ansible bekcisi (L3) README tablosunu playbook'a, bu test Portal'a
-  // baglar; ikisi birlikte uc yuzu esitler.
-  const tablo = new Set(
-    [...oku('README.md').matchAll(/^\|\s*`(yuk_[a-z0-9_]+)`\s*\|/gm)].map((m) => m[1])
-  );
-  assert.equal(tablo.size, 44, `README degisken tablosu 44 satir olmali: ${[...tablo].join(',')}`);
+test('NA7 Portal EKSTRA_ANAHTARLAR + ARAC_EKSTRA_ANAHTARLAR playbook kapisinin yuzeyinde', () => {
+  // Ortak yuzey: Portal'in gonderdigi anahtarlar (kosu kipleri 38 + araclar 10) playbook'ta gecmeli; gecmeyen
+  // anahtar son kapida red ya da yok sayilir.
+  const yml = new Set(oku('nginx_loadtest.yml').match(/(?<![a-z0-9_])yuk_[a-z0-9_]+/g));
   const { EKSTRA_ANAHTARLAR } = require('../../nginx-loadtest/dogrula.cjs');
   const { ARAC_EKSTRA_ANAHTARLAR } = require('../../nginx-loadtest/araclar.cjs');
   assert.equal(
@@ -464,11 +458,11 @@ test('NA7 Portal EKSTRA_ANAHTARLAR + ARAC_EKSTRA_ANAHTARLAR = aynadaki README de
     ARAC_EKSTRA_ANAHTARLAR.length,
     'ARAC_EKSTRA_ANAHTARLAR tekrar iceriyor'
   );
-  const portal = new Set([...EKSTRA_ANAHTARLAR, ...ARAC_EKSTRA_ANAHTARLAR]);
+  const portal = [...new Set([...EKSTRA_ANAHTARLAR, ...ARAC_EKSTRA_ANAHTARLAR])];
   assert.deepEqual(
-    [...portal].sort(),
-    [...tablo].sort(),
-    'Portal EKSTRA_ANAHTARLAR README / playbook sozlesmesiyle ayni degil (eksik/fazla anahtar son kapida red ya da yok sayilir)'
+    portal.filter((k) => !yml.has(k)),
+    [],
+    'Portal anahtari playbook kapisinda yok (son kapida red ya da yok sayilir)'
   );
 });
 

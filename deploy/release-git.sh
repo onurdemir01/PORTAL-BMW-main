@@ -20,7 +20,7 @@
 # yoktur; stage_carry_persistent bunlari eski agactan yeni agaca kopyalar.
 set -euo pipefail
 
-# PORTAL_BASE_DIR ile ikinci bir ornek (DEV) ayri agacta kurulur: PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev (bkz. docs/DEV-PROD.md)
+# PORTAL_BASE_DIR ile ikinci bir ornek (DEV) ayri agacta kurulur: PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev
 BASE_DIR="${PORTAL_BASE_DIR:-/vhosting8/bmw_portal}"
 DEPLOY_DIR="$BASE_DIR/deploy"
 APP_DIR="$BASE_DIR/app"
@@ -29,7 +29,7 @@ APP_ROOT="$APP_DIR/PORTAL-BMW-main"
 # (salt-okunur deploy key; port 22 kapaliysa ~/.ssh/config'te github.com icin ssh.github.com:443)
 # ya da HTTPS + git credential helper'da salt-okunur token. Token ASLA URL'e yazilmaz (ps / log).
 REPO_URL="${PORTAL_REPO_URL:-https://github.com/onurdemir01/PORTAL-BMW-main.git}"
-YETKI_IPUCU="Depo private ise: was kullanicisina salt-okunur deploy key (SSH) tanimlayin ve PORTAL_REPO_URL=git@github.com:onurdemir01/PORTAL-BMW-main.git verin; mevcut agacta: git -C <APP_ROOT> remote set-url origin <ayni adres>. Ayrinti: docs/DEPLOYMENT.md"
+YETKI_IPUCU="Depo private ise: was kullanicisina salt-okunur deploy key (SSH) tanimlayin ve PORTAL_REPO_URL=git@github.com:onurdemir01/PORTAL-BMW-main.git verin; mevcut agacta: git -C <APP_ROOT> remote set-url origin <ayni adres>."
 KEEP_BACKUPS=3
 KEEP_PREV=1
 # Portal'a ozel Node (deploy/install-node.sh) varsa npm ci / build de ONU kullanir (run.sh ile ayni kural).

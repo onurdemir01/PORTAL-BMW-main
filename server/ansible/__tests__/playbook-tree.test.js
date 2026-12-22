@@ -30,7 +30,6 @@ const {
   allPlaybookFiles
 } = require('../paths.cjs');
 
-const REPO_ROOT = path.join(__dirname, '..', '..', '..');
 
 test('AT1 AWX agacindaki her playbook GERCEKTEN duruyor', () => {
   for (const [key, rel] of Object.entries(PLAYBOOKS)) {
@@ -121,23 +120,7 @@ test('AT5 toplayici IKI agaci da goruyor (sessizce kucuk kumeye dusmez)', () => 
   assert.ok(inLocal.length >= 10, `yerel agacta yalnizca ${inLocal.length} playbook goruluyor`);
 });
 
-test('AT6 ScaleX kurulum komutu CANONICAL kaynak ve hedef derinligini kullaniyor', () => {
-  const guide = path.join(AWX_TREE, 'scalex', 'SCALEX_AWX_SETUP.md');
-  const src = fs.readFileSync(guide, 'utf8');
-  const match = src.match(/^cp -r (\S+)\s+(\S+)$/m);
-  const canonicalSource = path.relative(REPO_ROOT, SCALEX_APP).split(path.sep).join('/');
-
-  assert.ok(match, 'ScaleX kurulum rehberinde kopyalama komutu bulunamadi');
-  assert.equal(
-    match[1],
-    canonicalSource,
-    `ScaleX kurulum rehberi canonical kaynak yerine '${match[1]}' kullaniyor`
-  );
-  assert.equal(
-    match[2],
-    '<AWX_PROJECT_DIR>/bmw_portal/scalex/',
-    `ScaleX hedef derinligi vars_files yoluyla uyumsuz: ${match[2]}`
-  );
+test('AT6 ScaleX paketi zorunlu dosyalari tasiyor', () => {
   for (const rel of ['main.yml', 'discovery.yml', 'files/scalex_runner.sh']) {
     assert.ok(
       fs.existsSync(path.join(SCALEX_APP, rel)),

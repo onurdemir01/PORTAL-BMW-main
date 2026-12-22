@@ -5,7 +5,7 @@
 // manifestten kurulur ve kokteki `node_modules` ona BAGLANIR: kokteki her dosya (vite.config.ts,
 // testler, sunucu) paketleri bugunku gibi `node_modules`tan cozer.
 //
-//   node scripts/kur.cjs                  gelistirme/ icinde `npm ci` + bag + git kancalari
+//   node scripts/kur.cjs                  gelistirme/ icinde `npm ci` + bag
 //   node scripts/kur.cjs --calisma-zamani bagi ve gelistirme agacini KALDIRIR, kokte yalniz calisma
 //                                         zamani kurar (kaynak agactan dagitim: derlemeden sonra)
 //
@@ -85,13 +85,6 @@ function main(argv) {
   }
   npm(['ci', '--no-audit', '--no-fund', ...ek], path.join(KOK, 'gelistirme'));
   bagla();
-  const kanca = spawnSync(process.execPath, [path.join(__dirname, 'kanca-kur.mjs')], {
-    cwd: KOK,
-    stdio: 'inherit'
-  });
-  if (kanca.status !== 0) {
-    process.exit(kanca.status || 1);
-  }
   console.log('[kur] tam agac kuruldu: node_modules -> gelistirme/node_modules');
 }
 

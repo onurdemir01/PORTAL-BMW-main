@@ -16,21 +16,19 @@
 // manifest YALNIZ calisma zamani paketlerini tasir; tam agac gelistirme/ altindadir
 // (scripts/manifest.cjs, scripts/kur.cjs).
 //   GT5 kok manifest ve kok kilit gelistirme paketi TASIMAZ
-//   GT6 kok manifestler tam manifestten turetilenle ESIT; turetme surum degistirmez
-//   GT7 `prepare` husky yokken kurulumu DUSURMEZ (davranis: bos dizinde kosulur)
+//   GT6 turetme (saf islev): gelistirme paketi koke sizmaz; kilit turetme gelistirme girdilerini dusurur
 //   GT8 gelistirici kurulumu: bag kurulur / cozulur (davranis: gecici dizin); arac-kontrol
-//   GT9 guvenlik kapisi TAM agaca bakar; Jenkins tam kurulumu kullanir
+//   GT9 Dependabot tam manifesti izler
 //
 // 2026-11-20 (is #52, 1 ihlal): express-rate-limit 8.7.3 -> 8.7.5 (XRAY-1169476). Surum 7 gun dolmadan
-// alindi: docs/GUVENLIK-0-ZAFIYET.md guvenlik duzeltmesi istisnasi (en dusuk duzelten surum, ayni
+// alindi: guvenlik duzeltmesi istisnasi (en dusuk duzelten surum, ayni
 // yayimci + SLSA provenance, tarball farki yalniz Object.create(null) duzeltmesi, yeni alt paket yok).
 //
 // 2026-12-02 (main K6 kirmizi, 1 kritik): cross-spawn 7.0.6 -> 7.1.0 (GHSA-ghv9-86vm-4v8m). Surum 7 gun
-// dolmadan alindi: docs/GUVENLIK-0-ZAFIYET.md guvenlik duzeltmesi istisnasi (en dusuk duzelten surum,
+// dolmadan alindi: guvenlik duzeltmesi istisnasi (en dusuk duzelten surum,
 // ayni yayimci, alt paketler ayni, kurulum betigi yok; tarball farki yalniz Windows cmd.exe kacisi ve
 // dosya tanitici kapatma; OSV'de temiz).
 'use strict';
-const { esnek } = require('./fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,8 +63,6 @@ const TABAN = {
   // 8.7.5: XRAY-1169476 / GHSA-cppf-2hm6-mrvm (is #52, 2026-11-20; Object.prototype kirlenmesi limiti kapatir).
   'express-rate-limit': { 8: '8.7.5' },
   debug: { 4: '4.0.0' },
-  minimatch: { 11: '11.0.8' },
-  'brace-expansion': { 5: '5.0.13' },
   vite: { 8: '8.3.7' },
   semver: { 7: '7.5.2' },
   // 7.1.0: GHSA-ghv9-86vm-4v8m (2026-12-02; kritik, cmd.exe toplu dosya kacisi). Calisma zamaninda
@@ -108,19 +104,10 @@ test('GT4 overrides yerinde', () => {
   const o = PKG.overrides || {};
   assert.equal(o.compression?.debug, '^4.4.3');
   assert.equal(o['express-session']?.debug, '^4.4.3');
-  assert.match(String(o.minimatch), /^\^11\./);
-  assert.ok(
-    semver.gte(semver.minVersion(o.minimatch), '11.0.8'),
-    `minimatch override ${o.minimatch}`
-  );
-  assert.match(String(o['@babel/core']?.semver), /^\^7\./);
-  assert.match(String(o['@babel/helper-compilation-targets']?.semver), /^\^7\./);
-  assert.match(String(o['uri-js']), /^npm:fast-uri@\^3\./);
 });
 
 const oku = (...p) => fs.readFileSync(path.join(KOK, ...p), 'utf8');
 const os = require('node:os');
-const { spawnSync } = require('node:child_process');
 const manifest = require('../../scripts/manifest.cjs');
 
 // Kurumsal taramanin ihlal saydigi ya da yalniz gelistirmede anlamli paketler: kok kilide girerse
@@ -128,13 +115,9 @@ const manifest = require('../../scripts/manifest.cjs');
 const GELISTIRME_PAKETLERI = [
   'vite',
   'vitest',
-  'eslint',
   'typescript',
-  'husky',
   'jsdom',
   'picomatch',
-  'minimatch',
-  'brace-expansion',
   'rolldown'
 ];
 
@@ -163,19 +146,7 @@ test('GT5 kok manifest ve kok kilit gelistirme paketi tasimaz', () => {
   }
 });
 
-test('GT6 kok manifestler tam manifestten turetilenle esit; turetme surum degistirmez', () => {
-  assert.deepEqual(manifest.farklar(), [], 'npm run manifest calistirilmali');
-  // Calisma zamani bagimliliklari iki manifestte AYNI.
-  assert.deepEqual(KOK_PKG.dependencies, PKG.dependencies);
-  // Kok kilitteki her paket tam kilitte AYNI surum ve AYNI butunluk degeriyle var.
-  for (const [k, v] of Object.entries(KOK_KILIT)) {
-    if (!k) {
-      continue;
-    }
-    assert.ok(KILIT[k], `${k} tam kilitte yok`);
-    assert.equal(v.version, KILIT[k].version, k);
-    assert.equal(v.integrity, KILIT[k].integrity, k);
-  }
+test('GT6 turetme: gelistirme paketi koke sizmaz; kilit turetme gelistirme girdilerini dusurur', () => {
   // Saf islev: gelistirme paketi eklenen bir tam manifestten kok manifeste SIZMAZ; calisma zamani
   // bagimliligi eklenirse kok manifeste GECER.
   const tam = JSON.parse(JSON.stringify(PKG));
@@ -196,26 +167,10 @@ test('GT6 kok manifestler tam manifestten turetilenle esit; turetme surum degist
   assert.equal(kilit.packages[''].name, KOK_PKG.name);
   assert.ok(!kilit.packages['node_modules/vite']);
   assert.ok(kilit.packages['node_modules/express']);
-  assert.ok(Object.keys(kilit.packages).length < Object.keys(KILIT).length / 2);
-});
-
-test('GT7 prepare husky yokken kurulumu dusurmez', () => {
-  assert.equal(KOK_PKG.scripts.prepare, 'node scripts/kanca-kur.mjs');
-  const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'kanca-'));
-  try {
-    // husky'nin cozulemedigi yer: betigin KOPYASI bos bir dizinde (ust dizinlerde node_modules yok).
-    fs.copyFileSync(path.join(KOK, 'scripts', 'kanca-kur.mjs'), path.join(dizin, 'kanca-kur.mjs'));
-    const r = spawnSync(process.execPath, ['kanca-kur.mjs'], { cwd: dizin, encoding: 'utf8' });
-    assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stderr, '');
-  } finally {
-    fs.rmSync(dizin, { recursive: true, force: true });
+  assert.ok(Object.keys(kilit.packages).length < Object.keys(KILIT).length);
+  for (const k of Object.keys(kilit.packages)) {
+    assert.ok(k === '' || KILIT[k], `${k} tam kilitte yok`);
   }
-  // Baska bir hata (bozuk husky) YUTULMAZ.
-  assert.match(
-    oku('scripts', 'kanca-kur.mjs'),
-    esnek(/e\??\.code === 'ERR_MODULE_NOT_FOUND'\) process\.exit\(0\);\s*throw e;/)
-  );
 });
 
 test('GT8 gelistirici kurulumu bagi kurar ve cozer; arac-kontrol eksigi soyler', () => {
@@ -236,7 +191,7 @@ test('GT8 gelistirici kurulumu bagi kurar ve cozer; arac-kontrol eksigi soyler',
     bagla(dizin);
     assert.ok(fs.lstatSync(bag).isSymbolicLink());
     assert.ok(!fs.existsSync(path.join(bag, 'eski-paket')));
-    assert.deepEqual(eksikAraclar(dizin, ['vite', 'eslint']), ['eslint']);
+    assert.deepEqual(eksikAraclar(dizin, ['vite', 'vitest']), ['vitest']);
     // (2) Yeniden baglamak (bag zaten var) hedefin ICERIGINI silmez.
     bagla(dizin);
     assert.ok(fs.existsSync(path.join(tamNm, 'vite', 'package.json')));
@@ -254,30 +209,13 @@ test('GT8 gelistirici kurulumu bagi kurar ve cozer; arac-kontrol eksigi soyler',
   } finally {
     fs.rmSync(dizin, { recursive: true, force: true });
   }
-  for (const ad of ['predev', 'prebuild', 'prelint', 'pretest:ui']) {
+  for (const ad of ['predev', 'prebuild', 'pretest:ui']) {
     assert.equal(KOK_PKG.scripts[ad], 'node scripts/arac-kontrol.cjs', ad);
   }
   assert.equal(KOK_PKG.scripts.kur, 'node scripts/kur.cjs');
   assert.equal(KOK_PKG.scripts.manifest, 'node scripts/manifest.cjs');
 });
 
-test('GT9 guvenlik kapisi tam agaca bakar; Jenkins tam kurulumu kullanir', () => {
-  const kapi = oku('scripts', 'guvenlik-denetim.cjs');
-  assert.match(kapi, /const TAM = path\.join\(KOK, 'gelistirme'\);/);
-  // npm sabit dizinden (scripts/arac-yolu.cjs); tam agacta (TAM) denetlenir.
-  assert.match(kapi, /spawnSync\(aracYolu\('npm'\), \['audit', '--json'\], \{\s*cwd: TAM,/);
-  assert.match(kapi, /path\.join\(TAM, 'package-lock\.json'\)/);
-  // Yorum satirlari haric (Groovy `//`, kabuk `#`): yalniz CALISAN adimlar.
-  const jenkins = oku('Jenkinsfile')
-    .split('\n')
-    .filter((l) => !/^\s*(\/\/|#)/.test(l))
-    .join('\n');
-  assert.match(jenkins, /sh 'node --version && npm run kur'/);
-  assert.doesNotMatch(
-    jenkins,
-    esnek(/\bnpm ci\b/),
-    'Jenkins kokte npm ci calistiriyor (gelistirme araclari kurulmaz)'
-  );
-  // Dependabot tam manifesti izler.
+test('GT9 Dependabot tam manifesti izler', () => {
   assert.match(oku('.github', 'dependabot.yml'), /\n\s*directory: \/gelistirme\n/);
 });

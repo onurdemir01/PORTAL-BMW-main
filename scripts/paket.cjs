@@ -45,7 +45,6 @@ const DAHIL = [
   'public',
   'index.html',
   'deploy',
-  'docs',
   'scripts',
   'tsconfig.json',
   'tsconfig.server-check.json',
@@ -55,29 +54,13 @@ const DAHIL = [
 // Yalniz gelistirmede kullanilan betikler (gelistirme paketlerine ya da repo duzenine bagli).
 const GELISTIRME_BETIKLERI = new Set([
   'scripts/run-tests.cjs',
-  'scripts/check-ascii.cjs',
-  'scripts/fix-ascii.cjs',
-  'scripts/ascii-kurali.cjs',
-  'scripts/devlog.sh',
-  'scripts/devlog.ps1',
-  'scripts/ui-tarama',
-  'scripts/paket.cjs',
-  'scripts/guvenlik-denetim.cjs',
   'scripts/lcov-birlestir.cjs',
-  'scripts/mutasyon-testi.cjs',
-  'scripts/sbom-uretim.cjs',
+  'scripts/paket.cjs',
   // Kok manifest / gelistirici kurulumu (gelistirme/ dizini pakete girmez).
   'scripts/manifest.cjs',
   'scripts/kur.cjs',
-  'scripts/kanca-kur.mjs',
   'scripts/arac-kontrol.cjs',
-  'scripts/kapsam-yayinla.cjs',
-  // Kalite kapilari (docs/KALITE-KAPILARI.md): gelistirici / CI araci, sunucuda kosmaz.
-  'scripts/kapi.cjs',
-  'scripts/kapsam-esik.cjs',
-  'scripts/sir-tarama.cjs',
-  'scripts/bicim-kapisi.cjs',
-  'scripts/sonar-kapi.cjs'
+  'scripts/kapsam-yayinla.cjs'
 ]);
 
 /** Kopyalanmayacak yol mu? `goreli` kok'e gore, `/` ayracli. */
@@ -118,7 +101,7 @@ const CALISMA_SCRIPTLERI = [
   'migrate',
   'db:seed',
   'playbook:rev',
-  // Deploy oncesi sunucuda ic servis sertifikalarini dener (docs/TLS-SETUP.md); dotenv disinda bagimlilik yok.
+  // Deploy oncesi sunucuda ic servis sertifikalarini dener (README "TLS"); dotenv disinda bagimlilik yok.
   'tls:dene'
 ];
 
@@ -126,7 +109,6 @@ const CALISMA_SCRIPTLERI = [
 function paketJson(kok) {
   const p = JSON.parse(JSON.stringify(kok));
   delete p.devDependencies;
-  delete p['lint-staged'];
   const scripts = {};
   for (const ad of CALISMA_SCRIPTLERI) {
     if (kok.scripts?.[ad]) {
@@ -135,7 +117,6 @@ function paketJson(kok) {
   }
   // `npm run build`: DERLEME DEGIL, hazir dist'in dogrulamasi (Jenkins, release.sh, run.sh cagirir).
   scripts.build = 'node scripts/dist-dogrula.cjs';
-  scripts.test = 'node scripts/paket-duman.cjs';
   p.scripts = scripts;
   // Yalniz calisma zamani agacini ilgilendiren override'lar kalir (digerleri gelistirme araclari
   // icindir; eski npm surumlerinde agacta olmayan pakete override uyari uretebiliyor).
@@ -418,7 +399,6 @@ function main() {
     kirliAgac: Boolean(kirli),
     olusturma: new Date().toISOString()
   });
-  fs.copyFileSync(path.join(KOK, 'docs', 'KURULUM-PAKET.md'), path.join(cikti, 'KURULUM.md'));
 
   // ── On kontroller ──
   const hatalar = [];

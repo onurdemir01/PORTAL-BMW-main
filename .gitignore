@@ -6,9 +6,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-# Claude Code yerel ayarlari git disi; proje ajanlarinin tanimlari (.claude/agents/) repoda paylasilir.
-.claude/*
-!.claude/agents/
+# Claude Code yerel ayarlari git disi.
+.claude/
 node_modules
 dist
 dist-ssr
@@ -46,8 +45,6 @@ dist-ssr
 deploy/kurum-ayari.json
 **/*.uretim.json
 **/kurum-ayari.uretim*.json
-*.crt
-*.cer
 
 # May contain real server IPs (fill in ocp-clusters.json locally, not in git)
 server/ansible/ocp-clusters.json
@@ -69,7 +66,7 @@ coverage/
 .vitest/
 .workspace/
 
-# SonarQube tarayici calisma dizini (npm run kapi:sonar)
+# SonarQube tarayici calisma dizini
 .scannerwork/
 
 # Kurumsal Jenkins hattinin calisma alaninda actigi onbellek / yapilandirma dizinleri: izlenmeyen

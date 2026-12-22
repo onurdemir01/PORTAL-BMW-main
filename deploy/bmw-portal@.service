@@ -52,7 +52,7 @@ ProtectHome=true
 # Uygulamanin yazmasi gereken dizinler: sertifikalar + loglar + LogX staging fallback.
 # server/data artik gerekmiyor — tum kalici veri MSSQL'de (TBMWANS).
 ReadWritePaths=/vhosting8/bmw_portal/app/PORTAL-BMW-main/server/certs /vhosting8/bmw_portal/app/PORTAL-BMW-main/logs
-# Bellek siniri — LogX buffer'lari icin pay birakilmis (bkz. docs/SCALABILITY.md):
+# Bellek siniri — LogX buffer'lari icin pay birakilmis:
 MemoryMax=2G
 LimitNOFILE=65536
 
