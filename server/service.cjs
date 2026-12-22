@@ -1,7 +1,6 @@
 // server/service.cjs - servis yardimci uclari
 const express = require('express');
-const rateLimit = require('express-rate-limit');
-const { ipKeyGenerator } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const compression = require('compression');
 
 const { oturumHizAnahtari } = require('./auth/oturum-cerezi.cjs');

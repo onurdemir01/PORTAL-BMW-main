@@ -2,7 +2,7 @@
 //
 // Sorumluluklar:
 //  - Singleton baglanti + busy-lock (eszamanli ilk cagrilarda tek connect)
-//  - onclose → otomatik reset, sonraki cagrida yeniden baglanma
+//  - Kapanan baglantida ve sunucu oturumu unuttugunda (yeniden baslama) kendiliginden yeniden baglanma
 //  - Baglanti hatasi takibi (getStatus().lastError) — health endpoint'leri gercek hatayi raporlayabilsin
 //  - Path varyanti: verilen URL ile baglanilamazsa `/mcp` eki denenir (StreamableHTTP MCP
 //    sunuculari genelde /mcp path'inde servis verir; or. Instana fallback'i :8080/mcp)
@@ -21,6 +21,13 @@ const { buildCombinedCa } = require('../ai/ca.cjs');
 const MCP_RESULT_MAX_BYTES = 4 * 1024 * 1024;
 
 const CONNECT_TIMEOUT_MS = Number(process.env.MCP_CONNECT_TIMEOUT_MS) || 10_000;
+// Paketin istek siniri 60 sn: bu sureden sonra eski istemcide suren cagri kalmaz.
+const ESKI_ISTEMCI_KAPAT_MS = 65_000;
+// Portal aracin yapisal ciktisini kullanmaz. Paketin varsayilan denetleyicisi uzak sunucudan gelen semayi, paketin
+// ICINE GOMULU (kilitte ve bagimlilik taramasinda gorunmeyen) ajv ile derler; o kopya hic calismasin.
+const SEMA_DENETIMI_YOK = {
+  getValidator: () => (data) => ({ valid: true, data, errorMessage: undefined })
+};
 
 // ── NO_PROXY degerlendirmesi ──────────────────────────────────────────────────
 // KRITIK DERS (kurum makinesindeki teshisten): global HTTPS_PROXY tanimliyken MCP
@@ -187,7 +194,9 @@ function describeError(err) {
   let cur = err;
   let depth = 0;
   while (cur && depth < 5) {
-    const code = cur.code ? ` [${cur.code}]` : '';
+    // HTTP hatasinda durum kodu (401, 503 ...) paketin kendi kodundan anlamlidir.
+    const kod = cur.status ?? cur.code;
+    const code = kod ? ` [${kod}]` : '';
     const msg = cur.message || String(cur);
     if (!parts.includes(msg + code)) {
       parts.push(msg + code);
@@ -204,10 +213,16 @@ function describeError(err) {
 // `_backoffBaseMs` / `_backoffMaxMs`: YALNIZCA TEST DIKISI. Uretim yolunda
 // verilmez; varsayilanlar asagida. Gerekcesi: geri cekilme DENEMELERI kestigi
 // icin kademeli log davranisi ancak GERCEK birden fazla deneme ile olculebilir
-// ve bunu gercek zamanla beklemek testi dakikalara cikarirdi.
-function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxMs } = {}) {
+// ve bunu gercek zamanla beklemek testi dakikalara cikarirdi. `_eskiKapatMs` de oyle.
+function createMcpClient({
+  name,
+  url,
+  headers = {},
+  _backoffBaseMs,
+  _backoffMaxMs,
+  _eskiKapatMs = ESKI_ISTEMCI_KAPAT_MS
+} = {}) {
   let _client = null;
-  let _transport = null;
   // baglanma devam ediyorsa paylasilan in-flight Promise
   let _connecting = null;
   // { message, at, url }
@@ -258,33 +273,44 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
   }
 
   async function tryConnect(targetUrl) {
-    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-    const { StreamableHTTPClientTransport } =
-      await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
+    const { Client, StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client');
 
     const transport = new StreamableHTTPClientTransport(new URL(targetUrl), {
       requestInit: { headers },
       fetch: buildFetch(targetUrl, name)
     });
-    const client = new Client({ name: 'bmw-portal', version: '1.0' }, { capabilities: {} });
+    const client = new Client(
+      { name: 'bmw-portal', version: '1.0' },
+      { capabilities: {}, jsonSchemaValidator: SEMA_DENETIMI_YOK }
+    );
 
     // client.connect kendi icinde asili kalabilir — acik timeout ile yaristir
-    await Promise.race([
-      client.connect(transport),
-      new Promise((_, rej) =>
-        setTimeout(
-          () => rej(new Error(`MCP connect timeout (${CONNECT_TIMEOUT_MS}ms)`)),
-          CONNECT_TIMEOUT_MS
-        )
-      )
-    ]);
+    let sayac = null;
+    try {
+      await Promise.race([
+        client.connect(transport),
+        new Promise((_, rej) => {
+          sayac = setTimeout(
+            () => rej(new Error(`MCP connect timeout (${CONNECT_TIMEOUT_MS}ms)`)),
+            CONNECT_TIMEOUT_MS
+          );
+        })
+      ]);
+    } catch (err) {
+      // Yarim kalan el sikisma arkada surmesin.
+      client.close().catch(() => {});
+      throw err;
+    } finally {
+      clearTimeout(sayac);
+    }
 
-    transport.onclose = () => {
-      console.warn(`[MCP:${name}] Baglanti kapandi, sonraki istekte yeniden baglanilacak.`);
-      _client = null;
-      _transport = null;
+    client.onclose = () => {
+      if (_client === client) {
+        _client = null;
+        console.warn(`[MCP:${name}] Baglanti kapandi, sonraki istekte yeniden baglanilacak.`);
+      }
     };
-    return { client, transport };
+    return client;
   }
 
   // Eszamanli cagirlar busy-wait polling yerine AYNI in-flight promise'i paylasir —
@@ -332,9 +358,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       let lastErr = null;
       for (const variant of variants) {
         try {
-          const { client, transport } = await tryConnect(variant);
-          _client = client;
-          _transport = transport;
+          _client = await tryConnect(variant);
           _connectedUrl = variant;
           _lastError = null;
           // BASARIDA GERI CEKILME SIFIRLANIR. Ayrica kesintinin ne kadar
@@ -383,9 +407,37 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
     return _connecting;
   }
 
-  async function callTool(toolName, args = {}) {
+  // Sunucu oturumu tanimiyor: yeniden basladi ya da oturumun suresi doldu. Protokol 404 der, bazi sunucular 400.
+  // Oturum numarasi vermeyen sunucuda 404 baska bir sorundur, oldugu gibi iletilir.
+  const oturumKaybi = (client, err) =>
+    !!client.transport?.sessionId &&
+    (err?.status === 404 || (err?.status === 400 && /session/i.test(String(err.message))));
+
+  // OTURUM KAYBINDA BIR KEZ YENIDEN BAGLAN: istek sunucuda ISLENMEDI, tekrari guvenlidir. Paket bunu kendisi
+  // yapmaz; MCP sunucusu yeniden basladiginda her cagri, portal yeniden baslatilana kadar hata aliyordu.
+  // Baska hatalarda tekrar YOK: istek islenmis olabilir.
+  async function istek(is) {
     const client = await getClient();
-    const result = await client.callTool({ name: toolName, arguments: args });
+    try {
+      return await is(client);
+    } catch (err) {
+      if (!oturumKaybi(client, err)) {
+        throw err;
+      }
+      if (_client === client) {
+        console.warn(
+          `[MCP:${name}] Sunucu oturumu tanimiyor (HTTP ${err.status}), yeniden baglaniliyor.`
+        );
+        _client = null;
+        // Eski istemcide baska cagri suruyor olabilir: hemen kapatmak onu yarida keser.
+        setTimeout(() => client.close().catch(() => {}), _eskiKapatMs).unref();
+      }
+      return is(await getClient());
+    }
+  }
+
+  async function callTool(toolName, args = {}) {
+    const result = await istek((c) => c.callTool({ name: toolName, arguments: args }));
     const textContent = (result?.content ?? []).find((c) => c.type === 'text')?.text;
     if (!textContent) {
       return result ?? {};
@@ -416,16 +468,14 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
   }
 
   async function listTools() {
-    const client = await getClient();
-    const { tools } = await client.listTools();
+    const { tools } = await istek((c) => c.listTools());
     return tools.map((t) => ({ name: t.name, description: t.description }));
   }
 
   // AI orkestrasyonu icin: inputSchema dahil tam tool tanimlari
   // (LLM tool-use API'sine dogrudan verilebilir formatta)
   async function listToolsFull() {
-    const client = await getClient();
-    const { tools } = await client.listTools();
+    const { tools } = await istek((c) => c.listTools());
     return tools.map((t) => ({
       name: t.name,
       description: t.description || '',
@@ -448,7 +498,6 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
     if (_client) {
       await _client.close().catch(() => {});
       _client = null;
-      _transport = null;
     }
   }
 
