@@ -3,7 +3,7 @@
 // burada uclar kosar. Sahte: dis DB (mssql), Portal DB, AWX runner, gecmis modulleri.
 //   EY1 /refresh/run: Admin disi 403; secim dogrulamasi (bos, gecersiz, "tumu" + baska); AWX2 yoksa 503;
 //       tetik: tekillestirilmis secim AWX'e, gecmis + denetim; gecmis yazilamasa da basari; AWX hatasi durumu tasir
-//   EY2 /refresh/job-status: gecersiz no 400; baskasinin isi 403 (Admin acik, DB hiccup fail-open); durum + cikti
+//   EY2 /refresh/job-status: gecersiz no 400; baskasinin / kaydi olmayan is 403, kayit okunamazsa 503 (Admin acik); durum + cikti
 //   EY3 gecmis okuma: /at /diff /series tarih dogrulamasi, gun sonu, gun tavani
 //   EY4 /history/config: Admin; liste + aday tablolar; PUT dogrulama (ad, anahtar, tabloda olmayan kolon), UPDATE
 //       yoksa INSERT, onbellek tazelenir; /history/snapshot zorla tick
@@ -48,7 +48,7 @@ const P = {
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT TOP 1 username FROM ansible_job_history')) {
+    if (s.startsWith('SELECT TOP 1 username, template_id, params FROM ansible_job_history')) {
       if (P.gecmisHata) {
         throw new Error('DB erisilemiyor');
       }
@@ -255,12 +255,11 @@ test('EY2 /refresh/job-status: dogrulama, sahiplik, durum', async () => {
   assert.equal(r.status, 200, 'harf farki sahipligi bozmamali');
   r = await istek('/refresh/job-status/77');
   assert.deepEqual(r.body, { ok: true, status: 'running', output: 'PLAY RECAP' });
+  P.gecmis = null;
+  assert.equal((await istek('/refresh/job-status/77', { rol: 'User' })).status, 403);
   P.gecmisHata = true;
-  assert.equal(
-    (await istek('/refresh/job-status/77', { rol: 'User' })).status,
-    200,
-    'DB hiccup fail-open'
-  );
+  assert.equal((await istek('/refresh/job-status/77', { rol: 'User' })).status, 503);
+  assert.equal((await istek('/refresh/job-status/77')).status, 200);
   R.sunucular = [];
   assert.equal((await istek('/refresh/job-status/77')).status, 503);
 });

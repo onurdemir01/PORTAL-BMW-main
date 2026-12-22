@@ -5,7 +5,7 @@
 // maskeler. Ayni AWX job id'siyle iki genel uc bunu atliyordu:
 //   GU1 /api/ansible/ss/job-status (runner.cjs; Self Service Gecmis): WAS isinde sahiplik
 //       FAIL-CLOSED (DB hatasinda 503), kaydi olmayan WAS isi yalniz Admin'e, cikti ekrana da
-//       arsive de MASKELI. WAS olmayan islerde davranis DEGISMEDI (fail-open korunur).
+//       arsive de MASKELI. WAS olmayan iste de sahiplik dogrulanir (is-sahipligi.cjs).
 //   GU2 /api/opsx/job-status (JBoss akisi): WAS isi bu uctan HIC okunmaz (409 was_ucu) -
 //       DB okunamasa bile AWX playbook adindan taninir.
 //
@@ -105,6 +105,9 @@ function sahteRequire(dunya, ek = {}) {
     }
     if (ad === '../opsx/was-state.cjs') {
       return require(WS_PATH);
+    }
+    if (ad === './is-sahipligi.cjs' || ad === '../ansible/is-sahipligi.cjs') {
+      return require(path.join(SRV, 'ansible', 'is-sahipligi.cjs'));
     }
     if (ek[ad]) {
       return ek[ad];
@@ -221,9 +224,15 @@ test('GU1b ss/job-status WAS isi: sahiplik FAIL-CLOSED (DB hatasi 503, kayitsiz 
   assert.doesNotMatch(r.govde.output, new RegExp(GIZLI));
 });
 
-test('GU1c ss/job-status WAS OLMAYAN isde davranis degismedi (fail-open, maskesiz ham cikti)', async () => {
+test('GU1c ss/job-status WAS OLMAYAN is: sahiplik dogrulanamazsa kapali, sahibine maskesiz ham cikti', async () => {
+  const playbook = 'bmw_portal/java_app_ops/java_app_ops.yml';
+  assert.equal(
+    (await ssJobStatus(dunyaKur({ gecmis: null, playbook, dbHata: true }), VELI)).kod,
+    503
+  );
+  assert.equal((await ssJobStatus(dunyaKur({ gecmis: null, playbook }), VELI)).kod, 403);
   const sonuc = await ssJobStatus(
-    dunyaKur({ gecmis: null, playbook: 'bmw_portal/java_app_ops/java_app_ops.yml', dbHata: true }),
+    dunyaKur({ gecmis: { username: 'veli', template_id: null, params: '{}' }, playbook }),
     VELI
   );
   assert.equal(sonuc.kod, 200, JSON.stringify(sonuc.govde));
@@ -243,7 +252,7 @@ test('GU2 /api/opsx/job-status WAS isini HIC vermez (409 was_ucu), DB okunamasa 
   }
   const r = await opsxJobStatus(
     dunyaKur({ gecmis: null, playbook: WAS_OP_YML, dbHata: true }),
-    VELI
+    ADMIN
   );
   assert.equal(r.kod, 409, `DB hatasinda WAS isi eski uctan acildi: ${JSON.stringify(r.govde)}`);
   // JBoss isi etkilenmez.
@@ -255,4 +264,10 @@ test('GU2 /api/opsx/job-status WAS isini HIC vermez (409 was_ucu), DB okunamasa 
     ALI
   );
   assert.equal(j.kod, 200, JSON.stringify(j.govde));
+  // Sahibi dogrulanamayan is verilmez.
+  const jboss = 'bmw_portal/java_app_ops/java_app_ops.yml';
+  const kod = async (d) => (await opsxJobStatus(dunyaKur({ playbook: jboss, ...d }), VELI)).kod;
+  assert.equal(await kod({ gecmis: null }), 403);
+  assert.equal(await kod({ gecmis: { username: 'ali', params: '{}' } }), 403);
+  assert.equal(await kod({ gecmis: null, dbHata: true }), 503);
 });

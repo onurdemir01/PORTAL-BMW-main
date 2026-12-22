@@ -2254,24 +2254,14 @@ function initInventory(app) {
       });
     }
 
-    try {
-      const db = require('../db/index.cjs');
-      const reqUser = getRequestUser(req) || {};
-      if (getRequestRole(req) !== 'Admin') {
-        const { rows } = await db.query(
-          `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-          [jobId, server.id]
-        );
-        if (
-          rows.length &&
-          rows[0].username &&
-          String(rows[0].username).toLowerCase() !== String(reqUser.username || '').toLowerCase()
-        ) {
-          return res.status(403).json({ ok: false, message: 'Bu iş size ait değil.' });
-        }
+    if (getRequestRole(req) !== 'Admin') {
+      const erisim = await require('../ansible/is-sahipligi.cjs').isErisimi(
+        require('../db/index.cjs'),
+        { serverId: server.id, jobId, user: getRequestUser(req) }
+      );
+      if (!erisim.ok) {
+        return res.status(erisim.status).json({ ok: false, message: erisim.message });
       }
-    } catch {
-      /* DB hiccup -> fail-open */
     }
 
     try {

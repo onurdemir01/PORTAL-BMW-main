@@ -2,8 +2,9 @@
 // kapsam PR-2). was-genel-uclar ve job-stdout-artimli handler'i kaynaktan cikarip `new Function` ile kosturur:
 // davranisi sinar ama dosyanin kendisi hic calismaz (kapsam 0). Burada gercek initAnsibleRunner, sahte AWX (HTTP),
 // sahte Portal DB; uc kaydedilen handler'iyla cagrilir.
-//   JS1 bilinmeyen sunucu 404; AWX hatasi 502
-//   JS2 sahiplik: baskasinin isi Admin olmayana 403, Admin'e acik; gecmis okunamazsa (WAS disi) fail-open
+//   JS1 bilinmeyen sunucu 404; gecersiz is no 400; AWX hatasi 502
+//   JS2 sahiplik: baskasinin ve kaydi olmayan is Admin olmayana 403, gecmis okunamazsa 503; Admin'e acik;
+//       kaydi yazilamayan isi baslatan bellekten taninir
 //   JS3 WAS isi: gecmis okunamazsa 503, gecmissiz Admin olmayan 403; cikti maskeli
 //   JS4 terminal durum: gecmis sonlanir, denetim BIR kez; stdout bir kez arsivlenir; kosan iste ikisi de yok
 //   JS5 cikti filtresi: eslesen satirlar; eslesme yoksa ekranda sebep (filterNoMatch); ozellestirme yok / kapali
@@ -195,17 +196,21 @@ beforeEach((t) => {
   t.mock.method(console, 'warn', () => {});
 });
 
-test('JS1 bilinmeyen sunucu 404, AWX hatasi 502', async () => {
+test('JS1 bilinmeyen sunucu 404, gecersiz is no 400, AWX hatasi 502', async () => {
   assert.equal(typeof uclar['get /api/ansible/ss/job-status/:serverId/:jobId'], 'function');
   const yok = await cagir(KULLANICI, '77', '9');
   assert.equal(yok.status, 404);
+  for (const no of ['abc', '0', '-1', '77/stdout', '../inventories/1']) {
+    assert.equal((await cagir(ADMIN, no)).status, 400, no);
+  }
+  assert.equal(AWX.istekler.length, 0, 'gecersiz numara AWX yoluna girdi');
   AWX.hata = true;
-  const r = await cagir(KULLANICI);
+  const r = await cagir(ADMIN);
   assert.equal(r.status, 502);
   assert.equal(r.body.ok, false);
 });
 
-test('JS2 sahiplik: baskasinin isi 403, Admin acik; gecmis okunamazsa fail-open', async () => {
+test('JS2 sahiplik: baskasinin / kaydi olmayan is 403, gecmis okunamazsa 503, Admin acik', async () => {
   DB.gecmis = { username: 'BaskaKisi', template_id: null, params: '{}' };
   const r = await cagir(KULLANICI);
   assert.equal(r.status, 403);
@@ -214,9 +219,19 @@ test('JS2 sahiplik: baskasinin isi 403, Admin acik; gecmis okunamazsa fail-open'
   assert.equal((await cagir(ADMIN)).status, 200);
   DB.gecmis = { username: 'OrnekKisi', template_id: null, params: '{}' };
   assert.equal((await cagir(KULLANICI)).status, 200, 'harf farki sahipligi bozmamali');
+  AWX.istekler = [];
+  DB.gecmis = null;
+  assert.equal((await cagir(KULLANICI)).status, 403, 'kaydi olmayan is Admin olmayana acildi');
   DB.gecmisHata = true;
-  const acik = await cagir(KULLANICI);
-  assert.equal(acik.status, 200, 'WAS disi iste DB hiccup yoklamayi bozmamali');
+  assert.equal((await cagir(KULLANICI)).status, 503, 'sahiplik dogrulanamadan is acildi');
+  assert.equal(AWX.istekler.length, 0, 'yetkisiz istekte AWX cagrildi');
+  assert.equal((await cagir(ADMIN)).status, 200);
+  // Kaydi yazilamayan / o an okunamayan isi baslatan: bellek yedegi.
+  require('../is-sahipligi.cjs').baslataniHatirla(1, 78, 'OrnekKisi');
+  assert.equal((await cagir(KULLANICI, '78')).status, 200);
+  assert.equal((await cagir({ username: 'baskakisi', role: 'User' }, '78')).status, 403);
+  DB.gecmisHata = false;
+  assert.equal((await cagir(KULLANICI, '78')).status, 200);
 });
 
 test('JS3 WAS isi: gecmis okunamazsa 503, gecmissiz Admin olmayan 403, cikti maskeli', async () => {

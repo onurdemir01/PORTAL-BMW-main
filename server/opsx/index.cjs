@@ -1269,10 +1269,7 @@ function initOpsX(app) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
     }
 
-    // IDOR korumasi: job ansible_job_history'de KAYITLI ve BASKA kullaniciya aitse
-    // (admin degilse) reddet — Self Service'teki ayni kontrol. Kayit yoksa/DB hatasi
-    // varsa fail-open (mesru akisi bozmaz; OpsX kendi launch'inda bu satiri zaten
-    // await ile yaziyor, yani normal akista kayit her zaman mevcuttur).
+    // SAHIPLIK (ansible/is-sahipligi.cjs): Admin olmayan yalniz KENDI baslattigi isi okur; dogrulanamazsa is verilmez.
     //
     // WAS ISLERI BU UCTAN OKUNMAZ (2026-10-02): WAS'in kendi durum uclari sahipligi
     // FAIL-CLOSED denetler ve ciktiyi maskeler (server/opsx/was.cjs). Bu uc ayni AWX job
@@ -1286,26 +1283,15 @@ function initOpsX(app) {
           'Bu bir OpsX WAS işi; durumu ve çıktısı yalnız WAS ekranından (/api/opsx/was/...) okunur.'
       });
     const was = require('./was.cjs');
-    try {
-      const db = require('../db/index.cjs');
-      const reqUser = req.session?.user || {};
-      const { rows } = await db.query(
-        `SELECT TOP 1 username, params FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-        [jobId, serverId]
-      );
-      if (rows.length && was.isWasPlatform(rows[0].params)) {
-        return wasUcu();
-      }
-      if (
-        reqUser.role !== 'Admin' &&
-        rows.length &&
-        rows[0].username &&
-        String(rows[0].username).toLowerCase() !== String(reqUser.username || '').toLowerCase()
-      ) {
-        return res.status(403).json({ ok: false, message: 'Bu iş size ait değil.' });
-      }
-    } catch {
-      /* DB hiccup -> fail-open (WAS isi asagida playbook adindan yine reddedilir) */
+    const erisim = await require('../ansible/is-sahipligi.cjs').isErisimi(
+      require('../db/index.cjs'),
+      { serverId, jobId, user: req.session?.user }
+    );
+    if (was.isWasPlatform(erisim.kayit?.params)) {
+      return wasUcu();
+    }
+    if (!erisim.ok) {
+      return res.status(erisim.status).json({ ok: false, message: erisim.message });
     }
 
     try {
@@ -1619,8 +1605,8 @@ function initOpsX(app) {
   // ── KESIF / IS SONUCU UCLARI ──────────────────────────────────────────────────
   // Legacy JVM, Server-Config, Openshift pod, pod silme ve dump sonucu ayni govdeyi tasiyordu (2026-11-24
   // ortak): :serverId / :jobId dogrulanir (400); Admin olmayan kullanici yalniz KENDI isini okur
-  // (ansible_job_history sahibi, buyuk-kucuk harf duyarsiz; 403); DB okunamazsa fail-open (/job-status ile
-  // ayni desen); is terminal degilse yalniz durum doner.
+  // (ansible_job_history sahibi, buyuk-kucuk harf duyarsiz; 403), sahiplik dogrulanamazsa is verilmez
+  // (ansible/is-sahipligi.cjs); is terminal degilse yalniz durum doner.
   //
   // BASARISIZ ISTE DE ARTIFACT OKUNUR (2026-09-30, uretimde yakalandi). Kullanici: Crypto Hub cluster'i icin
   // pod kesfi "patliyor" ama SEBEP gorunmuyordu (job 3364180). Playbook (cluster,namespace) ciftinin hatasini
@@ -1639,23 +1625,14 @@ function initOpsX(app) {
       }
 
       const reqUser = req.session?.user || {};
-      try {
-        const db = require('../db/index.cjs');
-        if (reqUser.role !== 'Admin') {
-          const { rows } = await db.query(
-            `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-            [jobId, serverId]
-          );
-          if (
-            rows.length &&
-            rows[0].username &&
-            String(rows[0].username).toLowerCase() !== String(reqUser.username || '').toLowerCase()
-          ) {
-            return res.status(403).json({ ok: false, message: 'Bu iş size ait değil.' });
-          }
+      if (reqUser.role !== 'Admin') {
+        const erisim = await require('../ansible/is-sahipligi.cjs').isErisimi(
+          require('../db/index.cjs'),
+          { serverId, jobId, user: reqUser }
+        );
+        if (!erisim.ok) {
+          return res.status(erisim.status).json({ ok: false, message: erisim.message });
         }
-      } catch {
-        /* DB hiccup -> fail-open, /job-status ile ayni desen */
       }
 
       try {

@@ -16,6 +16,7 @@ const choiceSources = require('./choice-sources.cjs');
 const ssErisim = require('./ss-erisim.cjs');
 // ansible_awx_servers kimlik bilgileri: sifreli token, durum, uclar.
 const awxToken = require('./awx-sunucu-token.cjs');
+const { baslataniHatirla } = require('./is-sahipligi.cjs');
 
 // parseSimpleYaml ve Smart metadata isleyicisi: server/smart/metadata.cjs (OpsX ile ORTAK).
 const { parseSimpleYaml, buildSmartMetadata } = require('../smart/metadata.cjs');
@@ -2073,6 +2074,7 @@ async function launchJobOnServer(
     throw e;
   }
   isTetiklemeDenetimi({ ...denetim, data });
+  baslataniHatirla(server.id, data.id, denetim.kullanici?.username);
   const out = { jobId: data.id, status: data.status };
   // ignored_fields (2026-10-04; ilk kullanan nginx-migration 2026-11-30 kaldirildi): AWX'in bu launch'ta
   // YOK SAYDIGI alanlar (or. Prompt on launch kapali + survey disi degisken). Yalniz AWX
@@ -3186,9 +3188,12 @@ function initAnsibleRunner(app) {
     }
   });
 
-  // GET /api/ansible/clusters
-  app.get('/api/ansible/clusters', requireAuth, (req, res) => {
-    res.json({ ok: true, clusters: getOcpClusters() });
+  // Kume kaydinin istemciye giden hali: token yanita GIRMEZ, yalniz tanimli olup olmadigi soylenir.
+  const kumeYaniti = ({ token, ...kume }) => ({ ...kume, tokenTanimli: !!token });
+
+  // GET /api/ansible/clusters (yonetim listesi; Admin)
+  app.get('/api/ansible/clusters', requireAuth, requireAdmin, (req, res) => {
+    res.json({ ok: true, clusters: getOcpClusters().map(kumeYaniti) });
   });
 
   // POST /api/ansible/clusters — admin, yeni cluster ekle
@@ -3226,7 +3231,7 @@ function initAnsibleRunner(app) {
     } catch (e) {
       return res.status(500).json({ ok: false, message: `Kaydedilemedi: ${e.message}` });
     }
-    res.json({ ok: true, cluster });
+    res.json({ ok: true, cluster: kumeYaniti(cluster) });
   });
 
   // PUT /api/ansible/clusters/:id — admin, cluster guncelle
@@ -3240,7 +3245,7 @@ function initAnsibleRunner(app) {
     if (!cluster) {
       return res.status(404).json({ ok: false, message: 'Cluster bulunamadı.' });
     }
-    res.json({ ok: true, cluster });
+    res.json({ ok: true, cluster: kumeYaniti(cluster) });
   });
 
   // DELETE /api/ansible/clusters/:id — admin, cluster sil
@@ -3254,7 +3259,7 @@ function initAnsibleRunner(app) {
     if (!deleted) {
       return res.status(404).json({ ok: false, message: 'Cluster bulunamadı.' });
     }
-    res.json({ ok: true, clusters: getOcpClusters() });
+    res.json({ ok: true, clusters: getOcpClusters().map(kumeYaniti) });
   });
 
   // POST /api/ansible/clusters/:id/test-connection — admin, HAFIF erisilebilirlik testi
@@ -4350,6 +4355,7 @@ function initAnsibleRunner(app) {
     }
     isTetiklemeDenetimi({ ...denetim, data });
     const jobId = data.id;
+    baslataniHatirla(server.id, jobId, username);
 
     // YUTMA KORUMASI (2026-10-14). Bu cagri ertelenmis bir baslatmadir (OCO penceresi ya da
     // Smart onayi): istek aninda "Prompt on launch" denetlenmis olabilir ama ayar arada
@@ -7069,51 +7075,26 @@ function initAnsibleRunner(app) {
         .status(404)
         .json({ ok: false, message: sunucuYokHatasi(req.params.serverId).message });
     }
+    if (!/^[1-9]\d*$/.test(req.params.jobId)) {
+      return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
+    }
 
-    // Tek `dbx` — fonksiyon boyunca IDOR kontrolunde VE terminal-durum finalize
-    // blogunda ayni degisken kullanilir (onceden ikinci kullanim ayri bir ic
-    // try-blogundaki `const dbx`'e erisemiyordu → ReferenceError, bos catch{}
-    // tarafindan yutuluyordu; gecmis/stdout arsivi hicbir zaman yazilmiyordu).
     const dbx = require('../db/index.cjs');
 
-    // IDOR korumasi: job gecmiste KAYITLI ve BASKA kullaniciya aitse (admin degilse) reddet —
-    // aksi halde serverId+jobId tahmin edip baskasinin stdout'unu okumak mumkundu. Kayit yoksa
-    // veya DB hatasi varsa fail-open (mesru akisi bozma; gecmis artik launch'ta await edilerek yaziliyor).
-    //
-    // Ayni sorguda template_id de cekilir — Admin'in bu SS item icin bir "Cikti Filtresi"
-    // tanimlayip tanimlamadigini kontrol etmek icin gerekir (asagida). IDOR kontrolu ADMIN
-    // OLMAYANLAR icin yapilir, ama template_id ARAMASI HERKES icin gerekli oldugundan sorgu
-    // rol farki gozetmeden calistirilir.
-    let jobTemplateId = null;
-    // OpsX WAS isi (2026-10-02): bu uc da WAS isini gosterir (Self Service Gecmis). WAS'in kendi
-    // uclari gibi sahiplik FAIL-CLOSED, cikti MASKELI olmali; asagida AWX'ten playbook adi
-    // geldikten sonra uygulanir (gecmis okunamasa bile WAS isi playbook adindan taninir).
-    let wasIsi = false;
-    let gecmisVar = false;
-    let gecmisOkunamadi = false;
-    try {
-      const reqUser = req.session?.user || req.user || {};
-      const { rows } = await dbx.query(
-        `SELECT TOP 1 username, template_id, params FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-        [Number(req.params.jobId), Number(req.params.serverId)]
-      );
-      if (rows.length) {
-        gecmisVar = true;
-        wasIsi = require('../opsx/was.cjs').isWasPlatform(rows[0].params);
-        jobTemplateId = Number(rows[0].template_id) || null;
-        if (
-          reqUser.role !== 'Admin' &&
-          rows[0].username &&
-          String(rows[0].username).toLowerCase() !== String(reqUser.username || '').toLowerCase()
-        ) {
-          return res.status(403).json({ ok: false, message: 'Bu iş size ait değil.' });
-        }
-      }
-    } catch {
-      /* DB hiccup → fail-open (mesru polling bozulmasin) */
-      // OpsX WAS isi HARIC: asagida AWX playbook adindan taninir ve 503 doner.
-      gecmisOkunamadi = true;
+    // SAHIPLIK (is-sahipligi.cjs): Admin olmayan yalniz KENDI baslattigi isi okur; dogrulanamazsa is verilmez.
+    const erisim = await require('./is-sahipligi.cjs').isErisimi(dbx, {
+      serverId: req.params.serverId,
+      jobId: req.params.jobId,
+      user: req.session?.user || req.user
+    });
+    if (!erisim.ok) {
+      return res.status(erisim.status).json({ ok: false, message: erisim.message });
     }
+    // template_id: Admin'in bu SS ogesi icin tanimladigi "Cikti Filtresi" (asagida).
+    const jobTemplateId = Number(erisim.kayit?.template_id) || null;
+    // OpsX WAS isi (2026-10-02): bu uc da WAS isini gosterir (Self Service Gecmis); cikti MASKELI olmali. Gecmis
+    // okunamasa bile WAS isi asagida AWX playbook adindan taninir.
+    let wasIsi = require('../opsx/was.cjs').isWasPlatform(erisim.kayit?.params);
 
     try {
       const token = await getTokenForServer(server);
@@ -7126,16 +7107,10 @@ function initAnsibleRunner(app) {
       if (!wasIsi && require('../opsx/was.cjs').isWasPlaybook(data.playbook)) {
         wasIsi = true;
       }
-      if (wasIsi) {
-        const wasUser = req.session?.user || req.user || {};
-        if (gecmisOkunamadi) {
-          return res
-            .status(503)
-            .json({ ok: false, message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.' });
-        }
-        if (!gecmisVar && wasUser.role !== 'Admin') {
-          return res.status(403).json({ ok: false, message: 'Bu iş size ait değil.' });
-        }
+      if (wasIsi && erisim.okunamadi) {
+        return res
+          .status(503)
+          .json({ ok: false, message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.' });
       }
       // ARTIMLI CEKIM YALNIZCA IS KOSARKEN. Terminal durumda TAM cekim yapilir
       // cunku birkac satir asagida `ansible_job_output`a ARSIVLENEN metin budur:

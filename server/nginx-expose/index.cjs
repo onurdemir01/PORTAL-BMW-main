@@ -81,6 +81,13 @@ function initNginxExpose(app) {
   const router = express.Router();
   router.use(express.json({ limit: '256kb' }));
   router.use(requireAuth);
+  // Ekran Nginx Hub > API Envanteri sekmesinde: ayni sayfa + sekme yetkisi. Motor yuklenemezse uclar KAPALI.
+  try {
+    const { requireVisible } = require('../auth/visibility.cjs');
+    router.use(requireVisible('NginxConsole'), requireVisible('tab:nginx:api'));
+  } catch (e) {
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('NginxConsole', e));
+  }
 
   async function readConfig() {
     try {
