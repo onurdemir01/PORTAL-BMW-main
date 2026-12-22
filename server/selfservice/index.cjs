@@ -1,6 +1,6 @@
 // server/selfservice/index.cjs - Self Servis API ucu
 const express = require('express');
-const { loadSelfServiceStore, readGroups, updateGroup } = require('./store.cjs');
+const { loadSelfServiceStore, readGroups } = require('./store.cjs');
 
 function initSelfService(app) {
   loadSelfServiceStore().catch((e) => console.warn('[SelfService] store yukleme hata:', e.message));
@@ -8,8 +8,8 @@ function initSelfService(app) {
   const router = express.Router();
   router.use(express.json({ limit: '2mb' }));
 
-  // /health guard'siz kalir (probe). Asagidaki her sey en az authenticated; okuma (GET)
-  // her kullaniciya, mutasyonlar (PUT /groups/:id) yalnizca admin'e.
+  // /health guard'siz kalir (probe). Asagidaki her sey en az authenticated: okuma (GET) ve
+  // salt okunur sorgu POST'lari her kullaniciya, baska bir yazma metodu yalnizca admin'e.
   router.get('/health', async (req, res) => {
     res.json({ ok: true, service: 'selfservice' });
   });
@@ -359,15 +359,6 @@ function initSelfService(app) {
       .filter((g) => g.isActive)
       .sort((a, b) => a.sortOrder - b.sortOrder);
     res.json({ ok: true, groups });
-  });
-
-  router.put('/groups/:id', async (req, res) => {
-    const { label, icon, sortOrder, isActive } = req.body || {};
-    const updated = await updateGroup(req.params.id, { label, icon, sortOrder, isActive });
-    if (!updated) {
-      return res.status(404).json({ ok: false, error: 'Grup bulunamadı.' });
-    }
-    res.json({ ok: true, group: updated });
   });
 
   app.use('/api/selfservice', router);

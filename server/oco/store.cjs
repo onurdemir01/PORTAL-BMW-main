@@ -178,15 +178,6 @@ async function listScheduled() {
   return rows.map(rowToRec);
 }
 
-async function listByUsername(username, limit = 50) {
-  const { rows } = await db.query(
-    `SELECT TOP (${Number(limit) || 50}) * FROM oco_scheduled_launches
-      WHERE username = $1 ORDER BY id DESC`,
-    [username]
-  );
-  return rows.map(rowToRec);
-}
-
 /**
  * Kullanicinin GOREBILECEGI kayitlar: KENDI olusturduklari + GRUBUNUN.
  *
@@ -252,7 +243,7 @@ function canManage(rec, { username, groups, role }) {
  * Zamanlanmis bir kaydi GUNCELLER (numara / saat).
  *
  * YALNIZCA `SCHEDULED` iken: `LAUNCHING` bir kayit su anda AWX'e gidiyor,
- * `LAUNCHED` zaten kosmus. Kosullu UPDATE + etkilenen satir kontrolu, `cancel`
+ * `LAUNCHED` zaten kosmus. Kosullu UPDATE + etkilenen satir kontrolu, `cancelBy`
  * ve `claimForLaunch`taki desenle ayni — kosulsuz yazim, tetiklenmis bir isi
  * "guncellendi" sanip SESSIZCE ezerdi.
  */
@@ -272,7 +263,7 @@ async function update(id, { ocoNumber, ocoSubject, runAt, windowEnd }) {
 }
 
 /**
- * Sahip ya da GRUP UYESI iptali. `cancel()` yalnizca sahibi kabul ediyordu.
+ * Sahip ya da GRUP UYESI iptali (yetki `canManage` ile cagiranda denetlenir).
  * `cancelledBy` HER ZAMAN yazilir: iptal edenin kaydi acandan farkli olabilecegi
  * artik normal bir durum ve iz birakmadan gecmemeli.
  */
@@ -295,7 +286,7 @@ async function cancelBy(id, { cancelledBy, note }) {
 // kullanici iptal ettigini saniyor. Ayrica portal birden fazla ornekle kosarsa iki
 // poller AYNI kaydi ayni anda tetikleyebiliyordu.
 //
-// Cozum, `cancel()`in zaten kullandigi desen: durum gecisleri KOSULLU yazilir ve
+// Cozum, iptalin zaten kullandigi desen: durum gecisleri KOSULLU yazilir ve
 // etkilenen satir sayisi dondurulur. Once `claimForLaunch` kaydi SCHEDULED -> LAUNCHING
 // yapar; yalnizca bu gecisi KAZANAN poller AWX'i cagirir.
 async function claimForLaunch(id) {
@@ -463,19 +454,8 @@ async function markExpired(id) {
   );
 }
 
-async function cancel(id, username) {
-  const { rows } = await db.query(
-    `UPDATE oco_scheduled_launches
-        SET status = 'CANCELLED', updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
-      OUTPUT INSERTED.*
-      WHERE id = $1 AND status IN ('SCHEDULED', 'PENDING_APPROVAL') AND username = $2`,
-    [id, username]
-  );
-  return rows[0] ? rowToRec(rows[0]) : null;
-}
-
-// Admin iptali: SAHIP KONTROLU YOK (cancel() kullanicinin kendi kaydi icindi) ve
-// LAUNCHED kayitlar da iptal edilebilir - o durumda AWX'te calisan job durdurulur.
+// Admin iptali: SAHIP KONTROLU YOK ve LAUNCHED kayitlar da iptal edilebilir - o durumda
+// AWX'te calisan job durdurulur.
 // Zaten sonuclanmis (CANCELLED/EXPIRED/FAILED) kayitlar tekrar iptal EDILMEZ: cagiran
 // taraf null gorup "bulunamadi/zaten kapali" der.
 async function adminCancel(id, { cancelledBy, note }) {
@@ -565,7 +545,6 @@ module.exports = {
   get,
   listScheduled,
   listAll,
-  listByUsername,
   listForUser,
   canManage,
   update,
@@ -579,6 +558,5 @@ module.exports = {
   markRetriggered,
   markFailed,
   markExpired,
-  cancel,
   adminCancel
 };

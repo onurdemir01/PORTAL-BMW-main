@@ -324,14 +324,16 @@ test('ES13 eslenik listesi', async () => {
     ]
   ]);
   F.dbKur(db);
-  const eski = await sorgu.eslenikler({ ortam: 'prod' });
+  const prod = await sorgu.eslenikler({ tur: 'ORTAM_ICI', ortam: 'prod' });
   assert.deepEqual(
-    eski.gruplar.map((g) => g.ortam),
+    prod.satirlar.map((g) => g.ortam),
     ['PROD'],
     'ortam birebir: PREPROD gelmez'
   );
-  assert.deepEqual(eski.gruplar[0].gruplar, [{ iz: 'A', hostlar: ['P1', 'P2'] }]);
-  assert.equal(eski.ortamYok.length, 1);
+  assert.deepEqual(
+    prod.satirlar[0].degiskenler.map((d) => [d.harf, d.hostlar]),
+    [['A', ['P1', 'P2']]]
+  );
   const y = await sorgu.eslenikler({ tur: 'ORTAM_ICI', limit: 1, offset: 0 });
   assert.equal(y.toplam, 2);
   assert.equal(y.satirlar.length, 1);
@@ -345,6 +347,7 @@ test('ES13 eslenik listesi', async () => {
     ['PREPROD', 'PROD']
   );
   const yok = await sorgu.eslenikler({ tur: 'ORTAM_YOK' });
+  assert.equal(yok.toplam, 1);
   assert.deepEqual(yok.satirlar[0].hostlar, ['X1']);
   const k = await sorgu.eslenikler({ tur: 'ORTAM_ICI', karar: 'AYNI' });
   assert.deepEqual(

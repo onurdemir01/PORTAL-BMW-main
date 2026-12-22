@@ -146,19 +146,6 @@ function pickDim(src, raw, fallback, dims = SOURCES[src].dims) {
 }
 
 function registerEnvanterMetrics(router) {
-  // ── Katalog: arayuz hangi kaynaklar/boyutlar var bilsin ─────────────────────────────
-  router.get('/envanter/sources', (_req, res) => {
-    res.json({
-      ok: true,
-      sources: Object.entries(SOURCES).map(([key, s]) => ({
-        key,
-        label: s.label,
-        unit: s.unit,
-        dims: s.dims.map((d) => ({ key: d.col, label: d.label, product: d.product || null }))
-      }))
-    });
-  });
-
   // ── 1) OZET + TUM BOYUTLARIN DAGILIMI ───────────────────────────────────────────────
   // Tek gidis-donus: her boyut icin bir GROUP BY, hepsi UNION ALL ile birlestirilir.
   // Boyut basina ayri istek atmak 11 gidis-donus demek olurdu.

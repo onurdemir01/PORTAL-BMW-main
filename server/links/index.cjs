@@ -12,9 +12,8 @@ const LEGACY_LINKS_FILE = path.join(__dirname, '../data/important-links.json');
 const LEGACY_DUTY_LINKS_FILE = path.join(__dirname, '../data/duty-roster-links.json');
 
 // ── Seed data (tablo bos ve hicbir eski kaynak yoksa bir kez yazilir) ─────────
-// visibleTo: hangi rollere gorunsun ("Admin","User") — page_visibility ile ayni
-// mantik, ama link bazinda. isFavorite: true ise Dashboard'daki "One Cikan
-// Baglanti" rotasyonuna dahil olur.
+// visibleTo: hangi rollere gorunsun ("Admin","User"), link bazinda. isFavorite: true ise
+// Dashboard'daki "One Cikan Baglanti" rotasyonuna dahil olur.
 const SEED_LINKS = [
   {
     id: '1',

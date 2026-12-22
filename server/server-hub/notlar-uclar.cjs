@@ -1,7 +1,6 @@
 // server/server-hub/notlar-uclar.cjs - Kalici Admin notlari / siniflar uclari (2026-11-07).
 //
 // GET    /notlar[?arsiv=1]             notlar (+ yetim, veri degisti) ve siniflar
-// GET    /notlar/varlik?anahtar=       bir varliga ulasan notlar (dogrudan + yayilan, "buradan geldi" yolu)
 // POST   /notlar                       { konu, supheli_kod?, sinif, etiketler[], metin, yayilim } -> 201 { id, yetim }
 // PUT    /notlar/:id                   { ...ayni alanlar, surum } (konu degismez; iyimser kilit 409)
 // DELETE /notlar/:id[?kalici=1&onay=1] arsivle; kalici silme acik onay ister (gecmis kalir)
@@ -73,22 +72,6 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
         };
       })
     });
-  });
-
-  router.get('/notlar/varlik', async (req, res) => {
-    const anahtar = String(req.query.anahtar || '');
-    if (!N.KONU_RE.test(anahtar)) {
-      return res.status(400).json({ ok: false, message: 'Geçersiz varlık anahtarı.' });
-    }
-    const [nd, h] = await Promise.all([N.notDurumu(), grafikCtx()]);
-    const indeks = N.notlariIndeksle(nd.notlar, h ? h.grafik : null);
-    const kn = N.kararNotlari(anahtar, {
-      indeks,
-      siniflar: nd.siniflar,
-      g: h ? h.grafik : null,
-      kararlar: h ? h.kararlar : null
-    });
-    res.json({ ok: true, okunamadi: nd.okunamadi, siniflar: nd.siniflar, notlar: kn.notlar });
   });
 
   router.post('/notlar', async (req, res) => {

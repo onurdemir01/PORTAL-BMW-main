@@ -258,9 +258,6 @@ export const logxV2Api = {
       { app, hosts, ...(allowManual ? { allowManual: true } : {}) }
     ),
 
-  discoverLegacyFallback: (requestId: string, hosts: string[]) =>
-    postJson<{ ok: boolean; jobId: number }>(`/legacy/${requestId}/discover`, { hosts }),
-
   transferLegacy: (requestId: string, selected: { host: string; path: string }[]) =>
     postJson<{ ok: boolean; jobId: number }>(`/legacy/${requestId}/transfer`, { selected }),
 

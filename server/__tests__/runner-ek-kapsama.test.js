@@ -304,9 +304,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   process.env.AWX_PASSWORD = SAHTE_SECRET_PASS;
   assert.equal(runner.isConfigured(), true);
 
-  // Legacy single-AWX path: listTemplates, launchJob, getJobStatus, getJobOutput
-  const legTemplates = await runner.listTemplates();
-  assert.equal(legTemplates.length, 2);
+  // Legacy single-AWX path: launchJob, getJobStatus, getJobOutput
   await assert.rejects(() => runner.launchJob('bad'), /Geçersiz/);
   process.env.AWX_READ_ONLY_TEMPLATE_IDS = '10';
   await assert.rejects(() => runner.launchJob(99), /izin verilmiyor/);
@@ -434,7 +432,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
     awxSrv.closeAllConnections?.();
     awxSrv.close(resolve);
   });
-  await assert.rejects(() => runner.listTemplates());
+  await assert.rejects(() => runner.getJobStatus(808));
   await assert.rejects(() => runner.getJobStatusOnServer(1, 808));
   runner.clearTokenCache();
   await assert.rejects(() => runner.getJobStatusOnServer(1, 808));

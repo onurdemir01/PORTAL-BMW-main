@@ -57,12 +57,9 @@ const YETKISIZ_IZINLI = new Map([
   ['GET /api/ai-analyst/health', SAGLIK],
   ['GET /api/dynatrace/health', SAGLIK],
   ['GET /api/instana/health', SAGLIK],
-  ['GET /api/kibana/health', SAGLIK],
   ['GET /api/splunk/health', SAGLIK],
   ['GET /api/ansible/history', 'yalniz kendi isleri (kullanici adi sorguda)'],
   ['GET /api/ansible/ss/job-status/:serverId/:jobId', 'yalniz kendi isi (is-sahipligi.cjs)'],
-  ['GET /api/ansible/ss/oco/scheduled/mine', KENDI],
-  ['POST /api/ansible/ss/oco/scheduled/:id/cancel', KENDI],
   ['GET /api/ansible/ss/smart-ticket/:id/detail', KENDI],
   ['GET /api/ansible/ss/smart-ticket/:id/status', KENDI],
   ['POST /api/ansible/ss/smart-ticket/:id/cancel', KENDI],
@@ -73,7 +70,6 @@ const YETKISIZ_IZINLI = new Map([
   ],
   ['GET /api/visibility/explain', 'yalniz kendi erisimi; baskasi ve kural listesi Admin (VR5)'],
   ['GET /api/visibility/nav-groups', 'menu yapisi'],
-  ['GET /api/visibility/pages', 'menu: sayfa gorunurlugu'],
   ['GET /api/visibility/resolved', 'yalniz kendi gorunurlugu'],
   ['GET /api/visibility/version', 'menu tazeligi']
 ]);

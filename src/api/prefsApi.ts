@@ -15,7 +15,7 @@ let _inflight: Promise<Record<string, string>> | null = null;
 let _queued: Record<string, PrefValue> = {};
 let _waiters: Array<{ resolve: () => void; reject: (err: unknown) => void }> = [];
 let _timer: ReturnType<typeof setTimeout> | null = null;
-let _debounceMs = 250;
+const BIRLESTIRME_MS = 250;
 
 function isNoopChange(key: string, val: PrefValue): boolean {
   if (Object.prototype.hasOwnProperty.call(_queued, key)) {
@@ -139,9 +139,6 @@ export const prefsApi = {
     if (!hasChange && _waiters.length === 0) {
       return Promise.resolve();
     }
-    if (_debounceMs <= 0) {
-      return flushQueuedPrefs();
-    }
     return new Promise<void>((resolve, reject) => {
       _waiters.push({ resolve, reject });
       if (_timer !== null) {
@@ -149,16 +146,12 @@ export const prefsApi = {
       }
       _timer = setTimeout(() => {
         void flushQueuedPrefs().catch(() => {});
-      }, _debounceMs);
+      }, BIRLESTIRME_MS);
     });
   },
 
   flush(): Promise<void> {
     return flushQueuedPrefs();
-  },
-
-  _setDebounceMs(ms: number): void {
-    _debounceMs = ms;
   },
 
   _resetForTests(): void {
@@ -170,6 +163,5 @@ export const prefsApi = {
     _inflight = null;
     _queued = {};
     _waiters = [];
-    _debounceMs = 250;
   }
 };

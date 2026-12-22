@@ -52,7 +52,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOnay } from '@/components/common/OnayPenceresi';
 
 // OCO'nun istenebilecegi ortam etiketleri. Portalin cluster katalogundaki `env`
-// degerleriyle ayni sozluk (`ansible_ocp_clusters.env`, `logx_env_suffix_map`).
+// degerleriyle ayni sozluk (`ocp_cluster_index.env`, `logx_env_suffix_map`).
 // SERBEST METIN DEGIL, cunku yanlis yazilmis bir etiket kapiyi SESSIZCE kapatir:
 // eslesmeyen etiket "bu ortamda OCO istenmiyor" demek olur ve kimse fark etmez.
 const OCO_ENV_CHOICES = ['prod', 'production', 'preprod', 'test', 'dev', 'lab'] as const;

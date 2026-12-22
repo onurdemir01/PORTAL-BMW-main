@@ -50,7 +50,10 @@ interface Props {
 }
 
 export default function PageNav({ onNavigate }: Readonly<Props>) {
-  const { canViewPage, pageVisibilityLoaded, user } = useContext(AuthContext);
+  const { canViewPage, visibilityReady, visibilityFailed, user } = useContext(AuthContext);
+  // Yetki haritasi gelmeden menu cizilmez: bos harita "hepsi acik" demektir, kapali sayfalar bir an
+  // gorunurdu. Harita kalici olarak okunamadiysa menu yine cizilir (route guard'lari sayfayi acmaz).
+  const menuHazir = visibilityReady || visibilityFailed;
   const location = useLocation();
   const [dbNavGroups, setDbNavGroups] = useState<
     { id: string; label: string; itemIds: string[] }[] | null
@@ -110,7 +113,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
     } else if (e.bottom > n.bottom) {
       nav.scrollTop += e.bottom - n.bottom + 8;
     }
-  }, [location.pathname, pageVisibilityLoaded, dbNavGroups]);
+  }, [location.pathname, menuHazir, dbNavGroups]);
 
   const visible = ALL_NAV_ITEMS.filter((item) => canViewPage(item.id));
   const visibleIds = new Set(visible.map((i) => i.id));
@@ -144,7 +147,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
         {user?.role === 'Admin' ? 'Yönetici görünümü' : 'Kullanıcı görünümü'}
       </div>
 
-      {pageVisibilityLoaded ? (
+      {menuHazir ? (
         <ul className="py-2">
           {visibleGroups.map((group) => {
             // Tek ogeli grup: ust seviye baglanti (OpenShift'teki "Home" gibi tekil girisler).

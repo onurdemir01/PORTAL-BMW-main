@@ -17,41 +17,6 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
     /* audit yoksa yoksay */
   }
 
-  // ── Page Visibility (herkes okuyabilir, admin yazabilir) ──────────────────
-  // Mount /api/visibility altinda oldugu icin path yalniz "/pages" — eskiden /api/auth/
-  // page-visibility idi, "/api/visibility/page-visibility" gibi tekrarli olmasin diye kisaltildi.
-  // requireAuth (G7): bu uc eskiden KIMLIKSIZ okunabiliyordu ve sayfa→rol haritasini
-  // login olmadan sizdiriyordu (hangi modullerin var oldugu + hangi rollere acik).
-  router.get('/pages', requireAuth, async (req, res) => {
-    res.json({ ok: true, visibility: await visibilityEngine.readVisibility() });
-  });
-
-  router.put('/pages', requireAdmin, async (req, res) => {
-    const { visibility } = req.body || {};
-    if (!visibility || typeof visibility !== 'object') {
-      return res.status(400).json({ ok: false, error: 'visibility objesi gerekli.' });
-    }
-    let result;
-    try {
-      result = await visibilityEngine.writeVisibility(visibility);
-    } catch (err) {
-      return res.status(500).json({ ok: false, error: 'Görünürlük kaydedilemedi: ' + err.message });
-    }
-    if (!result.ok) {
-      return res.status(207).json({
-        ok: false,
-        error: `Bazı sayfalar kaydedilemedi: ${result.failed.join(', ')}`,
-        failed: result.failed
-      });
-    }
-    try {
-      visibilityEngine.bumpVersion();
-    } catch {
-      /* motor yoksa yoksay */
-    }
-    res.json({ ok: true, visibility });
-  });
-
   // ── Dinamik gorunurluk motoru (element bazli) ──────────────────────────────
   // Kullanicinin cozulmus element haritasi + versiyon. Frontend AuthContext bunu ceker;
   // `version`'i poll'leyip degisince yeniden ceker (reload'suz yayilim). Ayni "tekrar" kaygisi
@@ -155,16 +120,6 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.post('/elements', requireAdmin, async (req, res) => {
     try {
       await elementsStore.upsertElement(req.body || {});
-      visibilityEngine.bumpVersion();
-      res.json({ ok: true });
-    } catch (err) {
-      res.status(err.status || 500).json({ ok: false, error: err.message });
-    }
-  });
-
-  router.put('/elements/:key', requireAdmin, async (req, res) => {
-    try {
-      await elementsStore.upsertElement({ ...req.body, key: req.params.key });
       visibilityEngine.bumpVersion();
       res.json({ ok: true });
     } catch (err) {

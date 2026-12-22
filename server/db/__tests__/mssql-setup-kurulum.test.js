@@ -110,7 +110,7 @@ test('MK2 bos veritabani: tablolar olusturulur, kolonlar eklenir, seedler yazar'
   const creates = p.sorgular.filter((q) => /^\s*CREATE TABLE/i.test(q.metin));
   assert.ok(creates.length >= 100, `CREATE TABLE sayisi ${creates.length}`);
   const tablolar = new Set(creates.map((q) => /CREATE TABLE\s+(?:dbo\.)?(\w+)/i.exec(q.metin)[1]));
-  for (const ad of ['inventory_hosts', 'ansible_job_history', 'portal_elements']) {
+  for (const ad of ['logx_audit_logs', 'ansible_job_history', 'portal_elements']) {
     assert.ok(tablolar.has(ad), `${ad} olusturulmadi`);
   }
   assert.ok(
@@ -154,12 +154,12 @@ test('MK4 tek sorgunun hatasi kurulumu durdurmaz', async (t) => {
   const uyarilar = sessiz(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const p = havuz({
-    hataDeseni: /CREATE TABLE inventory_hosts|INSERT INTO ansible_playbook_registry/
+    hataDeseni: /CREATE TABLE logx_audit_logs|INSERT INTO ansible_playbook_registry/
   });
   durum.pool = p;
   await kurulum.setupTables();
   assert.ok(
-    uyarilar.some((u) => /Tablo olusturulamadi \(inventory_hosts\)/.test(u)),
+    uyarilar.some((u) => /Tablo olusturulamadi \(logx_audit_logs\)/.test(u)),
     uyarilar.join('\n')
   );
   // Sonraki tablolar yine olusturuldu.

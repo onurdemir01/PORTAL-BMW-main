@@ -98,8 +98,6 @@ module.exports = {
   callTool,
   getEnvironments,
   getDefaultAlias,
-  disconnect: mcp.disconnect,
-  listTools: mcp.listTools,
   listToolsFull: mcp.listToolsFull,
   getServerInstructions: mcp.getServerInstructions,
   getStatus: mcp.getStatus,

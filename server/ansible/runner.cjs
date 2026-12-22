@@ -6,7 +6,6 @@ const http = require('node:http');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../util/tls-guven.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
-const { readResponseLimited } = require('../util/bounded-read.cjs');
 // Survey "kosullu goster" mantigi: istemci ile PAYLASILAN tek dogruluk kaynagi.
 // Kopyalanmaz - istemci de (SelfServicePage) AYNI fonksiyonu cagirir.
 const surveyConditions = require('../../shared/surveyConditions.cjs');
@@ -1311,12 +1310,6 @@ async function awxRequest(method, pathname, body = null) {
 
 // ── Job templates ─────────────────────────────────────────────────────────────
 
-async function listTemplates() {
-  const { url, allowedIds } = getConfig();
-  const allResults = await fetchAllTemplatePages((path) => awxRequest('GET', path), url);
-  return sablonListesi(allResults, allowedIds);
-}
-
 // ── Is tetikleme denetimi ─────────────────────────────────────────────────────
 // KIM HANGI ISI TETIKLEDI (2026-12-08, kullanici: "denetim kayitlarinda kim hangi job'i tetiklemis
 // gormek istiyorum; Self Servis Otomasyon'dan Nginx RVP Operations, LogX, OpsX ..."). AWX'e job
@@ -2590,97 +2583,6 @@ async function cancelJobOnServer(serverId, jobId, opts = {}) {
   }
 }
 
-// ── OCP clusters CRUD ─────────────────────────────────────────────────────────
-// Faz 5: veri katmani server/ansible/ocp-store.cjs modulune tasindi (god-module kucultme).
-const {
-  getOcpClusters,
-  addOcpCluster,
-  updateOcpCluster,
-  deleteOcpCluster,
-  loadOcpStore
-} = require('./ocp-store.cjs');
-
-// ── Express route init ────────────────────────────────────────────────────────
-
-function probeClusterApiVersion(cluster, { httpLib = http, httpsLib = https } = {}) {
-  return new Promise((resolve) => {
-    let parsed;
-    try {
-      parsed = new URL('/version', cluster.apiUrl);
-    } catch {
-      resolve({ ok: false, message: 'Geçersiz API URL.' });
-      return;
-    }
-
-    const lib = parsed.protocol === 'https:' ? httpsLib : httpLib;
-    let settled = false;
-    let bodyLimitAbort = false;
-    const finish = (result) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      resolve(result);
-    };
-    // TLS DOGRULAMASI ACIK: sertifika dogrulanamazsa el sikisma biter ve token HIC gonderilmez.
-    let tlsAlanlari;
-    try {
-      tlsAlanlari = tlsSecenekleri('ocp', parsed);
-    } catch (e) {
-      finish({ ok: false, message: e.message });
-      return;
-    }
-    const options = {
-      hostname: parsed.hostname,
-      port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
-      path: parsed.pathname,
-      method: 'GET',
-      headers: cluster.token ? { Authorization: `Bearer ${cluster.token}` } : {},
-      ...tlsAlanlari,
-      timeout: 5000
-    };
-    const httpReq = lib.request(options, (httpRes) => {
-      // Bu uc yalnizca erisilebilirligi olcer ve hata govdesinden 150 karakter
-      // gosterir. Idle timeout surekli akan bir yaniti durdurmaz; govdeyi
-      // sinirsiz biriktirmek yanlis cluster URL'sinde OOM'a kadar buyuyebilir.
-      readResponseLimited(httpRes, {
-        maxBytes: 256 * 1024,
-        label: 'OCP baglanti testi',
-        onAbort: () => {
-          // `destroy()` request error uretebilir. Bayt kapisinin asil hatasi
-          // microtask'ta gelir; sentetik ECONNRESET onun onune gecmemeli.
-          bodyLimitAbort = true;
-          httpReq.destroy();
-        }
-      })
-        .then((data) => {
-          if (httpRes.statusCode && httpRes.statusCode < 400) {
-            finish({ ok: true });
-          } else if (httpRes.statusCode === 401 || httpRes.statusCode === 403) {
-            finish({
-              ok: false,
-              message: `Erişilebilir ama kimlik doğrulama başarısız (HTTP ${httpRes.statusCode}).`
-            });
-          } else {
-            finish({ ok: false, message: `HTTP ${httpRes.statusCode}: ${data.slice(0, 150)}` });
-          }
-        })
-        .catch((err) => finish({ ok: false, message: err.message }));
-    });
-    httpReq.on('error', (err) => {
-      if (bodyLimitAbort) {
-        return;
-      }
-      finish({ ok: false, message: tlsHatasiAcikla(err, 'ocp', parsed.hostname).message });
-    });
-    httpReq.on('timeout', () => {
-      finish({ ok: false, message: 'Bağlantı zaman aşımına uğradı.' });
-      httpReq.destroy();
-    });
-    httpReq.end();
-  });
-}
-
 // Launch gecmisine yazilacak/API yanitinda donulecek extraVars kopyasini redakte eder —
 // gizli (override hidden:true) VEYA AWX tarafinda type==="password" olan her alanin degeri
 // "***gizli***" ile degistirilir. `specFields`/`overrides` yoksa (survey yok/devre disi)
@@ -3200,110 +3102,6 @@ function initAnsibleRunner(app) {
     }
   });
 
-  // Kume kaydinin istemciye giden hali: token yanita GIRMEZ, yalniz tanimli olup olmadigi soylenir.
-  const kumeYaniti = ({ token, ...kume }) => ({ ...kume, tokenTanimli: !!token });
-
-  // GET /api/ansible/clusters (yonetim listesi; Admin)
-  app.get('/api/ansible/clusters', requireAuth, requireAdmin, (req, res) => {
-    res.json({ ok: true, clusters: getOcpClusters().map(kumeYaniti) });
-  });
-
-  // POST /api/ansible/clusters — admin, yeni cluster ekle
-  app.post('/api/ansible/clusters', requireAuth, requireAdmin, async (req, res) => {
-    const {
-      name,
-      display,
-      env,
-      apiUrl,
-      consoleUrl,
-      token,
-      description,
-      namespace,
-      jumpHost,
-      tenant
-    } = req.body || {};
-    if (!name || !String(name).trim()) {
-      return res.status(400).json({ ok: false, message: 'name zorunlu.' });
-    }
-    let cluster;
-    try {
-      cluster = await addOcpCluster({
-        name,
-        display,
-        env,
-        apiUrl,
-        consoleUrl,
-        token,
-        description,
-        namespace,
-        jumpHost,
-        tenant,
-        createdBy: req.session?.user?.username || null
-      });
-    } catch (e) {
-      return res.status(500).json({ ok: false, message: `Kaydedilemedi: ${e.message}` });
-    }
-    res.json({ ok: true, cluster: kumeYaniti(cluster) });
-  });
-
-  // PUT /api/ansible/clusters/:id — admin, cluster guncelle
-  app.put('/api/ansible/clusters/:id', requireAuth, requireAdmin, async (req, res) => {
-    let cluster;
-    try {
-      cluster = await updateOcpCluster(req.params.id, req.body || {});
-    } catch (e) {
-      return res.status(500).json({ ok: false, message: `Kaydedilemedi: ${e.message}` });
-    }
-    if (!cluster) {
-      return res.status(404).json({ ok: false, message: 'Cluster bulunamadı.' });
-    }
-    res.json({ ok: true, cluster: kumeYaniti(cluster) });
-  });
-
-  // DELETE /api/ansible/clusters/:id — admin, cluster sil
-  app.delete('/api/ansible/clusters/:id', requireAuth, requireAdmin, async (req, res) => {
-    let deleted;
-    try {
-      deleted = await deleteOcpCluster(req.params.id);
-    } catch (e) {
-      return res.status(500).json({ ok: false, message: `Silinemedi: ${e.message}` });
-    }
-    if (!deleted) {
-      return res.status(404).json({ ok: false, message: 'Cluster bulunamadı.' });
-    }
-    res.json({ ok: true, clusters: getOcpClusters().map(kumeYaniti) });
-  });
-
-  // POST /api/ansible/clusters/:id/test-connection — admin, HAFIF erisilebilirlik testi
-  // "Pod Durumu" ozelliginden (AWX playbook + jump-host GEREKTIRIR) KASITLI
-  // olarak AYRI ve daha basit: cluster'in kendi api_url'ine, kendi token'iyla dogrudan bir
-  // OCP/Kubernetes API cagrisi (GET /version) atar — jump-host tanimli olmasa bile calisir.
-  app.post(
-    '/api/ansible/clusters/:id/test-connection',
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-      const { setClusterConnectionStatus } = require('./ocp-store.cjs');
-      const cluster = getOcpClusters().find((c) => c.id === req.params.id);
-      if (!cluster) {
-        return res.status(404).json({ ok: false, message: 'Cluster bulunamadı.' });
-      }
-      if (!cluster.apiUrl) {
-        return res
-          .status(400)
-          .json({ ok: false, message: 'Bu cluster için API URL tanımlı değil.' });
-      }
-
-      const startedAt = Date.now();
-      const result = await probeClusterApiVersion(cluster);
-
-      const responseTimeMs = Date.now() - startedAt;
-      const status = result.ok ? 'ok' : 'unreachable';
-      await setClusterConnectionStatus(cluster.id, status).catch(() => {});
-      res.json({ ok: result.ok, message: result.message, responseTimeMs, status });
-    }
-  );
-
   // ── Playbook Kayitlari (AI'in sohbette cagirdigi salt-okunur tanilama araclari) ────
   // bkz. server/ansible/playbook-registry.cjs — DB'de tutulur, admin ekranindan yonetilir.
 
@@ -3334,19 +3132,6 @@ function initAnsibleRunner(app) {
       res.json({ ok: true, playbook: row });
     } catch (err) {
       res.status(400).json({ ok: false, message: err.message });
-    }
-  });
-
-  // GET /api/ansible/awx/templates — list AWX allowed templates (legacy/admin)
-  app.get('/api/ansible/awx/templates', requireAuth, requireAdmin, async (req, res) => {
-    if (!isConfigured()) {
-      return res.json({ ok: false, message: 'AWX yapılandırılmamış.', templates: [] });
-    }
-    try {
-      const templates = await listTemplates();
-      res.json({ ok: true, templates });
-    } catch (err) {
-      res.status(502).json({ ok: false, message: err.message });
     }
   });
 
@@ -3756,7 +3541,6 @@ function initAnsibleRunner(app) {
   awxToken
     .basaranaKadar(loadAwxServers)
     .catch((e) => console.warn('[Ansible] AWX sunucu yukleme hata:', e.message));
-  loadOcpStore().catch((e) => console.warn('[Ansible] OCP store yukleme hata:', e.message));
 
   // AWX survey_spec alanlarini admin override'lariyla birlestirip tutarli bir sekle sokar
   // (survey route VE template-detail route arasindaki eski kod tekrarinin yerini alir).
@@ -5429,12 +5213,10 @@ function initAnsibleRunner(app) {
   // geldigi gibi kullaniliyordu — herhangi bir authenticated kullanici, UI'i hic
   // kullanmadan, o AWX sunucusundaki HERHANGI BIR template'i (curated listede
   // olmasa bile) dogrudan API cagrisiyla tetikleyebilirdi.
-  // /launch-ss VE /ss/test/{validate,run}'in ORTAK cozumleme adimi — hepsi AYNI
-  // sirayla (template detail -> overrides -> survey/custom-survey extraVars ->
-  // rawExtraVars -> injectUserInfo -> preflight -> launch options) calisir; tek
-  // fark test uclarinin SONUNDA gercekten launch/smart-ticket YAPMAMASI. Hata
-  // durumunda (zorunlu alan bos, gecersiz secim vb.) ayni { status, field } sekliyle
-  // firlatir — cagiran taraf (validate: yakalar, run/launch-ss: 400/500'e cevirir).
+  // /launch-ss ile Self Servis Tasima deneme kosusunun (ssTestKosusuBaslat) ORTAK cozumleme
+  // adimi — ikisi de AYNI sirayla (template detail -> overrides -> survey/custom-survey extraVars ->
+  // rawExtraVars -> injectUserInfo -> preflight -> launch options) calisir. Hata durumunda (zorunlu
+  // alan bos, gecersiz secim vb.) ayni { status, field } sekliyle firlatir; cagiran 400/500'e cevirir.
   async function resolveSsLaunchPlan(
     server,
     templateId,
@@ -5764,65 +5546,8 @@ function initAnsibleRunner(app) {
     }
   });
 
-  // POST /api/ansible/ss/test/validate/:serverId/:templateId — Admin arac-kutusu
-  // ("Test Senaryolari" ekrani): resolveSsLaunchPlan'i AYNEN calistirir (template
-  // detail, survey/custom-survey dogrulamasi, template-preflight AWX kontrolu) ama
-  // HICBIR JOB TETIKLEMEZ, Smart bileti ACMAZ — sadece "bu extraVars kombinasyonu
-  // gecerli mi, AWX'e gonderilse ne olurdu" sorusunu YANITLAR. Admin-only.
-  app.post(
-    '/api/ansible/ss/test/validate/:serverId/:templateId',
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-      const server = getServerById(req.params.serverId);
-      if (!server) {
-        return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
-      }
-      const templateId = Number(req.params.templateId);
-      if (Number.isNaN(templateId) || templateId <= 0) {
-        return res.status(400).json({ ok: false, message: 'Geçersiz template ID.' });
-      }
-
-      const {
-        extraVars: submittedExtraVars = {},
-        templateName = '',
-        limit = '',
-        forks,
-        jobTags,
-        skipTags,
-        verbosity,
-        jobType
-      } = req.body || {};
-      try {
-        const { extraVars, resolvedLaunchOptions } = await resolveSsLaunchPlan(server, templateId, {
-          submittedExtraVars,
-          templateName,
-          limit,
-          forks,
-          jobTags,
-          skipTags,
-          verbosity,
-          jobType,
-          req
-        });
-        res.json({ ok: true, valid: true, resolvedExtraVars: extraVars, resolvedLaunchOptions });
-      } catch (err) {
-        if (err.field) {
-          return res.json({ ok: true, valid: false, message: err.message, field: err.field });
-        }
-        const { message } = friendlyAwxError(err);
-        res.json({ ok: true, valid: false, message });
-      }
-    }
-  );
-
-  // POST /api/ansible/ss/test/run/:serverId/:templateId — AYNI cozumleme, ama bu kez
-  // GERCEKTEN tetikler (ya da Smart onayi acikken normal talep akisina girer) — Admin
-  // arac-kutusundaki "Gercekten Calistir" butonu. GERCEK bir AWX job'i / Smart talebi
-  // olusturur, bu yuzden istemcinin ACIKCA confirm:true gondermesi ZORUNLU (savunma
-  // katmani — UI'da zaten ayri bir onay adimi var, burasi onun ikinci bir garantisi).
-  // Govde 2026-11-10'da ssTestKosusuBaslat'a cikarildi: Self Servis Tasima ekraninin "Deneme
-  // kosusu" (hedef template'te, kart baglanmadan) AYNI yolu kullanir (ikinci kopya yok).
+  // DENEME KOSUSU (Self Servis Tasima): launch-ss ile AYNI cozumleme; hedef template'te, kart
+  // baglanmadan GERCEK bir AWX job'i ya da (Smart onayi acikken) normal talep olusturur.
   // Donus: { status, body } - cagiran res.status(status).json(body) yazar.
   async function ssTestKosusuBaslat(req, server, templateId, govde = {}) {
     const username = req.session?.user?.username || 'anonymous';
@@ -5956,29 +5681,6 @@ function initAnsibleRunner(app) {
     }
   }
 
-  app.post(
-    '/api/ansible/ss/test/run/:serverId/:templateId',
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-      const server = getServerById(req.params.serverId);
-      if (!server) {
-        return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
-      }
-      const templateId = Number(req.params.templateId);
-      if (Number.isNaN(templateId) || templateId <= 0) {
-        return res.status(400).json({ ok: false, message: 'Geçersiz template ID.' });
-      }
-      if (req.body?.confirm !== true) {
-        return res
-          .status(400)
-          .json({ ok: false, message: 'confirm:true gönderilmeden gerçek tetikleme yapılmaz.' });
-      }
-      const { status, body } = await ssTestKosusuBaslat(req, server, templateId, req.body || {});
-      res.status(status).json(body);
-    }
-  );
-
   // SELF SERVIS TASIMA (2026-11-10, awx2 -> awx3): Admin > Self Servis Tasima uclari.
   // Ayri modul (sahte app / sahte DB ile test edilir); kapanis icindeki onbellek ve kapi
   // fonksiyonlari disaridan enjekte edilir. Bkz. server/ansible/ss-tasima-rotalari.cjs.
@@ -6104,30 +5806,6 @@ function initAnsibleRunner(app) {
           cancelledBy: x.cancelledBy,
           cancelNote: x.cancelNote,
           createdAt: x.createdAt
-        }))
-      });
-    } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
-    }
-  });
-
-  // GET /api/ansible/ss/oco/scheduled/mine — kullanicinin OCO saatine zamanlanmis isleri.
-  app.get('/api/ansible/ss/oco/scheduled/mine', requireAuth, async (req, res) => {
-    try {
-      const username = req.session?.user?.username || 'anonymous';
-      const rows = await require('../oco/store.cjs').listByUsername(username);
-      res.json({
-        ok: true,
-        items: rows.map((r) => ({
-          id: r.id,
-          ocoNumber: r.ocoNumber,
-          ocoSubject: r.ocoSubject,
-          runAt: r.runAt,
-          windowEnd: r.windowEnd,
-          status: r.status,
-          awxJobId: r.awxJobId,
-          errorMessage: r.errorMessage,
-          templateName: r.pendingLaunch?.templateName || ''
         }))
       });
     } catch (err) {
@@ -6272,26 +5950,6 @@ function initAnsibleRunner(app) {
       }
     }
   );
-
-  // POST /api/ansible/ss/oco/scheduled/:id/cancel — yalnizca KENDI bekleyen kaydini.
-  app.post('/api/ansible/ss/oco/scheduled/:id/cancel', requireAuth, async (req, res) => {
-    try {
-      const username = req.session?.user?.username || 'anonymous';
-      const rec = await require('../oco/store.cjs').cancel(Number(req.params.id), username);
-      if (!rec) {
-        return res.status(404).json({
-          ok: false,
-          message: 'Bekleyen kayıt bulunamadı (iptal edilmiş ya da size ait değil olabilir).'
-        });
-      }
-      require('../audit/index.cjs').auditPortal(req, 'selfservice_oco_cancelled', {
-        detail: JSON.stringify({ scheduleId: rec.id, ocoNumber: rec.ocoNumber })
-      });
-      res.json({ ok: true });
-    } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
-    }
-  });
 
   // GET /api/ansible/ss/smart-ticket/:id/status — Smart onayi bekleyen bir talebin
   // durumu (kullanici bu ID'yi launch-ss'in pendingApproval yanitindan alir, kendi
@@ -8098,7 +7756,6 @@ function redactAwxSecrets(text) {
 
 module.exports = {
   initAnsibleRunner,
-  _probeClusterApiVersion: probeClusterApiVersion,
   // AAP 2.5 API tabani esleme yardimcilari - birim testleri icin acildi (ag gerektirmez).
   _normalizeApiBase: normalizeApiBase,
   _mapApiPath: mapApiPath,
@@ -8106,8 +7763,6 @@ module.exports = {
   launchJob,
   getJobStatus,
   getJobOutput,
-  listTemplates,
-  getOcpClusters,
   getServers,
   listTemplatesForServer,
   clearTokenCache,

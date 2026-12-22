@@ -27,80 +27,6 @@ let _cache = null;
 let _cacheAt = 0;
 const CACHE_TTL_MS = 15000;
 
-// ── Legacy sayfa-gorunurlugu (DB: page_visibility — eskiden server/data/page-visibility.json) ──
-// Yukaridaki element-bazli motordan AYRI, daha eski/kaba-taneli bir sistem (sayfa dusen 11
-// sabit anahtar). server/auth/index.cjs'ten buraya tasindi (SRP — kurumsal AI kod incelemesi,
-// review.md #14) — tum "gorunurluk" mantigi artik tek dosyada.
-// NOT (G8): bu legacy tablo artik yalnizca YEDEK'tir — hicbir admin ekrani buraya yazmaz
-// (PageVisibilityTab element-bazli motoru kullanir) ve `canViewPage` bunu okumaz. Yeni
-// sayfalar eklendiginde yine de senkron tutulur ki eski istemci/probe yollari sasmasin.
-const DEFAULT_VISIBILITY = {
-  Dashboard: ['Admin', 'User'],
-  Envanter: ['Admin'],
-  Denetim: ['Admin'],
-  LogX: ['Admin', 'User'],
-  'Self Service': ['Admin', 'User'],
-  Ansible: ['Admin'],
-  OpsX: ['Admin', 'User'],
-  FileX: ['Admin', 'User'],
-  Telnet: ['Admin', 'User'],
-  ScaleX: ['Admin', 'User'],
-  Performance: ['Admin', 'User'],
-  'AI Analist': ['Admin', 'User'],
-  Nöbet: ['Admin', 'User'],
-  Linkler: ['Admin', 'User'],
-  Admin: ['Admin']
-};
-
-async function readVisibility() {
-  try {
-    const { rows } = await db.query(`SELECT page_name, roles FROM page_visibility`);
-    if (rows.length === 0) {
-      return { ...DEFAULT_VISIBILITY };
-    }
-    const map = {};
-    for (const r of rows) {
-      map[r.page_name] = String(r.roles)
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
-    return map;
-  } catch {
-    return { ...DEFAULT_VISIBILITY };
-  }
-}
-
-// Ayni UPDATE-once → 0 satir ise INSERT deseni — 11 sayfa icin 22 sorgu yerine yaygin
-// durumda (sayfalar zaten var) 11 sorguya iner, TOCTOU yarisi da ortadan kalkar.
-//
-// Her sayfa per-row try/catch ile sarilir (kurumsal AI kod incelemesi, review.md #15):
-// db/index.cjs'de transaction API'si yok, tam atomiklik bu turda kapsam disi — ama artik
-// bir sayfanin basarisiz yazimi digerlerini engellemez VE hangi sayfalarin basarisiz oldugu
-// caller'a raporlanir (eskiden hata sessizce ilk satirda tum donguyu kesiyordu).
-async function writeVisibility(data) {
-  const failed = [];
-  for (const [pageName, roles] of Object.entries(data)) {
-    const rolesStr = Array.isArray(roles) ? roles.join(',') : String(roles);
-    try {
-      const upd = await db.query(
-        `UPDATE page_visibility SET roles = $1, updated_at = GETUTCDATE() WHERE page_name = $2`,
-        [rolesStr, pageName]
-      );
-      if (!upd.rowCount) {
-        await db.query(`INSERT INTO page_visibility (page_name, roles) VALUES ($1, $2)`, [
-          pageName,
-          rolesStr
-        ]);
-      }
-    } catch (err) {
-      console.warn(`[visibility] '${pageName}' gorunurlugu kaydedilemedi:`, err.message);
-      failed.push(pageName);
-    }
-  }
-  return { ok: failed.length === 0, failed };
-}
-
 function getVersion() {
   return _version;
 }
@@ -531,10 +457,6 @@ module.exports = {
   getVersion,
   bumpVersion,
   _applyParentCascade: applyParentCascade,
-  // Legacy sayfa-gorunurlugu (DEFAULT_VISIBILITY tablosu) — element-bazli motordan ayri.
-  readVisibility,
-  writeVisibility,
-  DEFAULT_VISIBILITY,
   // saf yardimcilar — birim testleri icin acildi (DB gerektirmez)
   _decide: decide,
   _buildRuleIndex: buildRuleIndex

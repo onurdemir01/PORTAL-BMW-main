@@ -7,7 +7,6 @@
 
 const { maskLines, maskBlock } = require('../logx/masker.cjs');
 const { degerAcik } = require('../server-hub/mask.cjs');
-const { ocpGirdisi } = require('../util/ocp-girdi.cjs');
 const hedefKurali = require('./hedef-kurali.cjs');
 
 const LOG_RESULT_MAX = 8_000;
@@ -239,21 +238,10 @@ async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kul
   return { pending: false, rawLines, safeLines };
 }
 
-// Jenerik "salt-okunur AWX template'i calistir + ham stdout'u bekle" yardimcisi —
-// fetchRawLogLines'in genel hali (JVM heap / OCP pod status / playbook-registry
-// tabanli tum yeni araclar icin). templateId dogrudan verilebilir (registry'den zaten
-// cozulmus) VEYA envVarName uzerinden okunabilir (geriye donuk uyumluluk — hicbir mevcut
-// cagiran kalmadi ama fonksiyon ileride dogrudan env'den okumak isteyen bir cagiran icin
-// esnek kalir). fetchRawLogLines ile ayni kisa-kontrol/pending deseni (review.md #23).
-async function runReadOnlyAwxTemplate({
-  templateId: explicitTemplateId,
-  envVarName,
-  extraVars = {},
-  limit,
-  missingTemplateMsg,
-  kaynak = 'AI Analist',
-  kullanici
-}) {
+// Jenerik "salt-okunur AWX template'i calistir + ham stdout'u bekle" yardimcisi — fetchRawLogLines'in
+// genel hali: playbook kaydindan gelen araclar (JVM heap, OCP pod durumu, ekrandan eklenenler) kullanir;
+// sablon numarasi kayittan cozulmus gelir. Ayni kisa-kontrol / pending deseni (review.md #23).
+async function runReadOnlyAwxTemplate({ templateId, extraVars, limit, kaynak, kullanici }) {
   let runnerMod;
   try {
     runnerMod = require('../ansible/runner.cjs');
@@ -263,12 +251,8 @@ async function runReadOnlyAwxTemplate({
   if (!runnerMod.isConfigured()) {
     throw new Error('AWX yapılandırılmamış.');
   }
-  const templateId = explicitTemplateId || (envVarName && process.env[envVarName]);
-  if (!templateId) {
-    throw new Error(missingTemplateMsg || `${envVarName || 'template ID'} tanımlı değil.`);
-  }
 
-  const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit || '', {
+  const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
     kaynak,
     kullanici
   });
@@ -757,10 +741,23 @@ function makeHostTargetTool(row, templateId, user) {
   };
 }
 
-// handler: 'ocp_cluster' — tek istisna: cluster adi → jump/bastion host cozumlemesi
-// gerektirir (jenerik host_target kalibina uymaz). Template ID artik registry'den
-// gelir (DB veya AWX_OCP_POD_STATUS_TEMPLATE_ID env fallback'i) — mantigin geri kalani
-// ayni (bkz. server/ansible/playbooks/ocp_pod_status.yml).
+// handler: 'ocp_cluster' — tek istisna: cluster adi → atlama sunucusu cozumlemesi gerektirir (jenerik
+// host_target kalibina uymaz). Cluster, Admin > OCP Yapilandirma'nin yonettigi katalogdan
+// (ocp_cluster_index) bulunur; is girdisi o ekranin "Pod Durumu" dugmesiyle AYNI yoldan gecer
+// (server/logx/v2/ocp-health.cjs podIsGirdisi).
+const kumeAdi = (r) => r.display || r.cluster_name;
+
+/** Once tam ad (kod adi ya da gorunen ad), yoksa ad parcasi; eslesen etkin satirlarin hepsi. */
+function kumeleriBul(satirlar, ad) {
+  const q = ad.toLowerCase().trim();
+  const sec = (uyar) =>
+    satirlar.filter((r) =>
+      [r.cluster_name, r.display].filter(Boolean).some((x) => uyar(x.toLowerCase()))
+    );
+  const tam = sec((x) => x === q);
+  return tam.length ? tam : sec((x) => x.includes(q));
+}
+
 function makeOcpPodStatusTool(row, templateId, user) {
   return {
     name: `portal_playbook_${row.keyName}`,
@@ -774,7 +771,8 @@ function makeOcpPodStatusTool(row, templateId, user) {
         clusterName: { type: 'string', description: 'Kayıtlı OCP cluster adı (name veya display)' },
         namespace: {
           type: 'string',
-          description: "Opsiyonel — boş bırakılırsa tüm namespace'ler taranır"
+          description:
+            "Opsiyonel — boş bırakılırsa cluster'ın varsayılan namespace'i, o da yoksa hepsi taranır"
         },
         labelSelector: {
           type: 'string',
@@ -787,35 +785,37 @@ function makeOcpPodStatusTool(row, templateId, user) {
       if (!clusterName) {
         throw new Error('clusterName zorunlu.');
       }
-      ocpGirdisi({ namespace, labelSelector });
-      const runnerMod = require('../ansible/runner.cjs');
-      const clusters = runnerMod.getOcpClusters();
-      const q = String(clusterName).toLowerCase().trim();
-      const cluster =
-        clusters.find((c) => c.name?.toLowerCase() === q || c.display?.toLowerCase() === q) ||
-        clusters.find(
-          (c) => c.name?.toLowerCase().includes(q) || c.display?.toLowerCase().includes(q)
-        );
-      if (!cluster) {
+      const katalog = await require('../logx/v2/admin.cjs').listClusterIndex();
+      const etkin = katalog.filter((r) => r.is_active);
+      const bulunan = kumeleriBul(etkin, String(clusterName));
+      const adlar = (satirlar) => [...new Set(satirlar.map(kumeAdi))].join(', ');
+      if (!bulunan.length) {
         return {
-          text: `"${clusterName}" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster'lar: ${clusters.map((c) => c.display || c.name).join(', ') || '(yok)'}`
+          text: `"${clusterName}" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster'lar: ${adlar(etkin) || '(yok)'}`
         };
       }
-      if (!cluster.jumpHost) {
+      // Ayni cluster birden fazla platformda kayitli olabilir; FARKLI cluster'lar eslestiyse secim kullanicinin.
+      if (new Set(bulunan.map((r) => r.cluster_name)).size > 1) {
         return {
-          text: `"${cluster.display || cluster.name}" cluster'ı için jump/bastion host tanımlı değil — Admin > OCP Yapılandırma > OCP Cluster Hiyerarşisi'nden ekleyin.`
+          text: `"${clusterName}" birden fazla OCP cluster ile eşleşiyor: ${adlar(bulunan)}. Hangisinin istendiğini kullanıcıya sor.`
         };
       }
 
-      const label = `[${cluster.display || cluster.name}] ${row.displayName}`;
+      const kume = bulunan[0];
+      const { jumpHost, extraVars } = await require('../logx/v2/ocp-health.cjs').podIsGirdisi(
+        kume,
+        {
+          namespace,
+          labelSelector,
+          awxServerId: row.awxServerId,
+          templateId
+        }
+      );
+      const label = `[${kumeAdi(kume)}] ${row.displayName}`;
       const result = await runReadOnlyAwxTemplate({
         templateId,
-        extraVars: {
-          jump_host: cluster.jumpHost,
-          namespace: namespace || cluster.namespace || '',
-          label_selector: labelSelector || ''
-        },
-        limit: cluster.jumpHost,
+        extraVars,
+        limit: jumpHost,
         kaynak: `AI Analist › ${row.displayName || row.keyName}`,
         kullanici: user
       });
@@ -871,6 +871,10 @@ async function buildRegistryTools(user) {
     if (!templateId) {
       continue;
       // yapilandirilmamis — arac hic olusturulmaz
+    }
+    // Pod durumu ekranda yalniz Admin'e acik (Admin > OCP Yapilandirma); arac da oyle.
+    if (row.handler === 'ocp_cluster' && user?.role !== 'Admin') {
+      continue;
     }
     if (!(await canUseTool(user, `aitool:${row.keyName}`))) {
       continue;

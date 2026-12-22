@@ -82,7 +82,7 @@ function createMssqlSessionStore(session) {
         });
     }
 
-    // Upsert — codebase idiom'u (writeVisibility) ile ayni: once UPDATE, satir yoksa INSERT.
+    // Upsert: once UPDATE, satir yoksa INSERT.
     set(sid, sess, cb) {
       const expires = expiryFrom(sess);
       const json = JSON.stringify(sess);

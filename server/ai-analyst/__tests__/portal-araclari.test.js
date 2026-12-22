@@ -16,6 +16,8 @@ const denetim = require('../../logx/audit.cjs');
 const splunk = require('../../splunk/client.cjs');
 const kayit = require('../../ansible/playbook-registry.cjs');
 const gorunurluk = require('../../auth/visibility.cjs');
+const katalog = require('../../logx/v2/admin.cjs');
+const onDenetim = require('../../ansible/template-preflight.cjs');
 const pt = require('../portal-tools.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
@@ -354,24 +356,22 @@ const KAYITLAR = [
   },
   { keyName: 'gizli', displayName: 'Gizli', handler: 'host_target', templateId: 78 },
   { keyName: 'ayarsiz', displayName: 'Ayarsiz', handler: 'host_target', templateId: null },
-  { keyName: 'ocp_pod', displayName: 'OCP pod', handler: 'ocp_cluster', templateId: 79 }
+  {
+    keyName: 'ocp_pod',
+    displayName: 'OCP pod',
+    handler: 'ocp_cluster',
+    templateId: 79,
+    awxServerId: 3
+  }
 ];
 
 test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; kayit / motor hatasi sohbeti dusurmez', async (t) => {
   const gor = kur(t, { kayitlar: KAYITLAR, gorur: (u, k) => k !== 'aitool:gizli' });
   let adlar = (await pt.getPortalTools(KULLANICI)).map((x) => x.name);
-  assert.deepEqual(adlar, [...TABAN, 'portal_playbook_jvm_heap', 'portal_playbook_ocp_pod']);
+  assert.deepEqual(adlar, [...TABAN, 'portal_playbook_jvm_heap']);
   assert.deepEqual(
     gor.mock.calls.map((c) => c.arguments[1]),
-    [
-      'LogX',
-      'Envanter',
-      'Performance',
-      'Perf:splunk',
-      'aitool:jvm_heap',
-      'aitool:gizli',
-      'aitool:ocp_pod'
-    ]
+    ['LogX', 'Envanter', 'Performance', 'Perf:splunk', 'aitool:jvm_heap', 'aitool:gizli']
   );
   assert.equal(gor.mock.calls[0].arguments[0], KULLANICI);
 
@@ -429,27 +429,70 @@ test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000 ve
   );
 });
 
-test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok, namespace yedegi', async (t) => {
-  const a = await arac(t, 'portal_playbook_ocp_pod', KULLANICI, { kayitlar: KAYITLAR });
-  await assert.rejects(a.exec({}), /clusterName zorunlu\./);
-  t.mock.method(runner, 'getOcpClusters', () => [
-    { name: 'ocp-ank-yedek', display: 'Ankara Yedek', jumpHost: 'jump9' },
-    { name: 'ocp-ank', display: 'Ankara OCP', jumpHost: 'jump1', namespace: 'ns-def' },
-    { name: 'ocp-ist', display: 'Istanbul', jumpHost: '' }
-  ]);
-  const launch = awx(t, { cikti: 'pod listesi' });
+test('AT8b pod durumu araci ekranla ayni: yalniz Admin, gorunurlugu kapaliysa ona da sunulmaz', async (t) => {
+  const ad = 'portal_playbook_ocp_pod';
+  const var_ = async (user) => (await pt.getPortalTools(user)).some((x) => x.name === ad);
+  kur(t, { kayitlar: KAYITLAR });
+  assert.equal(await var_(ADMIN), true);
+  for (const user of [KULLANICI, { username: 'x', role: 'admin' }, { username: 'x' }, {}]) {
+    assert.equal(await var_(user), false, JSON.stringify(user));
+  }
+  kur(t, { kayitlar: KAYITLAR, gorur: (_u, k) => k !== 'aitool:ocp_pod' });
+  assert.equal(await var_(ADMIN), false);
+});
 
-  // Tam ad eslesmesi, listede once gelen kismi eslesmeden onceliklidir.
-  let r = await a.exec({ clusterName: 'OCP-ANK' });
+/** Katalog satiri: Admin > OCP Yapilandirma listesinin (listClusterIndex) bicimi. */
+const kumeSatiri = (cluster_name, display, ek = {}) => ({
+  id: cluster_name,
+  env: 'PROD',
+  tenant: 'ana',
+  cluster_name,
+  display,
+  default_namespace: null,
+  is_active: true,
+  ...ek
+});
+
+/** Gercek katalog yolu sahteleri; `atlama` adi verilmeyen cluster'in atlama sunucusu yoktur. */
+function katalogKur(t, satirlar, atlama) {
+  t.mock.method(katalog, 'listClusterIndex', async () => satirlar);
+  const coz = t.mock.method(katalog, 'resolveTerminalHosts', async (_env, _tenant, [ad]) =>
+    atlama[ad] ? { hosts: { [ad]: atlama[ad] }, missing: [] } : { hosts: {}, missing: [ad] }
+  );
+  const on = t.mock.method(onDenetim, 'assertTemplateAcceptsExtraVars', async () => {});
+  return { coz, on };
+}
+
+test('AT10 OCP playbook: cluster gercek katalogdan, girdi ekranla ayni yoldan', async (t) => {
+  const a = await arac(t, 'portal_playbook_ocp_pod', ADMIN, { kayitlar: KAYITLAR });
+  await assert.rejects(a.exec({}), /clusterName zorunlu\./);
+  const { coz, on } = katalogKur(
+    t,
+    [
+      kumeSatiri('ocp-ank-yedek', 'Ankara Yedek'),
+      kumeSatiri('ocp-ank', 'Ankara OCP', { default_namespace: 'ns-def' }),
+      kumeSatiri('ocp-ist', 'Istanbul', { env: 'TEST', tenant: 'yan' }),
+      kumeSatiri('ocp-van', null),
+      kumeSatiri('ocp-eski', 'Eski', { is_active: false })
+    ],
+    { 'ocp-ank': 'jump1', 'ocp-ank-yedek': 'jump9', 'ocp-van': 'jump5' }
+  );
+  const launch = awx(t, { cikti: `pod listesi\n-Dornek.token=${SIR}` });
+
+  // Tam ad eslesmesi, listede once gelen kismi eslesmeden onceliklidir; cikti maskeli.
+  const r = await a.exec({ clusterName: ' OCP-ANK ' });
+  const girdi = { jump_host: 'jump1', namespace: 'ns-def', label_selector: '' };
   assert.deepEqual(launch.mock.calls[0].arguments, [
     79,
-    { jump_host: 'jump1', namespace: 'ns-def', label_selector: '' },
+    girdi,
     'jump1',
-    { kaynak: 'AI Analist › OCP pod', kullanici: KULLANICI }
+    { kaynak: 'AI Analist › OCP pod', kullanici: ADMIN }
   ]);
-  assert.equal(r.text, `[Ankara OCP] OCP pod:\n${CIZGI}\npod listesi`);
+  assert.deepEqual(coz.mock.calls[0].arguments, ['PROD', 'ana', ['ocp-ank']]);
+  assert.deepEqual(on.mock.calls[0].arguments, [3, 79, girdi, { label: 'ocp_pod_status' }]);
+  assert.equal(r.text, `[Ankara OCP] OCP pod:\n${CIZGI}\npod listesi\n-Dornek.token=***`);
 
-  r = await a.exec({ clusterName: 'ankara ocp', namespace: 'odeme', labelSelector: 'app=x' });
+  await a.exec({ clusterName: 'ankara ocp', namespace: 'odeme', labelSelector: 'app=x' });
   assert.deepEqual(launch.mock.calls[1].arguments[1], {
     jump_host: 'jump1',
     namespace: 'odeme',
@@ -462,22 +505,65 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
     namespace: '',
     label_selector: ''
   });
+  // Gorunen adi olmayan cluster kod adiyla.
+  assert.match((await a.exec({ clusterName: 'van' })).text, /^\[ocp-van\] OCP pod:/);
 
+  // Bitmeyen is: numarasi doner, sonucu sonradan ayni baslikla alinir.
+  awx(t, { durum: 'running', jobId: 91 });
+  assert.match((await a.exec({ clusterName: 'van' })).text, /henüz tamamlanmadı \(jobId=91\)/);
   assert.equal(
-    (await a.exec({ clusterName: 'ocp-ist' })).text,
-    '"Istanbul" cluster\'ı için jump/bastion host tanımlı değil — Admin > OCP Yapılandırma > OCP Cluster Hiyerarşisi\'nden ekleyin.'
+    pt._pendingJobs.get(91)?.label ?? pt._pendingJobs.get('91')?.label,
+    '[ocp-van] OCP pod'
   );
+});
+
+test('AT10b OCP playbook: bulunamayan / belirsiz ad, atlama sunucusu yok, bicim ve on denetim: is acilmaz', async (t) => {
+  const a = await arac(t, 'portal_playbook_ocp_pod', ADMIN, { kayitlar: KAYITLAR });
+  const satirlar = [
+    kumeSatiri('ocp-ank', 'Ankara OCP'),
+    kumeSatiri('ocp-ist', 'Istanbul', { env: 'TEST', tenant: 'yan' }),
+    kumeSatiri('ocp-eski', 'Eski', { is_active: false })
+  ];
+  let { on } = katalogKur(t, satirlar, { 'ocp-ank': 'jump1' });
+  const launch = awx(t);
+
   assert.equal(
     (await a.exec({ clusterName: 'izmir' })).text,
-    '"izmir" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster\'lar: Ankara Yedek, Ankara OCP, Istanbul'
+    '"izmir" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster\'lar: Ankara OCP, Istanbul'
   );
-  runner.getOcpClusters.mock.mockImplementation(() => []);
-  assert.match((await a.exec({ clusterName: 'izmir' })).text, /Kayıtlı cluster'lar: \(yok\)$/);
-  assert.equal(launch.mock.callCount(), 3);
-
+  assert.match(
+    (await a.exec({ clusterName: 'eski' })).text,
+    /bulunamadı/,
+    'pasif satir kullanildi'
+  );
+  assert.equal(
+    (await a.exec({ clusterName: 'ocp' })).text,
+    '"ocp" birden fazla OCP cluster ile eşleşiyor: Ankara OCP, Istanbul. Hangisinin istendiğini kullanıcıya sor.'
+  );
+  await assert.rejects(a.exec({ clusterName: 'ocp-ist' }), (e) => {
+    assert.equal(e.status, 400);
+    assert.match(e.message, /Jump Server tanımlı değil: ocp-ist .*"yan\/TEST" için yedek eşleme/);
+    return true;
+  });
   for (const girdi of [{ namespace: 'A b' }, { labelSelector: 'app=x -a' }]) {
     await assert.rejects(a.exec({ clusterName: 'ocp-ank', ...girdi }), { status: 400 });
   }
+  on.mock.mockImplementation(async () => {
+    throw Object.assign(new Error('sablon extra_vars kabul etmiyor'), { status: 409 });
+  });
+  await assert.rejects(a.exec({ clusterName: 'ocp-ank' }), { status: 409 });
+  assert.equal(launch.mock.callCount(), 0);
+
+  // Ayni cluster iki platformda kayitli: belirsizlik degil, ilk etkin satir.
+  ({ on } = katalogKur(t, [...satirlar, kumeSatiri('ocp-ank', 'Ankara OCP', { tenant: 'yan' })], {
+    'ocp-ank': 'jump1'
+  }));
+  await a.exec({ clusterName: 'ocp-ank' });
+  assert.equal(launch.mock.callCount(), 1);
+  assert.equal(on.mock.callCount(), 1);
+
+  katalogKur(t, [], {});
+  assert.match((await a.exec({ clusterName: 'izmir' })).text, /Kayıtlı cluster'lar: \(yok\)$/);
 });
 
 test('AT11 AWX baslatma araci yalniz Admin ve feature:ai_infra_launch acikken sunulur', async (t) => {

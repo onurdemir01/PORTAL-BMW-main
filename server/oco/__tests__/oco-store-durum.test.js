@@ -10,7 +10,7 @@
 //   OS7  adoptTicket: bilet durumu -> kayit durumu tablosu; SCHEDULED olmayan kayda dokunmaz
 //   OS8  markRetriggered: gecersiz durum firlatir; yalniz FAILED; LAUNCHED kapatir, AWX_SCHEDULED acik birakir
 //   OS9  update yalniz SCHEDULED, verilmeyen alan korunur; markExpired yalniz SCHEDULED
-//   OS10 iptal turleri: sahip (cancel), grup (cancelBy), admin (adminCancel) durum kumeleri
+//   OS10 iptal turleri: sahip ya da grup (cancelBy), admin (adminCancel) durum kumeleri
 //   OS11 gorunurluk: canManage, gruplarKesisiyor, listForUser (eski kayit grupla gorunmez, tavan)
 //   OS12 listAll: suzgecler, sayfalama, toplam
 'use strict';
@@ -108,12 +108,8 @@ const sahteDb = {
     if (s.startsWith('UPDATE oco_scheduled_launches')) {
       const set = /SET (.+?)(?: OUTPUT INSERTED\.(?:\*|id))? WHERE/.exec(s)[1];
       const izin = durumSarti(s, params);
-      const sahip = / AND username = \$(\d+)/.exec(s);
       const satir = tablo.find((r) => r.id === params[0]);
       if (!satir || (izin && !izin.includes(satir.status))) {
-        return { rows: [] };
-      }
-      if (sahip && satir.username !== params[Number(sahip[1]) - 1]) {
         return { rows: [] };
       }
       const yeni = {};
@@ -137,14 +133,8 @@ const sahteDb = {
       return { rows: tablo.filter((r) => r.status === 'SCHEDULED') };
     }
     let m;
-    if (
-      (m = /^SELECT TOP \((\d+)\) \* FROM oco_scheduled_launches( WHERE username = \$1)?/.exec(s))
-    ) {
-      let rows = [...tablo].sort((a, b) => b.id - a.id);
-      if (m[2]) {
-        rows = rows.filter((r) => r.username === params[0]);
-      }
-      return { rows: rows.slice(0, Number(m[1])) };
+    if ((m = /^SELECT TOP \((\d+)\) \* FROM oco_scheduled_launches ORDER BY id DESC$/.exec(s))) {
+      return { rows: [...tablo].sort((a, b) => b.id - a.id).slice(0, Number(m[1])) };
     }
     const suz = (rows) => {
       const w = /oco_scheduled_launches (WHERE .+?)(?: ORDER BY|$)/.exec(s);
@@ -234,7 +224,7 @@ test('OS2 listScheduled yalniz SCHEDULED kayitlari doner', async () => {
   const a = await store.create(kayit());
   await store.createAwxScheduled(kayit({ awxScheduleId: 1 }));
   const c = await store.create(kayit());
-  await store.cancel(c.id, 'ornekkisi');
+  await store.cancelBy(c.id, { cancelledBy: 'ornekkisi' });
   assert.deepEqual(
     (await store.listScheduled()).map((r) => r.id),
     [a.id]
@@ -414,7 +404,7 @@ test('OS8 markRetriggered: yalniz FAILED; LAUNCHED kapatir, AWX_SCHEDULED acik b
   assert.equal(r.errorMessage, 'yeniden zamanlandi');
   // Iptal edilmis kayda dokunulmaz.
   const c = await store.create(kayit());
-  await store.cancel(c.id, 'ornekkisi');
+  await store.cancelBy(c.id, { cancelledBy: 'ornekkisi' });
   assert.equal(await store.markRetriggered(c.id, { status: 'LAUNCHED' }), false);
 });
 
@@ -434,13 +424,13 @@ test('OS9 update ve markExpired yalniz SCHEDULED', async () => {
   assert.match(tablo[1].error_message, /penceresi tetikleme yapılmadan kapandı/);
 });
 
-test('OS10 iptal turleri: sahip, grup uyesi, admin', async () => {
+test('OS10 iptal turleri: sahip ya da grup uyesi, admin', async () => {
   const a = await store.create(kayit());
-  assert.equal(await store.cancel(a.id, 'baskasi'), null, 'sahip olmayan cancel()');
-  assert.equal((await store.cancel(a.id, 'ornekkisi')).status, 'CANCELLED');
+  assert.equal((await store.cancelBy(a.id, { cancelledBy: 'ornekkisi' })).status, 'CANCELLED');
+  assert.equal(await store.cancelBy(a.id, { cancelledBy: 'baskasi' }), null, 'ikinci iptal');
+  assert.equal(tablo[0].cancelled_by, 'ornekkisi', 'ikinci iptal ilk iptal edeni ezdi');
 
   const b = await store.createAwxScheduled(kayit({ awxScheduleId: 2 }));
-  assert.equal(await store.cancel(b.id, 'ornekkisi'), null, 'cancel() AWX_SCHEDULED kapsamaz');
   const ipt = await store.cancelBy(b.id, { cancelledBy: 'grupuyesi', note: '' });
   assert.equal(ipt.status, 'CANCELLED');
   assert.equal(ipt.cancelledBy, 'grupuyesi');
@@ -487,12 +477,12 @@ test('OS11 gorunurluk: canManage, gruplarKesisiyor, listForUser', async () => {
   assert.match(sorgular.at(-1).sql, /TOP \(501\)/, 'okuma 500 ile sinirli olmali');
 });
 
-test('OS12 listAll ve listByUsername: suzgec, sayfalama, toplam', async () => {
+test('OS12 listAll: suzgec, sayfalama, toplam', async () => {
   for (let i = 0; i < 5; i++) {
     await store.create(kayit({ username: i % 2 ? 'ali' : 'veli' }));
   }
   await store.create(kayit({ username: 'veli', ocoNumber: '22599999', ocoSubject: 'Ozel konu' }));
-  await store.cancel(1, 'veli');
+  await store.cancelBy(1, { cancelledBy: 'veli' });
   let r = await store.listAll();
   assert.equal(r.total, 6);
   assert.deepEqual(
@@ -520,12 +510,4 @@ test('OS12 listAll ve listByUsername: suzgec, sayfalama, toplam', async () => {
   r = await store.listAll({ q: 'ORNAPP01', limit: 'x', offset: 'y' });
   assert.equal(r.total, 6, 'q bekleyen paket icinde de arar');
   assert.match(sorgular.at(-2).sql, /OFFSET 0 ROWS FETCH NEXT 100 ROWS ONLY/);
-
-  const benim = await store.listByUsername('veli', 2);
-  assert.deepEqual(
-    benim.map((x) => x.id),
-    [6, 5]
-  );
-  await store.listByUsername('veli', 'x');
-  assert.match(sorgular.at(-1).sql, /TOP \(50\)/);
 });

@@ -86,13 +86,10 @@ const { initLogX } = require('./logx/index.cjs');
 const { initLogXv2 } = require('./logx/v2/index.cjs');
 const { initInventory } = require('./inventory/index.cjs');
 const { initLinks } = require('./links/index.cjs');
-const { initDutyRoster } = require('./duty-roster/index.cjs');
 const { initNobetci } = require('./nobetci/index.cjs');
 const { initDynatrace } = require('./dynatrace/index.cjs');
 const { initInstana } = require('./instana/index.cjs');
 const { initSplunk } = require('./splunk/index.cjs');
-const { initKibana } = require('./kibana/index.cjs');
-const { initMcp } = require('./mcp/index.cjs');
 const { initAiAnalyst } = require('./ai-analyst/index.cjs');
 const { setupTables } = require('./db/mssql-setup.cjs');
 const { statikVarliklariKur, spaSunumunuKur } = require('./spa-sunum.cjs');
@@ -122,8 +119,7 @@ async function main() {
   // kaydetmek hem gereksiz (x-powered-by) hem OLU KOD idi: body-parser bir kez tuketilen
   // stream'i tekrar okumadigi icin buradaki (eskiden 5mb) limit HICBIR ZAMAN devreye
   // girmiyordu, gercek limit her zaman service.cjs'teki 2mb'di (kurumsal AI kod incelemesi,
-  // review.md #7 — dogrulandi, hicbir route 2mb'yi asan govde talep etmiyor; duty-roster
-  // import zaten kendi route-seviyesi 2mb limitini tasiyor).
+  // review.md #7 — dogrulandi, hicbir route 2mb'yi asan govde talep etmiyor).
   //
   // Prod'da nginx arkasinda calisir - X-Forwarded-* header'larina guven (secure cookie ve
   // dogru client IP icin gerekli). Sabit ic IP kaynak kodda tutulmaz; TRUST_PROXY env
@@ -142,7 +138,7 @@ async function main() {
   // initPortalAudit korunuyordu, digerlerinin (13+) beklenmedik hatasi butun main() zincirini
   // durduruyordu (kurumsal AI kod incelemesi, review.md #9). auth HARIC hepsi "optional":
   // auth basarisiz olursa oturum/yetki temeli olmadan hicbir route guvenli calismaz, bu
-  // yuzden fatal kalir; digerleri (dynatrace/instana/splunk/kibana gibi harici entegrasyonlar
+  // yuzden fatal kalir; digerleri (dynatrace/instana/splunk gibi harici entegrasyonlar
   // dahil) basarisiz olursa uygulamanin geri kalani acilmaya devam eder.
 
   /* ============ STATIK VARLIKLAR (production) - OTURUMDAN ONCE ============ */
@@ -157,7 +153,6 @@ async function main() {
 
   const modules = [
     { name: 'auth', init: () => initAuth(app), optional: false },
-    { name: 'dutyRoster', init: () => initDutyRoster(app), optional: true },
     { name: 'nobetci', init: () => initNobetci(app), optional: true },
     {
       name: 'systemConfig',
@@ -288,8 +283,6 @@ async function main() {
     { name: 'dynatrace', init: () => initDynatrace(app), optional: true },
     { name: 'instana', init: () => initInstana(app), optional: true },
     { name: 'splunk', init: () => initSplunk(app), optional: true },
-    { name: 'kibana', init: () => initKibana(app), optional: true },
-    { name: 'mcp', init: () => initMcp(app), optional: true },
     { name: 'aiAnalyst', init: () => initAiAnalyst(app), optional: true },
     { name: 'metrics', init: () => require('./metrics.cjs').initMetrics(app), optional: true },
     {

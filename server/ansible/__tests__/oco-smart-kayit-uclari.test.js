@@ -1,9 +1,8 @@
 // server/ansible/__tests__/oco-smart-kayit-uclari.test.js - Zamanlanmis OCO kayitlari ve Smart talep uclari GERCEK
 // runner.cjs ile (2026-11-24, kapsam PR-2). Sahte: AWX (HTTP), OCO / Smart store, playbook kaydi.
-//   OK1 /ss/oco/scheduled/all: suzgecler store'a, tavan 500; modul etiketi (ScaleX / Self Service); /mine yalniz kendi
+//   OK1 /ss/oco/scheduled/all: suzgecler store'a, tavan 500; modul etiketi (ScaleX / Self Service)
 //   OK2 admin-cancel: yok 404, sonuclanmis 400; AWX schedule'in baslattigi kosan isler iptal, schedule silinir
 //       (404 = zaten yok); silinemezse kayit DEGISMEZ; calisan is iptal edilemezse kayit DEGISMEZ; yaris 409; denetim
-//   OK3 kullanici iptali: kendi bekleyen kaydi; degilse 404
 //   OK4 smart-ticket status / detail: sahiplik (harf duyarsiz, Admin), gizli degisken maskeli; /mine son tarih alanlari
 'use strict';
 
@@ -173,7 +172,7 @@ beforeEach((t) => {
   }));
 });
 
-test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi; mine yalniz kendi', async (t) => {
+test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi', async (t) => {
   const listAll = t.mock.method(ocoStore, 'listAll', async () => ({
     total: 2,
     items: [kayit(), kayit({ id: 6, awxTemplateId: 77, pendingLaunch: null })]
@@ -206,21 +205,6 @@ test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi; mine yalniz kendi'
     throw new Error('DB yok');
   });
   assert.equal((await cagir('get /api/ansible/ss/oco/scheduled/all')).status, 500);
-
-  const mine = t.mock.method(ocoStore, 'listByUsername', async () => [kayit()]);
-  const m = await cagir('get /api/ansible/ss/oco/scheduled/mine', { user: KULLANICI });
-  assert.equal(mine.mock.calls[0].arguments[0], 'OrnekKisi');
-  assert.deepEqual(Object.keys(m.body.items[0]).sort(), [
-    'awxJobId',
-    'errorMessage',
-    'id',
-    'ocoNumber',
-    'ocoSubject',
-    'runAt',
-    'status',
-    'templateName',
-    'windowEnd'
-  ]);
 });
 
 test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez', async () => {
@@ -282,22 +266,6 @@ test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez'
   ocoStore.adminCancel.mock.mockImplementation(async () => null);
   r = await cagir(uc, { params: { id: '5' } });
   assert.equal(r.status, 409);
-});
-
-test('OK3 kullanici iptali yalniz kendi bekleyen kaydi', async (t) => {
-  const uc = 'post /api/ansible/ss/oco/scheduled/:id/cancel';
-  const iptal = t.mock.method(ocoStore, 'cancel', async () => kayit({ status: 'CANCELLED' }));
-  let r = await cagir(uc, { params: { id: '5' }, user: KULLANICI });
-  assert.deepEqual(r.body, { ok: true });
-  assert.deepEqual(iptal.mock.calls[0].arguments, [5, 'OrnekKisi']);
-  assert.equal(denetim.at(-1).olay, 'selfservice_oco_cancelled');
-  iptal.mock.mockImplementation(async () => null);
-  r = await cagir(uc, { params: { id: '5' }, user: KULLANICI });
-  assert.equal(r.status, 404);
-  iptal.mock.mockImplementation(async () => {
-    throw new Error('DB yok');
-  });
-  assert.equal((await cagir(uc, { params: { id: '5' }, user: KULLANICI })).status, 500);
 });
 
 test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async (t) => {

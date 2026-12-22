@@ -88,7 +88,7 @@ export default function App() {
             <Route path="/403" element={<ForbiddenPage />} />
             <Route path="/logx-v2" element={<Navigate to="/logx" replace />} />
 
-            {/* page-visibility.json'a göre gerçekten erişim kısıtlayan route'lar —
+            {/* Görünürlük motoruna göre gerçekten erişim kısıtlayan route'lar —
               önceden yalnızca Sidebar'daki nav linki gizleniyordu, bkz.
               src/routes/PageVisibilityRoute.tsx */}
             <Route element={<PageVisibilityRoute pageId="Dashboard" />}>
@@ -193,7 +193,7 @@ export default function App() {
             </Route>
             {/* "Ansible" artık AdminRoute'un hardcoded admin-only kısıtı yerine
               genel, admin panelinden konfigüre edilebilir sisteme bağlı —
-              varsayılan hâlâ Admin-only (DEFAULT_VISIBILITY), ama artık
+              varsayılan hâlâ Admin-only (ELEMENT_SEED), ama artık
               gerçekten değiştirilebilir. */}
             <Route element={<PageVisibilityRoute pageId="Ansible" />}>
               <Route path="/ansible" element={<AnsiblePage />} />

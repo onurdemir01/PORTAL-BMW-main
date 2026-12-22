@@ -1460,28 +1460,6 @@ function initInventory(app) {
     }
   });
 
-  // ── Discover tables — admin only, always live ────────────────────────────────
-  router.get('/tables/discover', async (req, res) => {
-    if (!isAdmin(req)) {
-      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
-    }
-    try {
-      const result = await query(
-        `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME`,
-        []
-      );
-      const tables = result.recordset
-        .map((r) => r.TABLE_NAME)
-        .filter((t) => !engelliTablo(t));
-      // Refresh shared cache
-      _tableCache = tables;
-      _tableCacheAt = Date.now();
-      res.json({ ok: true, tables });
-    } catch (err) {
-      res.status(503).json({ ok: false, error: err.message });
-    }
-  });
-
   // ── Distinct values for a column (used by multi-select filter dropdown) ─────
   router.get('/distinct/:table/:col', async (req, res) => {
     const { table, col } = req.params;

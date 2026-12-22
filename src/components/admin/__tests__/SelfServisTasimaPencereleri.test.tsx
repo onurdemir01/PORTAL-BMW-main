@@ -156,7 +156,16 @@ describe('DenemePenceresi', () => {
       ok: true,
       surveyEnabled: true,
       fields: [
-        { name: 'hedef', label: 'Hedef', type: 'text', required: true, defaultValue: 'ORNAPP01' }
+        { name: 'hedef', label: 'Hedef', type: 'text', required: true, defaultValue: 'ORNAPP01' },
+        {
+          name: 'ortam',
+          label: 'Ortam',
+          type: 'choice',
+          defaultValue: '',
+          choices: ['UAT', 'PROD']
+        },
+        { name: 'not', label: 'Not', type: 'text', defaultValue: '', choices: [] },
+        { name: 'talep', label: 'Talep', type: 'text', defaultValue: 'X', hidden: true }
       ]
     });
     tasima.deneme
@@ -174,6 +183,8 @@ describe('DenemePenceresi', () => {
     render(<DenemePenceresi satir={satir()} to={3} onKapat={vi.fn()} onBitti={bitti} />);
     const metin = (await screen.findByDisplayValue(/ORNAPP01/)) as HTMLTextAreaElement;
     expect(api.surveySpecAdmin).toHaveBeenCalledWith(3, 30);
+    // Varsayilan, yoksa ilk secenek, o da yoksa bos; gizli alan yazilmaz (sunucu doldurur).
+    expect(JSON.parse(metin.value)).toEqual({ hedef: 'ORNAPP01', ortam: 'UAT', not: '' });
     fireEvent.change(metin, { target: { value: '[1]' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hazırla ve doğrula' }));
     expect(toast.error).toHaveBeenCalledWith('extraVars geçerli bir JSON nesnesi olmalı.');

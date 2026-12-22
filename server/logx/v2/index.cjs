@@ -1026,9 +1026,6 @@ function initLogXv2(app) {
   );
 
   // ── Admin: cluster satirinin CANLI kontrolu ─────────────────────────────────
-  // Bu iki aksiyon eskiden Admin > Ansible Yapilandirma'daki AYRI OCP katalogundaydi
-  // (ansible_ocp_clusters). Iki katalog paralel yasadigi icin o ekran uretimde BOS
-  // gorunuyordu. Tek katalog: ocp_cluster_index — aksiyonlar da onunla birlikte.
   router.post(
     '/admin/ocp-cluster-index/:id/test-connection',
     requireAdmin,

@@ -7,6 +7,7 @@
 //   NH3 bozuk / dizi kayit: hepsi acik, cokme yok
 //   NH4 depolama yazilamazsa daraltma yine calisir (yalniz bu oturum)
 //   NH5 etkin oge menunun gorunur alaninin disindaysa menu (yalniz menu) kaydirilir
+//   NH6 yetki haritasi gelmeden hicbir baglanti cizilmez; harita gelince ya da okunamadigi kesinlesince cizilir
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
@@ -18,12 +19,10 @@ vi.mock('@/api/adminApi', () => ({
   visibilityApi: { getNavGroups: vi.fn().mockResolvedValue([]) }
 }));
 
-function ciz(yol: string) {
-  return render(
+function menu(yol: string, yetki: Record<string, unknown> = { visibilityReady: true }) {
+  return (
     <AuthContext.Provider
-      value={
-        { canViewPage: () => true, pageVisibilityLoaded: true, user: { role: 'Admin' } } as never
-      }
+      value={{ canViewPage: () => true, user: { role: 'Admin' }, ...yetki } as never}
     >
       <MemoryRouter initialEntries={[yol]}>
         <PageNav />
@@ -31,6 +30,7 @@ function ciz(yol: string) {
     </AuthContext.Provider>
   );
 }
+const ciz = (yol: string) => render(menu(yol));
 
 const kayit = () => JSON.parse(window.localStorage.getItem(NAV_DARALTMA_ANAHTARI) || 'null');
 
@@ -115,5 +115,14 @@ describe('sol menu bolum hafizasi', () => {
     const nav = container.querySelector('nav.pf-nav') as HTMLElement;
     // 520 - 300 + 8 px pay
     expect(nav.scrollTop).toBe(228);
+  });
+
+  it('NH6 yetki haritasi gelmeden baglanti yok; gelince ya da okunamayinca cizilir', () => {
+    const r = render(menu('/dashboard', { visibilityReady: false, visibilityFailed: false }));
+    expect(screen.queryAllByRole('link')).toEqual([]);
+    r.rerender(menu('/dashboard', { visibilityReady: true, visibilityFailed: false }));
+    expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
+    r.rerender(menu('/dashboard', { visibilityReady: false, visibilityFailed: true }));
+    expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
   });
 });

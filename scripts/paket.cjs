@@ -99,7 +99,6 @@ const CALISMA_SCRIPTLERI = [
   'prod',
   'preflight',
   'migrate',
-  'db:seed',
   'playbook:rev',
   // Deploy oncesi sunucuda ic servis sertifikalarini dener (README "TLS"); dotenv disinda bagimlilik yok.
   'tls:dene'

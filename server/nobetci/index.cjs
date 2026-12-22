@@ -1,11 +1,5 @@
 // server/nobetci/index.cjs — Nobetci API proxy (gbnys) + admin cache-temizleme uclari.
 //
-// Eskiden server/index.cjs (ana giris dosyasi) icine gomuluydu; digerlerinden farkli olarak
-// bagimsiz bir modul degildi (kurumsal AI kod incelemesi Finding 7 — SRP ihlali). Diger tum
-// domain modulleri (dynatrace, duty-roster, ansible...) kendi server/<domain>/index.cjs
-// dosyasinda init<Domain>(app) desenini kullanirken nobetci tek istisnaydi — artik ayni desene
-// uyar (bkz. server/dynatrace/index.cjs, server/duty-roster/index.cjs referans).
-//
 // GUVENLIK NOTU (2026-11-14): /api/nobetci/today, /today/avatar ve /list OTURUM ISTER. Eskiden
 // "kimliklenmemis kullaniciya da acik" diye bilerek kapisizdi; ama giris ekrani bu uclari hic
 // cagirmiyor (tek tuketici oturum sonrasi kabuk: AppContext, Nobet sayfasi) ve /list yuzlerce
@@ -17,7 +11,6 @@
 const https = require('node:https');
 const http = require('node:http');
 
-const { readDutyRoster } = require('../duty-roster/index.cjs');
 const { clearTokenCache } = require('../ansible/runner.cjs');
 const { readResponseLimited } = require('../util/bounded-read.cjs');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../util/tls-guven.cjs');
@@ -34,32 +27,6 @@ const LIST_TTL = 60 * 60 * 1000;
 const TODAY_TTL = 5 * 60 * 1000;
 // G-02: avatar ayri saklanir; ana today yaniti base64 tasimaz
 let _nobetciAvatarDataUrl = null;
-
-// Duty-roster'dan bugunku kaydi arar → API erisilemezse fallback
-function nobetciFallback(teamName) {
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-    const store = readDutyRoster();
-    const entry = store.find((x) => x.date === today);
-    if (entry) {
-      return {
-        ok: true,
-        name: `${entry.firstName} ${entry.lastName}`.trim(),
-        phone: entry.phone || '',
-        teamName,
-        date: new Date().toLocaleDateString('tr-TR'),
-        source: 'local_roster'
-      };
-    }
-  } catch {
-    /* readDutyRoster hata verirse yok say */
-  }
-  return {
-    ok: false,
-    message: "Nöbet API'ye ulaşılamıyor, yerel kayıt da bulunamadı.",
-    source: 'none'
-  };
-}
 
 // Ham HTTP fetch: /api/nobetkayit/list/{teamId}/{teamType} → Promise<Array>
 function fetchNobetList() {
@@ -150,8 +117,7 @@ function fetchNobetList() {
 }
 
 // DB-yazma katmani — bellek-ici Map'lerin YANINDA, restart-hayatta-kalan
-// fallback icin. Yazma/okuma best-effort'tur: DB erisilemezse mevcut bellek-ici davranis
-// (fetchNobetList basarisiz olursa nobetciFallback'e dus) AYNEN korunur.
+// fallback icin. Yazma/okuma best-effort'tur: DB erisilemezse API hatasi oldugu gibi doner.
 async function dbCacheWrite(key, payload) {
   try {
     const db = require('../db/index.cjs');
@@ -174,14 +140,10 @@ async function dbCacheWrite(key, payload) {
 async function dbCacheRead(key) {
   try {
     const db = require('../db/index.cjs');
-    const { rows } = await db.query(
-      `SELECT payload_json, fetched_at FROM nobetci_cache WHERE cache_key = $1`,
-      [key]
-    );
-    if (!rows.length) {
-      return null;
-    }
-    return { data: JSON.parse(rows[0].payload_json), fetchedAt: rows[0].fetched_at };
+    const { rows } = await db.query(`SELECT payload_json FROM nobetci_cache WHERE cache_key = $1`, [
+      key
+    ]);
+    return rows.length ? JSON.parse(rows[0].payload_json) : null;
   } catch {
     return null;
   }
@@ -200,14 +162,13 @@ async function getNobetList() {
     return list;
   } catch (err) {
     // Bellek-ici cache de bossa (or. ilk istek, restart sonrasi) — DB'deki EN SON basarili
-    // sonuca dus, harici API'nin TAMAMEN erisilemez oldugu bir "ilk istek" senaryosunu
-    // (eskiden dogrudan nobetciFallback'e — tek-kisilik duty_roster kaydina — dusuyordu) onler.
+    // sonuca dus: harici API'nin TAMAMEN erisilemez oldugu bir "ilk istek" de listeyi gorur.
     const cached = await dbCacheRead('nobetci_list');
     if (cached) {
-      NOBETCI_LIST_CACHE.data = cached.data;
+      NOBETCI_LIST_CACHE.data = cached;
       // 1dk sonra tekrar canli denensin
       NOBETCI_LIST_CACHE.ts = Date.now() - LIST_TTL + 60_000;
-      return cached.data;
+      return cached;
     }
     throw err;
   }
@@ -336,8 +297,8 @@ function initNobetci(app) {
       NOBETCI_TODAY_CACHE.ts = Date.now();
       return res.json(result);
     } catch (err) {
-      console.warn('[Nobetci] today hatasi:', err.message, '— fallback deneniyor');
-      return res.json(nobetciFallback(teamName));
+      console.warn('[Nobetci] today hatasi:', err.message);
+      return res.json({ ok: false, source: 'none', message: "Nöbet API'ye ulaşılamıyor." });
     }
   });
 
@@ -405,36 +366,6 @@ function initNobetci(app) {
   // K-08: Admin cache-clear endpoints — eskiden manuel req.session?.user?.role kontrolu
   // yapiyordu (Finding 15); artik paylasilan requireAdmin middleware'i kullanir (secret-kapili
   // trusted-header auth yolunu da destekler, diger moduller ile tutarli).
-  // admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi: su an bellek-ici
-  // cache canli mi (API'den geldi), yoksa DB'deki en son basarili sonuca mi dusuldu, ve DB'ye
-  // en son ne zaman basariyla yazildi (restart sonrasi da anlamli — DB satiri kalicidir).
-  app.get('/api/admin/nobetci/source-status', requireAdmin, async (req, res) => {
-    const memoryFresh = !!(
-      NOBETCI_LIST_CACHE.data && Date.now() - NOBETCI_LIST_CACHE.ts < LIST_TTL
-    );
-    const dbCached = await dbCacheRead('nobetci_list');
-    res.json({
-      ok: true,
-      currentSource: (() => {
-        if (memoryFresh) {
-          return 'api_live';
-        }
-        if (dbCached) {
-          return 'db_fallback';
-        }
-        return 'none';
-      })(),
-      memoryFresh,
-      dbLastSyncedAt: dbCached?.fetchedAt || null,
-      config: {
-        teamId: process.env.NOBETCI_TEAM_ID || null,
-        teamType: process.env.NOBETCI_TEAM_TYPE || null,
-        apiUrl: process.env.NOBETCI_API_URL || null,
-        apiHost: process.env.NOBETCI_API_HOST || null
-      }
-    });
-  });
-
   app.post('/api/admin/cache/nobetci', requireAdmin, (req, res) => {
     NOBETCI_TODAY_CACHE.data = null;
     NOBETCI_TODAY_CACHE.ts = 0;

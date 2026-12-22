@@ -1,10 +1,8 @@
 // server/__tests__/regex-dogrusal.test.js — Sonar S8786: tek desenli kucuk moduller (audit, auth,
-// duty-roster, dynatrace, mcp, nginx-console). Yeni desen KAYNAKTAN okunur, eskisiyle AYNI sonucu verir.
+// dynatrace, mcp, nginx-console). Yeni desen KAYNAKTAN okunur, eskisiyle AYNI sonucu verir.
 //
 //   SV1 sondaki dizi kirpma `X+$` -> `(?<!X)X+$` (origin listesi / CORS '/', HMAC imzasi '=', mcp ve
 //       nginx-console dizin '/'): replace'in en soldaki eslesmesi zaten dizinin basinda baslar.
-//   SV2 duty-roster e-posta (test): alan adi = ilk karakter + '.' icermeyen kosu + ilk '.' + kalan;
-//       eski "konum 1..son-1 arasinda '.'" kosuluyla ayni, '.' dahil sinif takasi yok.
 //   SV3 dynatrace `anahtar: deger`: `:\s*(.*)$` -> `:\s*(?!\s)(.*)$`. Eski desen yalniz en uzun bosluk
 //       bolmesinde basarili olabilirdi; ileri bakis onu zorlar, basarisizlikta geri izleme O(1).
 //   SV4 audit hostOf: `.replace(/\/.*$/, '')` yerine son satirdaki ilk '/' indexOf ile; ayni sonuc.
@@ -18,7 +16,6 @@ const ORIGIN = H.kaynak('server/auth/origin-kontrolu.cjs');
 const BELIRTEC = H.kaynak('server/auth/oturum-belirteci.cjs');
 const MCP = H.kaynak('server/mcp/client.cjs');
 const NGINX = H.kaynak('server/nginx-console/index.cjs');
-const DUTY = H.kaynak('server/duty-roster/index.cjs');
 const DYNA = H.kaynak('server/dynatrace/index.cjs');
 
 test('SV1 sondaki dizi kirpma: 5 nokta eskisiyle ayni, kotu girdide hizli', () => {
@@ -40,21 +37,6 @@ test('SV1 sondaki dizi kirpma: 5 nokta eskisiyle ayni, kotu girdide hizli', () =
     });
     H.hizli(yeni, `${x.repeat(50000)}a`, { kip: 'replace' });
   }
-});
-
-test('SV2 duty-roster e-posta: test() sonucu ayni, kotu girdide hizli', () => {
-  const yeni = H.literalAl(DUTY, 'if (x.email && !');
-  H.esdeger({
-    eski: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    yeni,
-    kip: 'test',
-    tokenlar: ['a', 'b', 'com', 'tr', 'ş', '.', '.', '.', 'x.y', '@', ' ', '\t'],
-    el: ['a@b.c', 'a@.b.c', 'a@b.', 'a@.b', 'a@b..c', 'a@b@c.d', 'nobet.ci@sirket.invalid'],
-    onek: ['ali@', 'a.b@', 'ş@'],
-    maks: 6,
-    enAzEslesen: 150
-  });
-  H.hizli(yeni, `a@${'.a'.repeat(25000)} `, { kip: 'test' });
 });
 
 test('SV3 dynatrace anahtar: deger gruplari ayni, kotu girdide hizli', () => {

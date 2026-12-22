@@ -64,11 +64,6 @@ test("LR4 DB seed'i sayfayi YENIDEN OLUSTURMUYOR", () => {
     esnek(/element_key: 'navgroup:kaynaklar'/),
     'nav grubu hala seed ediliyor'
   );
-  assert.doesNotMatch(
-    setup,
-    esnek(/page_name: 'Linkler'/),
-    'PAGE_VISIBILITY_SEED icinde "Linkler" hala var'
-  );
 });
 
 test('LR5 yeni alanlar MEVCUT kurulumlara da gidiyor (ALTER var)', () => {

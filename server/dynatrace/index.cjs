@@ -126,7 +126,7 @@ function appendSelectorClauses(baseSelector, { tag, managementZone } = {}) {
 function initDynatrace(app) {
   // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
   // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
-  const { requireAuth, requireAdmin } = require('../auth/index.cjs');
+  const { requireAuth } = require('../auth/index.cjs');
 
   // Performance sayfasi gizliyse bu API GERCEKTEN 403 doner (kozmetik degil). /health
   // muaf — dashboard KPI/probe icin tum authenticated kullanicilara acik.
@@ -368,22 +368,6 @@ function initDynatrace(app) {
     }
   });
 
-  app.get('/api/dynatrace/entities/:id', requireAuth, async (req, res) => {
-    try {
-      const result = await callTool(
-        'dynatrace_managed_get_entity_details',
-        {
-          entityId: req.params.id
-        },
-        req.query.env || null
-      );
-      res.json({ ok: true, text: asText(result) });
-    } catch (err) {
-      console.error('[DT-MCP] entity_details hatasi:', err.message);
-      res.status(502).json({ ok: false, message: 'Dynatrace varlık detayı alınamadı.' });
-    }
-  });
-
   // ── Metrikler ─────────────────────────────────────────────────────────────
   app.get('/api/dynatrace/metrics', requireAuth, async (req, res) => {
     try {
@@ -426,12 +410,6 @@ function initDynatrace(app) {
       console.error('[DT-MCP] query_metrics hatasi:', err.message);
       res.status(502).json({ ok: false, message: 'Dynatrace metrik sorgusu başarısız oldu.' });
     }
-  });
-
-  // ── Cache temizle (admin) ─────────────────────────────────────────────────
-  app.delete('/api/dynatrace/cache', requireAuth, requireAdmin, (req, res) => {
-    cache.clear();
-    res.json({ ok: true });
   });
 }
 

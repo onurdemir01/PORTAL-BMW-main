@@ -159,7 +159,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Virgülle ayrılmış AWX template ID listesi — boşsa TÜM template'ler izinli sayılır.",
     required: false,
     example: '12,47,83',
-    usedIn: 'server/ansible/runner.cjs (listTemplates)'
+    usedIn: 'server/ansible/runner.cjs (launchJob)'
   },
   {
     key: 'AWX_LOG_FETCH_TEMPLATE_ID',

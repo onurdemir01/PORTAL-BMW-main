@@ -54,7 +54,7 @@ export interface QuickLink {
 // 5 min
 const TTL_TODAY = 5 * 60 * 1000;
 const TTL_LIST = 5 * 60 * 1000;
-// B-08: 6min cache for duty-roster links
+// B-08: hizli linkler 6 dk
 const TTL_LINKS = 6 * 60 * 1000;
 
 let _todayData: NobetciResult | null = null;
@@ -114,9 +114,7 @@ export const nobetciApi = {
     return _listPromise;
   },
 
-  // B-08: 6min cache for duty-roster links (called 6x per HAR)
-  // Nöbet hızlı linkleri artık genel PortalLink sisteminin (sunucu: server/links)
-  // category="Nöbet" alt kümesi — eski /api/duty-roster/links endpoint'i kaldırıldı.
+  // Nöbet hızlı linkleri: genel PortalLink sisteminin (sunucu: server/links) category="Nöbet" alt kümesi.
   links: (): Promise<QuickLink[]> => {
     if (_linksData && Date.now() - _linksAt < TTL_LINKS) {
       return Promise.resolve(_linksData);
@@ -143,26 +141,9 @@ export const nobetciApi = {
     return _linksPromise;
   },
 
-  invalidateLinks: () => {
-    _linksData = null;
-  },
   invalidate: () => {
     _todayData = null;
     _listData = null;
     _linksData = null;
-  },
-
-  // admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi (admin-only).
-  sourceStatus: (): Promise<{
-    ok: boolean;
-    currentSource: 'api_live' | 'db_fallback' | 'none';
-    memoryFresh: boolean;
-    dbLastSyncedAt: string | null;
-    config: {
-      teamId: string | null;
-      teamType: string | null;
-      apiUrl: string | null;
-      apiHost: string | null;
-    };
-  }> => fetch('/api/admin/nobetci/source-status').then(safeJson)
+  }
 };

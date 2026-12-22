@@ -49,8 +49,7 @@ sahte(require.resolve('../../auth/visibility.cjs'), {
 sahte(require.resolve('../../audit/index.cjs'), { auditMutations: () => (_q, _s, n) => n() });
 sahte(require.resolve('../store.cjs'), {
   loadSelfServiceStore: async () => {},
-  readGroups: async () => [],
-  updateGroup: async () => {}
+  readGroups: async () => []
 });
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: { NVarChar: () => 'nv', VarChar: () => 'v', Int: 'int' },

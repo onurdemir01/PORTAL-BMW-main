@@ -127,9 +127,9 @@ test('AZ2 sahiplik sorgusu DB hatasinda REDDEDIYOR (her modulde)', () => {
 });
 
 test('AZ3 kimlik / gorunurluk kapisi yuklenemezse GECIR islevine dusmuyor', () => {
-  // 2026-12-22: dynatrace, instana, splunk, kibana ve ai-analyst `requireAuth`'u once
+  // 2026-12-22: dynatrace, instana, splunk ve ai-analyst `requireAuth`'u once
   // `(req, res, next) => next()` yapip auth modulu yuklenemezse oyle birakiyordu. /health
-  // uclari gorunurlukten muaf, kibana'da gorunurluk hic yok: kapi bilinmezlikte ACILIYORDU.
+  // uclari gorunurlukten muaf: kapi bilinmezlikte ACILIYORDU.
   // Dogru desen: kapi dogrudan yuklenir (yuklenemezse modul acilmaz) ya da catch dalinda
   // KAPALI kapi kurulur (gorunurluk-yok.cjs). Gecir islevi bir kapi degiskenine atanamaz.
   const GECIR =

@@ -2,11 +2,8 @@
 //   (1) Baglanti Testi — cluster'in kendi API adresine GET /version
 //   (2) Pod Durumu     — `ocp_pod_status` playbook'u, cluster'in jump server'i uzerinden
 //
-// NEDEN BURADA: bu iki aksiyon eskiden Admin > Ansible Yapilandirma altindaki AYRI bir
-// OCP katalogunda (ansible_ocp_clusters / server/ansible/ocp-store.cjs) yasiyordu. Iki
-// katalog paralel yasadigi icin biri (LogX'inki) doluyken digeri BOS kalabiliyordu —
-// nitekim uretimde oyleydi ve "OCP Cluster Yonetimi" ekrani hicbir sey gostermiyordu.
-// Tek katalog: ocp_cluster_index. Aksiyonlar da onunla birlikte buraya tasindi.
+// TEK KATALOG: ocp_cluster_index (Admin > OCP Yapilandirma). Ayri duran eski katalog
+// (ansible_ocp_clusters) 2026-12-22'de tumuyle kaldirildi.
 'use strict';
 
 const http = require('node:http');
@@ -136,19 +133,17 @@ async function testConnection(id) {
   return { ok: result.ok, message: result.message, responseTimeMs, status };
 }
 
-// Pod durumu: salt-okunur `oc get`. Bastion cozumlemesi katalogun KENDI kapisindan
-// (resolveTerminalHosts) gecer — cluster satirinda jump server bos ise tenant/env yedegi
-// devreye girer; iki ekranda iki farkli sonuc cikmasin.
-async function podStatus(id, { namespace = '', labelSelector = '', kullanici } = {}) {
-  const row = await getClusterRow(id);
-  if (!row) {
-    throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
-  }
-
-  const adminData = require('./admin.cjs');
-  const { hosts, missing } = await adminData.resolveTerminalHosts(row.env, row.tenant, [
-    row.cluster_name
-  ]);
+/**
+ * Pod durumu isinin girdisi. Admin ekrani ve AI Analist araci AYNI yoldan gecer: atlama sunucusu katalogun
+ * kendi kapisindan cozulur (satirda bos ise tenant/env yedegi), bicim denetlenir, sablonun degiskenleri
+ * kabul ettigi dogrulanir. Uymayan girdide firlatir.
+ */
+async function podIsGirdisi(row, { namespace, labelSelector, awxServerId, templateId }) {
+  const { hosts, missing } = await require('./admin.cjs').resolveTerminalHosts(
+    row.env,
+    row.tenant,
+    [row.cluster_name]
+  );
   if (missing.length) {
     throw Object.assign(
       new Error(
@@ -159,6 +154,29 @@ async function podStatus(id, { namespace = '', labelSelector = '', kullanici } =
     );
   }
   const jumpHost = hosts[row.cluster_name];
+  const extraVars = {
+    jump_host: jumpHost,
+    namespace: String(namespace || row.default_namespace || ''),
+    label_selector: String(labelSelector || '')
+  };
+  ocpGirdisi({ namespace: extraVars.namespace, labelSelector: extraVars.label_selector });
+  // AWX "Prompt on launch" kapaliysa bu degiskenler sessizce yutulur ve playbook
+  // --all-namespaces ile calisir (yanlis sonuc) — once uyar.
+  await require('../../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
+    awxServerId ?? 0,
+    templateId,
+    extraVars,
+    { label: 'ocp_pod_status' }
+  );
+  return { jumpHost, extraVars };
+}
+
+// Pod durumu: salt-okunur `oc get`.
+async function podStatus(id, { namespace = '', labelSelector = '', kullanici } = {}) {
+  const row = await getClusterRow(id);
+  if (!row) {
+    throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
+  }
 
   const runner = require('../../ansible/runner.cjs');
   const playbookRegistry = require('../../ansible/playbook-registry.cjs');
@@ -173,20 +191,12 @@ async function podStatus(id, { namespace = '', labelSelector = '', kullanici } =
     );
   }
 
-  const extraVars = {
-    jump_host: jumpHost,
-    namespace: String(namespace || row.default_namespace || ''),
-    label_selector: String(labelSelector || '')
-  };
-  ocpGirdisi({ namespace: extraVars.namespace, labelSelector: extraVars.label_selector });
-  // AWX "Prompt on launch" kapaliysa bu degiskenler sessizce yutulur ve playbook
-  // --all-namespaces ile calisir (yanlis sonuc) — once uyar.
-  await require('../../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
-    registryRow.awxServerId ?? 0,
-    templateId,
-    extraVars,
-    { label: 'ocp_pod_status' }
-  );
+  const { jumpHost, extraVars } = await podIsGirdisi(row, {
+    namespace,
+    labelSelector,
+    awxServerId: registryRow.awxServerId,
+    templateId
+  });
 
   const launch = await runner.launchJob(Number(templateId), extraVars, jumpHost, {
     kaynak: 'Admin › OCP pod durumu',
@@ -212,4 +222,10 @@ async function podStatus(id, { namespace = '', labelSelector = '', kullanici } =
   return { ok: true, output: output.output, jobId: launch.jobId, jumpHost };
 }
 
-module.exports = { testConnection, podStatus, getClusterRow, _probeApiUrl: probeApiUrl };
+module.exports = {
+  testConnection,
+  podStatus,
+  podIsGirdisi,
+  getClusterRow,
+  _probeApiUrl: probeApiUrl
+};

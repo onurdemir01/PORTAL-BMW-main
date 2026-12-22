@@ -83,21 +83,21 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4397",
+        "dosya": "server/db/mssql-setup.cjs:4212",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2676",
+        "dosya": "server/ansible/runner.cjs:2744",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2890",
+        "dosya": "server/ansible/runner.cjs:2792",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       },
@@ -112,11 +112,11 @@
     "okuyanlar": [
       {
         "ad": "AWX bağlantı yükleme (tüm Ansible işleri)",
-        "dosya": "server/ansible/runner.cjs:126"
+        "dosya": "server/ansible/runner.cjs:125"
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2911"
+        "dosya": "server/ansible/runner.cjs:2813"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
@@ -133,8 +133,8 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:4169",
-        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:6100)",
+        "dosya": "server/ansible/runner.cjs:3953",
+        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5802)",
         "ne_zaman": "Her iş başlatmada"
       },
       {
@@ -192,15 +192,15 @@
       {
         "tur": "portal",
         "ad": "App Hub (OCP canlı, JVM parametresi), FileX, Envanter yenile",
-        "dosya": "server/app-hub/index.cjs:198",
-        "nasil": "per-run INSERT (app-hub/jvm-param.cjs:174, filex/index.cjs:270, inventory/index.cjs:1933)",
+        "dosya": "server/app-hub/index.cjs:197",
+        "nasil": "per-run INSERT (app-hub/jvm-param.cjs:174, filex/index.cjs:270, inventory/index.cjs:1911)",
         "ne_zaman": "Kullanıcı işlemi"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6605"
+        "dosya": "server/ansible/runner.cjs:6263"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -233,7 +233,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6945",
+        "dosya": "server/ansible/runner.cjs:6603",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -276,7 +276,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4236",
+        "dosya": "server/db/mssql-setup.cjs:4051",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -335,7 +335,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4206"
+        "dosya": "server/db/mssql-setup.cjs:4021"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -356,8 +356,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3528",
-        "nasil": "upsert (UPDATE, yoksa INSERT :2928)",
+        "dosya": "server/ansible/runner.cjs:3313",
+        "nasil": "upsert (UPDATE, yoksa INSERT :2830)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -371,7 +371,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3484"
+        "dosya": "server/ansible/runner.cjs:3269"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3513",
+        "dosya": "server/ansible/runner.cjs:3298",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -411,11 +411,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:5079"
+        "dosya": "server/ansible/runner.cjs:4863"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:5123"
+        "dosya": "server/ansible/runner.cjs:4907"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -432,8 +432,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:3415",
-        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2838)",
+        "dosya": "server/ansible/runner.cjs:3200",
+        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2740)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -447,7 +447,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:3316"
+        "dosya": "server/ansible/runner.cjs:3114"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -487,7 +487,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:3326"
+        "dosya": "server/ansible/runner.cjs:3124"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -640,31 +640,13 @@
   {
     "db": "Portal",
     "tablo": "duty_roster",
-    "amac": "Nöbet listesi: hangi gün kim nöbetçi (ad, telefon, e-posta, grup).",
+    "amac": "Portal'a elle girilen nöbet listesi: hangi gün kim nöbetçi (ad, telefon, e-posta, grup).",
     "alan": "Ayarlar",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Nöbet sayfası ekle/içe aktar/sil (/api/duty-roster)",
-        "dosya": "server/duty-roster/index.cjs:114",
-        "nasil": "upsert (UPDATE :90, yoksa INSERT); DELETE (:190)",
-        "ne_zaman": "Kullanıcı işlemi / toplu içe aktarma"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "Nöbet sayfası",
-        "dosya": "server/duty-roster/index.cjs:94"
-      },
-      {
-        "ad": "Nöbetçi bilgisi (nobetci modülü)",
-        "dosya": "server/nobetci/index.cjs:18",
-        "uzerinden": "server/duty-roster/index.cjs"
-      }
-    ],
-    "saklama": "yok (sinirsiz buyur)",
-    "notlar": "",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-22 kaldırıldı: nöbet artık yalnız nöbetçi servisinden okunur (nobetci_cache); uçlar ve kurulum DDL'i silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -701,15 +683,15 @@
       {
         "tur": "portal",
         "ad": "Nobetci listesi cekimi (nobetci/index.cjs)",
-        "dosya": "server/nobetci/index.cjs:158",
-        "nasil": "cache_key basina upsert (INSERT :137)",
+        "dosya": "server/nobetci/index.cjs:124",
+        "nasil": "cache_key basina upsert (INSERT :104)",
         "ne_zaman": "Nobetci API basarili cevap verdikce"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Nobetci listesi (API dusukken yedek)",
-        "dosya": "server/nobetci/index.cjs:175"
+        "dosya": "server/nobetci/index.cjs:141"
       }
     ],
     "saklama": "anlik goruntu (her basarili cekimde uzerine yazilir)",
@@ -720,7 +702,7 @@
   {
     "db": "Portal",
     "tablo": "portal_config_blobs",
-    "amac": "Ad bazli JSON ayar kutulari (name -> data). Kutular: 'branding:logo' / 'branding:favicon', 'longjob-cancel', 'longjob-cancel-tokens', 'crypto-hub:smart', 'db_housekeeping:last_run', 'db_full_backup:last_run', 'retirement:scc', 'opsx:params', 'logx:ocp-runtime', 'nginx-expose'; eski/yedek okumalar: 'ocp-clusters', 'duty-roster', 'links'. Kodun artik okumadigi satir: 'nginx-prod-migration' (Production Tasimalari ayari; ekran 2026-11-30 kaldirildi, satir DB'de kalir).",
+    "amac": "Ad bazli JSON ayar kutulari (name -> data). Kutular: 'branding:logo' / 'branding:favicon', 'longjob-cancel', 'longjob-cancel-tokens', 'crypto-hub:smart', 'db_housekeeping:last_run', 'db_full_backup:last_run', 'retirement:scc', 'opsx:params', 'logx:ocp-runtime', 'nginx-expose'; eski/yedek okuma: 'links'. Kodun artik okumadigi satirlar (DB'de kalir): 'nginx-prod-migration' (Production Tasimalari ayari), 'ocp-clusters', 'duty-roster'.",
     "alan": "Ayarlar",
     "yazanlar": [
       {
@@ -808,10 +790,6 @@
         "dosya": "server/crypto-hub/smart-ayar.cjs:59"
       },
       {
-        "ad": "OCP cluster eski blob ('ocp-clusters', yalniz okuma)",
-        "dosya": "server/ansible/ocp-store.cjs:243"
-      },
-      {
         "ad": "Uzun is iptal token kaydi ('longjob-cancel-tokens')",
         "dosya": "server/ansible/long-job-cancel-token.cjs:232"
       },
@@ -840,12 +818,8 @@
         "dosya": "server/db/housekeeping.cjs:475"
       },
       {
-        "ad": "Nobet listesi eski blob ('duty-roster', yalniz okuma)",
-        "dosya": "server/duty-roster/index.cjs:141"
-      },
-      {
         "ad": "Baglantilar eski blob ('links', yalniz okuma)",
-        "dosya": "server/links/index.cjs:210"
+        "dosya": "server/links/index.cjs:209"
       }
     ],
     "saklama": "anlik goruntu (ad basina tek satir)",
@@ -887,15 +861,15 @@
       {
         "tur": "portal",
         "ad": "Linkler: /api/links CRUD",
-        "dosya": "server/links/index.cjs:459",
-        "nasil": "INSERT (:141)/UPDATE/DELETE (:454)/sira UPDATE (:471)",
+        "dosya": "server/links/index.cjs:458",
+        "nasil": "INSERT (:140)/UPDATE/DELETE (:453)/sira UPDATE (:470)",
         "ne_zaman": "Admin elle"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Linkler sayfasi (GET /api/links)",
-        "dosya": "server/links/index.cjs:184"
+        "dosya": "server/links/index.cjs:183"
       }
     ],
     "saklama": "yok",
@@ -1035,20 +1009,12 @@
   {
     "db": "Portal",
     "tablo": "splunk_products",
-    "amac": "Splunk urun listesi (httpd, nginx, tomcat, jboss) icin dusunulmus tablo. Kurulumda doldurulur ama okunmuyor; Splunk ekrani listeyi ortam degiskeninden aliyor.",
+    "amac": "Splunk ürün listesi (httpd, nginx, tomcat, jboss) için düşünülmüş tablo.",
     "alan": "Ayarlar",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4465",
-        "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
-        "ne_zaman": "Ilk kurulum"
-      }
-    ],
+    "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok",
-    "notlar": "Okuyucu yok: /api/splunk/products listeyi getConfig().products (env) ile verir (server/splunk/client.cjs:33). Olu tablo.",
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-22 kaldırıldı: Splunk ekranı ürün listesini ortam ayarından (SPLUNK_PRODUCTS) alır; kurulum DDL'i ve ilk veri silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -1219,14 +1185,14 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4436",
+        "dosya": "server/db/mssql-setup.cjs:4251",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü geçmiş ayarı (PUT /history/config)",
-        "dosya": "server/inventory/index.cjs:2530",
+        "dosya": "server/inventory/index.cjs:2508",
         "nasil": "UPDATE, yoksa INSERT",
         "ne_zaman": "Admin işlemi"
       }
@@ -1238,7 +1204,7 @@
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
-        "dosya": "server/inventory/index.cjs:2402"
+        "dosya": "server/inventory/index.cjs:2380"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1435,26 +1401,13 @@
   {
     "db": "Portal",
     "tablo": "page_visibility",
-    "amac": "Eski usul sayfa gorunurlugu: hangi sayfanin hangi rollere (Admin/User) gorunecegi.",
+    "amac": "Eski usul sayfa görünürlüğü: hangi sayfanın hangi rollere (Admin/User) görüneceği.",
     "alan": "Kimlik / Oturum",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Gorunurluk yazimi (visibility.cjs writeVisibility)",
-        "dosya": "server/auth/visibility.cjs:87",
-        "nasil": "sayfa basina upsert (INSERT :77)",
-        "ne_zaman": "Admin gorunurluk degistirince"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "Sayfa gorunurluk cozumu",
-        "dosya": "server/auth/visibility.cjs:57"
-      }
-    ],
-    "saklama": "yok",
-    "notlar": "Legacy; yeni sistem portal_elements + portal_element_visibility.",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-22 kaldırıldı: sayfa görünürlüğü portal_elements ve portal_element_visibility'den çözülür; uçlar ve kurulum DDL'i silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -1503,7 +1456,7 @@
     "okuyanlar": [
       {
         "ad": "Gorunurluk cozumu (resolveVisibility/requireVisible)",
-        "dosya": "server/auth/visibility.cjs:124"
+        "dosya": "server/auth/visibility.cjs:50"
       },
       {
         "ad": "Admin element listesi",
@@ -1532,7 +1485,7 @@
     "okuyanlar": [
       {
         "ad": "Gorunurluk cozumu",
-        "dosya": "server/auth/visibility.cjs:121"
+        "dosya": "server/auth/visibility.cjs:47"
       },
       {
         "ad": "Admin element listesi",
@@ -1632,15 +1585,15 @@
       {
         "tur": "portal",
         "ad": "Admin > Roller (role-store.cjs)",
-        "dosya": "server/auth/role-store.cjs:67",
-        "nasil": "upsert (INSERT :58), DELETE (:66), son uygulama zamani UPDATE (:74)",
+        "dosya": "server/auth/role-store.cjs:47",
+        "nasil": "upsert (INSERT :38), DELETE (:46), son uygulama zamani UPDATE (:54)",
         "ne_zaman": "Admin elle; giriste last_applied_at"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Rol cozumu (giris)",
-        "dosya": "server/auth/role-store.cjs:90"
+        "dosya": "server/auth/role-store.cjs:70"
       },
       {
         "ad": "Yuk Testi gece kuyrugu yetki kontrolu",
@@ -1655,22 +1608,14 @@
   {
     "db": "Portal",
     "tablo": "inventory_hosts",
-    "amac": "Eski LogX (port-1111) döneminden kalan, Portal'ın kendi elle tutulan sunucu listesi. Artık gerçek envanter TBMWANS'tan okunuyor.",
+    "amac": "Eski LogX (port-1111) döneminden kalan, Portal'ın kendi elle tutulan sunucu listesi.",
     "alan": "LogX",
-    "yazanlar": [
-      {
-        "tur": "betik",
-        "ad": "Örnek veri tohumu (server/db/seed.cjs)",
-        "dosya": "server/db/seed.cjs:97",
-        "nasil": "yoksa INSERT",
-        "ne_zaman": "Elle çalıştırılınca"
-      }
-    ],
+    "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok",
-    "notlar": "LEGACY: Portal bu tabloyu artik okumaz ve yazmaz (uclar 2026-12-22'de kaldirildi); yalniz ornek veri betigi yazar. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-22 kaldırıldı: envanter TBMWANS'tan okunur; uçlar, örnek veri betiği ve kurulum DDL'i silindi. Envanter ekranında gizli (server/inventory/engelli-tablolar.cjs). Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
     "kullanilmiyor": true,
-    "guven": "MAKUL"
+    "guven": "KESIN"
   },
   {
     "db": "Portal",
@@ -1693,7 +1638,7 @@
       },
       {
         "ad": "LogX ret günlüğü /manage/denials",
-        "dosya": "server/logx/v2/index.cjs:1438",
+        "dosya": "server/logx/v2/index.cjs:1435",
         "uzerinden": "server/logx/audit.cjs"
       },
       {
@@ -1715,7 +1660,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:2608",
+        "dosya": "server/db/mssql-setup.cjs:2481",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1747,7 +1692,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4477",
+        "dosya": "server/db/mssql-setup.cjs:4292",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1777,8 +1722,8 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4962-4880)",
-    "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs:23). Kalan anmalar yalniz yorum: server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
+    "saklama": "yok (tablo artik olusturulmuyor; eski kurulumda varsa acilista dusurulur, server/db/mssql-setup.cjs:5180)",
+    "notlar": "Eski LogX (port-1111) kalintisi; inventory_hosts'a FOREIGN KEY tuttugu icin dusurulur. Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs).",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -1789,8 +1734,8 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4962-4880)",
-    "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/engelli-tablolar.cjs:21). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat).",
+    "saklama": "yok (tablo artik olusturulmuyor; eski kurulumda varsa acilista dusurulur, server/db/mssql-setup.cjs:5180)",
+    "notlar": "Eski LogX (port-1111) kalintisi; inventory_hosts'a FOREIGN KEY tuttugu icin dusurulur. Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs).",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -2033,19 +1978,19 @@
       {
         "tur": "portal",
         "ad": "Denetim > Nginx Audit: PUT/DELETE /api/denetim/nginx-audit/allowed (Admin)",
-        "dosya": "server/audit/denetim.cjs:333",
-        "nasil": "tekil INSERT (varsa atla), DELETE by id (server/audit/denetim.cjs:350)",
+        "dosya": "server/audit/denetim.cjs:304",
+        "nasil": "tekil INSERT (varsa atla), DELETE by id (server/audit/denetim.cjs:321)",
         "ne_zaman": "Admin elle ekler/siler"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Nginx Audit sapma hesabi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:185"
+        "dosya": "server/audit/denetim.cjs:156"
       },
       {
         "ad": "GET /api/denetim/nginx-audit/allowed",
-        "dosya": "server/audit/denetim.cjs:298"
+        "dosya": "server/audit/denetim.cjs:269"
       }
     ],
     "saklama": "yok (elle yonetilen kucuk liste)",
@@ -2062,8 +2007,8 @@
       {
         "tur": "portal",
         "ad": "PUT/DELETE /api/denetim/nginx-audit/exceptions/:host (Admin)",
-        "dosya": "server/audit/denetim.cjs:379",
-        "nasil": "host basina upsert (UPDATE yoksa INSERT :356), DELETE (:435)",
+        "dosya": "server/audit/denetim.cjs:350",
+        "nasil": "host basina upsert (UPDATE yoksa INSERT :327), DELETE (:406)",
         "ne_zaman": "Admin elle"
       },
       {
@@ -2077,7 +2022,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Audit ozet/listesi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:260"
+        "dosya": "server/audit/denetim.cjs:231"
       }
     ],
     "saklama": "yok; kapanmis sunucunun satiri eski-sunucu temizliginde silinir",
@@ -2175,7 +2120,7 @@
       },
       {
         "ad": "Denetim yanitlari",
-        "dosya": "server/audit/denetim.cjs:124",
+        "dosya": "server/audit/denetim.cjs:95",
         "uzerinden": "server/audit/nginx-host-labels.cjs"
       }
     ],
@@ -2349,7 +2294,7 @@
         "tur": "portal",
         "ad": "OCO poller",
         "dosya": "server/oco/poller.cjs:135",
-        "nasil": "durum UPDATE (LAUNCHED/EXPIRED/FAILED, oco/store.cjs:185-431)",
+        "nasil": "durum UPDATE (LAUNCHED/EXPIRED/FAILED, oco/store.cjs:252-520)",
         "ne_zaman": "OCO_POLL_INTERVAL_SECONDS araliginda",
         "uzerinden": "server/oco/store.cjs"
       }
@@ -2482,43 +2427,13 @@
   {
     "db": "Portal",
     "tablo": "ansible_ocp_clusters",
-    "amac": "OpenShift cluster kayıtları (ad, ortam, API adresi, token, jump host, bağlantı durumu). Admin ekranından yönetilir; kayıtlar ocp_cluster_index'e de aynalanır.",
+    "amac": "Eski OpenShift cluster kataloğu (ad, ortam, API adresi, token, jump host, bağlantı durumu).",
     "alan": "OpenShift",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Admin > OCP Cluster ekle/düzenle/sil (/api/ansible/clusters)",
-        "dosya": "server/ansible/ocp-store.cjs:61",
-        "nasil": "INSERT / UPDATE (ocp-store.cjs:294) / DELETE (ocp-store.cjs:318)",
-        "ne_zaman": "Admin işlemi"
-      },
-      {
-        "tur": "portal",
-        "ad": "Bağlantı testi",
-        "dosya": "server/ansible/ocp-store.cjs:355",
-        "nasil": "UPDATE connection_status",
-        "ne_zaman": "Admin 'test et'"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "GET /api/ansible/clusters (Ansible Info, AI)",
-        "dosya": "server/ansible/runner.cjs:3058",
-        "uzerinden": "server/ansible/ocp-store.cjs"
-      },
-      {
-        "ad": "Açılış önbelleği + ocp_cluster_index aynalama",
-        "dosya": "server/ansible/ocp-store.cjs:178"
-      },
-      {
-        "ad": "AI Analist araçları",
-        "dosya": "server/ai-analyst/portal-tools.cjs:768",
-        "uzerinden": "server/ansible/ocp-store.cjs"
-      }
-    ],
-    "saklama": "anlik goruntu (cluster başına tek satır)",
-    "notlar": "Token içerir. Asıl katalog ocp_cluster_index; bu tablo eski katalog, birleştirme sürüyor (mssql-setup.cjs:5237).",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-22 kaldırıldı: tek katalog ocp_cluster_index (Admin > OCP Yapılandırma); uçlar, açılıştaki aynalama ve kurulum DDL'i silindi. Eski satırlarda cluster token'ı bulunabilir. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -2597,13 +2512,6 @@
       },
       {
         "tur": "portal",
-        "ad": "Ansible OCP cluster aynasi (ocp-store.cjs)",
-        "dosya": "server/ansible/ocp-store.cjs:102",
-        "nasil": "legacy_id ile upsert/DELETE",
-        "ne_zaman": "ansible_ocp_clusters degisince ve boot'ta"
-      },
-      {
-        "tur": "portal",
         "ad": "OCP bootstrap seed",
         "dosya": "server/db/ocp-bootstrap-seed.cjs:80",
         "nasil": "yoksa INSERT (bir kerelik)",
@@ -2622,6 +2530,11 @@
       {
         "ad": "Self Service tenant secimi",
         "dosya": "server/ansible/choice-sources.cjs:284",
+        "uzerinden": "server/logx/v2/admin.cjs"
+      },
+      {
+        "ad": "AI Analist (cluster listesi ve pod durumu araçları, yalnız Admin)",
+        "dosya": "server/ai-analyst/portal-tools.cjs:788",
         "uzerinden": "server/logx/v2/admin.cjs"
       }
     ],
@@ -3013,7 +2926,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6402"
+        "dosya": "server/ansible/runner.cjs:6060"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -3130,15 +3043,8 @@
     "yazanlar": [
       {
         "tur": "portal",
-        "ad": "Self Service grup guncelle (store.cjs updateGroup)",
-        "dosya": "server/selfservice/store.cjs:54",
-        "nasil": "UPDATE",
-        "ne_zaman": "Admin elle"
-      },
-      {
-        "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4911",
+        "dosya": "server/db/mssql-setup.cjs:4699",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3146,7 +3052,7 @@
     "okuyanlar": [
       {
         "ad": "Self Service grup listesi",
-        "dosya": "server/selfservice/store.cjs:15"
+        "dosya": "server/selfservice/store.cjs:11"
       }
     ],
     "saklama": "yok",
@@ -3157,44 +3063,36 @@
   {
     "db": "Portal",
     "tablo": "selfservice_items",
-    "amac": "Eski Self Service katalogunun (Smart/Digerleri) en alt seviyedeki servis ogeleri. Katalog kaldirildi.",
+    "amac": "Eski Self Service kataloğunun (Smart/Diğerleri) en alt seviyedeki servis öğeleri.",
     "alan": "Self Servis",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok",
-    "notlar": "Legacy: yalniz mssql-setup'ta CREATE/ALTER var; server/** icinde okuyan/yazan yok (server/selfservice/store.cjs:1-4 katalogun kaldirildigini soyler). Silinebilir aday.",
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "Katalog daha önce kaldırılmıştı; 2026-12-22'de kurulum DDL'i de silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
     "db": "Portal",
     "tablo": "selfservice_subtabs",
-    "amac": "Eski Self Service katalogunun alt sekmeleri. Katalog kaldirildi.",
+    "amac": "Eski Self Service kataloğunun alt sekmeleri.",
     "alan": "Self Servis",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok",
-    "notlar": "Legacy: yalniz mssql-setup'ta CREATE/ALTER var; kodda kullanim yok.",
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "Katalog daha önce kaldırılmıştı; 2026-12-22'de kurulum DDL'i de silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
     "db": "Portal",
     "tablo": "selfservice_tabs",
-    "amac": "Eski Self Service katalogunun ana sekmeleri. Katalog kaldirildi.",
+    "amac": "Eski Self Service kataloğunun ana sekmeleri.",
     "alan": "Self Servis",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4624",
-        "nasil": "tek seferlik UPDATE (varsa)",
-        "ne_zaman": "Kurulum/boot"
-      }
-    ],
+    "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok",
-    "notlar": "Legacy: yalniz kurulum gocu dokunuyor; uygulama kodunda okuyan yok.",
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "Katalog daha önce kaldırılmıştı; 2026-12-22'de kurulum DDL'i de silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -3280,7 +3178,7 @@
     "okuyanlar": [
       {
         "ad": "Koşu listesi/detayı",
-        "dosya": "server/server-hub/ear-envanter-sorgu.cjs:510"
+        "dosya": "server/server-hub/ear-envanter-sorgu.cjs:501"
       }
     ],
     "saklama": "Son N filo koşusu (vars. 12), ear-envanter-saklama.cjs:63",
@@ -3344,7 +3242,7 @@
     "okuyanlar": [
       {
         "ad": "Koşu parti detayı",
-        "dosya": "server/server-hub/ear-envanter-sorgu.cjs:528"
+        "dosya": "server/server-hub/ear-envanter-sorgu.cjs:519"
       }
     ],
     "saklama": "Koşu ile birlikte (ear-envanter-saklama.cjs:62)",
@@ -3750,7 +3648,7 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Smart talepleri ekrani (runner.cjs:5623 -> smartStore.listAll)",
+        "ad": "Smart talepleri ekrani (runner.cjs:5405 -> smartStore.listAll)",
         "dosya": "server/smart/store.cjs:99"
       },
       {
@@ -4312,7 +4210,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Deployment Scripts (/api/denetim/deploy-scripts)",
-        "dosya": "server/audit/denetim.cjs:1577"
+        "dosya": "server/audit/denetim.cjs:1447"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4337,7 +4235,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ham sha512; load_date varsa veri yasi",
-        "dosya": "server/audit/denetim.cjs:611"
+        "dosya": "server/audit/denetim.cjs:582"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4362,7 +4260,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (vhosting8)",
-        "dosya": "server/audit/denetim.cjs:612"
+        "dosya": "server/audit/denetim.cjs:583"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4387,7 +4285,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - norm/CR/durum ve veri yasi",
-        "dosya": "server/audit/denetim.cjs:663"
+        "dosya": "server/audit/denetim.cjs:634"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); scan_date = kosunun zaman damgasi",
@@ -4412,7 +4310,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ekip surumu",
-        "dosya": "server/audit/denetim.cjs:601"
+        "dosya": "server/audit/denetim.cjs:572"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4698,7 +4596,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2605"
+        "dosya": "server/inventory/index.cjs:2583"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",
@@ -4961,7 +4859,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2531). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
+    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2509). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -5149,7 +5047,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit (sunucu sayfası, dosya karşılaştırması)",
-        "dosya": "server/audit/denetim.cjs:165"
+        "dosya": "server/audit/denetim.cjs:136"
       },
       {
         "ad": "Nginx Audit değişim belirteci (önbellek)",
@@ -5185,11 +5083,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1091"
+        "dosya": "server/audit/denetim.cjs:961"
       },
       {
         "ad": "Denetim > Nginx Audit (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:201"
+        "dosya": "server/audit/denetim.cjs:172"
       },
       {
         "ad": "Nginx sunucusu ölçülebilirlik durumu",
@@ -5238,11 +5136,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1036"
+        "dosya": "server/audit/denetim.cjs:906"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:228"
+        "dosya": "server/audit/denetim.cjs:199"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5274,15 +5172,15 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1039"
+        "dosya": "server/audit/denetim.cjs:909"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:203"
+        "dosya": "server/audit/denetim.cjs:174"
       },
       {
         "ad": "Denetim > Nginx API Envanteri (servis sütunu)",
-        "dosya": "server/audit/denetim.cjs:668"
+        "dosya": "server/audit/denetim.cjs:639"
       },
       {
         "ad": "API envanteri özeti",
@@ -5323,7 +5221,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:209"
+        "dosya": "server/audit/denetim.cjs:180"
       },
       {
         "ad": "Nginx Audit sıcak önbellek / değişim belirteci",
@@ -5367,11 +5265,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1037"
+        "dosya": "server/audit/denetim.cjs:907"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:207"
+        "dosya": "server/audit/denetim.cjs:178"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
@@ -5474,14 +5372,6 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Denetim > Nginx Proxy (GET /api/denetim/nginx-proxy)",
-        "dosya": "server/audit/denetim.cjs:798"
-      },
-      {
-        "ad": "Location Detayı",
-        "dosya": "server/audit/nginx-locations.cjs:7"
-      },
-      {
         "ad": "Self Servis seçenek kaynağı nginx-locations",
         "dosya": "server/ansible/choice-sources.cjs:256"
       },
@@ -5562,7 +5452,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Envanteri (GET /api/denetim/nginx-inventory)",
-        "dosya": "server/audit/denetim.cjs:850"
+        "dosya": "server/audit/denetim.cjs:720"
       },
       {
         "ad": "Self Servis seçenek kaynağı nginx-hosts / nginx-services",
@@ -5702,7 +5592,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx API Envanteri (GET /api/denetim/nginx-api, /nginx-api-locations)",
-        "dosya": "server/audit/denetim.cjs:625"
+        "dosya": "server/audit/denetim.cjs:596"
       },
       {
         "ad": "Self Servis seçenek kaynakları nginx-api-locations / nginx-api-gateway-confs",
@@ -5776,7 +5666,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > OpenShift Route (GET /api/denetim/ocp-route-coverage)",
-        "dosya": "server/audit/denetim.cjs:606"
+        "dosya": "server/audit/denetim.cjs:577"
       },
       {
         "ad": "Self Servis secenek kaynagi",
@@ -5831,7 +5721,7 @@
       }
     ],
     "saklama": "400 gun (RETENTION_DAYS=400, parcali DELETE) - route_traffic_loader.py:29",
-    "notlar": "Ozet S8 istek kaniti (2026-12-02): once route duzeyi, olculemediyse Dynatrace (BMW_Application_Usage). conn_total NULL = olculemedi (0 DEGIL); passthrough route HTTP serisi uretmez, satiri yoksa olculemedi ('yok' DEGIL). Denetim ekrani 2026-09-30'dan beri BMW_Application_Usage okur (src/api/denetimApi.ts:581). Satirlar S8 kanitidir: TRUNCATE etme.",
+    "notlar": "Ozet S8 istek kaniti (2026-12-02): once route duzeyi, olculemediyse Dynatrace (BMW_Application_Usage). conn_total NULL = olculemedi (0 DEGIL); passthrough route HTTP serisi uretmez, satiri yoksa olculemedi ('yok' DEGIL). Denetim ekrani 2026-09-30'dan beri BMW_Application_Usage okur. Satirlar S8 kanitidir: TRUNCATE etme.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -5888,7 +5778,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > OpenShift (ocp-coverage)",
-        "dosya": "server/audit/denetim.cjs:587"
+        "dosya": "server/audit/denetim.cjs:558"
       },
       {
         "ad": "Self Servis seçenek kaynakları ocp-namespaces / ocp-spa-applications",

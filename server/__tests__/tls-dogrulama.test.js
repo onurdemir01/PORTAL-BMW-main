@@ -479,34 +479,24 @@ test('TD10 AWX yolu: CA yoksa Bearer token gitmez ve hata AWX_TLS_CA`yi soyler; 
   }
 });
 
-test('TD11 OCP yoklamalari: dogrulanamazsa token gitmez, "erisilemedi" + cozum; CA ile erisilir', async (t) => {
+test('TD11 OCP yoklamasi: dogrulanamazsa token gitmez, "erisilemedi" + cozum; CA ile erisilir', async (t) => {
   if (atla()) {
     return t.skip(atla());
   }
   envTemizle();
-  const { _probeClusterApiVersion } = require('../ansible/runner.cjs');
   const { _probeApiUrl } = require('../logx/v2/ocp-health.cjs');
   const api = `https://127.0.0.1:${port}`;
   istekler = [];
-  for (const sonuc of [
-    await _probeClusterApiVersion({ apiUrl: api, token: 'GIZLI_TOKEN' }),
-    await _probeApiUrl(api, 'GIZLI_TOKEN')
-  ]) {
-    assert.equal(sonuc.ok, false);
-    assert.match(sonuc.message, /OCP API TLS sertifikasi dogrulanamadi/);
-    assert.match(sonuc.message, /OCP_TLS_CA/);
-  }
+  const sonuc = await _probeApiUrl(api, 'GIZLI_TOKEN');
+  assert.equal(sonuc.ok, false);
+  assert.match(sonuc.message, /OCP API TLS sertifikasi dogrulanamadi/);
+  assert.match(sonuc.message, /OCP_TLS_CA/);
   assert.equal(istekler.length, 0, 'OCP token`i dogrulanmamis baglantidan gitti');
   process.env.OCP_TLS_CA = yol('ca.pem');
-  assert.equal((await _probeClusterApiVersion({ apiUrl: api, token: 'GIZLI_TOKEN' })).ok, true);
   assert.equal((await _probeApiUrl(api, 'GIZLI_TOKEN')).ok, true);
-  assert.equal(istekler.length, 2);
+  assert.equal(istekler.length, 1);
   // Zorunlu CA okunamazsa yoklama ASILI kalmaz / firlatmaz: anlamli sonuc doner.
   process.env.OCP_TLS_CA = yol('olmayan.pem');
-  assert.match(
-    (await _probeClusterApiVersion({ apiUrl: api, token: 'x' })).message,
-    /OCP_TLS_CA okunamadi/
-  );
   assert.match((await _probeApiUrl(api, 'x')).message, /OCP_TLS_CA okunamadi/);
 });
 

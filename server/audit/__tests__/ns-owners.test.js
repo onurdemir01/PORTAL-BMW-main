@@ -45,10 +45,13 @@ test('tablo yoksa ready=false ve bos harita (ekran "veri yok" der, "bilinmiyor" 
 });
 
 test('Nginx_Config_Audit sutun adi location_path (job_3315997 sonrasi: "Invalid column name location")', () => {
-  // Tasima sorgusu (nginx-migration.cjs/loadMigration) 2026-12-01'de kalkti; tabloyu okuyan
-  // denetim modulleri taranir (denetim.cjs /nginx-proxy, nginx-locations.cjs).
-  const src = ['denetim.cjs', 'nginx-locations.cjs']
-    .map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))
+  // Tabloyu okuyan denetim uclari kalkti; kalan okuyucular taranir (Self Service ve Nginx Hub).
+  const src = [
+    'selfservice/nginx-tanim-okuma.cjs',
+    'ansible/choice-sources.cjs',
+    'nginx-console/index.cjs'
+  ]
+    .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'))
     .join('\n');
   // Nginx_Config_Audit'ten okuyan her SELECT'te ciplak "location" sutunu olmamali.
   const selects = src
