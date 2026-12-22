@@ -330,7 +330,7 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
 
   // Instana
   let r = await fetch(`${base}/api/instana/health`);
-  assert.equal((await r.json()).mcpUrl, 'https://instana-mcp.example.internal/mcp');
+  assert.deepEqual(await r.json(), { ok: true, configured: true, env: 'nonprod' });
 
   r = await fetch(`${base}/api/instana/tools`);
   assert.equal((await r.json()).tools[0].name, 'get_open_issues');

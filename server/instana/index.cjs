@@ -121,8 +121,7 @@ function initInstana(app) {
     res.json({
       ok: true,
       configured: isConfigured(env),
-      env,
-      mcpUrl: String(process.env.INSTANA_MCP_URL || '').trim()
+      env
     });
   });
 

@@ -444,7 +444,8 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next()
+      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisible: () => (_req, _res, next) => next()
     },
     backups
   );

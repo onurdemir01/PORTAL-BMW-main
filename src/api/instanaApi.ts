@@ -8,7 +8,6 @@ export interface InstanaHealth {
   ok: boolean;
   configured: boolean;
   env: InstanaEnv;
-  mcpUrl: string;
 }
 
 export interface InstanaTool {
