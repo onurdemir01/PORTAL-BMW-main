@@ -19,7 +19,6 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   opsxApi,
-  type OpsxPlatform,
   type OpsxOperation,
   type OpsxOcpOperation,
   type OpsxOcpPair,
@@ -28,6 +27,7 @@ import {
   type OpsxDumpLaunchResult,
   type OpsxDumpStatus,
   type OpsxPodDeleteStatus,
+  type OpsxJvmKesfi,
   type OpsxPidSelection,
   type OpsxServerConfigSelection,
   opsxWasApi,
@@ -106,14 +106,12 @@ const STEP_TITLES: Record<Step, string> = {
 };
 
 const DUMP_OPERATIONS = new Set(['threaddump', 'heapdump']);
-// Pod silme de dump ile AYNI kesif/secim adimini kullanir (2026-09-18)
-const POD_SELECT_OPERATIONS = new Set(['threaddump', 'heapdump', 'poddelete']);
 
 // ÖN-SEÇİM (Application Hub derin bağlantısı, 2026-11-08; sözleşme: src/utils/derinBaglanti.ts).
 // Parametreler İLK render'da bir kez okunur (lazy useState) ve mount effect'inde URL'den silinir —
 // yenilemede tekrar uygulanmaz. Adım durumu zaten client'ta (dosya başı notu) olduğu için ön-seçim
 // yalnızca BAŞLANGIÇ durumunu kurar; hiçbir kapı atlanmaz: JBoss uygulaması sunucuda
-// GET /api/opsx/hosts?app= ile, WAS uygulaması assertAppAllowed ile, OCP hedefi ve prod Smart onayı
+// GET /api/opsx/hosts?app= ile, WAS uygulaması /api/opsx/was/hosts ile, OCP hedefi ve prod Smart onayı
 // POST /api/opsx/run'da yeniden doğrulanır. Her ön-dolum alanı ilk kullanımda TÜKETİLİR: kullanıcı
 // "← Geri" ile döndüğünde aynı otomatik seçim tekrar devreye girip onu ileri itmez.
 function ilkAdim(os: ReturnType<typeof opsxOnSecimOku>['onSecim']): Step {
@@ -162,9 +160,6 @@ const OpsXWizardPage: React.FC = () => {
   const admin = user?.role === 'Admin';
   const [smartConfigOpen, setSmartConfigOpen] = useState(false);
   const [step, setStep] = useState<Step>(() => ilkAdim(ilkOnSecim.onSecim));
-  const [platform, setPlatform] = useState<OpsxPlatform | null>(() =>
-    ilkOnSecim.onSecim ? (ilkOnSecim.onSecim.platform === 'ocp' ? 'openshift' : 'legacy') : null
-  );
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);
   const [hosts, setHosts] = useState<string[]>([]);
@@ -269,7 +264,6 @@ const OpsXWizardPage: React.FC = () => {
     setPodDeleteJob(null);
     setPodDeleteStatus(null);
     setPodDeleteMode(false);
-    setPlatform(null);
     setApp('');
     setJbossVersions([]);
     setHosts([]);
@@ -476,8 +470,12 @@ const OpsXWizardPage: React.FC = () => {
   // /api/opsx/run'ından farklı olarak sonucu bir indirme listesine dönüşür (bkz. dumpStatus
   // polling'i yukarıda). pidMap, bir önceki "legacy_jvm" adımında kullanıcının seçtiği
   // {HOST: [pid,...]} eşlemesi — aynı uygulamaya ait bir host'ta birden fazla JVM varsa
-  // birden fazla PID seçilmiş olabilir.
-  async function runLegacyDump(dumpType: OpsxDumpType, pidMap: Record<string, OpsxPidSelection[]>) {
+  // birden fazla PID seçilmiş olabilir. kesif: o listeyi üreten iş (sunucu PID'leri onunla doğrular).
+  async function runLegacyDump(
+    dumpType: OpsxDumpType,
+    pidMap: Record<string, OpsxPidSelection[]>,
+    kesif: OpsxJvmKesfi
+  ) {
     if (busyRef.current) {
       return;
     }
@@ -485,7 +483,7 @@ const OpsXWizardPage: React.FC = () => {
     setBusy(true);
     setError(null);
     try {
-      const r = await opsxApi.dumpLegacy(app, hosts, dumpType, pidMap, hostMajors);
+      const r = await opsxApi.dumpLegacy(app, hosts, dumpType, pidMap, kesif, hostMajors);
       if (!r.ok) {
         setError(r.message || 'Dump işi başlatılamadı.');
         return;
@@ -807,10 +805,7 @@ const OpsXWizardPage: React.FC = () => {
         {step === 'platform' && (
           <PlatformStep
             busy={busy}
-            onSelect={(p) => {
-              setPlatform(p);
-              setStep(p === 'legacy' ? 'legacy_product' : 'ocp_target');
-            }}
+            onSelect={(p) => setStep(p === 'legacy' ? 'legacy_product' : 'ocp_target')}
           />
         )}
 
@@ -949,7 +944,7 @@ const OpsXWizardPage: React.FC = () => {
             hosts={hosts}
             hostMajors={hostMajors}
             busy={busy}
-            onSubmit={(v) => runLegacyDump(dumpType, v.pidMap)}
+            onSubmit={(v) => runLegacyDump(dumpType, v.pidMap, v.kesif)}
           />
         )}
 

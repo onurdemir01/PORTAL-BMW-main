@@ -289,30 +289,9 @@ function initTelnet(app) {
   // GET /api/telnet/apps?search= — OpsX ile AYNI kaynak.
   app.get('/api/telnet/apps', requireAuth, katalog.uygulamaAra);
 
-  // GET /api/telnet/hosts?app= — OpsX'in hostsForApp'ini DOGRUDAN yeniden kullanir
-  // (ayni env/jboss_version/status alanlari — kod tekrari yok).
-  //
-  // ── YETKI KAPISI (2026-09-23) ────────────────────────────────────────────────
-  // Bu uc uzun sure kisitlamalardan MUAFTI. OCP dalina 2026-08-28'de namespace
-  // kapisi eklenmisti (bkz. asagidaki not) ama LEGACY dali atlanmisti: LogX v2
-  // ayni `logx_v2_restrictions` tablosunu kullanarak `/legacy/hosts` ucunu
-  // koruyor (server/logx/v2/index.cjs:307, gerekcesi orada yazili: "kisitli bir
-  // uygulamanin SUNUCU LISTESI sizmasin"), Telnet ise korumuyordu. Ayni kisit,
-  // ayni tablo, iki farkli sonuc.
-  app.get('/api/telnet/hosts', requireAuth, async (req, res) => {
-    try {
-      const uygulama = String(req.query.app || '').trim();
-      if (!uygulama) {
-        return res.status(400).json({ ok: false, message: 'app parametresi gerekli.' });
-      }
-      const restrictions = require('../logx/v2/restrictions.cjs');
-      await restrictions.assertAllowed('legacy_app', uygulama, req.session?.user || {});
-      const hosts = await hostsForApp(uygulama);
-      res.json({ ok: true, hosts });
-    } catch (err) {
-      res.status(err.status || 500).json({ ok: false, message: err.message });
-    }
-  });
+  // GET /api/telnet/hosts?app= — OpsX'in hostsForApp'ini DOGRUDAN yeniden kullanir (ayni
+  // env/jboss_version/status alanlari); kisitli uygulamanin sunucu listesi verilmez.
+  app.get('/api/telnet/hosts', requireAuth, katalog.sunucular(hostsForApp));
 
   // GET /api/telnet/clusters — OpsX/LogX ile AYNI cluster katalogu.
   app.get('/api/telnet/clusters', requireAuth, katalog.clusterAgaci);
@@ -504,34 +483,20 @@ function initTelnet(app) {
         return res.status(400).json({ ok: false, message: `Geçersiz namespace adı: ${badNs}` });
       }
 
-      // YETKI KONTROLU (2026-08-28): buraya kadar namespace icin TEK kontrol "bos degil +
-      // ayrac icermiyor"du; `restrictions.isAllowed` HIC cagrilmiyordu. Yani LogX/OpsX'te
-      // kisitlanmis bir namespace'e Telnet modulunden erisilebiliyor, kullanici listede
-      // gormedigi bir namespace adini govdeye elle yazabiliyordu. OpsX'teki AYNI kapi
-      // (server/opsx/index.cjs resolveOpenshiftTargets) burada da uygulanir: gruptaki
-      // HERHANGI bir gercek cluster icin kisitlama varsa TUM istek reddedilir (fail-safe).
-      {
-        const ocpRestrictions = require('../logx/v2/restrictions.cjs');
-        const user = req.session?.user || {};
-        const groupClusters = tree[envKey][tenantKey] || [];
-        for (const ns of cleanNamespaces) {
-          for (const clusterName of groupClusters) {
-            const resourceKey = `${tenantKey}/${envKey}/${clusterName}/${ns}`;
-            // LogX ile AYNI aciklayici ret (kural + izinliler + basvuru yolu). Karar
-            // okunamazsa KAPALI kalir ama "kisitli" diye etiketlenmez.
-            const karar = await ocpRestrictions
-              .evaluate('ocp_namespace', resourceKey, user)
-              .catch(() => null);
-            if (!karar?.allowed) {
-              const message = karar
-                ? ocpRestrictions.denyMessage(
-                    await ocpRestrictions.redAyrintisi('ocp_namespace', resourceKey, karar.rows)
-                  )
-                : `"${ns}" namespace'i için erişim kontrolü yapılamadı; lütfen tekrar deneyin.`;
-              return res.status(403).json({ ok: false, message });
-            }
-          }
-        }
+      // YETKI KONTROLU (2026-08-28): OpsX ile AYNI kapi. Kullanici listede gormedigi bir
+      // namespace adini govdeye elle yazabilir.
+      try {
+        await katalog.namespaceKapisi(
+          {
+            env: envKey,
+            tenant: tenantKey,
+            clusters: tree[envKey][tenantKey],
+            namespaces: cleanNamespaces
+          },
+          req.session?.user
+        );
+      } catch (err) {
+        return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
 
       // ── LOGX MODELI (2026-08-12 kullanici karari) ──────────────────────────────
@@ -697,28 +662,12 @@ function initTelnet(app) {
       return res.status(400).json({ ok: false, message: 'En az bir sunucu seçilmeli.' });
     }
 
-    // YETKI KAPISI: liste sizintisini `/hosts` kapatiyor, ama ISLEMIN KENDISI de
-    // gecmeli — istemci `/hosts`u hic cagirmadan govdeye uygulama adini ELLE
-    // yazabilir. LogX v2 ayni sebeple `discover` ucunda da assert ediyor
-    // (server/logx/v2/index.cjs:321). Kisitlama modeli VARSAYILAN-ACIK oldugu
-    // icin bilinmeyen bir ad zaten gecer; bir kisit TANIMLIYSA elle yazmak onu
-    // ATLATAMAZ.
-    {
-      const restrictions = require('../logx/v2/restrictions.cjs');
-      try {
-        await restrictions.assertAllowed(
-          'legacy_app',
-          String(application).trim(),
-          req.session?.user || {}
-        );
-      } catch (err) {
-        return res.status(err.status || 403).json({ ok: false, message: err.message });
-      }
-    }
-
+    // YETKI KAPISI: `/hosts` listeyi kapatir, ama ISLEMIN KENDISI de gecmeli — istemci
+    // listeyi hic cagirmadan govdeye uygulama adini ELLE yazabilir.
     // ANTI-TOCTOU: OpsX ile AYNI kontrol — client'in gonderdigi host listesine guvenilmez.
     let allowed;
     try {
+      await katalog.uygulamaKapisi(application, req.session?.user);
       allowed = new Set((await hostsForApp(application)).map((h) => h.host.toUpperCase()));
     } catch (err) {
       return res.status(err.status || 500).json({ ok: false, message: err.message });

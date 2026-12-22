@@ -23,6 +23,10 @@ const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 pt._setQuickCheckDelayMs(1);
 
+// AWX baslatma aracinin izin listesi tanimli (bos listede arac yok: AT11).
+let izinListesi = [12, 99];
+mock.method(runner, 'izinliSablonIdleri', () => izinListesi);
+
 // Hedef kurali acik (kapali hali: hedef-kurali.test.js): her sunucu envanterde, kisit yok.
 mock.method(envanter, 'getServerForAiTools', async (host) => ({ host, envs: [], apps: [] }));
 
@@ -566,7 +570,7 @@ test('AT10b OCP playbook: bulunamayan / belirsiz ad, atlama sunucusu yok, bicim 
   assert.match((await a.exec({ clusterName: 'izmir' })).text, /Kayıtlı cluster'lar: \(yok\)$/);
 });
 
-test('AT11 AWX baslatma araci yalniz Admin ve feature:ai_infra_launch acikken sunulur', async (t) => {
+test('AT11 AWX baslatma araci yalniz Admin, izin listesi ve feature:ai_infra_launch ile sunulur', async (t) => {
   const baslat = ['portal_ansible_run_template', 'portal_ansible_job_status'];
   let adlar = (await araclar(t, KULLANICI)).map((x) => x.name);
   assert.deepEqual(adlar, TABAN);
@@ -583,6 +587,14 @@ test('AT11 AWX baslatma araci yalniz Admin ve feature:ai_infra_launch acikken su
   gorunurluk.canSee.mock.mockImplementation(async () => true);
   adlar = (await pt.getPortalTools({ username: 'x', role: 'admin' })).map((x) => x.name);
   assert.deepEqual(adlar, TABAN);
+  // Portal ekranlarinda bos liste "suzgec yok" demektir; AI aracinda "hicbiri".
+  izinListesi = [];
+  try {
+    adlar = (await pt.getPortalTools(ADMIN)).map((x) => x.name);
+    assert.deepEqual(adlar, TABAN);
+  } finally {
+    izinListesi = [12, 99];
+  }
 });
 
 /** Baslatma araci 3 sn bekler: zamanlayici sahte, ilerletilir. */
@@ -593,7 +605,7 @@ async function baslatVeBekle(t, a, girdi) {
   return p;
 }
 
-test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime yazilir, durum yedegi", async (t) => {
+test('AT12 AWX baslatma: listede olmayan sablon baslamaz; basari ve hata denetime yazilir, durum yedegi', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const a = await arac(t, 'portal_ansible_run_template', ADMIN);
   const kayitla = t.mock.method(denetim, 'log', async () => {});
@@ -654,21 +666,30 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
     `templateId=12 extraVars=${JSON.stringify({ v: 'y'.repeat(900) }).slice(0, 500)} limit=- jobId=900`
   );
 
-  // Runner reddederse (or. allowlist disi): hata aynen yukari, denetime 'error'.
   launch.mock.mockImplementation(async () => {
-    throw new Error('Template 99 izin listesinde degil');
+    throw new Error('AWX yanit vermedi');
   });
-  await assert.rejects(
-    a.exec({ templateId: 99, limit: 'h9' }),
-    /Template 99 izin listesinde degil/
-  );
+  // Listede olmayan sablon AWX'e hic gitmez; ret denetime yazilir.
+  await assert.rejects(a.exec({ templateId: 98, limit: 'h9' }), (e) => {
+    assert.equal(e.status, 403);
+    assert.match(e.message, /Template 98 izin listesinde değil/);
+    return true;
+  });
+  assert.equal(launch.mock.callCount(), 3);
   assert.deepEqual(kayitla.mock.calls[3].arguments[0], {
     username: 'yonetici',
     role: 'Admin',
     action: 'ai_ansible_launch',
     result: 'error',
-    detail: 'templateId=99 extraVars={} limit=h9 error=Template 99 izin listesinde degil'
+    detail: 'templateId=98 extraVars={} limit=h9 error=Template 98 izin listesinde değil.'
   });
+
+  // Runner hata verirse aynen yukari, denetime 'error'.
+  await assert.rejects(a.exec({ templateId: 99 }), /AWX yanit vermedi/);
+  assert.equal(
+    kayitla.mock.calls[4].arguments[0].detail,
+    'templateId=99 extraVars={} limit=- error=AWX yanit vermedi'
+  );
   assert.equal(durum.mock.callCount(), 3);
 });
 

@@ -145,6 +145,8 @@ export interface LegacyDiscoveryResult {
   hiddenFiles?: number;
   /** Gizlenen dosyaların ortam etiketleri ("PROD" gibi). */
   hiddenEnvs?: string[];
+  /** Kısıtlı bir uygulamanın klasöründe olduğu için gizlenen dosya sayısı (ad gönderilmez). */
+  hiddenAppFiles?: number;
   /**
    * Keşif playbook'unun taradığı log dizini adı deseni (ör. `logs?[0-9]*` = log, logs,
    * log1, logs2…). ALAN YOKSA tarama AWX'teki ESKİ playbook kopyasıyla yapılmıştır:

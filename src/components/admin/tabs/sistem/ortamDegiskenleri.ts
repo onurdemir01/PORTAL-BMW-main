@@ -156,7 +156,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     label: "Salt-Okunur Template ID'leri",
     group: 'Ansible (AWX)',
     description:
-      "Virgülle ayrılmış AWX template ID listesi — boşsa TÜM template'ler izinli sayılır.",
+      "Virgülle ayrılmış AWX template ID listesi — boşsa TÜM template'ler izinli sayılır. AI Analist'in iş başlatma aracı ayrı: yalnız bu listedekileri başlatır, liste boşsa hiç sunulmaz.",
     required: false,
     example: '12,47,83',
     usedIn: 'server/ansible/runner.cjs (launchJob)'

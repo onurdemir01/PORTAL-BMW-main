@@ -56,7 +56,7 @@ const HostSelectStep: React.FC<{
       try {
         const r = await opsxApi.getHosts(app);
         if (alive()) {
-          setHosts(r.hosts);
+          setHosts(r.hosts ?? []);
         }
       } catch (err) {
         if (alive()) {

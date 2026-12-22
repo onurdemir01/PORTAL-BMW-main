@@ -196,6 +196,21 @@ async function isDurumu(runner, serverId, jobId) {
   return ucus;
 }
 
+// Playbook ada gore arar; baska bir (kisitli) uygulamanin klasoru de gelebilir (logx/v2/legacy-kisit.cjs).
+// Saklanan cevap degistirilmez: karar istegi yapan kullaniciya gore verilir.
+async function kullaniciyaGore(cevap, user) {
+  if (!Array.isArray(cevap.result?.hosts)) {
+    return cevap;
+  }
+  const { hosts, gizli } = await katalog.kisitSorgusu(() =>
+    require('../logx/v2/legacy-kisit.cjs').kapaliDosyalariAyikla(cevap.result.hosts, user || {})
+  );
+  return {
+    ...cevap,
+    result: { ...cevap.result, hosts, ...(gizli ? { hiddenAppFiles: gizli } : {}) }
+  };
+}
+
 function initFileX(app) {
   const express = require('express');
 
@@ -251,9 +266,11 @@ function initFileX(app) {
     }
 
     // ANTI-TOCTOU: OpsX ile AYNI kontrol — client'in gonderdigi host listesine guvenilmez.
+    // ERISIM KAPISI ondan once: kisitli uygulamanin dosya listesi de kisitlidir.
     const { hostsForApp } = require('../opsx/index.cjs');
     let allowed;
     try {
+      await katalog.uygulamaKapisi(application, req.session?.user);
       allowed = new Set((await hostsForApp(application)).map((h) => h.host.toUpperCase()));
     } catch (err) {
       return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -388,7 +405,7 @@ function initFileX(app) {
 
     try {
       const runner = require('../ansible/runner.cjs');
-      res.json(await isDurumu(runner, serverId, jobId));
+      res.json(await kullaniciyaGore(await isDurumu(runner, serverId, jobId), req.session?.user));
     } catch (err) {
       if (err?.tooLarge) {
         // KALICI ve KULLANICIYA OKUNUR: 422 vekilden degismeden gecer (5xx gecmez) ve

@@ -109,8 +109,36 @@ describe('OpsX Steps Coverage', () => {
         pidMap: {
           HOST1: [{ pid: '1001', jbossMajor: '7' }],
           HOST2: [{ pid: '2001', jbossMajor: '8' }]
-        }
+        },
+        kesif: { serverId: 1, jobId: 11 }
       });
+      expect(screen.queryByTestId('jvm-kesif-uyarilari')).toBeNull();
+    });
+
+    it.each([
+      ['liste boşken', [], 'Tekrar dene'],
+      [
+        'listeyle birlikte',
+        [{ host: 'HOST1', pid: '1001', cmd: 'java app1', jbossMajor: '7' }],
+        'Dump Al'
+      ]
+    ])('listelenmeyen JVM uyarısı görünür: %s', async (_ad, jvms, dugme) => {
+      const uyari = '1 JVM size kapalı bir uygulamaya ait olduğu için listelenmedi.';
+      vi.mocked(opsxApi.discoverLegacyJvms).mockResolvedValue({
+        ok: true,
+        jobId: 12,
+        status: 'pending',
+        awxServerId: 1
+      });
+      vi.mocked(opsxApi.legacyJvmStatus).mockResolvedValue({
+        ok: true,
+        status: 'successful',
+        jvms,
+        uyarilar: [uyari]
+      });
+      render(<LegacyJvmSelectStep application="app1" hosts={['HOST1']} onSubmit={vi.fn()} />);
+      expect((await screen.findByTestId('jvm-kesif-uyarilari')).textContent).toContain(uyari);
+      expect(screen.getByText(dugme)).toBeTruthy();
     });
   });
 

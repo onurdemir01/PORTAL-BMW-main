@@ -24,7 +24,7 @@ const ClusterSelectStep: React.FC<{
     setLoading(true);
     setError(null);
     try {
-      setTree((await logxV2Api.getClusterTree()).tree);
+      setTree((await logxV2Api.getClusterTree()).tree ?? {});
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

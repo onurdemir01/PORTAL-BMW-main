@@ -90,14 +90,14 @@
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2744",
+        "dosya": "server/ansible/runner.cjs:2747",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2792",
+        "dosya": "server/ansible/runner.cjs:2795",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       },
@@ -112,11 +112,11 @@
     "okuyanlar": [
       {
         "ad": "AWX bağlantı yükleme (tüm Ansible işleri)",
-        "dosya": "server/ansible/runner.cjs:125"
+        "dosya": "server/ansible/runner.cjs:128"
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2813"
+        "dosya": "server/ansible/runner.cjs:2816"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
@@ -133,21 +133,21 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:3953",
-        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5802)",
+        "dosya": "server/ansible/runner.cjs:3956",
+        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5805)",
         "ne_zaman": "Her iş başlatmada"
       },
       {
         "tur": "portal",
         "ad": "OpsX (WAS/JBoss/OCP işlemleri, dump)",
-        "dosya": "server/opsx/index.cjs:1198",
-        "nasil": "per-run INSERT; was.cjs:402 UPDATE durum",
+        "dosya": "server/opsx/index.cjs:1178",
+        "nasil": "per-run INSERT; was.cjs:386 UPDATE durum",
         "ne_zaman": "Kullanıcı işlemi"
       },
       {
         "tur": "portal",
         "ad": "Telnet",
-        "dosya": "server/telnet/index.cjs:669",
+        "dosya": "server/telnet/index.cjs:634",
         "nasil": "per-run INSERT",
         "ne_zaman": "Kullanıcı işlemi"
       },
@@ -193,18 +193,18 @@
         "tur": "portal",
         "ad": "App Hub (OCP canlı, JVM parametresi), FileX, Envanter yenile",
         "dosya": "server/app-hub/index.cjs:197",
-        "nasil": "per-run INSERT (app-hub/jvm-param.cjs:174, filex/index.cjs:270, inventory/index.cjs:1911)",
+        "nasil": "per-run INSERT (app-hub/jvm-param.cjs:174, filex/index.cjs:287, inventory/index.cjs:1911)",
         "ne_zaman": "Kullanıcı işlemi"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6263"
+        "dosya": "server/ansible/runner.cjs:6266"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
-        "dosya": "server/opsx/index.cjs:807"
+        "dosya": "server/opsx/index.cjs:785"
       },
       {
         "ad": "Retirement iş çıktısı",
@@ -233,7 +233,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6603",
+        "dosya": "server/ansible/runner.cjs:6606",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -356,8 +356,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3313",
-        "nasil": "upsert (UPDATE, yoksa INSERT :2830)",
+        "dosya": "server/ansible/runner.cjs:3316",
+        "nasil": "upsert (UPDATE, yoksa INSERT :2833)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -371,7 +371,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3269"
+        "dosya": "server/ansible/runner.cjs:3272"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3298",
+        "dosya": "server/ansible/runner.cjs:3301",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -411,11 +411,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:4863"
+        "dosya": "server/ansible/runner.cjs:4866"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:4907"
+        "dosya": "server/ansible/runner.cjs:4910"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -432,8 +432,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:3200",
-        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2740)",
+        "dosya": "server/ansible/runner.cjs:3203",
+        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2743)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -447,7 +447,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:3114"
+        "dosya": "server/ansible/runner.cjs:3117"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -487,7 +487,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:3124"
+        "dosya": "server/ansible/runner.cjs:3127"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -1638,7 +1638,7 @@
       },
       {
         "ad": "LogX ret günlüğü /manage/denials",
-        "dosya": "server/logx/v2/index.cjs:1435",
+        "dosya": "server/logx/v2/index.cjs:1467",
         "uzerinden": "server/logx/audit.cjs"
       },
       {
@@ -1870,8 +1870,8 @@
       {
         "tur": "portal",
         "ad": "LogX > Erişim yönetimi kullanıcı izni",
-        "dosya": "server/logx/v2/restrictions.cjs:422",
-        "nasil": "INSERT / DELETE (:380)",
+        "dosya": "server/logx/v2/restrictions.cjs:439",
+        "nasil": "INSERT / DELETE (:397)",
         "ne_zaman": "Sahip veya Admin işlemi"
       }
     ],
@@ -1895,8 +1895,8 @@
       {
         "tur": "portal",
         "ad": "LogX > Erişim yönetimi grup izni",
-        "dosya": "server/logx/v2/restrictions.cjs:441",
-        "nasil": "INSERT / DELETE (:372)",
+        "dosya": "server/logx/v2/restrictions.cjs:458",
+        "nasil": "INSERT / DELETE (:389)",
         "ne_zaman": "Sahip veya Admin işlemi"
       }
     ],
@@ -1949,8 +1949,8 @@
       {
         "tur": "portal",
         "ad": "LogX > Erişim yönetimi kısıtlama ekle/sil",
-        "dosya": "server/logx/v2/restrictions.cjs:383",
-        "nasil": "INSERT / UPDATE (:322) / DELETE (:338)",
+        "dosya": "server/logx/v2/restrictions.cjs:400",
+        "nasil": "INSERT / UPDATE (:339) / DELETE (:355)",
         "ne_zaman": "Sahip veya Admin işlemi"
       }
     ],
@@ -1961,7 +1961,7 @@
       },
       {
         "ad": "LogX / OpsX / Telnet / ScaleX ortak erişim kapısı (restrictions.cjs :228 ve :263; modül notu :51)",
-        "dosya": "server/logx/v2/restrictions.cjs:288"
+        "dosya": "server/logx/v2/restrictions.cjs:294"
       }
     ],
     "saklama": "anlik goruntu",
@@ -2453,7 +2453,7 @@
     "okuyanlar": [
       {
         "ad": "LogX sihirbaz uygulama listesi (GET apps)",
-        "dosya": "server/logx/v2/index.cjs:671",
+        "dosya": "server/logx/v2/index.cjs:703",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {
@@ -2534,7 +2534,7 @@
       },
       {
         "ad": "AI Analist (cluster listesi ve pod durumu araçları, yalnız Admin)",
-        "dosya": "server/ai-analyst/portal-tools.cjs:788",
+        "dosya": "server/ai-analyst/portal-tools.cjs:794",
         "uzerinden": "server/logx/v2/admin.cjs"
       }
     ],
@@ -2560,12 +2560,12 @@
     "okuyanlar": [
       {
         "ad": "LogX namespace listesi",
-        "dosya": "server/logx/v2/index.cjs:622",
+        "dosya": "server/logx/v2/index.cjs:654",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {
         "ad": "OpsX / ScaleX namespace secimi",
-        "dosya": "server/opsx/index.cjs:683",
+        "dosya": "server/opsx/index.cjs:659",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       }
     ],
@@ -2926,7 +2926,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6060"
+        "dosya": "server/ansible/runner.cjs:6063"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -3648,7 +3648,7 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Smart talepleri ekrani (runner.cjs:5405 -> smartStore.listAll)",
+        "ad": "Smart talepleri ekrani (runner.cjs:5408 -> smartStore.listAll)",
         "dosya": "server/smart/store.cjs:99"
       },
       {
@@ -4560,7 +4560,7 @@
     "okuyanlar": [
       {
         "ad": "OpsX (uygulama durumu, hedef secimi)",
-        "dosya": "server/opsx/index.cjs:116",
+        "dosya": "server/opsx/index.cjs:117",
         "uzerinden": "server/config/apps-table.cjs"
       },
       {
@@ -4648,7 +4648,7 @@
     "okuyanlar": [
       {
         "ad": "OpsX WAS uygulama arama (GET /api/opsx/was/apps)",
-        "dosya": "server/opsx/was.cjs:613",
+        "dosya": "server/opsx/was.cjs:597",
         "uzerinden": "server/config/apps-table.cjs"
       },
       {
@@ -5790,7 +5790,7 @@
       },
       {
         "ad": "OpsX OCP hedef",
-        "dosya": "server/opsx/index.cjs:462",
+        "dosya": "server/opsx/index.cjs:459",
         "uzerinden": "server/logx/v2/ocp-inventory.cjs"
       },
       {

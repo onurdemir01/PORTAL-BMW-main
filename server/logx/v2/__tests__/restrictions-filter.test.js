@@ -57,6 +57,45 @@ test('filterAllowed(): kisitli ama grant ALMIS kaynak listede kalir', async () =
   });
 });
 
+test('filterAllowed(): harf farki kisiti asmaz (veritabani da harf ayirmaz)', async () => {
+  const kisit = [{ resource_key: 'ARK/Prod/c1/Kisitli-NS', username: null }];
+  await withDb(kisit, async () => {
+    const ali = { username: 'ali', role: 'User' };
+    assert.deepEqual(await restrictions.filterAllowed('ocp_namespace', KEYS, ali), [
+      'ark/prod/c1/acik-ns',
+      'ark/prod/c1/baska-ns'
+    ]);
+  });
+});
+
+test('kisitHaritasi(): ayni kaynagin satirlarindan biri izinliyse acik; anahtar yazildigi gibi kalir', async () => {
+  const satirlar = [
+    { resource_key: 'KartOnline', username: 'veli' },
+    { resource_key: 'KartOnline', username: 'ali' },
+    { resource_key: 'OZEL', username: 'veli' }
+  ];
+  await withDb(satirlar, async (calls) => {
+    const harita = await restrictions.kisitHaritasi('legacy_app', {
+      username: 'ali',
+      role: 'User'
+    });
+    assert.deepEqual(
+      [...harita],
+      [
+        ['kartonline', { anahtar: 'KartOnline', acik: true }],
+        ['ozel', { anahtar: 'OZEL', acik: false }]
+      ]
+    );
+    assert.equal(calls.length, 1);
+    const admin = await restrictions.kisitHaritasi('legacy_app', {
+      username: 'yonetici',
+      role: 'Admin'
+    });
+    assert.equal(admin.size, 0);
+    assert.equal(calls.length, 1, 'Admin icin sorgu yok');
+  });
+});
+
 test('filterAllowed(): Admin hicbir sorgu yapmadan tam listeyi alir', async () => {
   await withDb([], async (calls) => {
     const out = await restrictions.filterAllowed('ocp_namespace', KEYS, {

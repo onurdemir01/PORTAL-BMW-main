@@ -34,7 +34,6 @@ function restoreModules(backups, targetRels = []) {
 test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift + legacy), job-status, cancel', async (t) => {
   const backups = new Map();
   let templateOk = true;
-  let restrictAllowed = true;
   const inserts = [];
 
   setMockModule(
@@ -77,14 +76,7 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
   setMockModule(
     '../logx/v2/restrictions.cjs',
     {
-      assertAllowed: async () => {
-        if (!restrictAllowed) {
-          throw Object.assign(new Error('kisitli'), { status: 403 });
-        }
-      },
-      evaluate: async () => ({ allowed: restrictAllowed, rows: [{ rule: 'deny' }] }),
-      redAyrintisi: async () => ({ reason: 'restricted' }),
-      denyMessage: () => 'Namespace kisitli.'
+      assertAllowed: async () => {}
     },
     backups
   );

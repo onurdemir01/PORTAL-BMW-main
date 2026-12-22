@@ -121,8 +121,10 @@ vi.mock('../steps/ServerConfigSelectStep', () => ({
     )
 }));
 vi.mock('../steps/LegacyJvmSelectStep', () => ({
-  default: (p: { onSubmit: (v: { pidMap: Record<string, unknown[]> }) => void }) =>
-    dugme('jvm onayla', () => p.onSubmit({ pidMap: { APP01: [{ pid: 4242 }] } }))
+  default: (p: { onSubmit: (v: { pidMap: Record<string, unknown[]>; kesif: unknown }) => void }) =>
+    dugme('jvm onayla', () =>
+      p.onSubmit({ pidMap: { APP01: [{ pid: 4242 }] }, kesif: { serverId: 1, jobId: 590 } })
+    )
 }));
 vi.mock('../steps/OcpTargetStep', () => ({
   default: (p: { onSubmit: (v: unknown) => void }) =>
@@ -305,6 +307,7 @@ describe('OpsXWizardPage akislar', () => {
         ['APP01', 'APP02'],
         'threaddump',
         { APP01: [{ pid: 4242 }] },
+        { serverId: 1, jobId: 590 },
         ['7', '7']
       )
     );

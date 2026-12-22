@@ -11,7 +11,8 @@ import { kurulumDizini } from '@/utils/jboss';
 import React, { useMemo, useState } from 'react';
 import { ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { opsxApi, type OpsxJvm, type OpsxPidSelection } from '@/api/opsxApi';
+import { opsxApi, type OpsxJvm, type OpsxJvmKesfi, type OpsxPidSelection } from '@/api/opsxApi';
+import KesifUyarilari from './KesifUyarilari';
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
@@ -35,9 +36,11 @@ const LegacyJvmSelectStep: React.FC<{
    *  majorlerin kurulum yollarina bakar (bkz. server/opsx jbossMajorsFor). */
   hostMajors?: string[];
   busy?: boolean;
-  onSubmit: (v: { pidMap: Record<string, OpsxPidSelection[]> }) => void;
+  onSubmit: (v: { pidMap: Record<string, OpsxPidSelection[]>; kesif: OpsxJvmKesfi }) => void;
 }> = ({ application, hosts, hostMajors, busy, onSubmit }) => {
   const [jvms, setJvms] = useState<OpsxJvm[]>([]);
+  const [kesif, setKesif] = useState<OpsxJvmKesfi | null>(null);
+  const [uyarilar, setUyarilar] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -54,6 +57,8 @@ const LegacyJvmSelectStep: React.FC<{
       setLoading(true);
       setError(null);
       setJvms([]);
+      setKesif(null);
+      setUyarilar([]);
       setSelected(new Set());
 
       try {
@@ -75,8 +80,10 @@ const LegacyJvmSelectStep: React.FC<{
             await new Promise((resolve) => window.setTimeout(resolve, 3000));
             continue;
           }
+          setUyarilar(r.uyarilar || []);
           if (r.jvms) {
             setJvms(r.jvms);
+            setKesif({ serverId: init.awxServerId, jobId: init.jobId });
             // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
             // "Devam Et"e basmalı, adım hiçbir zaman otomatik atlanmaz.
             const byHost = new Map<string, OpsxJvm[]>();
@@ -130,6 +137,9 @@ const LegacyJvmSelectStep: React.FC<{
   }
 
   function submit() {
+    if (!kesif) {
+      return;
+    }
     const pidMap: Record<string, OpsxPidSelection[]> = {};
     for (const j of jvms) {
       if (!selected.has(jvmKey(j.host, j.pid)) || !isKnownMajor(j)) {
@@ -137,7 +147,7 @@ const LegacyJvmSelectStep: React.FC<{
       }
       (pidMap[j.host] ||= []).push({ pid: j.pid, jbossMajor: j.jbossMajor });
     }
-    onSubmit({ pidMap });
+    onSubmit({ pidMap, kesif });
   }
 
   if (loading) {
@@ -179,6 +189,7 @@ const LegacyJvmSelectStep: React.FC<{
             Seçili sunucularda <strong>{application}</strong> adına çalışan bir JVM bulunamadı.
           </span>
         </div>
+        {uyarilar.length > 0 && <KesifUyarilari uyarilar={uyarilar} />}
         <button onClick={() => setNonce((n) => n + 1)} className="btn-secondary w-full text-sm">
           <ArrowPathIcon className="w-4 h-4" />
           Tekrar dene
@@ -196,6 +207,8 @@ const LegacyJvmSelectStep: React.FC<{
           {' · '}birden fazla JVM seçilebilir
         </p>
       </div>
+
+      {uyarilar.length > 0 && <KesifUyarilari uyarilar={uyarilar} />}
 
       {jvms.some((j) => !isKnownMajor(j)) && (
         <div className="flex items-start gap-2 bg-red-50 border border-red-100 rounded-xl p-3 text-xs text-red-700">

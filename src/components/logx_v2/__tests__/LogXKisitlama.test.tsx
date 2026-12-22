@@ -139,6 +139,25 @@ describe('K3 ortam kısıtı (L3)', () => {
     );
   });
 
+  it('kapalı uygulamanın dosyaları ayrı sayılır, ortam notu çıkmaz', () => {
+    render(
+      <FileSelectionStep
+        result={
+          {
+            overall_status: 'ok',
+            hosts: [{ host: 'h1', status: 'ok', files: [] }],
+            hiddenAppFiles: 2
+          } as never
+        }
+        onSubmit={() => {}}
+      />
+    );
+    expect(screen.getByTestId('logx-hidden-app-files').textContent).toMatch(
+      /2 dosya size kapalı bir uygulamaya ait/
+    );
+    expect(screen.queryByTestId('logx-hidden-files')).toBeNull();
+  });
+
   it('gizlenen dosya yoksa not çıkmaz', () => {
     render(
       <FileSelectionStep
@@ -147,5 +166,6 @@ describe('K3 ortam kısıtı (L3)', () => {
       />
     );
     expect(screen.queryByTestId('logx-hidden-files')).toBeNull();
+    expect(screen.queryByTestId('logx-hidden-app-files')).toBeNull();
   });
 });

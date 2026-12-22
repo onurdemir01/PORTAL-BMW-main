@@ -10,7 +10,7 @@
 //   AD3 var olmayan ekranlara yönlendiren eski metinler geri gelmez.
 //   AD4 kaldırılan Linkler sayfasının artıkları geri gelmez (Dashboard 403 alıyordu).
 'use strict';
-const { esnek, iceriyor, konum } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -101,9 +101,7 @@ test('AD2 LogX Yonetimi ayri sekme; OCP Yapilandirma yalnizca ortak OCP ayarlari
   );
 });
 
-// Var olmayan ekranlara yonlendiren metinler. ISTISNALAR ACIK: server/opsx ve
-// src/components/opsx proje kurali geregi SALT OKUNUR (raporlandi, degistirilmedi);
-// testler bu metinleri ARADIGI icin haric; arsiv belgeleri tarihseldir.
+// Var olmayan ekranlara yonlendiren metinler. Testler bu metinleri ARADIGI icin haric.
 const ESKI_METINLER = [
   'LogX Yapılandırma',
   'LogX Yapilandirma',
@@ -114,7 +112,7 @@ const ESKI_METINLER = [
   'ekibiniz bu kaynağı kısıtlamış olabilir',
   'LogX v2 > Erişim'
 ];
-const ISTISNA = /^(server\/opsx\/|src\/components\/opsx\/)|__tests__\//;
+const ISTISNA = /__tests__\//;
 
 test('AD3 eski ekran adlari kaynakta ve belgelerde geri gelmiyor', () => {
   const dosyalar = execFileSync(

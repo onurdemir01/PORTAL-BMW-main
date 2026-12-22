@@ -238,7 +238,7 @@ export default function AnsibleConfigTab() {
             },
             {
               key: 'AWX_READ_ONLY_TEMPLATE_IDS',
-              desc: "Virgülle ayrılmış template ID listesi — boşsa TÜM template'ler izinli sayılır."
+              desc: "Virgülle ayrılmış template ID listesi — boşsa TÜM template'ler izinli sayılır. AI Analist'in iş başlatma aracı ayrı: yalnız bu listedekileri başlatır, liste boşsa hiç sunulmaz."
             },
             {
               key: 'AWX_LOG_FETCH_TEMPLATE_ID',

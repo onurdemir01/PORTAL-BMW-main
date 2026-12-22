@@ -25,7 +25,7 @@
 //                                                         discoverServerId, ackWarnings? }
 //   GET  /api/opsx/was/run/:serverId/:jobId/status
 //
-// YETKI: her uc restrictions 'legacy_app' kapisindan gecer (Admin muaf - restrictions.cjs).
+// YETKI: her uc 'legacy_app' kisit kapisindan gecer (uygulamaKapisi, katalog-uclari.cjs; Admin muaf).
 // Kapi karari HATA alirsa REDDEDILIR (503); is sahipligi sorgusu da oyle (AZ2 bekcisi).
 'use strict';
 
@@ -33,6 +33,7 @@ const crypto = require('node:crypto');
 const inventoryDb = require('../inventory/mssql.cjs');
 const { getWasAppsTable } = require('../config/apps-table.cjs');
 const ws = require('./was-state.cjs');
+const { uygulamaKapisi } = require('./katalog-uclari.cjs');
 
 const WAS_KEYS = Object.freeze({
   discover: 'opsx_was_discover',
@@ -100,23 +101,6 @@ function cleanApp(raw) {
     throw httpError(400, 'Uygulama adı beklenmeyen karakter içeriyor.');
   }
   return app;
-}
-
-// legacy_app kisiti. Admin restrictions.cjs icinde muaf. DB hatasi = RET (fail-closed).
-async function assertAppAllowed(app, user) {
-  const restrictions = require('../logx/v2/restrictions.cjs');
-  try {
-    await restrictions.assertAllowed('legacy_app', app, user);
-  } catch (err) {
-    if (err?.status === 403) {
-      throw err;
-    }
-    console.warn('[OpsX WAS] erisim kisiti dogrulanamadi - istek reddedildi:', err?.message);
-    throw httpError(
-      503,
-      'Erişim kısıtlaması doğrulanamadı — işlem reddedildi, lütfen tekrar deneyin.'
-    );
-  }
 }
 
 async function inventoryPool() {
@@ -301,7 +285,7 @@ async function authorizeJob(req, serverId, jobId, platform) {
     return { ok: false, status: 403, message: 'Bu iş size ait değil.' };
   }
   try {
-    await assertAppAllowed(String(rec.params.app || ''), user);
+    await uygulamaKapisi(rec.params.app, user);
   } catch (err) {
     return { ok: false, status: err.status || 403, message: err.message };
   }
@@ -648,7 +632,7 @@ function initOpsXWas(app, deps = {}) {
   app.get('/api/opsx/was/hosts', requireAuth, async (req, res) => {
     try {
       const appName = cleanApp(req.query.app);
-      await assertAppAllowed(appName, currentUser(req));
+      await uygulamaKapisi(appName, currentUser(req));
       const hosts = await inventoryHostsForApp(appName);
       res.json({ ok: true, app: appName, hosts, maxDiscoverHosts: ws.MAX_DISCOVER_HOSTS });
     } catch (err) {
@@ -666,7 +650,7 @@ function initOpsXWas(app, deps = {}) {
       try {
         const user = currentUser(req);
         const appName = cleanApp(req.body?.app);
-        await assertAppAllowed(appName, user);
+        await uygulamaKapisi(appName, user);
         const inv = await inventoryHostsForApp(appName);
         if (!inv.length) {
           throw httpError(404, `${appName} WAS envanterinde bulunamadı.`);
@@ -872,7 +856,7 @@ function initOpsXWas(app, deps = {}) {
       }
 
       // 4) Yetki.
-      await assertAppAllowed(appName, user);
+      await uygulamaKapisi(appName, user);
 
       // 5) Host bu uygulamanin envanterinde ve Linux.
       const inv = await inventoryHostsForApp(appName);

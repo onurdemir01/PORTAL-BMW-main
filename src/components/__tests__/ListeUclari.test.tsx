@@ -8,10 +8,11 @@
 // Kok: `safeJson` basarisiz JSON'da reddetmez, adimlar `setApps(r.apps)` / `setHosts(r.hosts)`
 // / `setTree(r.tree)` diye kontrolsuz yaziyordu.
 //
-// Bu testler API'yi TAKLIT ETMEZ: gercek `telnetApi` / `filexApi` calisir, yalnizca `fetch`
-// sahtedir. Boylece istemcinin hata sozlesmesi (okJson) ile adimin davranisi birlikte sinanir.
+// Bu testler API'yi TAKLIT ETMEZ: gercek istemci (`telnetApi`, `filexApi`, `opsxApi`, `logxV2Api`)
+// calisir, yalnizca `fetch` sahtedir. Boylece istemcinin hata sozlesmesi (okJson) ile adimin
+// davranisi birlikte sinanir. OpsX ve LogX adimlari 2026-12-22'de eklendi: ayni kusur orada da vardi.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import TelnetAppSearch from '@/components/telnet/steps/AppSearchStep';
 import TelnetJboss from '@/components/telnet/steps/JbossVersionStep';
@@ -21,6 +22,17 @@ import TelnetOcpCluster from '@/components/telnet/steps/OcpClusterPickStep';
 import FilexAppSearch from '@/components/filex/steps/AppSearchStep';
 import FilexJboss from '@/components/filex/steps/JbossVersionStep';
 import FilexHosts from '@/components/filex/steps/HostSelectStep';
+import OpsxAppSearch from '@/components/opsx/steps/AppSearchStep';
+import OpsxJboss from '@/components/opsx/steps/JbossVersionStep';
+import OpsxHosts from '@/components/opsx/steps/HostSelectStep';
+import OpsxIslem from '@/components/opsx/steps/OperationStep';
+import OpsxOcpTarget from '@/components/opsx/steps/OcpTargetStep';
+import OpsxOcpCluster from '@/components/opsx/steps/OcpClusterPickStep';
+import OpsxOcpIslem from '@/components/opsx/steps/OcpOperationStep';
+import OpsxWasAppSearch from '@/components/opsx/steps/WasAppSearchStep';
+import LogxAppSearch from '@/components/logx_v2/steps/legacy/AppSearchStep';
+import LogxHosts from '@/components/logx_v2/steps/legacy/HostSelectStep';
+import LogxOcpCluster from '@/components/logx_v2/steps/ocp/ClusterSelectStep';
 import { selfServiceApi } from '@/api/selfServiceApi';
 import { ansibleApi } from '@/api/ansibleApi';
 import { roleApi } from '@/api/adminApi';
@@ -48,20 +60,44 @@ const ADIMLAR: [string, () => React.ReactElement][] = [
   ['Telnet OpenShift cluster', () => <TelnetOcpCluster env="PROD" tenant="ARK" onSubmit={bos} />],
   ['FileX uygulama arama', () => <FilexAppSearch onSelect={bos} />],
   ['FileX JBoss sürümü', () => <FilexJboss app="APP" onSubmit={bos} />],
-  ['FileX sunucu seçimi', () => <FilexHosts app="APP" jbossVersions={['7']} onSubmit={bos} />]
+  ['FileX sunucu seçimi', () => <FilexHosts app="APP" jbossVersions={['7']} onSubmit={bos} />],
+  ['OpsX uygulama arama', () => <OpsxAppSearch onSelect={bos} />],
+  ['OpsX JBoss sürümü', () => <OpsxJboss app="APP" onSubmit={bos} />],
+  ['OpsX sunucu seçimi', () => <OpsxHosts app="APP" jbossVersions={['7']} onSubmit={bos} />],
+  [
+    'OpsX işlem seçimi',
+    () => <OpsxIslem summary="APP" application="APP" hosts={['APP01']} onSelect={bos} />
+  ],
+  ['OpsX OpenShift hedefi', () => <OpsxOcpTarget onSubmit={bos} />],
+  ['OpsX OpenShift cluster', () => <OpsxOcpCluster env="PROD" tenant="ARK" onSubmit={bos} />],
+  [
+    'OpsX OpenShift işlemi',
+    () => (
+      <OpsxOcpIslem
+        env="PROD"
+        tenant="ARK"
+        pairs={[{ namespace: 'ns-a', application: 'app-1' }]}
+        onSelect={bos}
+      />
+    )
+  ],
+  ['OpsX WAS uygulama arama', () => <OpsxWasAppSearch onSubmit={bos} />],
+  ['LogX uygulama arama', () => <LogxAppSearch onSelect={bos} />],
+  ['LogX sunucu seçimi', () => <LogxHosts app="APP" onSubmit={bos} />],
+  ['LogX OpenShift cluster', () => <LogxOcpCluster onSubmit={bos} />]
 ];
 
 describe('Liste API hatasi: adim cokmez, mesaj gorunur', () => {
   it.each(ADIMLAR)('LU1 %s: 500 -> sunucunun mesaji', async (_ad, bilesen) => {
     yanit = json(500, { ok: false, message: 'Envanter veritabanına ulaşılamadı.' });
     render(bilesen());
-    expect(await screen.findByText('Envanter veritabanına ulaşılamadı.')).toBeTruthy();
+    expect(await screen.findByText(/Envanter veritabanına ulaşılamadı\.$/)).toBeTruthy();
   });
 
   it.each(ADIMLAR)('LU2 %s: 403 -> "yetkiniz yok" kullaniciya ulasir', async (_ad, bilesen) => {
     yanit = json(403, { ok: false, error: 'Bu işlem için yetkiniz yok.' });
     render(bilesen());
-    expect(await screen.findByText('Bu işlem için yetkiniz yok.')).toBeTruthy();
+    expect(await screen.findByText(/Bu işlem için yetkiniz yok\.$/)).toBeTruthy();
   });
 
   it.each(ADIMLAR)('LU3 %s: alani eksik "basarili" yanit da dusurmez', async (_ad, bilesen) => {
@@ -71,6 +107,37 @@ describe('Liste API hatasi: adim cokmez, mesaj gorunur', () => {
     // Render dustuyse React agaci bosaltir; bir sure sonra hala icerik olmali.
     await new Promise((r) => setTimeout(r, 350));
     expect(container.textContent?.length).toBeGreaterThan(0);
+  });
+});
+
+// Ilk liste gelir, namespace listesi dusmus: "envanterde kayit yok" denmez, sebep yazilir.
+describe('OpenShift hedefi: namespace listesi okunamazsa sebebi gorunur', () => {
+  it.each([
+    ['OpsX', 'opsx-namespace-hatasi', () => <OpsxOcpTarget onSubmit={bos} />],
+    ['Telnet', 'telnet-namespace-hatasi', () => <TelnetOcpTarget onSubmit={bos} />]
+  ] as [string, string, () => React.ReactElement][])('LU6 %s', async (_ad, kimlik, bilesen) => {
+    yanit = json(200, { ok: true, tree: { PROD: { ark: ['c1'] } } });
+    render(bilesen());
+    fireEvent.click(await screen.findByText('PROD'));
+    yanit = json(503, { ok: false, message: 'Erişim kısıtlaması doğrulanamadı.' });
+    fireEvent.click(await screen.findByText('ark'));
+    expect((await screen.findByTestId(kimlik)).textContent).toBe(
+      'Namespace listesi okunamadı: Erişim kısıtlaması doğrulanamadı.'
+    );
+    expect(screen.queryByText(/namespace kaydı yok/)).toBeNull();
+  });
+
+  it('LU7 OpsX: elle yazılan kısıtlı namespace "uygulama bulunamadı" demez, kimin izinli olduğunu yazar', async () => {
+    const mesaj = `"ns-gizli" namespace'i (c1, PROD/ark) LogX'te kısıtlı. İzinli: grup kart-ekibi.`;
+    yanit = json(200, { ok: true, tree: { PROD: { ark: ['c1'] } }, namespaces: [] });
+    render(<OpsxOcpTarget onSubmit={bos} />);
+    fireEvent.click(await screen.findByText('PROD'));
+    fireEvent.click(await screen.findByText('ark'));
+    const kutu = await screen.findByPlaceholderText('das-trading-management-qa');
+    yanit = json(403, { ok: false, message: mesaj });
+    fireEvent.change(kutu, { target: { value: 'ns-gizli' } });
+    expect((await screen.findByTestId('opsx-uygulama-hatasi')).textContent).toBe(mesaj);
+    expect(screen.queryByText(/envanterde uygulama bulunamadı/)).toBeNull();
   });
 });
 

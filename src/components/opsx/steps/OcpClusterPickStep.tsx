@@ -82,7 +82,7 @@ const OcpClusterPickStep: React.FC<{
         <strong>
           {tenant} / {env}
         </strong>{' '}
-        için envanterde tanımlı gerçek cluster bulunamadı — Admin &gt; LogX Yapılandırma ekranından
+        için envanterde tanımlı gerçek cluster bulunamadı — Admin &gt; OCP Yapılandırma ekranından
         cluster kataloğunu kontrol edin.
       </div>
     );

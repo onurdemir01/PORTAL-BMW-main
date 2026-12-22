@@ -255,7 +255,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     );
   }
 
-  const inventoryHosts = await resolveHostsForApp(app, false).catch(() => []);
+  const inventoryHosts = await resolveHostsForApp(appName, false).catch(() => []);
   // AD ENVANTERDE VAR MI? Sunucusu olmayan bir uygulama da envanterde OLABILIR, bu
   // yuzden olcut "host dondu mu" degil: uygulama listesinde ARANIYOR. Yanlis olcut,
   // envanterdeki bir uygulamayi "elle girilmis" diye isaretlerdi.
@@ -318,7 +318,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     hosts = requested;
   } else {
     // Secim yok → eski davranis. Envanter okunamadiysa (DB kesintisi) snapshot yoluna dus.
-    hosts = inventoryHosts.length ? inventoryHosts : await resolveHostsForApp(app, true);
+    hosts = inventoryHosts.length ? inventoryHosts : await resolveHostsForApp(appName, true);
   }
 
   if (hosts.length === 0) {
@@ -329,7 +329,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     requestRow.request_id,
     'legacy_discovery',
     {
-      app_name: app,
+      app_name: appName,
       target_hosts: hosts.join(',')
     },
     '',
@@ -342,7 +342,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     // Ekran bunu sonradan da gosterebilsin, denetim de "bu is elle girilen bir
     // sunucuya gitti mi" sorusunu kayittan cevaplayabilsin.
     input: {
-      app,
+      app: appName,
       hosts,
       ...(manualHosts.length ? { manualHosts } : {}),
       ...(appInInventory ? {} : { manualApp: true })

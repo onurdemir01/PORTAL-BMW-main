@@ -442,6 +442,16 @@ const FileSelectionStep: React.FC<Props> = ({
           olduğu için gösterilmiyor. Erişim için LogX yöneticisine (Admin) başvurun.
         </div>
       )}
+      {/* UYGULAMA KISITI: arama adı içeren BAŞKA uygulamaların klasörlerini de getirir (FOO -> FOO2). */}
+      {(result.hiddenAppFiles || 0) > 0 && (
+        <div
+          data-testid="logx-hidden-app-files"
+          className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800"
+        >
+          {result.hiddenAppFiles} dosya size kapalı bir uygulamaya ait olduğu için gösterilmiyor.
+          Erişim için LogX yöneticisine (Admin) başvurun.
+        </div>
+      )}
       {/* ESKI PLAYBOOK KOPYASI: taranan dizin deseni artifact'ta YOKSA is AWX'teki eski
           kopyayla kosmustur — numarali log dizinleri (log1, logs2...) HIC taranmamistir.
           "Olculemedi" ile "yok" karismasin: liste eksik olabilir ve bunu ekran soyler. */}

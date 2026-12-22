@@ -36,6 +36,9 @@ function getConfig() {
   return { url, allowedIds };
 }
 
+/** AWX_READ_ONLY_TEMPLATE_IDS; bos liste Portal ekranlarinda "suzgec yok" demektir. */
+const izinliSablonIdleri = () => getConfig().allowedIds;
+
 function isConfigured() {
   // True if any multi-server is configured OR legacy AWX_URL is set
   const multiServers = getServers();
@@ -7760,6 +7763,7 @@ module.exports = {
   _normalizeApiBase: normalizeApiBase,
   _mapApiPath: mapApiPath,
   isConfigured,
+  izinliSablonIdleri,
   launchJob,
   getJobStatus,
   getJobOutput,

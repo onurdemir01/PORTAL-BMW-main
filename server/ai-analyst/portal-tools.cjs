@@ -476,9 +476,10 @@ function makeAnalyzeLogTool(user) {
 
 // ── Tool 4: Izin verilen Ansible/AWX template'ini calistirma (yalnizca Admin) ─
 // Guvenlik modeli:
-//   - Yalnizca runner.cjs'teki AWX_READ_ONLY_TEMPLATE_IDS allowlist'inde olan
-//     template'ler cagrilabilir — launchJob zaten bunu zorluyor, burada AYRICA
-//     tekrar edilmiyor (tek dogruluk kaynagi runner.cjs'te kalsin).
+//   - Yalnizca AWX_READ_ONLY_TEMPLATE_IDS listesindeki template'ler cagrilabilir. Portal
+//     ekranlarinda BOS liste "suzgec yok" demektir; burada DEGIL (2026-12-22): sohbete giren
+//     log / izleme metni modeli yonlendirebilir, listesiz arac her template'i baslatirdi.
+//     Liste bossa arac hic sunulmaz.
 //   - Bu arac yalnizca Admin rolundeki oturumlarda toolset'e eklenir (bkz.
 //     getPortalTools) — User rolu bu araci hic gormez, LLM "dener de 403 alir"
 //     yerine bastan oneri moduna yonlendirilir (bkz. orchestrator sistem promptu).
@@ -515,6 +516,11 @@ function makeAnsibleRunTemplateTool(user) {
 
       const detail = `templateId=${templateId} extraVars=${JSON.stringify(extraVars).slice(0, 500)} limit=${limit || '-'}`;
       try {
+        if (!runnerMod.izinliSablonIdleri().includes(Number(templateId))) {
+          throw Object.assign(new Error(`Template ${templateId} izin listesinde değil.`), {
+            status: 403
+          });
+        }
         const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
           kaynak: 'AI Analist › Ansible şablonu',
           kullanici: user
@@ -907,10 +913,15 @@ async function getPortalTools(user = {}) {
     ...(performans && splunk ? [splunkSearchTool] : []),
     ...(await buildRegistryTools({ ...user, username }))
   ];
-  // AI-tetiklemeli Ansible LAUNCH araci: Admin rolu + `feature:ai_infra_launch` kill-switch.
-  // Element varsayilan acik; admin bunu kapatarak AI'nin altyapi job'i baslatmasini tamamen
-  // durdurabilir (guvenlik-hassas — bkz. proje notu: AI-triggers-infra).
-  if (user.role === 'Admin' && (await canUseTool(user, 'feature:ai_infra_launch'))) {
+  // AI-tetiklemeli Ansible LAUNCH araci: Admin rolu + tanimli izin listesi +
+  // `feature:ai_infra_launch` kill-switch. Element varsayilan acik; admin bunu kapatarak AI'nin
+  // altyapi job'i baslatmasini tamamen durdurabilir (guvenlik-hassas — bkz. proje notu:
+  // AI-triggers-infra).
+  if (
+    user.role === 'Admin' &&
+    require('../ansible/runner.cjs').izinliSablonIdleri().length > 0 &&
+    (await canUseTool(user, 'feature:ai_infra_launch'))
+  ) {
     tools.push(makeAnsibleRunTemplateTool(user), makeAnsibleJobStatusTool());
   }
   return tools;

@@ -35,6 +35,25 @@ describe('OpsX çağrıları ve çevrilmiş ret', () => {
     }
   });
 
+  it('liste çağrıları: hata yanıtı liste sanılmaz, sunucunun mesajıyla fırlatılır', async () => {
+    const mesaj = 'Erişim kısıtlaması doğrulanamadı — işlem reddedildi, lütfen tekrar deneyin.';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(503, { ok: false, message: mesaj }))
+    );
+    for (const cagri of [
+      () => opsxApi.searchApps('KART'),
+      () => opsxApi.getHosts('KART'),
+      () => opsxApi.getClusters(),
+      () => opsxApi.getOperations(),
+      () => opsxApi.getOcpNamespaces('prod', 'kart'),
+      () => opsxApi.getOcpApps('prod', 'kart', 'kart-prod'),
+      () => opsxApi.getOcpOperations('prod', 'kart')
+    ]) {
+      await expect(cagri()).rejects.toThrow(mesaj);
+    }
+  });
+
   it('eylem: AWX yanıt vermedi (503 → 424) "portal yeniden başlatılıyor" değil, gerçek mesajla fırlatılır', async () => {
     vi.stubGlobal(
       'fetch',

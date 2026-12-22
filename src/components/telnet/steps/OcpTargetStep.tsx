@@ -27,6 +27,8 @@ const OcpTargetStep: React.FC<{
   const [tenant, setTenant] = useState('');
 
   const [namespaceOptions, setNamespaceOptions] = useState<string[]>([]);
+  // Okunamayan liste "kayıt yok" diye görünmesin: sunucunun sebebi yazılır.
+  const [namespaceHatasi, setNamespaceHatasi] = useState<string | null>(null);
   const [namespaceMode, setNamespaceMode] = useState<'list' | 'free'>('list');
   const [namespace, setNamespace] = useState('');
   const nsBaslikId = useId();
@@ -58,6 +60,7 @@ const OcpTargetStep: React.FC<{
     async (alive) => {
       setNamespace('');
       setNamespaceOptions([]);
+      setNamespaceHatasi(null);
       setNamespaces([]);
       if (!env || !tenant) {
         return;
@@ -67,9 +70,10 @@ const OcpTargetStep: React.FC<{
         if (alive()) {
           setNamespaceOptions(r.namespaces || []);
         }
-      } catch {
+      } catch (err) {
         if (alive()) {
           setNamespaceOptions([]);
+          setNamespaceHatasi(err instanceof Error ? err.message : String(err));
         }
       }
     },
@@ -199,11 +203,20 @@ const OcpTargetStep: React.FC<{
                 className="w-full px-3 py-2 text-sm font-mono border border-[var(--border)] rounded-xl outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition"
               />
             )}
-            {namespaceOptions.length === 0 && (
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Bu tenant için envanterde henüz namespace kaydı yok — bildiğiniz namespace'i
-                yazabilirsiniz.
+            {namespaceHatasi ? (
+              <p
+                data-testid="telnet-namespace-hatasi"
+                className="mt-1 text-[11px] text-[var(--status-danger-text)]"
+              >
+                Namespace listesi okunamadı: {namespaceHatasi}
               </p>
+            ) : (
+              namespaceOptions.length === 0 && (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Bu tenant için envanterde henüz namespace kaydı yok — bildiğiniz namespace'i
+                  yazabilirsiniz.
+                </p>
+              )
             )}
           </div>
 

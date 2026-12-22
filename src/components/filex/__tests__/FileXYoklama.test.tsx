@@ -52,17 +52,19 @@ const html = (status: number) =>
     headers: { 'content-type': 'text/html' }
   });
 
+let baslatmaYaniti: () => Response;
 let durumYanitlari: Array<() => Response>;
 let durumCagrisi: number;
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false });
   durumCagrisi = 0;
+  baslatmaYaniti = () => json(200, { ok: true, jobId: 77, status: 'pending', awxServerId: 2 });
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (String(url).includes('/api/filex/run')) {
-        return json(200, { ok: true, jobId: 77, status: 'pending', awxServerId: 2 });
+        return baslatmaYaniti();
       }
       if (String(url).includes('/api/filex/job-status/2/77')) {
         durumCagrisi += 1;
@@ -80,13 +82,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function isiBaslat() {
+async function istekGonder() {
   render(<FileXWizardPage />);
   fireEvent.click(screen.getByText('uygulama-sec'));
   fireEvent.click(screen.getByText('surum-sec'));
   await act(async () => {
     fireEvent.click(screen.getByText('sunucu-sec'));
   });
+}
+
+async function isiBaslat() {
+  await istekGonder();
   expect(screen.getByText(/taranıyor/)).toBeTruthy();
 }
 
@@ -175,6 +181,15 @@ describe('FileX yoklamasi', () => {
     expect(screen.getByText(/running/)).toBeTruthy();
     await turlar(1);
     expect(screen.getByTestId('sonuc').textContent).toBe('2 dosya');
+  });
+
+  it('FX7 is baslatilamazsa sunucunun sebebi gorunur, yoklama baslamaz', async () => {
+    baslatmaYaniti = () => json(400, { ok: false, message: 'En az bir sunucu seçilmeli.' });
+    durumYanitlari = [];
+    await istekGonder();
+    expect(screen.getByText('En az bir sunucu seçilmeli.')).toBeTruthy();
+    await turlar(2);
+    expect(durumCagrisi).toBe(0);
   });
 
   it('FX6 tavan ART ARDA hata sayar: araya giren basarili yanit sayaci sifirlar', async () => {

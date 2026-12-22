@@ -69,7 +69,7 @@ const OperationStep: React.FC<{
     try {
       const r = await opsxApi.getOperations();
       if (alive()) {
-        setOps(r.operations);
+        setOps(r.operations ?? []);
       }
     } catch (err) {
       if (alive()) {
@@ -91,12 +91,8 @@ const OperationStep: React.FC<{
         if (!alive()) {
           return;
         }
-        if (!r.ok) {
-          setStatusError('Sunucu durumu alınamadı.');
-          return;
-        }
         const map: Record<string, string> = {};
-        for (const h of r.hosts) {
+        for (const h of r.hosts ?? []) {
           map[h.host] = h.status;
         }
         setStatuses(map);

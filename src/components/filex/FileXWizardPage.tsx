@@ -131,7 +131,7 @@ const FileXWizardPage: React.FC = () => {
     try {
       const r = await filexApi.run(app, selectedHosts);
       if (!r.ok || r.jobId == null) {
-        setError('İş başlatılamadı.');
+        setError(r.message || 'İş başlatılamadı.');
         busyRef.current = false;
         setBusy(false);
         return;
