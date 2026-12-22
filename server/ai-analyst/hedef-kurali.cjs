@@ -12,8 +12,6 @@ const LOG_DIZINI_RE = /\/logs?\d*\//i;
 // Kabuk ve sablon karakterleri; duzenli ifade karakterleri (| . * ^ [ ] ( ) \) serbest.
 const FILTRE_YASAK_RE = /[`'";&<>\r\n\0]|\$[({]|\{\{|\{%/;
 const FILTRE_AZAMI = 200;
-const K8S_AD_RE = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
-const ETIKET_RE = /^[\w./=!, ()-]{1,253}$/;
 
 const ret = (mesaj) => Object.assign(new Error(mesaj), { status: 400 });
 
@@ -51,14 +49,4 @@ async function logHedefi({ hostname, logFilePath, grepPattern }, user) {
   return { host: kayit.host, yol, filtre };
 }
 
-/** OpenShift girdisi: bos deger serbest, dolu deger Kubernetes ad / etiket biciminde. */
-function ocpGirdisi({ namespace, labelSelector }) {
-  if (namespace && !K8S_AD_RE.test(namespace)) {
-    throw ret('Geçersiz namespace adı.');
-  }
-  if (labelSelector && !ETIKET_RE.test(labelSelector)) {
-    throw ret('Geçersiz label selector.');
-  }
-}
-
-module.exports = { sunucuBul, logHedefi, ocpGirdisi };
+module.exports = { sunucuBul, logHedefi };

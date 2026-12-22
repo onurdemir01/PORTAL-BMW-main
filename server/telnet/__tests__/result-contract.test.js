@@ -192,7 +192,7 @@ test('F1: (cluster x namespace) capraz carpimi product() ile kuruluyor', () => {
 
 test('F1: temizlik TUM (cluster x namespace) ciftlerini kapsiyor', () => {
   // Aksi halde akis ortada duserse bazi namespace’lerde pod KALIRDI.
-  assert.match(PLAYBOOK, /\(telnet_units \| default\(\[\]\)\) \| product\(ns_list\) \| list/);
+  assert.match(PLAYBOOK, /\(telnet_birimler \| default\(\[\]\)\) \| product\(ns_list\) \| list/);
 });
 
 test('guvenlik: no_log korunuyor, parola hala yalniz login gorevinde', () => {

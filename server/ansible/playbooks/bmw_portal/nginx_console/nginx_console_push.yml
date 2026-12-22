@@ -48,10 +48,33 @@
   tasks:
     - name: --- [Task] Push ---
       block:
+        # Betikler baska bir kullaniciyla (www) kosar: dizinin adi her kosuda rastgeledir.
+        - name: --- [Task] Kosuya ozel betik dizini ---
+          ansible.builtin.tempfile:
+            state: directory
+            path: /tmp
+            prefix: nginx_console_push.
+          register: betik_dizini
+          changed_when: false
+
+        # ignore_unreachable: ulasilamayan sunucuda kosu surer; sebep burada kayda gecer, yeniden denenmez.
+        - name: --- [Task] Sunucuya ulasilamadiysa dur ---
+          ansible.builtin.fail:
+            msg: "{{ betik_dizini.msg | default('gecici betik dizini acilamadi', true) }}"
+          when: betik_dizini.path is not defined
+
+        # tempfile dizini 0700 acar; betikleri www okur.
+        - name: --- [Task] Dizini okunur yap ---
+          ansible.builtin.file:
+            path: "{{ betik_dizini.path }}"
+            state: directory
+            mode: '0755'
+          changed_when: false
+
         - name: --- [Task] Betikleri kopyala ---
           ansible.builtin.copy:
             src: "files/{{ item }}"
-            dest: "/tmp/{{ item }}"
+            dest: "{{ betik_dizini.path }}/{{ item }}"
             mode: '0755'
           loop:
             - nginx_console_push.sh
@@ -61,7 +84,7 @@
           become: true
           become_method: dzdo
           become_user: www
-          ansible.builtin.command: /bin/bash /tmp/nginx_console_push.sh
+          ansible.builtin.command: "/bin/bash {{ betik_dizini.path }}/nginx_console_push.sh"
           environment:
             CS_PATH: "{{ file_path | trim }}"
             CS_MODE: "{{ mode | trim }}"
@@ -83,7 +106,7 @@
           become: true
           become_method: dzdo
           become_user: www
-          ansible.builtin.command: /bin/bash /tmp/nginx_console_dump.sh
+          ansible.builtin.command: "/bin/bash {{ betik_dizini.path }}/nginx_console_dump.sh"
           register: dump_out
           changed_when: false
           failed_when: false
@@ -107,12 +130,10 @@
       always:
         - name: --- [Task] Betikleri temizle ---
           ansible.builtin.file:
-            path: "/tmp/{{ item }}"
+            path: "{{ betik_dizini.path }}"
             state: absent
-          loop:
-            - nginx_console_push.sh
-            - nginx_console_dump.sh
           failed_when: false
+          when: betik_dizini.path is defined
 
 - name: --- [Play] Toplayici ---
   hosts: localhost

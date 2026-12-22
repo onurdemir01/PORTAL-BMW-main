@@ -77,7 +77,7 @@ test('OCP probe buyuk govdeyi kapatir ve destroy error limit nedenini ezmez', as
 test('OCP connection route auth ve admin sirasi ile davranis helperini kullanir', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
   const start = src.indexOf("'/api/ansible/clusters/:id/test-connection'");
-  const end = src.indexOf("'/api/ansible/clusters/:id/pod-status'", start);
+  const end = src.indexOf('\n  );\n', start);
   const route = src.slice(start, end);
 
   assert.ok(start >= 0, 'connection route siniri bulunamadi');

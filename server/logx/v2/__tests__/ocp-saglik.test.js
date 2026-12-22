@@ -8,7 +8,8 @@
 //   OH2 baglanti denemesi: cluster yoksa 404, API URL yoksa 400; sonuc ve sure doner, durum
 //       ('ok' / 'unreachable') yazilir; durum yazilamazsa sonuc yine doner.
 //   OH3 pod durumu: cluster yok 404; atlama sunucusu yok 400; sablon yok 503; extra_vars on
-//       denetimi (reddederse is baslatilmaz); is 2 sn arayla yoklanir, basarili bitince cikti;
+//       denetimi (reddederse is baslatilmaz); bicim disi namespace / etiket 400; is 2 sn arayla
+//       yoklanir, basarili bitince cikti;
 //       basarisiz biterse hemen, 30 denemede bitmezse 502.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -300,6 +301,21 @@ test('OH3d on denetim reddederse is baslatilmaz', async (t) => {
   });
   await assert.rejects(podStatus(4), { status: 409, message: 'sablon extra_vars kabul etmiyor' });
   assert.equal(s.baslat.mock.callCount(), 0, 'on denetimi gecemeyen is baslatildi');
+});
+
+test('OH3e bicim disi namespace / etiket 400, is baslatilmaz', async (t) => {
+  for (const girdi of [
+    { namespace: 'A b' },
+    { labelSelector: 'app=x -a' },
+    { namespace: ['a', 'b'] }
+  ]) {
+    const s = podKur(t);
+    await assert.rejects(podStatus(4, girdi), { status: 400 }, JSON.stringify(girdi));
+    assert.equal(s.on.mock.callCount() + s.baslat.mock.callCount(), 0);
+  }
+  const s = podKur(t, { satir: { ...SATIR, default_namespace: 'A b' } });
+  await assert.rejects(podStatus(4), { status: 400 }, 'katalogdaki varsayilan namespace');
+  assert.equal(s.baslat.mock.callCount(), 0);
 });
 
 test('OH3c pod durumu: basarisiz is ve zaman asimi 502', async (t) => {

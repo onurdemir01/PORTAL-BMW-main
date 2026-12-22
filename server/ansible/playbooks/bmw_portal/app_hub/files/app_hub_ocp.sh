@@ -6,7 +6,7 @@
 # Girdi (ortam degiskeni; komut satirina SIR konmaz):
 #   OC_BIN  oc ikilisi          OCP_URL  API adresi       OCP_USER / OCP_PASS  kimlik
 #   NS      namespace           APP      nesne adi (Openshift_Inventory.application)
-#   KUBECONFIG  kosuya ozel gecici dosya (cagiran olusturur ve siler)
+#   KUBECONFIG  kosuya ozel 0700 dizindeki gecici dosya (dizini cagiran olusturur ve siler)
 #
 # Cikti (sekme ayrimli, satir basina bir kayit; Portal server/app-hub/canli.cjs ayristirir):
 #   OBJ   kind  ad  istenen  hazir  guncel  mevcut  strateji  gitops  olusturma
@@ -33,17 +33,18 @@ note() { printf 'NOTE\t%s\n' "$*"; }
 
 if [[ ! "$NS" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then err "gecersiz namespace"; exit 2; fi
 if [[ ! "$APP" =~ ^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$ ]]; then err "gecersiz uygulama adi"; exit 2; fi
-if [[ ! "$KUBECONFIG" =~ ^/tmp/app-hub-[A-Za-z0-9._-]+\.kubeconfig$ ]]; then err "gecersiz kubeconfig yolu"; exit 2; fi
+if [[ ! "$KUBECONFIG" =~ ^/tmp/app-hub-[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.kubeconfig$ ]]; then err "gecersiz kubeconfig yolu"; exit 2; fi
 if [[ -z "${OCP_URL:-}" ]]; then err "Cluster icin API adresi / kimlik bilgisi cozulemedi."; exit 3; fi
 
-OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>/tmp/.apphub_err.$$ </dev/null; }
-temizle() { rm -f -- /tmp/.apphub_err.$$ "$KUBECONFIG"; }
+HATA="$KUBECONFIG.hata"
+OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>"$HATA" </dev/null; }
+temizle() { rm -f -- "$HATA" "$KUBECONFIG"; }
 trap temizle EXIT
 trap 'exit 143' TERM INT
 
 if ! OC login --server="$OCP_URL" --username="${OCP_USER:-}" --password="${OCP_PASS:-}" \
      --insecure-skip-tls-verify=true >/dev/null; then
-  err "oc login basarisiz: $(head -c 300 /tmp/.apphub_err.$$ | tr '\n\t' '  ')"
+  err "oc login basarisiz: $(head -c 300 "$HATA" | tr '\n\t' '  ')"
   exit 4
 fi
 unset OCP_PASS
@@ -96,8 +97,8 @@ for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
   out=$(OC get "$kind" "$APP" -n "$NS" --ignore-not-found -o go-template="$OBJ_TPL")
   rc=$?
   if [[ $rc -ne 0 ]]; then
-    msg=$(head -c 200 /tmp/.apphub_err.$$ | tr '\n\t' '  ')
-    if [[ "$kind" == rollouts.argoproj.io || "$kind" == deploymentconfig ]] && grep -qiE "the server doesn't have a resource type|no matches for kind|could not find the requested resource" /tmp/.apphub_err.$$; then
+    msg=$(head -c 200 "$HATA" | tr '\n\t' '  ')
+    if [[ "$kind" == rollouts.argoproj.io || "$kind" == deploymentconfig ]] && grep -qiE "the server doesn't have a resource type|no matches for kind|could not find the requested resource" "$HATA"; then
       note "$kind bu cluster'da tanimli degil"
     else
       err "$kind okunamadi: $msg"
@@ -139,7 +140,7 @@ if [[ -n "$sel" ]]; then
 {{end}}'
   pout=$(OC get pods -n "$NS" -l "$sel" -o go-template="$POD_TPL")
   if [[ $? -ne 0 ]]; then
-    err "pod listesi okunamadi: $(head -c 200 /tmp/.apphub_err.$$ | tr '\n\t' '  ')"
+    err "pod listesi okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
     had_error=1
   else
     while IFS= read -r line; do
@@ -158,7 +159,7 @@ hpa=$(OC get hpa -n "$NS" -o go-template='{{range .items}}{{if eq .spec.scaleTar
 {{end}}{{end}}')
 hpa_rc=$?
 if [[ $hpa_rc -ne 0 ]]; then
-  err "hpa okunamadi: $(head -c 200 /tmp/.apphub_err.$$ | tr '\n\t' '  ')"
+  err "hpa okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
   had_error=1
 elif [[ -n "$hpa" ]]; then
   printf '%s\n' "$hpa"

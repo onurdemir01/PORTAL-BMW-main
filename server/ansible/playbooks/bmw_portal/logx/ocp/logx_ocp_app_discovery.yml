@@ -56,7 +56,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "50f172f942"
+    logx_playbook_revision: "0846125c0e"
     logx_bastions: >-
       {{
         (terminal_hosts | default([]) | union([terminal_host | default('')]))
@@ -195,7 +195,6 @@
     oc_async_timeout: 180
     oc_async_retries: 180
     oc_async_delay: 1
-    logx_job_id: "{{ tower_job_id | default(awx_job_id | default('manual')) }}"
     # Taranan obje tipleri — is yuku + ag objeleri. ConfigMap/Secret BILEREK YOK:
     # gereksiz cikti ve gizli ad sizmasi olurdu.
     oc_object_kinds: "deployment,deploymentconfig,statefulset,daemonset,cronjob,pod,service,route"
@@ -530,10 +529,11 @@
             set -o pipefail
             umask 077
 
-            export KUBECONFIG="/tmp/logx-app-{{ logx_job_id }}-{{ target.cluster_name | regex_replace('[^A-Za-z0-9._-]', '_') }}-{{ target.namespace | regex_replace('[^A-Za-z0-9._-]', '_') }}.kubeconfig"
+            session_dir="$(mktemp -d /tmp/logx-app.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
 
             cleanup() {
-              rm -f "${KUBECONFIG}"
+              rm -rf "${session_dir}"
             }
             trap cleanup EXIT
 
@@ -559,13 +559,12 @@
               -n {{ target.namespace | quote }} \
               --allow-missing-template-keys=true \
               -o jsonpath='{range .items[*]}{.kind}{"|"}{.metadata.name}{"|"}{.spec.replicas}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.spec.containers[0].image}{"|"}{.metadata.labels.app}{"|"}{.metadata.creationTimestamp}{"\n"}{end}' \
-              2>/tmp/logx-app-err.$$ || true
+              2>"${session_dir}/err" || true
 
-            if [ -s /tmp/logx-app-err.$$ ]; then
+            if [ -s "${session_dir}/err" ]; then
               echo "LOGX_STDERR_BEGIN" >&2
-              cat /tmp/logx-app-err.$$ >&2
+              cat "${session_dir}/err" >&2
             fi
-            rm -f /tmp/logx-app-err.$$
           args:
             executable: /bin/bash
           loop: "{{ scan_targets }}"
@@ -617,6 +616,8 @@
           loop: "{{ app_wait.results | default([]) }}"
           loop_control:
             label: "{{ item.item.target.cluster_name }}/{{ item.item.target.namespace }}"
+          # Dongu ogesi baglanti kaydini da tasir.
+          no_log: true
           changed_when: false
 
         - name: "Append validation errors"

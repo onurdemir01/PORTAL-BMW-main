@@ -240,8 +240,8 @@
       changed_when: false
 
     - name: "--- [Task] Build per-cluster work units ---"
-      # Her birim: bağlantı bilgisi + KENDİ kubeconfig'i + KENDİ pod adı. Parola vault'tan
-      # `credential_key` ADI üzerinden çözülür (LogX ile aynı desen).
+      # Bağlantı bilgisi; yalnız giriş görevi kullanır. Parola vault'tan `credential_key` ADI
+      # üzerinden çözülür (LogX ile aynı desen).
       ansible.builtin.set_fact:
         telnet_units: >-
           {{
@@ -256,11 +256,7 @@
                   'vars',
                   item.credential_key | default(''),
                   default=''
-                ),
-              'kubeconfig':
-                '/tmp/kubeconfig-telnet-' ~ job_tag ~ '-' ~ item.cluster_name,
-              'pod_name':
-                'telnet-test-' ~ job_tag
+                )
             }]
           }}
       loop: "{{ my_ocp_clusters }}"
@@ -317,7 +313,46 @@
         msg: "{{ inventory_hostname }}: {{ bastion_blocked_reason }}"
       when: bastion_blocked_reason is defined
 
+    - name: "--- [Task] Decide once whether this bastion runs ---"
+      # Blok koşulu `rescue` ve `always` görevlerinde YENİDEN değerlendirilir. Koşul doğrudan
+      # `bastion_blocked_reason`a baksaydı `rescue` onu yazınca `always` atlanır, geçici pod ve
+      # kubeconfig silinmeden kalırdı. Karar bu yüzden bloktan ÖNCE sabitlenir.
+      ansible.builtin.set_fact:
+        telnet_calisir: >-
+          {{ (telnet_units | default([])) | length > 0 and bastion_blocked_reason is not defined }}
+      changed_when: false
+
     - block:
+        - name: "--- [Task] Create a private session directory ---"
+          # KUBECONFIG oturum token'ı taşır: adı tahmin edilemeyen, 0700 bir dizinde durur.
+          ansible.builtin.tempfile:
+            state: directory
+            path: /tmp
+            prefix: telnet-
+          register: telnet_oturum
+          changed_when: false
+
+        - name: "--- [Task] Stop when the bastion is unreachable ---"
+          # `ignore_unreachable` koşuyu sürdürür; sebep `rescue` ile sonuca yazılır.
+          ansible.builtin.fail:
+            msg: "{{ telnet_oturum.msg | default('Geçici oturum dizini açılamadı', true) }}"
+          when: telnet_oturum.path is not defined
+
+        - name: "--- [Task] Build work units without connection data ---"
+          # Her birim: KENDİ kubeconfig'i + KENDİ pod adı. Girişten sonraki bütün döngüler bu
+          # listeyi kullanır: AWX döngü öğesini iş olayına yazar, bağlantı bilgisi orada olmaz.
+          ansible.builtin.set_fact:
+            telnet_birimler: >-
+              {{
+                telnet_birimler | default([]) + [{
+                  'cluster_name': item,
+                  'kubeconfig': telnet_oturum.path ~ '/' ~ (item | regex_replace('[^A-Za-z0-9._-]', '_')),
+                  'pod_name': 'telnet-test-' ~ job_tag
+                }]
+              }}
+          loop: "{{ telnet_units | map(attribute='cluster_name') | list }}"
+          changed_when: false
+
         # PAROLA yalnız BU görevde geçiyor; `no_log` sadece burada. Diğer adımların hataları
         # AWX çıktısında OKUNABİLİR kalır (eskiden tek görev olduğu için hepsi "censored"di).
         - name: "--- [Task] Login to each cluster (isolated KUBECONFIG) ---"
@@ -327,10 +362,11 @@
               --username={{ item.username | quote }} \
               --password={{ item.password | quote }}
           environment:
-            KUBECONFIG: "{{ item.kubeconfig }}"
+            KUBECONFIG: "{{ telnet_birimler[birim_no].kubeconfig }}"
           loop: "{{ telnet_units }}"
           loop_control:
             label: "{{ item.cluster_name }}"
+            index_var: birim_no
           register: login_results
           changed_when: false
           # Bir cluster'a girilemezse DIGERLERI denenmeye devam etsin; karar asagida
@@ -341,23 +377,28 @@
 
         - name: "--- [Task] Show login outcome per cluster (sanitized) ---"
           # `no_log` görevin KENDI ciktisini gizler; register edilen degisken DOLUDUR.
-          # Burada BILEREK yalnizca `rc` ve `stderr` okunur — `cmd`/`invocation` parolayi
-          # icerir ve ASLA yazdirilmaz. Uretimde sebebi gorunmeyen hata artik okunabilir.
+          # Burada BILEREK yalnizca `rc` ve `stderr` okunur. Dongu SIRA NUMARASI uzerindedir:
+          # sonucun kendisi dongu ogesi olsaydi AWX onu is olayina yazardi.
           ansible.builtin.debug:
             msg: >-
-              {{ item.item.cluster_name }} login rc={{ item.rc | default('?') }}
-              {{ ('| ' ~ (item.stderr | default('') | trim)) if (item.rc | default(1)) != 0 else '' }}
-          loop: "{{ login_results.results | default([]) }}"
+              {{ giris.item.cluster_name }} login rc={{ giris.rc | default('?') }}
+              {{ ('| ' ~ (giris.stderr | default('') | trim)) if (giris.rc | default(1)) != 0 else '' }}
+          vars:
+            giris: "{{ login_results.results[item] }}"
+          loop: "{{ range(login_results.results | default([]) | length) | list }}"
           loop_control:
-            label: "{{ item.item.cluster_name }}"
+            label: "{{ login_results.results[item].item.cluster_name }}"
 
         - name: "--- [Task] Keep only the clusters we could log in to ---"
           ansible.builtin.set_fact:
             ok_units: >-
               {{
-                login_results.results | default([])
-                | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0)
-                | map(attribute='item') | list
+                telnet_birimler | default([])
+                | selectattr('cluster_name', 'in',
+                    login_results.results | default([])
+                    | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0)
+                    | map(attribute='item.cluster_name') | list)
+                | list
               }}
           no_log: true
           changed_when: false
@@ -416,7 +457,7 @@
         - name: "--- [Task] Wait until pod is Ready ---"
           ansible.builtin.shell: |
             oc wait --for=condition=Ready \
-              pod/{{ item.unit.pod_name }} \
+              pod/{{ item.unit.pod_name | quote }} \
               -n {{ item.ns | quote }} \
               --timeout=60s
           environment:
@@ -431,7 +472,8 @@
         - name: "--- [Task] Run telnet test ---"
           ansible.builtin.shell: |
             oc exec -n {{ item.ns | quote }} {{ item.unit.pod_name | quote }} -- \
-              sh -c "timeout 10 telnet {{ telnet_host }} {{ telnet_port }}"
+              sh -c 'timeout 10 telnet "$1" "$2"' sh \
+              {{ telnet_host | quote }} {{ telnet_port | quote }}
           environment:
             KUBECONFIG: "{{ item.unit.kubeconfig }}"
           loop: "{{ work_units }}"
@@ -511,9 +553,7 @@
             index_var: res_idx
           changed_when: false
 
-      when:
-        - (telnet_units | default([])) | length > 0
-        - bastion_blocked_reason is not defined
+      when: telnet_calisir | bool
 
       # RESCUE: blok icindeki bir gorev duserse (ornegin "hicbir cluster'a giris
       # yapilamadi") host OLMEZ; sebep kaydedilir ve toplayici play calisir.
@@ -537,19 +577,17 @@
               --ignore-not-found=true
           environment:
             KUBECONFIG: "{{ item.0.kubeconfig }}"
-          loop: "{{ (telnet_units | default([])) | product(ns_list) | list }}"
+          loop: "{{ (telnet_birimler | default([])) | product(ns_list) | list }}"
           loop_control:
             label: "{{ item.0.cluster_name }}/{{ item.1 }}"
           changed_when: true
           failed_when: false
 
-        - name: "--- [Task] Remove temporary kubeconfig ---"
+        - name: "--- [Task] Remove the session directory ---"
           ansible.builtin.file:
-            path: "{{ item.kubeconfig }}"
+            path: "{{ telnet_oturum.path }}"
             state: absent
-          loop: "{{ telnet_units | default([]) }}"
-          loop_control:
-            label: "{{ item.cluster_name }}"
+          when: telnet_oturum.path is defined
           failed_when: false
 
 

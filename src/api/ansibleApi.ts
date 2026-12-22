@@ -245,18 +245,6 @@ export const ansibleApi = {
   ): Promise<{ ok: boolean; message?: string; responseTimeMs?: number; status?: string }> =>
     fetch(`${BASE}/clusters/${id}/test-connection`, { method: 'POST' }).then(safeJson),
 
-  // Canlı pod/node durumu (salt-okunur `oc get`, jump host üzerinden) — bkz. OcpCluster.jumpHost
-  clusterPodStatus: (
-    id: string,
-    namespace?: string,
-    labelSelector?: string
-  ): Promise<{ ok: boolean; output?: string; message?: string; jobId?: number }> =>
-    fetch(`${BASE}/clusters/${id}/pod-status`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ namespace, labelSelector })
-    }).then(safeJson),
-
   run: (
     templateId: number,
     extraVars: Record<string, string> = {},

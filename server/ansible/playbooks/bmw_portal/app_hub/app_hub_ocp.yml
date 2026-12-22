@@ -69,6 +69,7 @@
          + (oc_binary_candidates | default([]))) | unique | list
       }}
     app_hub_script: "{{ app_hub_tmp.path | default('') }}"
+    app_hub_oturum_dizini: "{{ app_hub_oturum.path | default('') }}"
   tasks:
     - name: "Okuma"
       block:
@@ -169,6 +170,15 @@
           changed_when: false
           when: (my_targets | length > 0) and (oc_bin | default('') | trim | length > 0)
 
+        - name: "Kosuya ozel oturum dizini"
+          ansible.builtin.tempfile:
+            state: directory
+            path: /tmp
+            prefix: app-hub-
+          register: app_hub_oturum
+          changed_when: false
+          when: (my_targets | length > 0) and (oc_bin | default('') | trim | length > 0)
+
         - name: "Betik bastion'a"
           ansible.builtin.copy:
             src: files/app_hub_ocp.sh
@@ -195,7 +205,7 @@
             OCP_PASS: "{{ resolved_clusters[item.cluster].password | default('') }}"
             NS: "{{ item.namespace }}"
             APP: "{{ app_hub_app }}"
-            KUBECONFIG: "/tmp/app-hub-{{ tower_job_id | default(awx_job_id | default('manual')) }}-{{ item.cluster | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace }}.kubeconfig"
+            KUBECONFIG: "{{ app_hub_oturum_dizini }}/{{ item.cluster | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace }}.kubeconfig"
           loop: "{{ my_targets }}"
           loop_control:
             label: "{{ item.cluster }}/{{ item.namespace }}"
@@ -250,15 +260,13 @@
             host_blocked_reason: "{{ ansible_failed_result.msg | default('Bu bastion uzerinde okuma tamamlanamadi.') | string | truncate(300) }}"
 
       always:
-        - name: "Gecici kubeconfig dosyalari silinir"
+        - name: "Oturum dizini silinir"
           ansible.builtin.file:
-            path: "/tmp/app-hub-{{ tower_job_id | default(awx_job_id | default('manual')) }}-{{ item.cluster | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace }}.kubeconfig"
+            path: "{{ app_hub_oturum_dizini }}"
             state: absent
-          loop: "{{ my_targets | default([]) }}"
-          loop_control:
-            label: "{{ item.cluster }}/{{ item.namespace }}"
           changed_when: false
           failed_when: false
+          when: app_hub_oturum_dizini | length > 0
 
         - name: "Betik silinir"
           ansible.builtin.file:
@@ -268,15 +276,13 @@
           failed_when: false
           when: app_hub_script | length > 0
 
-        - name: "Gecici kubeconfig temizligi dogrulanir"
+        - name: "Oturum dizini temizligi dogrulanir"
           ansible.builtin.stat:
-            path: "/tmp/app-hub-{{ tower_job_id | default(awx_job_id | default('manual')) }}-{{ item.cluster | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace }}.kubeconfig"
-          loop: "{{ my_targets | default([]) }}"
-          loop_control:
-            label: "{{ item.cluster }}/{{ item.namespace }}"
-          register: app_hub_kubeconfig_after
+            path: "{{ app_hub_oturum_dizini }}"
+          register: app_hub_oturum_after
           changed_when: false
           failed_when: false
+          when: app_hub_oturum_dizini | length > 0
 
         - name: "Gecici betik temizligi dogrulanir"
           ansible.builtin.stat:
@@ -290,13 +296,8 @@
           ansible.builtin.assert:
             that:
               - >-
-                app_hub_kubeconfig_after.results | default([])
-                | selectattr('stat', 'defined') | selectattr('stat.exists', 'defined') | list | length
-                == my_targets | default([]) | length
-              - >-
-                app_hub_kubeconfig_after.results | default([])
-                | selectattr('stat', 'defined') | selectattr('stat.exists', 'defined')
-                | selectattr('stat.exists', 'equalto', true) | list | length == 0
+                (app_hub_oturum_dizini | length == 0)
+                or ((app_hub_oturum_after.stat.exists | default(true)) == false)
               - >-
                 (app_hub_script | length == 0)
                 or ((app_hub_script_after.stat.exists | default(true)) == false)

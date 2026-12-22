@@ -448,6 +448,10 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
   runner.getOcpClusters.mock.mockImplementation(() => []);
   assert.match((await a.exec({ clusterName: 'izmir' })).text, /Kayıtlı cluster'lar: \(yok\)$/);
   assert.equal(launch.mock.callCount(), 3);
+
+  for (const girdi of [{ namespace: 'A b' }, { labelSelector: 'app=x -a' }]) {
+    await assert.rejects(a.exec({ clusterName: 'ocp-ank', ...girdi }), { status: 400 });
+  }
 });
 
 test('AT11 AWX baslatma araci yalniz Admin ve feature:ai_infra_launch acikken sunulur', async (t) => {

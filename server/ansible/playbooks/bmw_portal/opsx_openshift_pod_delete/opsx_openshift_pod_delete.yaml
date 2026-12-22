@@ -97,7 +97,6 @@
         (([oc_binary] if (oc_binary | default('') | trim | length > 0) else [])
          + (oc_binary_candidates | default([]))) | unique | list
       }}
-    job_id: "{{ tower_job_id | default(awx_job_id | default('manual')) }}"
 
   tasks:
     - block:
@@ -212,8 +211,9 @@
       - name: "Login and delete each pod owned by this bastion"
         ansible.builtin.shell: |
           set -u
-          export KUBECONFIG="/tmp/opsx-poddel-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
-          trap 'rm -f "${KUBECONFIG}"' EXIT
+          session_dir="$(mktemp -d /tmp/opsx-poddel.XXXXXXXXXX)" || exit 1
+          export KUBECONFIG="${session_dir}/config"
+          trap 'rm -rf "${session_dir}"' EXIT
           if [ -z {{ item.url | quote }} ]; then
             echo "Not Exist|false|Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }}
             exit 0
@@ -269,6 +269,8 @@
         loop: "{{ pod_delete_results.results | default([]) }}"
         loop_control:
           label: "{{ item.item.cluster_name }}/{{ item.item.pod }}"
+        # Dongu ogesi baglanti kaydini da tasir.
+        no_log: true
         when: (pod_units | default([]) | length) > 0
         changed_when: false
 

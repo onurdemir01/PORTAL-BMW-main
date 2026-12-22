@@ -9,7 +9,7 @@
 //   IT5 BEKCI: AWX is baslatan HER cagri yeri (server/, testler haric) kaynak verir
 //   IT6 yanit alinamayan hata (baglanti koptu) "sonuc belirsiz"; HTML 502 durum koduyla; basarisizlik bayragi her zaman
 //   IT7 cagiranin bildigi ad (Self Servis basligi / kayit adi) AWX sablon adindan farkliysa ekranAdi olarak yazilir
-//   IT8 kimlik baglantilari: LogX v2 isleri tetikleyen oturum kullanicisini, pod durumu uclari oturumu iletir
+//   IT8 kimlik baglantilari: LogX v2 isleri tetikleyen oturum kullanicisini, pod durumu ucu oturumu iletir
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -302,7 +302,7 @@ test('IT7 ekran adi AWX sablon adindan farkliysa ayrica yazilir; ayniysa tekrar 
   assert.equal(k.ayrinti.ekranAdi, undefined);
 });
 
-test('IT8 kimlik baglantilari: LogX v2 tetikleyen, pod durumu uclari oturum kullanicisi', () => {
+test('IT8 kimlik baglantilari: LogX v2 tetikleyen, pod durumu ucu oturum kullanicisi', () => {
   const oku = (rel) => fs.readFileSync(path.join(KOK, rel), 'utf8');
   // jobs.launchJob denetime TETIKLEYENI verir (talep sahibi AWX requester'i olarak kalir).
   const jobs = oku('logx/v2/jobs.cjs');
@@ -324,8 +324,4 @@ test('IT8 kimlik baglantilari: LogX v2 tetikleyen, pod durumu uclari oturum kull
   const idx = oku('logx/v2/index.cjs');
   assert.equal((idx.match(/tetikleyen: currentUser\(req\)/g) || []).length, 5);
   assert.match(idx, /podStatus\(req\.params\.id, \{[^}]*kullanici: req\.session\?\.user/);
-  assert.match(
-    oku('ansible/runner.cjs'),
-    /kaynak: 'Admin › OCP pod durumu', kullanici: req\.session\?\.user/
-  );
 });
