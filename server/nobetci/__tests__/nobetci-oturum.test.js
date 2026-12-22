@@ -3,6 +3,7 @@
 // e-postasini ve telefonunu oturumsuz donduruyordu. Gercek express uygulamasi + gercek HTTP.
 //   NO1 oturumsuz: today / today/avatar / list -> 401, govdede kisi verisi yok
 //   NO2 oturumlu (Admin olmayan da): isleyici calisir (401 degil)
+//   NO4 tum liste Nobet sayfasi yetkisine bagli; bugunun nobetcisi acik kalir
 //   NO3 avatar ortak onbellege girmez (private)
 'use strict';
 
@@ -16,6 +17,17 @@ const express = require('express');
 // Dis servis yok: liste ucu kaynak bulamaz ve kendi hata koduyla doner; onemli olan kapidan
 // GECIP GECMEDIGI.
 delete process.env.NOBETCI_API_URL;
+let sayfaAcik = true;
+const VIS = require.resolve('../../auth/visibility.cjs');
+require.cache[VIS] = {
+  id: VIS,
+  filename: VIS,
+  loaded: true,
+  exports: {
+    requireVisible: (k) => (_req, res, next) =>
+      k === 'Nöbet' && sayfaAcik ? next() : res.status(403).json({ ok: false })
+  }
+};
 const { initNobetci } = require('../index.cjs');
 
 const UCLAR = ['/api/nobetci/today', '/api/nobetci/today/avatar', '/api/nobetci/list'];
@@ -55,6 +67,16 @@ test('NO2 oturumu olan her kullanici kapidan gecer', async () => {
       await r.arrayBuffer();
     }
   }
+});
+
+test('NO4 sayfa kapaliyken liste 403, bugunun nobetcisi acik', async (t) => {
+  sayfaAcik = false;
+  t.after(() => {
+    sayfaAcik = true;
+  });
+  const kod = async (uc) => (await fetch(taban + uc, { headers: { 'x-test-rol': 'User' } })).status;
+  assert.equal(await kod('/api/nobetci/list'), 403);
+  assert.notEqual(await kod('/api/nobetci/today'), 403);
 });
 
 test('NO3 avatar ortak onbellege girmez', () => {

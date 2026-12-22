@@ -328,8 +328,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
     vi.mocked(instanaApi.health).mockResolvedValue({
       ok: true,
       configured: true,
-      env: 'prod',
-      mcpUrl: 'https://instana-mcp.example'
+      env: 'prod'
     });
     vi.mocked(splunkApi.health).mockResolvedValue({
       ok: true,

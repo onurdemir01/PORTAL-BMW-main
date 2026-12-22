@@ -66,7 +66,6 @@ const YETKISIZ_IZINLI = new Map([
   ['POST /api/ansible/ss/oco/scheduled/:id/cancel', SS],
   ['POST /api/ansible/ss/oco/validate', SS],
   ['POST /api/ansible/ss/smart-ticket/:id/cancel', SS],
-  ['GET /api/nobetci/list', 'ana sayfa nobetci karti'],
   ['GET /api/nobetci/today', 'ana sayfa nobetci karti'],
   ['GET /api/nobetci/today/avatar', 'ana sayfa nobetci karti'],
   ['GET /api/veri-isleri', 'ekranlarin veri tazeligi; Admin olmayana kisaltilmis'],

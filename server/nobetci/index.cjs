@@ -259,6 +259,15 @@ function initNobetci(app) {
     /* auth modulu yoksa deny kalir */
   }
 
+  // Tum liste (gecmis + gelecek, kisi bilgisiyle) yalniz Nobet sayfasinindir: duty-roster ile ayni yetki. Bugunun
+  // nobetcisi (/today) ana sayfa kartidir, herkese acik kalir.
+  let nobetSayfasi;
+  try {
+    nobetSayfasi = require('../auth/visibility.cjs').requireVisible('Nöbet');
+  } catch (e) {
+    nobetSayfasi = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Nöbet', e);
+  }
+
   // /api/nobetci/today — T31: liste+tarih karsilastirmasi
   app.get('/api/nobetci/today', requireAuth, async (req, res) => {
     if (NOBETCI_TODAY_CACHE.data && Date.now() - NOBETCI_TODAY_CACHE.ts < TODAY_TTL) {
@@ -347,7 +356,7 @@ function initNobetci(app) {
 
   // /api/nobetci/list — T30: tum kayitlari dondur, startDate'e gore sirali (yeni→eski)
   // G-03: ?month=YYYY-MM filtresi
-  app.get('/api/nobetci/list', requireAuth, async (req, res) => {
+  app.get('/api/nobetci/list', requireAuth, nobetSayfasi, async (req, res) => {
     try {
       const list = await getNobetList();
       const now = new Date();
