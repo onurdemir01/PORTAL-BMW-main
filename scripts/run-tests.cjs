@@ -164,20 +164,27 @@ if (canMock) {
 console.log(`[test] Node ${process.versions.node} · ${files.length}/${all.length} dosya`);
 // Testler kurum ayarinin KURGUSAL ornegiyle kosar (server/util/kurum-ayari.cjs; gercek sunucu adlari repoda
 // yok, K17). Ayri bir dosya verilmisse (ornek: belirli bir ayarin testi) o kullanilir.
-// TESTLER DEPONUN logs/ DIZININI KIRLETMEZ (2026-11-27): denetim ara katmanindan gecen rota testleri
-// DB'siz ortamda kaydi LOG_DIR/audit-spool.*.ndjson'a yaziyordu; LOG_DIR yoksa bu deponun logs/ dizini.
-// Kosu basina gecici dizin, kosu bitince silinir. Bilerek verilmis LOG_DIR'e dokunulmaz.
-const geciciLog = process.env.LOG_DIR
-  ? null
-  : fs.mkdtempSync(path.join(os.tmpdir(), 'portal-test-log-'));
+// KOSU BASINA TEK GECICI DIZIN: testlerin os.tmpdir() altinda actigi her sey (TMPDIR), Ansible'in ara dosyalari
+// (varsayilani ~/.ansible) ve gunlukler (LOG_DIR) onun icinde kalir, kosu bitince birlikte silinir. Yoksa rota
+// testleri denetim kaydini deponun logs/ dizinine yazar (2026-11-27), takim da her kosuda ~150 dizin birakir
+// (2026-12-22). Bilerek verilmis LOG_DIR'e dokunulmaz.
+const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-test-'));
 const env = {
   ...process.env,
+  TMPDIR: gecici,
+  ANSIBLE_LOCAL_TEMP: path.join(gecici, 'ansible'),
+  ANSIBLE_REMOTE_TEMP: path.join(gecici, 'ansible'),
+  ANSIBLE_ASYNC_DIR: path.join(gecici, 'ansible-async'),
   KURUM_AYAR_DOSYASI:
     process.env.KURUM_AYAR_DOSYASI || path.join(ROOT, 'deploy', 'kurum-ayari.ornek.json'),
-  ...(geciciLog ? { LOG_DIR: geciciLog } : {})
+  LOG_DIR: process.env.LOG_DIR || fs.mkdtempSync(path.join(gecici, 'portal-test-log-'))
 };
 const r = spawnSync(process.execPath, [...args, ...files], { cwd: ROOT, stdio: 'inherit', env });
-if (geciciLog) {
-  fs.rmSync(geciciLog, { recursive: true, force: true });
+// Yarida kesilen bir test izinleri kapali dizin birakmis olabilir: once izin acilir.
+spawnSync('chmod', ['-R', 'u+rwx', gecici], { stdio: 'ignore' });
+try {
+  fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 3 });
+} catch (err) {
+  console.warn(`[test] gecici dizin silinemedi: ${gecici} (${err.code})`);
 }
 process.exit(r.status == null ? 1 : r.status);
