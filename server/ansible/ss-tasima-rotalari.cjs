@@ -1831,4 +1831,4 @@ function kaydet(app, deps) {
   });
 }
 
-module.exports = { kaydet, _kartOzeti: kartOzeti };
+module.exports = { kaydet,  };

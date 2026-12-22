@@ -181,11 +181,6 @@ test('seed: Denetim yalniz Admin; sekme elementleri varsayilan kapali; tek sefer
     'kapatma migration yok'
   );
   assert.ok(src.includes("element_key: 'admintab:denetimaccess'"), 'admin sekmesi seed yok');
-  const els = read('src/config/elements.ts');
-  assert.ok(
-    els.includes("{ id: 'admintab:denetimaccess', label: 'Denetim Erişimi' }"),
-    'elements.ts admintab kaydi yok'
-  );
 });
 
 // setElementRules: BICIM DEGIL DAVRANIS (2026-09-27).

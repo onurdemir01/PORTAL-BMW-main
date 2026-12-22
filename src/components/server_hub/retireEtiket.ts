@@ -76,41 +76,6 @@ export function konuMetni(
   return `${e.kok || ''}/${e.ad}`;
 }
 
-export interface EtiketSuzgeci {
-  q: string;
-  seviye: 'all' | 'KESIN' | 'SUPHELI';
-  /** 'acik': yanlış alarm HARİÇ hepsi (varsayılan) */
-  durum: 'acik' | 'all' | ShKontrolDurum;
-  tur: 'all' | ShEtiketTur;
-  ortam: string;
-}
-export const BOS_SUZGEC: EtiketSuzgeci = {
-  q: '',
-  seviye: 'all',
-  durum: 'acik',
-  tur: 'all',
-  ortam: 'all'
-};
-
-export function etiketSuz(etiketler: ShRetireEtiketHer[], s: EtiketSuzgeci): ShRetireEtiketHer[] {
-  const n = s.q.trim().toLowerCase();
-  return etiketler.filter(
-    (e) =>
-      (s.seviye === 'all' || e.seviye === s.seviye) &&
-      (s.durum === 'all'
-        ? true
-        : s.durum === 'acik'
-          ? e.durum !== 'YANLIS_ALARM'
-          : e.durum === s.durum) &&
-      (s.tur === 'all' || e.tur === s.tur) &&
-      (s.ortam === 'all' || e.ortam === s.ortam) &&
-      (!n ||
-        e.ad.toLowerCase().includes(n) ||
-        e.hostlar.some((h) => h.toLowerCase().includes(n)) ||
-        e.nedenler.some((x) => x.toLowerCase().includes(n)))
-  );
-}
-
 /**
  * Hızlı süzgeç (özet düğmeleri): sütun süzgeçlerinden ÖNCE uygulanır. Varsayılan 'acik' yanlış alarmları
  * gizler; 'hepsi' ve 'yanlis' onları gösterir.

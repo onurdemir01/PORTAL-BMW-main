@@ -343,5 +343,4 @@ module.exports = {
   startWatcher,
   sweep,
   unut,
-  _objectsDir: objectsDir
 };

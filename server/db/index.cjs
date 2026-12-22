@@ -238,6 +238,5 @@ module.exports = {
   isAvailable,
   // saf ceviri yardimcilari — birim testleri icin acildi (DB gerektirmez)
   _adaptSql: adaptSql,
-  _handleReturning: handleReturning,
   _coerce: coerce
 };

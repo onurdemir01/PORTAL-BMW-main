@@ -161,31 +161,3 @@ export function tekTamEslesme(apps: readonly string[], aranan: string): string |
   }
   return apps[0].toUpperCase() === aranan.trim().toUpperCase() ? apps[0] : null;
 }
-
-function sorgu(v: Record<string, string | undefined>): string {
-  const p = new URLSearchParams();
-  for (const [k, d] of Object.entries(v)) {
-    if (d) {
-      p.set(k, d);
-    }
-  }
-  return p.toString();
-}
-
-/** Application Hub gibi çağıranlar için: sözleşmeye uygun OpsX bağlantısı. */
-export function opsxDerinBaglanti(v: OpsxOnSecim): string {
-  if (v.platform === 'ocp') {
-    const { platform, app, env, tenant, namespace, cluster } = v;
-    return `/opsx?${sorgu({ platform, app, env, tenant, namespace, cluster })}`;
-  }
-  return `/opsx?${sorgu({ platform: v.platform, app: v.app })}`;
-}
-
-/** Application Hub gibi çağıranlar için: sözleşmeye uygun LogX bağlantısı. */
-export function logxDerinBaglanti(v: LogxOnSecim): string {
-  if (v.platform === 'openshift') {
-    const { platform, app, env, tenant, namespace, cluster } = v;
-    return `/logx?${sorgu({ platform, app, env, tenant, namespace, cluster })}`;
-  }
-  return `/logx?${sorgu({ platform: v.platform, app: v.app })}`;
-}

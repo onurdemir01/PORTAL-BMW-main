@@ -347,11 +347,6 @@ async function setEnvOverride(key, value, updatedBy) {
   _appliedFromDb.add(key);
 }
 
-async function deleteEnvOverride(key) {
-  await db.query(`DELETE FROM portal_env_overrides WHERE env_key = $1`, [key]);
-  _appliedFromDb.delete(key);
-}
-
 function isFromDb(key) {
   return _appliedFromDb.has(key);
 }
@@ -361,7 +356,6 @@ module.exports = {
   HOT_RELOADABLE_KEYS,
   loadEnvOverrides,
   setEnvOverride,
-  deleteEnvOverride,
   isFromDb,
   // Ayni sifreleme mekanizmasi baska sir saklayicilarca da kullanilir (tek dogruluk
   // kaynagi): server/ansible/long-job-cancel-token.cjs (AWX iptal token'i). O modul

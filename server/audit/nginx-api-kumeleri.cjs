@@ -32,13 +32,6 @@ function apiGeneratorNonprod() {
   return { DEV: harita.DEV || [], TEST: harita.TEST || [], QA: harita.QA || [] };
 }
 
-/** Kume ayarinin sorunu (yoksa null). */
-function apiKumeAyarHatasi() {
-  return (
-    sunucuHaritasi('nginx.apiKumeleri').hata || sunucuHaritasi('nginx.apiGeneratorNonprod').hata
-  );
-}
-
 /**
  * Bir API'nin bulundugu sunuculari kumelere gore ayirir.
  *
@@ -109,7 +102,6 @@ module.exports = {
   API_CLUSTERS,
   apiKumeleri,
   apiGeneratorNonprod,
-  apiKumeAyarHatasi,
   apiGeneratorHosts,
   apiCluster,
   clusterCoverage

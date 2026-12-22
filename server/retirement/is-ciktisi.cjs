@@ -786,6 +786,5 @@ module.exports = {
   ADIM_SIRASI,
   KIRPMA_IZI,
   _hedefIsKayitlari: hedefIsKayitlari,
-  _sonIsTuru: sonIsTuru,
   _awxIsAdresi: awxIsAdresi
 };

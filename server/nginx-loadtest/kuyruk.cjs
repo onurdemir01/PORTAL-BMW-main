@@ -53,22 +53,6 @@
 
 const crypto = require('node:crypto');
 
-const KUYRUK_DURUMLARI = Object.freeze([
-  'BEKLIYOR',
-  'CALISIYOR',
-  'DINLENME',
-  'BITTI',
-  'IPTAL',
-  'HATALI'
-]);
-const OGE_DURUMLARI = Object.freeze([
-  'BEKLIYOR',
-  'CALISIYOR',
-  'BITTI',
-  'ATLANDI',
-  'HATALI',
-  'IPTAL'
-]);
 const BEKLEME_VARSAYILAN_DK = 5;
 const BEKLEME_MIN_DK = 1;
 const BEKLEME_MAX_DK = 30;
@@ -1254,8 +1238,6 @@ function zamanlama(k, ogeler, simdiMs = Date.now()) {
 }
 
 module.exports = {
-  KUYRUK_DURUMLARI,
-  OGE_DURUMLARI,
   BEKLEME_VARSAYILAN_DK,
   BEKLEME_MIN_DK,
   BEKLEME_MAX_DK,

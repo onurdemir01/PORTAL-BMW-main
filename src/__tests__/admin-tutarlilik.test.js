@@ -3,11 +3,9 @@
 // ADMIN VE SAYFA İÇERİĞİ TUTARLILIĞI (2026-10-02, kullanıcı: "admin ekranındaki ve diğer
 // sayfalardaki içeriklerin güncel tutarlı olduğuna emin ol, eskiler silinsin").
 //
-//   AD1 sekme kaydı ÜÇ yerde (AdminPage, elements.ts, seed) birebir aynı — iki yönde ve
-//       etiketlerle. S3 (scalex-validation) yalnızca "AdminPage'teki her sekme diğer
-//       ikisinde var mı"ya bakıyordu; TERS yön kör kaldı: kaldırılan iki sekme
-//       (Test Senaryoları / Akış Testleri) elements/seed'de durdu ve Sayfa Erişimi var
-//       olmayan sekmeleri listeledi. Etiketler de ayrışmıştı ("Logo" / "Marka").
+//   AD1 sekme kaydı iki yerde (AdminPage, seed) birebir aynı — iki yönde ve etiketlerle.
+//       Ters yön kör kalınca kaldırılan sekmeler seed'de durmuş ve Sayfa Erişimi var
+//       olmayan sekmeleri listelemişti. Etiketler de ayrışmıştı ("Logo" / "Marka").
 //   AD2 LogX Yönetimi ayrı sekme; OCP Yapılandırma yalnızca ORTAK OCP ayarlarını taşır.
 //   AD3 var olmayan ekranlara yönlendiren eski metinler geri gelmez.
 //   AD4 kaldırılan Linkler sayfasının artıkları geri gelmez (Dashboard 403 alıyordu).
@@ -36,19 +34,6 @@ function sayfaSekmeleri() {
     )
   );
 }
-function elementSekmeleri() {
-  const e = oku('src/config/elements.ts');
-  const blok = e.slice(
-    e.indexOf('export const ADMIN_TABS'),
-    e.indexOf('];', e.indexOf('export const ADMIN_TABS'))
-  );
-  return new Map(
-    [...blok.matchAll(/id:\s*'admintab:([a-z0-9]+)',\s*label:\s*'([^']+)'/g)].map((m) => [
-      m[1],
-      m[2]
-    ])
-  );
-}
 function seedSekmeleri() {
   const s = oku('server/db/mssql-setup.cjs');
   return new Map(
@@ -60,23 +45,16 @@ function seedSekmeleri() {
   );
 }
 
-test('AD1 admin sekmeleri uc yerde BIREBIR ayni (iki yonde + etiketler)', () => {
+test('AD1 admin sekmeleri iki yerde BIREBIR ayni (iki yonde + etiketler)', () => {
   const sayfa = sayfaSekmeleri();
-  const el = elementSekmeleri();
   const seed = seedSekmeleri();
   assert.ok(sayfa.size >= 10, `sekme listesi okunamadi (${sayfa.size})`);
-  assert.deepEqual(
-    [...el.keys()].sort(),
-    [...sayfa.keys()].sort(),
-    'elements.ts ADMIN_TABS ayrisiyor'
-  );
   assert.deepEqual(
     [...seed.keys()].sort(),
     [...sayfa.keys()].sort(),
     'seed admintab satirlari ayrisiyor'
   );
   for (const [id, label] of sayfa) {
-    assert.equal(el.get(id), label, `elements.ts etiketi farkli: ${id}`);
     assert.equal(seed.get(id), label, `seed etiketi farkli: ${id}`);
   }
   // Kaldirilan/tasinan sekmelerin ESKI kurulumlardaki ogeleri temizleniyor.

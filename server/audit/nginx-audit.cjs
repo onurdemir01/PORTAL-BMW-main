@@ -503,6 +503,4 @@ function summarizeAudit({
 module.exports = {
   summarizeAudit,
   readLatestAuditDate,
-  _isMissingTableError: isMissingTableError,
-  _baseName: baseName
 };

@@ -165,5 +165,4 @@ module.exports = {
   onayDogru,
   denetimMetni,
   silinenApi,
-  _yerlerForTest: yerler
 };

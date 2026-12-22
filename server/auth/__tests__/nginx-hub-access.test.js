@@ -99,12 +99,6 @@ test('NH-A1 seed: her sekme element olarak kayıtlı, parent NginxConsole, varsa
     ),
     'migration mevcut erisim sahiplerini bulmuyor'
   );
-  assert.ok(
-    read('src/config/elements.ts').includes(
-      "{ id: 'admintab:nginxaccess', label: 'Nginx Hub Erişimi' }"
-    ),
-    'elements.ts admintab kaydı yok'
-  );
 });
 
 test('NH-A2 panel uçları: sayfaya + seçilen sekmelere allow yazılır (seçilmeyene kural yok)', () => {

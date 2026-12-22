@@ -31,10 +31,9 @@ export function useBackdropDismiss(onClose: () => void, enabled = true) {
 
   const onClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
-      const upOnBackdrop = e.target === e.currentTarget;
-      const both = downOnBackdrop.current && upOnBackdrop;
+      const kapat = shouldDismiss(downOnBackdrop.current, e.target === e.currentTarget, enabled);
       downOnBackdrop.current = false;
-      if (enabled && both) {
+      if (kapat) {
         onClose();
       }
     },
@@ -44,7 +43,7 @@ export function useBackdropDismiss(onClose: () => void, enabled = true) {
   return { onMouseDown, onClick };
 }
 
-/** Saf karar fonksiyonu - test edilebilsin diye hook'tan ayri. */
+/** Saf karar fonksiyonu: hook bunu cagirir; test ayrica sinar. */
 export function shouldDismiss(downOnBackdrop: boolean, upOnBackdrop: boolean, enabled = true) {
   return enabled && downOnBackdrop && upOnBackdrop;
 }

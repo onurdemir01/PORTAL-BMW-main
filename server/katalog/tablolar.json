@@ -775,7 +775,7 @@
       {
         "tur": "portal",
         "ad": "LogX OCP calisma ayari ('logx:ocp-runtime')",
-        "dosya": "server/logx/v2/ocp-runtime-config.cjs:193",
+        "dosya": "server/logx/v2/ocp-runtime-config.cjs:186",
         "nasil": "upsert (INSERT :152)",
         "ne_zaman": "Admin elle"
       },
@@ -825,7 +825,7 @@
       },
       {
         "ad": "LogX OCP calisma ayari ('logx:ocp-runtime')",
-        "dosya": "server/logx/v2/ocp-runtime-config.cjs:176"
+        "dosya": "server/logx/v2/ocp-runtime-config.cjs:169"
       },
       {
         "ad": "API'yi internete ac ('nginx-expose')",
@@ -1582,7 +1582,7 @@
       {
         "tur": "portal",
         "ad": "Kullanici tercihleri (users.cjs)",
-        "dosya": "server/auth/users.cjs:157",
+        "dosya": "server/auth/users.cjs:149",
         "nasil": "(kullanici, anahtar) upsert (INSERT :150), DELETE (:137)",
         "ne_zaman": "Kullanici ekranda tercih degistirince"
       }
@@ -1590,7 +1590,7 @@
     "okuyanlar": [
       {
         "ad": "Tercih okuma",
-        "dosya": "server/auth/users.cjs:130"
+        "dosya": "server/auth/users.cjs:122"
       }
     ],
     "saklama": "yok",
@@ -1616,10 +1616,6 @@
       {
         "ad": "Kullanici kimlik cozumu (ad/mail)",
         "dosya": "server/auth/users.cjs:72"
-      },
-      {
-        "ad": "Admin kullanici listesi",
-        "dosya": "server/auth/users.cjs:104"
       }
     ],
     "saklama": "yok",
@@ -1941,7 +1937,7 @@
       {
         "tur": "portal",
         "ad": "LogX > Erişim yönetimi kullanıcı izni",
-        "dosya": "server/logx/v2/restrictions.cjs:430",
+        "dosya": "server/logx/v2/restrictions.cjs:422",
         "nasil": "INSERT / DELETE (:380)",
         "ne_zaman": "Sahip veya Admin işlemi"
       }
@@ -1966,7 +1962,7 @@
       {
         "tur": "portal",
         "ad": "LogX > Erişim yönetimi grup izni",
-        "dosya": "server/logx/v2/restrictions.cjs:449",
+        "dosya": "server/logx/v2/restrictions.cjs:441",
         "nasil": "INSERT / DELETE (:372)",
         "ne_zaman": "Sahip veya Admin işlemi"
       }
@@ -3320,7 +3316,7 @@
       {
         "tur": "portal",
         "ad": "Sürüm izi eşleme",
-        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:547",
+        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:540",
         "nasil": "UPDATE surum_izi",
         "ne_zaman": "Alım sonrası"
       }
@@ -3328,7 +3324,7 @@
     "okuyanlar": [
       {
         "ad": "Eşlenik/benzer uygulama analizi",
-        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:579"
+        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:572"
       }
     ],
     "saklama": "Hiçbir WAR/uygulama kullanmıyorsa silinir (ear-envanter-saklama.cjs:70)",
@@ -3389,7 +3385,7 @@
       },
       {
         "ad": "Eşlenik analizi",
-        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:531"
+        "dosya": "server/server-hub/ear-envanter-eslenik.cjs:524"
       }
     ],
     "saklama": "Seti silinince silinir (ear-envanter-saklama.cjs:77)",
@@ -3843,14 +3839,14 @@
       {
         "tur": "portal",
         "ad": "Yuk Testi > Araclar: arac derleme baslat",
-        "dosya": "server/nginx-loadtest/araclar.cjs:1052",
+        "dosya": "server/nginx-loadtest/araclar.cjs:1051",
         "nasil": "is basina INSERT, durum UPDATE'leri (:460-:609)",
         "ne_zaman": "Admin arac seti derlettiginde; poller sonuclandirir"
       },
       {
         "tur": "portal",
         "ad": "Arac seti geri cekme",
-        "dosya": "server/nginx-loadtest/araclar.cjs:1201",
+        "dosya": "server/nginx-loadtest/araclar.cjs:1200",
         "nasil": "UPDATE geri_ceken/geri_cekme_at",
         "ne_zaman": "Admin elle"
       }
@@ -3858,11 +3854,11 @@
     "okuyanlar": [
       {
         "ad": "Etkin arac seti secimi / Araclar ekrani",
-        "dosya": "server/nginx-loadtest/araclar.cjs:427"
+        "dosya": "server/nginx-loadtest/araclar.cjs:426"
       },
       {
         "ad": "Araclar listesi",
-        "dosya": "server/nginx-loadtest/araclar.cjs:936"
+        "dosya": "server/nginx-loadtest/araclar.cjs:935"
       }
     ],
     "saklama": "yok (satir silinmez, kucuk tablo); housekeeping dokunmaz",
@@ -3887,7 +3883,7 @@
     "okuyanlar": [
       {
         "ad": "Gece kuyrugu kilit kontrolu",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:397"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:381"
       },
       {
         "ad": "AWX sunucusu silme bagimlilik kontrolu",
@@ -3952,7 +3948,7 @@
       },
       {
         "ad": "Gece kuyrugu",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:395"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:379"
       },
       {
         "ad": "AWX sunucu bagimlilik kontrolu",
@@ -3973,14 +3969,14 @@
       {
         "tur": "portal",
         "ad": "Gece kuyrugu olustur/iptal/duraklat (kuyruk.cjs)",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:415",
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:399",
         "nasil": "kuyruk basina INSERT, durum UPDATE'leri",
         "ne_zaman": "Kullanici eylemi"
       },
       {
         "tur": "portal",
         "ad": "Gece kuyrugu yurutucusu",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:334",
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:318",
         "nasil": "kira (lease) ve durum UPDATE",
         "ne_zaman": "Portal icinde periyodik zamanlayici (kuyruk.cjs:782)"
       }
@@ -3988,7 +3984,7 @@
     "okuyanlar": [
       {
         "ad": "Gece kuyrugu listesi/ekrani",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:426"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:410"
       },
       {
         "ad": "Kosu silme korumasi (dinlenmedeki kosu)",
@@ -4009,14 +4005,14 @@
       {
         "tur": "portal",
         "ad": "Gece kuyrugu oge ekle/guncelle/cikar",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:421",
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:405",
         "nasil": "oge basina INSERT, durum UPDATE'leri",
         "ne_zaman": "Kullanici eylemi"
       },
       {
         "tur": "portal",
         "ad": "Gece kuyrugu yurutucusu",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:352",
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:336",
         "nasil": "kosullu UPDATE (sahiplenme, asama, kapanis)",
         "ne_zaman": "Periyodik zamanlayici"
       }
@@ -4024,7 +4020,7 @@
     "okuyanlar": [
       {
         "ad": "Gece kuyrugu oge listesi",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:427"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:411"
       },
       {
         "ad": "Kuyruk detay ekrani",

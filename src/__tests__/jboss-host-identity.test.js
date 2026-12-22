@@ -170,7 +170,7 @@ test("J4b: surum adimi (uc modulun ortak adimi) TAM surum string'ine gore grupla
 // ── J5: secilen anahtarlardan sunucuya gidecek cift uretimi ─────────────────
 test('J5: cift kurulumlu host tek ad + iki major olarak gonderilir', () => {
   const keys = [J.hostKey('ORCJAP01', '7'), J.hostKey('ORCJAP01', '8'), J.hostKey('ORCJAP02', '8')];
-  const pairs = J.toHostPairs(keys);
+  const pairs = keys.map(J.parseHostKey);
   const hosts = [...new Set(pairs.map((p) => p.host))];
   const majors = [...new Set(pairs.map((p) => p.jbossMajor))].sort();
 
@@ -179,7 +179,7 @@ test('J5: cift kurulumlu host tek ad + iki major olarak gonderilir', () => {
 
   // Yalniz JBoss 8 satirlari isaretlendiginde 7 GITMEMELI: kullanicinin
   // "birini sectiremiyor" sikayetinin tam karsiligi.
-  const only8 = J.toHostPairs([J.hostKey('ORCJAP01', '8'), J.hostKey('ORCJAP02', '8')]);
+  const only8 = [J.hostKey('ORCJAP01', '8'), J.hostKey('ORCJAP02', '8')].map(J.parseHostKey);
   assert.deepEqual([...new Set(only8.map((p) => p.jbossMajor))], ['8']);
 });
 

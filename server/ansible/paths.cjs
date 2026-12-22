@@ -82,15 +82,6 @@ const PLAYBOOKS = {
 const SCALEX_PKG = path.join(AWX_TREE, 'scalex');
 const SCALEX_APP = path.join(SCALEX_PKG, 'scalex_app');
 
-/**
- * Her playbook'un AWX agacindaki DERINLIGI (bmw_portal'a goreli klasor sayisi).
- * `credentials.yaml` aramasi bu derinlige gore cozulur; degistirmeden once
- * playbook'un `vars_files` blogundaki aday yollari da gozden gecir.
- */
-function depthOf(relPath) {
-  return relPath.split('/').length - 1;
-}
-
 const abs = (relPath) => path.join(AWX_TREE, relPath);
 
 /**
@@ -169,10 +160,7 @@ module.exports = {
   PLAYBOOKS,
   SCALEX_PKG,
   SCALEX_APP,
-  depthOf,
   abs,
-  /** AWX agacindaki tum playbook'larin MUTLAK yollari. */
-  allAwxPlaybooks: () => Object.values(PLAYBOOKS).map(abs),
   allPlaybookFiles,
   REVISIONS,
   expectedRevisionFor,

@@ -8214,7 +8214,6 @@ module.exports = {
   // Smart metadata sablon baglami: template Variables + TUM survey varsayilanlari (2026-10-09).
   getTemplateVariableDefaultsOnServer,
   // Saf yardimci - launch yanitindaki ignored_fields -> yalniz adlar (birim testi icin).
-  _ignoredFieldNames: ignoredFieldNames,
   // Iptal token'i dogrulamasi (long-job-cancel-token.cjs kaydi; GET /api/v2/me/):
   whoAmIWithTokenOnServer,
   redactSecrets: redactAwxSecrets,

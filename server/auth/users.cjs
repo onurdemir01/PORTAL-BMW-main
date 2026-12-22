@@ -98,14 +98,6 @@ async function getUserIdentity(username) {
   return { username: uname, displayName, mail };
 }
 
-async function listUsers() {
-  const { rows } = await db.query(
-    `SELECT username, display_name, mail, department, title, auth_source, first_seen, last_login, login_count
-     FROM portal_users ORDER BY last_login DESC`
-  );
-  return rows;
-}
-
 // ── Tercihler (generic KV) ───────────────────────────────────────────────────
 const PREF_KEY_MAX = 200;
 // tek tercih icin ust sinir (kotuye kullanim onlemi)
@@ -179,4 +171,4 @@ async function setPrefs(username, obj) {
   return written;
 }
 
-module.exports = { recordLogin, listUsers, getUserIdentity, getPrefs, setPref, setPrefs };
+module.exports = { recordLogin,  getUserIdentity, getPrefs, setPref, setPrefs };

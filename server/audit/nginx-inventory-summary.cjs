@@ -230,7 +230,6 @@ function enYeniKayitZamani(degerler) {
 module.exports = {
   summarizeNginxInventory,
   enYeniKayitZamani,
-  _distribution: distribution,
   _toGiB: toGiB,
   _splitServices: splitServices,
   _UNKNOWN: UNKNOWN
