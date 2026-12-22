@@ -14,6 +14,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { ldaptsKayitlari } = require('../../__tests__/fixtures/ldapts-kaydi.cjs');
+
 const ldaptsYol = require.resolve('ldapts');
 const LDAP_YOL = path.join(__dirname, '..', 'ldap.cjs');
 
@@ -24,7 +26,7 @@ class SahteClient {
   async unbind() {}
   async search(_base, opts) {
     filtreler.push(opts.filter);
-    return { searchEntries: yanit(opts.filter) };
+    return { searchEntries: ldaptsKayitlari(yanit(opts.filter), opts.attributes) };
   }
 }
 

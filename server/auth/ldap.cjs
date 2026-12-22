@@ -45,6 +45,19 @@ function createClient() {
   });
 }
 
+/**
+ * Dizinde arar. ldapts, istenip de kayitta OLMAYAN alani bos dizi olarak doldurur; `[]` dogru sayildigi icin
+ * `mail || userPrincipalName` gibi yedekler hic calismiyordu (2026-12-23). Bos alan burada atilir.
+ */
+async function kayitAra(client, baseDn, secenek) {
+  const { searchEntries } = await client.search(baseDn, { scope: 'sub', ...secenek });
+  return (searchEntries || []).map((kayit) =>
+    Object.fromEntries(
+      Object.entries(kayit).filter(([, deger]) => !Array.isArray(deger) || deger.length > 0)
+    )
+  );
+}
+
 // Thumbnail fotografini data URL'e cevir (ldapts binary'yi Buffer dondurur)
 function normalizePhotoToDataUrl(photo) {
   if (!photo) {
@@ -219,13 +232,11 @@ async function authenticateLdap(username, password, lookup) {
   // ── Adim 2: Kullaniciyi bul ─────────────────────────────────────────────────
   let userEntry;
   try {
-    const { searchEntries } = await svcClient.search(baseDn, {
+    [userEntry] = await kayitAra(svcClient, baseDn, {
       // `lookup`: login-input.cjs'nin karari (or. UPN girildiyse userPrincipalName).
       filter: `(${lookup?.attr || searchAttr}=${escapeFilter(lookup?.value || username)})`,
-      scope: 'sub',
       attributes: USER_ATTRS
     });
-    userEntry = searchEntries[0];
   } catch (err) {
     await svcClient.unbind().catch(() => {});
     throw err;
@@ -351,12 +362,10 @@ async function findLdapUserByEmail(email) {
   const client = createClient();
   try {
     await client.bind(bindDn, bindPass);
-    const { searchEntries } = await client.search(baseDn, {
+    const [user] = await kayitAra(client, baseDn, {
       filter: `(mail=${escapeFilter(email)})`,
-      scope: 'sub',
       attributes: USER_ATTRS
     });
-    const user = searchEntries[0];
     if (!user) {
       return null;
     }
@@ -448,25 +457,22 @@ async function searchLdapUsers(query, limit = 25) {
   const client = createClient();
   try {
     await client.bind(bindDn, bindPass);
-    const ara = async (filter) =>
-      (
-        await client.search(baseDn, {
-          // Kullanici adi, gorunen ad ve e-postada ONEK/ICEREN aramasi + devre disi hesaplari
-          // eleyen filtre: kapali hesaba yetki vermek anlamsiz.
-          filter,
-          scope: 'sub',
-          attributes: [
-            'sAMAccountName',
-            'displayName',
-            'cn',
-            'mail',
-            'userPrincipalName',
-            'department',
-            'title'
-          ],
-          sizeLimit: tavan
-        })
-      ).searchEntries || [];
+    // Kullanici adi, gorunen ad ve e-postada ONEK/ICEREN aramasi + devre disi hesaplari
+    // eleyen filtre: kapali hesaba yetki vermek anlamsiz.
+    const ara = (filter) =>
+      kayitAra(client, baseDn, {
+        filter,
+        attributes: [
+          'sAMAccountName',
+          'displayName',
+          'cn',
+          'mail',
+          'userPrincipalName',
+          'department',
+          'title'
+        ],
+        sizeLimit: tavan
+      });
     let searchEntries = [];
     try {
       searchEntries = await ara(hizli);
@@ -476,7 +482,7 @@ async function searchLdapUsers(query, limit = 25) {
     if (!searchEntries.length) {
       searchEntries = await ara(genis);
     }
-    const users = (searchEntries || [])
+    const users = searchEntries
       .map((u) => ({
         username: normalizeUsername(u.sAMAccountName),
         displayName: String(u.displayName || u.cn || ''),
@@ -537,15 +543,12 @@ async function searchLdapGroups(query, limit = 25) {
   const client = createClient();
   try {
     await client.bind(bindDn, bindPass);
-    const ara = async (filter) =>
-      (
-        await client.search(baseDn, {
-          filter,
-          scope: 'sub',
-          attributes: ['cn', 'description', 'sAMAccountName'],
-          sizeLimit: tavan
-        })
-      ).searchEntries || [];
+    const ara = (filter) =>
+      kayitAra(client, baseDn, {
+        filter,
+        attributes: ['cn', 'description', 'sAMAccountName'],
+        sizeLimit: tavan
+      });
     let girdiler = await ara(hizli);
     if (!girdiler.length) {
       girdiler = await ara(genis);
@@ -594,12 +597,10 @@ async function findLdapUserByUsername(username) {
   const client = createClient();
   try {
     await client.bind(bindDn, bindPass);
-    const { searchEntries } = await client.search(baseDn, {
+    const [user] = await kayitAra(client, baseDn, {
       filter: `(sAMAccountName=${escapeFilter(uname)})`,
-      scope: 'sub',
       attributes: USER_ATTRS
     });
-    const user = searchEntries[0];
     if (!user) {
       return null;
     }

@@ -32,6 +32,7 @@ const TABAN = {
   '@modelcontextprotocol/client': ['2.3.0', 'GHSA-6prh-2h8m-c8cw, GHSA-6qxp-vccf-f47h'],
   'ip-address': ['10.7.4', 'GHSA-rxp7-6hxx-x8q5 ve digerleri: SSRF siniflandirma, DoS'],
   tedious: ['20.6.0', 'GHSA-wwm4-gmj2-446j (XRAY-1207431)'],
+  ldapts: ['9.3.8', 'GHSA-56m3-jvhj-q9g7, GHSA-967v-gpv3-2ccp'],
   'react-router': ['7.18.2', 'GHSA-qwww-vcr4-c8h2'],
   'react-router-dom': ['7.18.2', 'GHSA-qwww-vcr4-c8h2'],
   // Derleme / gelistirme: uretim sunucusunda da `npm ci` + `vite build` ile kurulur;

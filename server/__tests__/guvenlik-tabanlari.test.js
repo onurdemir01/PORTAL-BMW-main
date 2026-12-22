@@ -38,6 +38,9 @@
 // 2026-12-22 (is #71 devami): MCP icin yalniz ISTEMCI paketi kullanilir (@modelcontextprotocol/client). Eski
 // paket sunucu tarafini da (hono, @hono/node-server) getiriyordu; portal onlari hic calistirmadigi halde her
 // taramada yeni kayit cikiyordu.
+//
+// 2026-12-23: ldapts 9.3.8 (iki yeni kayit). 7 gun dolmadan alindi: guvenlik duzeltmesi istisnasi (en dusuk
+// duzelten surum, kayit defteri imzasi + provenance dogrulandi, kurulum betigi ve yeni alt paket yok).
 'use strict';
 
 const { test } = require('node:test');
@@ -71,6 +74,8 @@ const TABAN = {
   '@azure/msal-node': { 7: '7.1.0' },
   // is #71: XRAY-1207431 / GHSA-wwm4-gmj2-446j.
   tedious: { 20: '20.6.0' },
+  // GHSA-56m3-jvhj-q9g7, GHSA-967v-gpv3-2ccp.
+  ldapts: { 9: '9.3.8' },
   // 2.3.0: GHSA-6prh-2h8m-c8cw, GHSA-6qxp-vccf-f47h.
   '@modelcontextprotocol/client': { 2: '2.3.0' },
   // 8.7.5: XRAY-1169476 / GHSA-cppf-2hm6-mrvm (is #52, 2026-11-20; Object.prototype kirlenmesi limiti kapatir).
