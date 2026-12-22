@@ -329,7 +329,7 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
   assert.deepEqual(adlar, [...TABAN, 'portal_playbook_jvm_heap', 'portal_playbook_ocp_pod']);
   assert.deepEqual(
     gor.mock.calls.map((c) => c.arguments[1]),
-    ['aitool:jvm_heap', 'aitool:gizli', 'aitool:ocp_pod']
+    ['LogX', 'Envanter', 'Performance', 'aitool:jvm_heap', 'aitool:gizli', 'aitool:ocp_pod']
   );
   assert.equal(gor.mock.calls[0].arguments[0], KULLANICI);
 
@@ -351,7 +351,7 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
     throw new Error('motor yok');
   });
   adlar = (await pt.getPortalTools(KULLANICI)).map((x) => x.name);
-  assert.deepEqual(adlar, TABAN);
+  assert.deepEqual(adlar, ['portal_logx_job_result']);
 });
 
 test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, pending ve sonradan sonuc', async (t) => {

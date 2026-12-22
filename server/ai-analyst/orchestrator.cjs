@@ -11,7 +11,7 @@
 const { getProvider, activeModel, getApiHeaders, httpsPost } = require('../ai/provider.cjs');
 const dt = require('../dynatrace/client.cjs');
 const instana = require('../instana/client.cjs');
-const { getPortalTools } = require('./portal-tools.cjs');
+const { getPortalTools, canUseTool } = require('./portal-tools.cjs');
 // genel amacli TTL cache, yalniz dynatrace'e ozel degil
 const toolCache = require('../dynatrace/cache.cjs');
 
@@ -345,13 +345,17 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
 // emit(event): SSE'ye yazan callback
 async function orchestrate({ messages, sources, instanaEnv, emit, user = {} }) {
   const deadline = Date.now() + BUDGET_MS;
-  const tools = await buildToolset({ ...sources, instanaEnv, user });
+  // Izleme verisi Performance sayfasinin yetkisine baglidir (uclari da ayni kapidadir).
+  const kaynaklar = (await canUseTool(user, 'Performance'))
+    ? { ...sources }
+    : { dynatrace: false, instana: false };
+  const tools = await buildToolset({ ...kaynaklar, instanaEnv, user });
   if (tools.length === 0) {
     throw new Error('Kullanılabilir MCP aracı yok (kaynak seçimini/bağlantıları kontrol edin).');
   }
   emit({ type: 'status', text: `${tools.length} araç yüklendi, analiz başlıyor…` });
 
-  const system = await buildSystemPrompt({ ...sources, user });
+  const system = await buildSystemPrompt({ ...kaynaklar, user });
   const runner = getProvider() === 'openai' ? runOpenAI : runAnthropic;
   await runner({ system, messages, tools, emit, deadline });
 }

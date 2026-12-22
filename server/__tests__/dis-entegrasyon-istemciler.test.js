@@ -509,6 +509,7 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       logUsage: async () => {},
       createConversation: async () => 11,
       appendMessage: async () => {},
+      ownsConversation: async (_u, id) => id === 11,
       listConversations: async () => [{ id: 11, title: 'Chat' }],
       getConversation: async (_u, id) => (id === '11' ? { id: 11, messages: [] } : null),
       deleteConversation: async (_u, id) => id === '11',

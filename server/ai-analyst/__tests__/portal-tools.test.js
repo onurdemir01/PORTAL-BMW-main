@@ -5,10 +5,13 @@
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
-const { test } = require('node:test');
+const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const runnerMod = require('../../ansible/runner.cjs');
 const { getPortalTools, _setQuickCheckDelayMs } = require('../portal-tools.cjs');
+
+// Sayfa yetkileri acik (kapali hali: yetki-sinirlari.test.js).
+mock.method(require('../../auth/visibility.cjs'), 'canSee', async () => true);
 
 // Gercek 2s'lik gecikmeleri beklemeden "hic terminal olmuyor" senaryolarini hizli test et.
 _setQuickCheckDelayMs(5);
