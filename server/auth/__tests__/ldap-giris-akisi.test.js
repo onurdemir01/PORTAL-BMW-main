@@ -19,6 +19,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const { ldaptsKayitlari } = require('../../__tests__/fixtures/ldapts-kaydi.cjs');
+
 const ldaptsYol = require.resolve('ldapts');
 const LDAP_YOL = path.join(__dirname, '..', 'ldap.cjs');
 
@@ -48,7 +50,7 @@ class SahteClient {
     if (durum.aramaHatasi) {
       throw durum.aramaHatasi;
     }
-    return { searchEntries: durum.kayitlar };
+    return { searchEntries: ldaptsKayitlari(durum.kayitlar, opts.attributes) };
   }
 }
 
@@ -285,10 +287,10 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   // yedek alanlar: posta yoksa UPN, ad yoksa cn / girilen ad, birim yedekleri; posta da yoksa uyari
   durum.kayitlar = [
     kisi({
-      mail: '',
+      mail: undefined,
       userPrincipalName: 'ali@ornek.invalid',
-      displayName: '',
-      department: '',
+      displayName: undefined,
+      department: undefined,
       physicalDeliveryOfficeName: 'Istanbul',
       jpegPhoto: foto.toString('base64')
     })
@@ -300,10 +302,10 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   assert.match(p.avatarUrl, /^data:image\/jpeg;base64,/);
   durum.kayitlar = [
     kisi({
-      mail: '',
-      displayName: '',
-      cn: '',
-      department: '',
+      mail: undefined,
+      displayName: undefined,
+      cn: undefined,
+      department: undefined,
       ou: 'MW',
       memberOf: USER_G,
       thumbnailPhoto: [foto]
@@ -375,7 +377,7 @@ test("LD4 TLS: ldaps'ta doğrulama açık, bilinçli kapatma, CA dosyası; ldap'
 test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, istemci kapanır', async () => {
   const { findLdapUserByUsername } = yukle();
   durum.kayitlar = [
-    kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] })
+    kisi({ mail: undefined, userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] })
   ];
   assert.deepEqual(await findLdapUserByUsername(' Ali.Veli '), {
     username: 'ali.veli',
@@ -434,13 +436,12 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
   durum.kayitlar = [
     kisi({
       sAMAccountName: undefined,
-      displayName: '',
-      cn: '',
-      mail: '',
-      department: '',
-      physicalDeliveryOfficeName: '',
+      displayName: undefined,
+      cn: undefined,
+      mail: undefined,
+      department: undefined,
       ou: 'MW',
-      title: '',
+      title: undefined,
       mobile: '555'
     })
   ];
@@ -454,7 +455,7 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
     avatarUrl: null
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(mail=x\\2a\\28y\\29@ornek.invalid)');
-  durum.kayitlar = [kisi({ department: '', ou: '' })];
+  durum.kayitlar = [kisi({ department: undefined })];
   const p = await findLdapUserByEmail('a@ornek.invalid');
   assert.equal(p.department, null);
   assert.equal(p.phone, null);
