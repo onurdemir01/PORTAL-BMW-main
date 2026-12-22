@@ -25,6 +25,7 @@ const TOOLS_CACHE_TTL_MS = 2 * 60_000;
 
 // ad cakismasini onlemek icin
 const INSTANA_PREFIX = 'instana__';
+const PORTAL_PREFIX = 'portal_';
 const DYNATRACE_SEKMELERI = ['Perf:problems', 'Perf:events', 'Perf:entities', 'Perf:metrics'];
 
 // ── Tool seti kurulumu ────────────────────────────────────────────────────────
@@ -42,6 +43,21 @@ async function buildToolset({
   // kendisi kurar. user (username/role) rate-limit + (ileride) yetki baglami icin.
   tools.push(...(await getPortalTools(user)));
 
+  // Uzak (MCP) arac portal aracinin adini alamaz: istem ve yetki o ada gore yazilir. Yinelenen ad da sunulmaz;
+  // saglayici ayni adi iki kez gorunce istegin TAMAMINI reddeder.
+  const uzakEkle = (kaynak, arac) => {
+    const ayrilmis =
+      arac.name.startsWith(PORTAL_PREFIX) ||
+      (kaynak !== 'Instana' && arac.name.startsWith(INSTANA_PREFIX));
+    if (ayrilmis || tools.some((t) => t.name === arac.name)) {
+      console.warn(
+        `[AI-Analyst] ${kaynak} araci sunulmadi (ad ayrilmis ya da yinelenen): ${JSON.stringify(arac.name)}`
+      );
+      return;
+    }
+    tools.push(arac);
+  };
+
   if (dynatrace) {
     // listToolsFull() her /chat isteginde MCP'ye gercek bir JSON-RPC round-trip yapiyordu
     // (getEnvironments/getServerInstructions'in aksine bunun kendi cache'i yoktu) — eszamanli
@@ -52,7 +68,7 @@ async function buildToolset({
       toolCache.set('ai:dt:listToolsFull', dtTools);
     }
     for (const t of dtTools) {
-      tools.push({
+      uzakEkle('Dynatrace', {
         name: t.name,
         description: t.description,
         inputSchema: t.inputSchema,
@@ -69,7 +85,7 @@ async function buildToolset({
       toolCache.set(instanaCacheKey, inTools);
     }
     for (const t of inTools) {
-      tools.push({
+      uzakEkle('Instana', {
         name: INSTANA_PREFIX + t.name,
         description: `[Instana ${instanaEnv}] ${t.description}`,
         inputSchema: t.inputSchema,
