@@ -285,6 +285,92 @@ test('OCO talebi: pencere KAPANMADAN timeout olmaz, KAPANINCA tetiklenmez', asyn
   });
 });
 
+// ZAMANLAMASI IPTAL EDILEN IS BASLAMAZ (2026-12-23): Admin zamanlamayi iptal ettiyse, talebi acik kalmis
+// olsa bile sonradan gelen onay isi baslatmaz. Kayit okunamazsa bu tur beklenir, sonraki turda yeniden bakilir.
+test('zamanlama kaydi iptal edilmis talep onaylansa da baslatilmaz; kayit okunamazsa bu tur beklenir', async (t) => {
+  const ocoStore = require('../../oco/store.cjs');
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(ocoStore, 'markApprovedLaunched', async () => true);
+  const oku = t.mock.method(ocoStore, 'get', async () => null);
+  await withEnv({ ...SMART_ENV, SMART_TICKET_TIMEOUT_MINUTES: undefined }, async () => {
+    const dene = async (kayit) => {
+      oku.mock.mockImplementation(async (id) => {
+        assert.strictEqual(id, 5);
+        if (kayit instanceof Error) {
+          throw kayit;
+        }
+        return kayit;
+      });
+      const talep = { ...ticketAgedMinutes(5), pendingLaunch: { ocoRecordId: 5 } };
+      const { poller, marks, claims, restore } = loadPollerWith({
+        tickets: [talep],
+        statusFor: () => ({ completed: true, rejected: false, stateName: 'Tamamlandı' })
+      });
+      let launched = 0;
+      try {
+        poller.startPoller(async () => {
+          launched++;
+          return { jobId: 9 };
+        });
+        await poller.tick();
+      } finally {
+        poller.stopPoller();
+        restore();
+      }
+      return { launched, marks, claims };
+    };
+
+    const iptal = await dene({ status: 'CANCELLED' });
+    assert.strictEqual(iptal.launched, 0, 'iptal edilen zamanlama onayla yeniden basladi');
+    assert.strictEqual(iptal.claims.length, 0);
+    assert.deepStrictEqual(
+      iptal.marks.map((m) => [m.status, m.resolved, m.expected]),
+      [['CANCELLED', true, 'PENDING']]
+    );
+
+    const okunamadi = await dene(new Error('DB yok'));
+    assert.strictEqual(okunamadi.launched, 0, 'kayit okunamadan is basladi');
+    assert.strictEqual(okunamadi.marks.length, 0, 'okunamayan kayit talebi kapatti');
+
+    for (const acik of [{ status: 'PENDING_APPROVAL' }, null]) {
+      assert.strictEqual((await dene(acik)).launched, 1, JSON.stringify(acik));
+    }
+  });
+});
+
+// Onay pencereden once gelirse is AWX'e zamanlanir; numara talep satirinda da durur (kayda yazim duserse tek iz odur).
+test('onay sonrasi zamanlanan talep SCHEDULED kapanir ve AWX zamanlama numarasini tasir', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  await withEnv({ ...SMART_ENV, SMART_TICKET_TIMEOUT_MINUTES: undefined }, async () => {
+    for (const [awxScheduleId, metin] of [
+      [55, 'Onay alındı; iş 01.12 22:00 zamanlandı (AWX schedule #55).'],
+      [null, 'Onay alındı; iş 01.12 22:00 zamanlandı.']
+    ]) {
+      const { poller, marks, restore } = loadPollerWith({
+        tickets: [ticketAgedMinutes(5)],
+        statusFor: () => ({ completed: true, rejected: false, stateName: 'Tamamlandı' })
+      });
+      try {
+        poller.startPoller(async () => ({
+          jobId: null,
+          scheduled: true,
+          runAtText: '01.12 22:00',
+          awxScheduleId
+        }));
+        await poller.tick();
+        assert.deepStrictEqual(
+          marks.map((m) => [m.status, m.errorMessage, m.expected]),
+          [['SCHEDULED', metin, 'LAUNCHING']]
+        );
+      } finally {
+        poller.stopPoller();
+        restore();
+      }
+    }
+  });
+});
+
 test('sinirsizda bekleyen talep (30 gun) TIMEOUT OLMAZ', async () => {
   await withEnv({ ...SMART_ENV, SMART_TICKET_TIMEOUT_MINUTES: undefined }, async () => {
     let launched = 0;

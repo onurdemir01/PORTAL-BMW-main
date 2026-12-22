@@ -15,7 +15,7 @@
 //   YKP6 kosu: on kontrol kapisi (sahip, DONE/OK, 15 dk, onay metni, engel, uyari onayi), G+T+L,
 //        govdedeki hedef/parametre YOK SAYILIR, yeniden olcum (envanter uretime dondu -> red)
 //   YKP7 AWX degiskenleri yuttu: is iptal, kilit o ise bagli, satir FAILED
-//   YKP8 /durum: maskeli, artimli (since), playbook baglamasi, AWX okunamadi 424, arsiv yedegi
+//   YKP8 /durum: maskeli, istemcide olmayan kisim (since), playbook baglamasi, AWX okunamadi 424, arsiv yedegi
 //   YKP9 /durdur: iptal + durdur kipi, satirdan kimlik, denetim
 //   YKP10 senaryolar: dogrulama, sha256, yumusak silme
 //   YKP11 karsilastir: kararVer DB adimlariyla; on kontrol karsilastirilmaz
@@ -1957,7 +1957,7 @@ test(
 );
 
 test(
-  'YKP8 /durum: maskeli artimli cikti, playbook baglamasi, okunamadi ve arsiv',
+  'YKP8 /durum: maskeli cikti, since ile yalniz yeni kisim, playbook baglamasi, okunamadi ve arsiv',
   { timeout: 10000 },
   async () => {
     sifirla();
@@ -1968,7 +1968,6 @@ test(
     assert.equal(r.statusCode, 200);
     assert.equal(r.body.finished, false);
     assert.ok(!r.body.output.includes(AWX_CIKTI_PAROLA), 'cikti maskelenmedi');
-    assert.deepEqual(D.ciktiCagri.at(-1)[2], { artimli: true }, 'suren is artimli okunmadi');
     const tam = r.body.output;
     r = await istek('GET', `/kosular/${id}/durum?since=5`);
     assert.deepEqual(
@@ -1977,7 +1976,7 @@ test(
     );
     r = await istek('GET', `/kosular/${id}/durum?since=999999`);
     assert.equal(r.body.outputOffset, 0, 'metinden uzun since tamamini dondurmedi');
-    // Bitti: tam cekim + sonuclandirma tetiklenir + set_stats maskeli doner.
+    // Bitti: sonuclandirma tetiklenir + set_stats maskeli doner.
     D.awxDurum = {
       ...D.awxDurum,
       status: 'successful',
@@ -1986,7 +1985,6 @@ test(
     D.sorgular = [];
     r = await istek('GET', `/kosular/${id}/durum`);
     assert.deepEqual([r.body.status, r.body.finished], ['successful', true]);
-    assert.deepEqual(D.ciktiCagri.at(-1)[2], { artimli: false });
     assert.equal(r.body.result.durum, 'OK');
     assert.doesNotMatch(JSON.stringify(r.body.result), /abc123/, 'set_stats maskelenmedi');
     await new Promise((s) => setImmediate(s));

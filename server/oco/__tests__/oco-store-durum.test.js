@@ -129,10 +129,10 @@ const sahteDb = {
     if (/^SELECT \* FROM oco_scheduled_launches WHERE id = \$1$/.test(s)) {
       return { rows: tablo.filter((r) => r.id === params[0]).map((r) => ({ ...r })) };
     }
-    if (s === "SELECT * FROM oco_scheduled_launches WHERE status = 'SCHEDULED'") {
-      return { rows: tablo.filter((r) => r.status === 'SCHEDULED') };
-    }
     let m;
+    if ((m = /^SELECT \* FROM oco_scheduled_launches WHERE status = '(\w+)'$/.exec(s))) {
+      return { rows: tablo.filter((r) => r.status === m[1]) };
+    }
     if ((m = /^SELECT TOP \((\d+)\) \* FROM oco_scheduled_launches ORDER BY id DESC$/.exec(s))) {
       return { rows: [...tablo].sort((a, b) => b.id - a.id).slice(0, Number(m[1])) };
     }
@@ -324,6 +324,10 @@ test('OS6 smart-first: talep aninda bilet yalniz SCHEDULED kaydi ceker', async (
   );
   assert.equal(durumu(a.id), 'PENDING_APPROVAL');
   assert.match(tablo[0].error_message, /talep aninda acildi \(#S1\)/);
+  assert.deepEqual(
+    (await store.listPendingApproval()).map((r) => [r.id, r.smartTicketId]),
+    [[a.id, 1]]
+  );
   // Artik poller'in listesinde yok: ikinci bilet acilamaz.
   assert.equal((await store.listScheduled()).length, 0);
   assert.equal(await store.markPendingApprovalAtRequest(a.id, {}), false);

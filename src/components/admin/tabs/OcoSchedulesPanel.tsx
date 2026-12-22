@@ -115,6 +115,9 @@ export default function OcoSchedulesPanel() {
     const msg = [
       `#${r.id} — ${r.templateName || 'servis'} (OCO ${r.ocoNumber}) iptal edilecek.`,
       r.awxScheduleId ? `AWX schedule #${r.awxScheduleId} SILINECEK.` : '',
+      r.status === 'PENDING_APPROVAL'
+        ? 'Bağlı Smart talebi de iptal edilecek: onay sonradan verilse bile iş başlamaz. Smart’taki kayıt açık kalır, Smart ekranından kapatın.'
+        : '',
       willStopJob ? "AWX'te ÇALIŞAN bir job varsa DURDURULACAK." : '',
       'Devam edilsin mi?'
     ]
@@ -302,9 +305,13 @@ export default function OcoSchedulesPanel() {
                     )}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
-                    {['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL', 'LAUNCHED'].includes(
-                      r.status
-                    ) && (
+                    {[
+                      'SCHEDULED',
+                      'AWX_SCHEDULED',
+                      'PENDING_APPROVAL',
+                      'LAUNCHING',
+                      'LAUNCHED'
+                    ].includes(r.status) && (
                       <button
                         type="button"
                         disabled={cancelling === r.id}

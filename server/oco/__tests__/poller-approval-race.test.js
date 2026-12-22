@@ -36,6 +36,7 @@ function loadPollerWith({ records, claimWins = true }) {
   const calls = [];
   const fakeStore = {
     listScheduled: async () => records,
+    listPendingApproval: async () => [],
     claimForLaunch: async (id) => {
       calls.push(['claim', id]);
       return claimWins ? records.find((r) => r.id === id) : null;

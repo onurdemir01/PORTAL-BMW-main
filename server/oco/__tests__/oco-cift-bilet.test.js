@@ -24,7 +24,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 
-function yukle({ records, biletler = new Map(), biletHatasi = null }) {
+function yukle({
+  records = [],
+  biletler = new Map(),
+  biletHatasi = null,
+  onayda = [],
+  talepler = {},
+  onayHatasi = null
+}) {
   const storePath = require.resolve('../store.cjs');
   const smartPath = require.resolve('../../smart/store.cjs');
   const pollerPath = require.resolve('../poller.cjs');
@@ -36,7 +43,25 @@ function yukle({ records, biletler = new Map(), biletHatasi = null }) {
     require.cache[p].loaded = true;
   };
   sahte(storePath, {
+    BILET_KAYIT: require('../store.cjs').BILET_KAYIT,
     listScheduled: async () => records,
+    listPendingApproval: async () => {
+      if (onayHatasi) {
+        throw onayHatasi;
+      }
+      return onayda;
+    },
+    ...Object.fromEntries(
+      ['markApprovedLaunched', 'markAwxScheduledAfterApproval', 'markApprovalResolved'].map(
+        (ad) => [
+          ad,
+          async (...a) => {
+            calls.push([ad, ...a]);
+            return true;
+          }
+        ]
+      )
+    ),
     claimForLaunch: async (id) => {
       calls.push(['claim', id]);
       return records.find((r) => r.id === id);
@@ -63,6 +88,7 @@ function yukle({ records, biletler = new Map(), biletHatasi = null }) {
     }
   });
   sahte(smartPath, {
+    getTicket: async (id) => talepler[id] ?? null,
     findByOcoRecordIds: async (ids) => {
       calls.push(['bilet-sorgu', ids]);
       if (biletHatasi) {
@@ -255,5 +281,78 @@ test('CB7 bilet aramasi kayit numarasini KESIN esler (12 ile 123 karismaz), en y
     } else {
       delete require.cache[smartPath];
     }
+  }
+});
+
+// Talep sonuclaninca kaydi Smart poller'i yazar; o yazma duserse ya da talep elle iptal edildiyse kayit sonsuza dek
+// "Smart onayi bekleniyor" kalirdi (AWX'te kosan is de ekranda gorunmezdi).
+test('CB8 onay bekleyen kayit talebin SON durumuna esitlenir; acik ya da yeni sonuclanan talebe dokunulmaz', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  const warn = t.mock.method(console, 'warn', () => {});
+  const simdi = new Date();
+  const once = (dk) => new Date(simdi.getTime() - dk * 60_000);
+  const talep = (id, status, ek = {}) => ({
+    id,
+    status,
+    externalTicketId: `E${id}`,
+    awxJobId: null,
+    errorMessage: null,
+    updatedAt: once(3),
+    ...ek
+  });
+  const talepler = {
+    1: talep(1, 'LAUNCHED', { awxJobId: 900 }),
+    2: talep(2, 'SCHEDULED'),
+    3: talep(3, 'CANCELLED'),
+    4: talep(4, 'REJECTED', { errorMessage: 'Onaylanmadi: yanlis saat' }),
+    5: talep(5, 'TIMEOUT'),
+    6: talep(6, 'PENDING'),
+    7: talep(7, 'LAUNCHING'),
+    8: talep(8, 'LAUNCHED', { updatedAt: once(1) }),
+    9: talep(9, 'TANINMAYAN')
+  };
+  const onayda = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, null].map((no, i) => ({
+    id: 100 + i,
+    smartTicketId: no,
+    runAt: '2026-12-01T22:00:00Z'
+  }));
+  let y = yukle({ onayda, talepler });
+  try {
+    await y.poller.tick(simdi);
+    assert.deepEqual(
+      y.calls.filter(([ad]) => ad.startsWith('mark')),
+      [
+        ['markApprovedLaunched', 100, 900],
+        [
+          'markAwxScheduledAfterApproval',
+          101,
+          { awxScheduleId: null, runAt: '2026-12-01T22:00:00Z' }
+        ],
+        [
+          'markApprovalResolved',
+          102,
+          { status: 'CANCELLED', message: 'Smart talebi E3 kapandı (CANCELLED).' }
+        ],
+        ['markApprovalResolved', 103, { status: 'CANCELLED', message: 'Onaylanmadi: yanlis saat' }],
+        [
+          'markApprovalResolved',
+          104,
+          { status: 'FAILED', message: 'Smart talebi E5 kapandı (TIMEOUT).' }
+        ]
+      ]
+    );
+    assert.equal(y.launches.length, 0, 'onay bekleyen kayit baslatildi');
+  } finally {
+    y.restore();
+  }
+
+  // Esitleme dusse de saati gelen kayitlar baslatilir.
+  y = yukle({ records: [kayit(1)], onayHatasi: new Error('DB yok') });
+  try {
+    await y.poller.tick(simdi);
+    assert.deepEqual(y.launches, [1]);
+    assert.match(String(warn.mock.calls.at(-1).arguments[0]), /talebine esitlenemedi/);
+  } finally {
+    y.restore();
   }
 });

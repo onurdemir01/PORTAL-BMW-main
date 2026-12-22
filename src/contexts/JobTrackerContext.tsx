@@ -123,10 +123,11 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
             )
           );
           if (terminal) {
+            // Daha once gelen metin varsa korunur: son okuma dusmus olabilir, cikti "yok" degildir.
             if (!r.output && (r.status === 'failed' || r.status === 'error')) {
               setJobs((prev) =>
                 prev.map((j) =>
-                  j.id === id
+                  j.id === id && !j.output
                     ? {
                         ...j,
                         output:

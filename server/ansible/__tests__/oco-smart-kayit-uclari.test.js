@@ -3,7 +3,11 @@
 //   OK1 /ss/oco/scheduled/all: suzgecler store'a, tavan 500; modul etiketi (ScaleX / Self Service)
 //   OK2 admin-cancel: yok 404, sonuclanmis 400; AWX schedule'in baslattigi kosan isler iptal, schedule silinir
 //       (404 = zaten yok); silinemezse kayit DEGISMEZ; calisan is iptal edilemezse kayit DEGISMEZ; yaris 409; denetim
+//   OK3 admin-cancel, onay bekleyen kayit: once bagli Smart talebi kapanir; onay gelmisse kayit DEGISMEZ; talebi
+//       zaten kapali kayit kapatilabilir; tetiklenmekte olan kayit 409, takilan kapanir; AWX zamanlama numarasi
+//       yazilamamis kayit, AWX'te bekleyen zamanlama varken kapanmaz
 //   OK4 smart-ticket status / detail: sahiplik (harf duyarsiz, Admin), gizli degisken maskeli; /mine son tarih alanlari
+//   OK5 smart-ticket cancel: sahiplik, yalniz PENDING; bagli zamanlama kaydi da kapanir (yazilamazsa iptal gecerli)
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -23,6 +27,13 @@ const awx = http.createServer((req, res) => {
   };
   if (req.method === 'GET' && u.pathname === '/api/v2/jobs/') {
     return json(200, { results: AWX.isler });
+  }
+  if (req.method === 'GET' && u.pathname === '/api/v2/schedules/') {
+    const ad = u.searchParams.get('name__startswith');
+    const bekleyen = u.searchParams.get('next_run__isnull') === 'false';
+    return json(200, {
+      results: AWX.zamanlamalar.filter((z) => z.name.startsWith(ad) && (!bekleyen || z.next_run))
+    });
   }
   if (req.method === 'DELETE' && /^\/api\/v2\/schedules\/\d+\/$/.test(u.pathname)) {
     if (AWX.silHata) {
@@ -161,7 +172,13 @@ after(() => {
   }
 });
 beforeEach((t) => {
-  Object.assign(AWX, { istekler: [], isler: [], silHata: null, iptalHata: null });
+  Object.assign(AWX, {
+    istekler: [],
+    isler: [],
+    zamanlamalar: [],
+    silHata: null,
+    iptalHata: null
+  });
   denetim.length = 0;
   t.mock.method(console, 'warn', () => {});
   t.mock.method(ocoStore, 'get', async () => kayit());
@@ -268,6 +285,132 @@ test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez'
   assert.equal(r.status, 409);
 });
 
+test('OK3 onay bekleyen zamanlama: Smart talebiyle birlikte kapanir', async (t) => {
+  const uc = 'post /api/ansible/ss/oco/scheduled/:id/admin-cancel';
+  const iste = () => cagir(uc, { params: { id: '5' } });
+  const sira = [];
+  let talep = bilet({ pendingLaunch: { ocoRecordId: 5 } });
+  let iptalOlur = true;
+  t.mock.method(smartStore, 'getTicket', async (id) => (id === 7 ? talep : null));
+  t.mock.method(smartStore, 'findByOcoRecordIds', async (ids) => {
+    assert.deepEqual(ids, [5]);
+    return new Map(talep ? [[5, talep]] : []);
+  });
+  const iptal = t.mock.method(smartStore, 'cancelTicket', async () => {
+    sira.push('talep');
+    return iptalOlur ? { ...talep, status: 'CANCELLED' } : null;
+  });
+  ocoStore.adminCancel.mock.mockImplementation(async () => {
+    sira.push('kayit');
+    return kayit({ status: 'CANCELLED' });
+  });
+
+  // Kayitta talep numarasi olsa da olmasa da (eski kayit) bagli talep bulunur ve KAYITTAN ONCE kapanir.
+  for (const ek of [
+    { status: 'PENDING_APPROVAL', smartTicketId: 7 },
+    { status: 'PENDING_APPROVAL', smartTicketId: null },
+    { status: 'SCHEDULED', smartTicketId: null }
+  ]) {
+    sira.length = 0;
+    ocoStore.get.mock.mockImplementation(async () => kayit({ awxScheduleId: null, ...ek }));
+    const r = await iste();
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(sira, ['talep', 'kayit'], JSON.stringify(ek));
+    assert.match(
+      r.body.note,
+      /Smart talebi SM-1 Portal'da iptal edildi \(Smart'taki kayıt açık kalır/
+    );
+    assert.deepEqual(iptal.mock.calls.at(-1).arguments.slice(0, 3), [7, 'adm1', true]);
+  }
+
+  // Onay bu arada geldi (ya da zaten gelmisti): is baslayacak, kayit "iptal" YAZILMAZ.
+  ocoStore.get.mock.mockImplementation(async () =>
+    kayit({ status: 'PENDING_APPROVAL', awxScheduleId: null, smartTicketId: 7 })
+  );
+  for (const durum of ['LAUNCHING', 'SCHEDULED', 'LAUNCHED']) {
+    sira.length = 0;
+    talep = bilet({ status: durum });
+    const r = await iste();
+    assert.equal(r.status, 409, durum);
+    assert.match(r.body.message, /Smart onayı gelmiş \(talep SM-1\); kayıt DEĞİŞTİRİLMEDİ/);
+    assert.deepEqual(sira, [], `${durum}: onaylanmis talebin kaydi kapatildi`);
+  }
+  // Yaris: talep okundugunda bekliyordu, iptal yazilirken onaylandi.
+  iptalOlur = false;
+  sira.length = 0;
+  talep = bilet();
+  smartStore.getTicket.mock.mockImplementation(async () => {
+    const simdiki = talep;
+    talep = bilet({ status: 'LAUNCHING' });
+    return simdiki;
+  });
+  assert.equal((await iste()).status, 409);
+  assert.deepEqual(sira, ['talep'], 'yaristan sonra kayit kapatildi');
+
+  // Talebi daha once kapanmis (ya da silinmis) takili kayit artik kapatilabilir.
+  for (const son of [bilet({ status: 'CANCELLED' }), bilet({ status: 'TIMEOUT' }), null]) {
+    sira.length = 0;
+    smartStore.getTicket.mock.mockImplementation(async () => son);
+    assert.equal((await iste()).status, 200);
+    assert.deepEqual(sira, ['kayit']);
+  }
+
+  // Talep okunamazsa hicbir sey kapatilmaz.
+  sira.length = 0;
+  smartStore.getTicket.mock.mockImplementation(async () => {
+    throw new Error('DB yok');
+  });
+  assert.equal((await iste()).status, 500);
+  assert.deepEqual(sira, []);
+
+  // Tetikleme saniyeler surer: yeni baslayan beklenir, Portal o sirada kapandigi icin takilan kapatilabilir.
+  const tetiklenen = (dk) =>
+    ocoStore.get.mock.mockImplementation(async () =>
+      kayit({
+        status: 'LAUNCHING',
+        awxScheduleId: null,
+        updatedAt: new Date(Date.now() - dk * 60_000)
+      })
+    );
+  tetiklenen(14);
+  let r = await iste();
+  assert.equal(r.status, 409);
+  assert.match(r.body.message, /şu anda tetikleniyor/);
+  assert.deepEqual(sira, []);
+  tetiklenen(NaN); // tarihi okunamayan kayit takili sayilmaz
+  assert.equal((await iste()).status, 409);
+  tetiklenen(16);
+  r = await iste();
+  assert.equal(r.status, 200);
+  assert.match(r.body.note, /AWX'te başlamış iş olup olmadığını kontrol edin/);
+
+  // AWX zamanlama numarasi kayda yazilamamis: AWX'te bekleyen zamanlama varken "iptal edildi" denmez.
+  sira.length = 0;
+  ocoStore.get.mock.mockImplementation(async () => kayit({ awxScheduleId: null }));
+  AWX.zamanlamalar = [
+    { id: 61, name: 'PORTAL_OCO_22500001_41_1', next_run: '2026-12-01T22:00:00Z' },
+    { id: 62, name: 'PORTAL_OCO_22500001_41_2', next_run: null },
+    { id: 63, name: 'PORTAL_OCO_22500001_410_1', next_run: '2026-12-01T22:00:00Z' }
+  ];
+  r = await iste();
+  assert.equal(r.status, 409);
+  assert.match(r.body.message, /bekleyen zamanlama var: #61\. Bu kayda ait olanı AWX'ten silip/);
+  assert.deepEqual(sira, []);
+  AWX.zamanlamalar.shift();
+  r = await iste();
+  assert.equal(r.status, 200);
+  assert.match(r.body.note, /AWX'te bu OCO için bekleyen zamanlama yok/);
+  assert.ok(
+    !AWX.istekler.some((x) => /schedule=null|schedules\/null/.test(x)),
+    'numarasiz kayit icin silme adimlari calisti'
+  );
+  // AWX sunucusu portaldan kaldirilmissa denetlenemez: kayit kapanmaz.
+  sira.length = 0;
+  ocoStore.get.mock.mockImplementation(async () => kayit({ awxScheduleId: null, awxServerId: 9 }));
+  assert.equal((await iste()).status, 404);
+  assert.deepEqual(sira, []);
+});
+
 test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async (t) => {
   const al = t.mock.method(smartStore, 'getTicket', async () => bilet());
   for (const uc of [
@@ -312,4 +455,59 @@ test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async
   assert.equal(m.body.tickets.length, 2);
   assert.ok(!JSON.stringify(m.body).includes(PAROLA), 'mine ham paketi tasidi');
   assert.ok('deadline' in m.body.tickets[0]);
+});
+
+test('OK5 smart talep iptali: sahiplik, yalniz bekleyen talep, bagli zamanlama kaydi da kapanir', async (t) => {
+  const iste = (user = KULLANICI, body = {}) =>
+    cagir('post /api/ansible/ss/smart-ticket/:id/cancel', { params: { id: '7' }, user, body });
+  let talep = null;
+  t.mock.method(smartStore, 'getTicket', async () => talep);
+  const iptal = t.mock.method(smartStore, 'cancelTicket', async () => ({
+    ...talep,
+    status: 'CANCELLED'
+  }));
+  const kayitIptal = t.mock.method(ocoStore, 'cancelBy', async () =>
+    kayit({ status: 'CANCELLED' })
+  );
+
+  assert.equal((await iste()).status, 404);
+  talep = bilet({ username: 'baskasi' });
+  assert.equal((await iste()).status, 403);
+  talep = bilet({ status: 'LAUNCHED' });
+  assert.equal((await iste()).status, 409);
+  assert.equal(iptal.mock.callCount(), 0, 'reddedilen istek talebi iptal etti');
+
+  // Zamanlamadan dogmayan talep: kayit aranmaz.
+  talep = bilet();
+  let r = await iste();
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.smartRecordStillOpen, true);
+  assert.equal(kayitIptal.mock.callCount(), 0);
+
+  // Zamanlamadan dogan talep: kayit da kapanir; iptal eden ve gerekce yazilir.
+  talep = bilet({ pendingLaunch: { ocoRecordId: 5 } });
+  await iste();
+  assert.deepEqual(kayitIptal.mock.calls[0].arguments, [
+    5,
+    { cancelledBy: 'OrnekKisi', note: 'Smart talebi SM-1 iptal edildi.' }
+  ]);
+  await iste(ADMIN, { note: ' yanlis saat ' });
+  assert.deepEqual(kayitIptal.mock.calls[1].arguments, [
+    5,
+    { cancelledBy: 'adm1', note: 'yanlis saat' }
+  ]);
+
+  // Yaris: talep bu arada onaylandi -> 409, kayda dokunulmaz.
+  iptal.mock.mockImplementation(async () => null);
+  assert.equal((await iste()).status, 409);
+  assert.equal(kayitIptal.mock.callCount(), 2);
+
+  // Kayit yazilamazsa talebin iptali yine gecerlidir.
+  iptal.mock.mockImplementation(async () => ({ ...talep, status: 'CANCELLED' }));
+  kayitIptal.mock.mockImplementation(async () => {
+    throw new Error('DB yok');
+  });
+  r = await iste();
+  assert.equal(r.status, 200);
+  assert.equal(r.body.status, 'CANCELLED');
 });

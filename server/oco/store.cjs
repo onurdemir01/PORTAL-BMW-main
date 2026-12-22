@@ -178,6 +178,14 @@ async function listScheduled() {
   return rows.map(rowToRec);
 }
 
+/** Smart onayi bekleyen kayitlar (poller bunlari talebin son durumuna esitler). */
+async function listPendingApproval() {
+  const { rows } = await db.query(
+    `SELECT * FROM oco_scheduled_launches WHERE status = 'PENDING_APPROVAL'`
+  );
+  return rows.map(rowToRec);
+}
+
 /**
  * Kullanicinin GOREBILECEGI kayitlar: KENDI olusturduklari + GRUBUNUN.
  *
@@ -544,6 +552,7 @@ module.exports = {
   createAwxScheduled,
   get,
   listScheduled,
+  listPendingApproval,
   listAll,
   listForUser,
   canManage,

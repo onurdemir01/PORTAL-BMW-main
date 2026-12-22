@@ -1091,20 +1091,8 @@ function awxIstegi(req, res, govde) {
     if (!is) {
       return gonder(404, { detail: 'Not found.' });
     }
-    // `start_line` YOKSA tam cekimdir; yalniz o gecikir. Varsa GERCEK AWX gibi o
-    // satirdan sonrasi doner (runner bindirme satirini dogrular; tum metni donmek
-    // artimli yolu her seferinde tam cekime dusururdu).
-    const tam = !u.searchParams.has('start_line');
-    if (tam) {
-      return gonder(200, is.stdout, a.ciktiGecikmeMs);
-    }
-    return gonder(
-      200,
-      is.stdout
-        .split('\n')
-        .slice(Number(u.searchParams.get('start_line')) || 0)
-        .join('\n')
-    );
+    // GERCEK AWX gibi: duz metinde satir araligi (`start_line`) yoktur, hep butun metin doner.
+    return gonder(200, is.stdout, a.ciktiGecikmeMs);
   }
   m = /^\/api\/v2\/jobs\/(\d+)\/cancel\/$/.exec(p);
   if (req.method === 'POST' && m) {
@@ -1250,8 +1238,7 @@ sim.baslatmalar = () =>
   sim.kayit.awxIstekleri.filter((r) => r.method === 'POST' && /\/launch\/$/.test(r.yol));
 sim.iptaller = () =>
   sim.kayit.awxIstekleri.filter((r) => r.method === 'POST' && /\/cancel\/$/.test(r.yol));
-sim.tamCiktiOkumalari = () =>
-  sim.kayit.awxIstekleri.filter((r) => /\/stdout\/$/.test(r.yol) && !/start_line=/.test(r.sorgu));
+sim.ciktiOkumalari = () => sim.kayit.awxIstekleri.filter((r) => /\/stdout\/$/.test(r.yol));
 sim.denetimde = (action) => sim.kayit.denetim.filter((d) => d.action === action);
 sim.islemler = (durum) => sim.kayit.islemler.filter((r) => !durum || r.status === durum);
 

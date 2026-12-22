@@ -199,11 +199,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
       }
       if (/^\/api\/(?:controller\/)?v2\/jobs\/\d+\/stdout/.test(p) && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        if (u.searchParams.get('start_line')) {
-          res.end('line two\nline three\nline four');
-        } else {
-          res.end('line one\nline two\nline three');
-        }
+        res.end('line one\nline two\nline three');
         return;
       }
       if (/^\/api\/(?:controller\/)?v2\/jobs\/\d+\/cancel\/$/.test(p) && req.method === 'POST') {
@@ -391,7 +387,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   await assert.rejects(() => runner.getJobStateOnServer(1, 808), /durumu.*yok/);
   jobStateOverride = null;
 
-  // Incremental stdout + normal launch on server
+  // stdout + normal launch on server
   const launchRes = await runner.launchJobOnServer(
     1,
     10,
@@ -401,10 +397,9 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
     { anketBellegi: true }
   );
   assert.deepEqual(launchRes.ignoredFields, ['limit', 'extra_vars.ignored_var']);
-  const fullOut = await runner.getJobOutputOnServer(1, 808, { artimli: true });
-  assert.equal(fullOut.artimliKullanildi, false);
-  const incOut = await runner.getJobOutputOnServer(1, 808, { artimli: true });
-  assert.equal(incOut.artimliKullanildi, true);
+  assert.deepEqual(await runner.getJobOutputOnServer(1, 808), {
+    output: 'line one\nline two\nline three'
+  });
 
   // Cancel flows: 202 ok, viaToken 401, 405 terminal, 405 still running, 403 still running, 403 state missing
   assert.equal((await runner.cancelJobOnServer(1, 808)).canceled, true);

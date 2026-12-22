@@ -243,7 +243,6 @@ sahte('../../ansible/runner.cjs', {
     return { canceled: true };
   }
 });
-sahte('../../ansible/job-stdout-cache.cjs', { sil: () => {} });
 
 const ar = require('../araclar.cjs');
 const dg = require('../dogrula.cjs');

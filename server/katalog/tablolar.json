@@ -90,14 +90,14 @@
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2747",
+        "dosya": "server/ansible/runner.cjs:2687",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2795",
+        "dosya": "server/ansible/runner.cjs:2735",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       },
@@ -116,11 +116,11 @@
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2816"
+        "dosya": "server/ansible/runner.cjs:2756"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
-    "notlar": "Sır içerir: ekrandan girilen token şifreli (enc:v1), eski parola / client_secret silinene kadar düz metin olabilir; tam yedekte dikkat (server/db/full-backup.cjs:99).",
+    "notlar": "Sır içerir: ekrandan girilen token şifreli (enc:v1), eski parola / client_secret silinene kadar düz metin olabilir; tam yedekte dikkat (server/db/full-backup.cjs:100).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -133,8 +133,8 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:3956",
-        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5805)",
+        "dosya": "server/ansible/runner.cjs:3896",
+        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5745)",
         "ne_zaman": "Her iş başlatmada"
       },
       {
@@ -200,7 +200,7 @@
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6266"
+        "dosya": "server/ansible/runner.cjs:6257"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -233,21 +233,21 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6606",
+        "dosya": "server/ansible/runner.cjs:6597",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
       {
         "tur": "portal",
         "ad": "Retirement iş çıktısı",
-        "dosya": "server/retirement/is-ciktisi.cjs:757",
+        "dosya": "server/retirement/is-ciktisi.cjs:752",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Retirement çıktısı alındığında"
       },
       {
         "tur": "portal",
         "ad": "Yük Testi poller çıktı arşivi (maskeli stdout)",
-        "dosya": "server/nginx-loadtest/poller.cjs:384",
+        "dosya": "server/nginx-loadtest/poller.cjs:382",
         "nasil": "yoksa INSERT (varlık kontrolü :266)",
         "ne_zaman": "Yük Testi koşusu bitince"
       }
@@ -255,7 +255,7 @@
     "okuyanlar": [
       {
         "ad": "Retirement iş çıktısı görüntüleme",
-        "dosya": "server/retirement/is-ciktisi.cjs:664"
+        "dosya": "server/retirement/is-ciktisi.cjs:663"
       },
       {
         "ad": "Yük Testi koşu çıktısı",
@@ -356,8 +356,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3316",
-        "nasil": "upsert (UPDATE, yoksa INSERT :2833)",
+        "dosya": "server/ansible/runner.cjs:3256",
+        "nasil": "upsert (UPDATE, yoksa INSERT :2773)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -371,7 +371,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3272"
+        "dosya": "server/ansible/runner.cjs:3212"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3301",
+        "dosya": "server/ansible/runner.cjs:3241",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -411,11 +411,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:4866"
+        "dosya": "server/ansible/runner.cjs:4806"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:4910"
+        "dosya": "server/ansible/runner.cjs:4850"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -432,8 +432,8 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:3203",
-        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2743)",
+        "dosya": "server/ansible/runner.cjs:3143",
+        "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2683)",
         "ne_zaman": "Admin kaydettiğinde"
       },
       {
@@ -447,7 +447,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:3117"
+        "dosya": "server/ansible/runner.cjs:3057"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -487,7 +487,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:3127"
+        "dosya": "server/ansible/runner.cjs:3067"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -729,7 +729,7 @@
       {
         "tur": "portal",
         "ad": "DB housekeeping durumu ('db_housekeeping:last_run')",
-        "dosya": "server/db/housekeeping.cjs:462",
+        "dosya": "server/db/housekeeping.cjs:460",
         "nasil": "upsert",
         "ne_zaman": "Her housekeeping kosusu"
       },
@@ -771,8 +771,8 @@
       {
         "tur": "portal",
         "ad": "Tam DB yedegi son kosu ('db_full_backup:last_run')",
-        "dosya": "server/db/full-backup.cjs:198",
-        "nasil": "upsert (INSERT :190)",
+        "dosya": "server/db/full-backup.cjs:233",
+        "nasil": "upsert (INSERT :225)",
         "ne_zaman": "Her tam yedek kosusu"
       }
     ],
@@ -811,11 +811,11 @@
       },
       {
         "ad": "Tam DB yedegi durumu ('db_full_backup:last_run')",
-        "dosya": "server/db/full-backup.cjs:215"
+        "dosya": "server/db/full-backup.cjs:250"
       },
       {
         "ad": "DB housekeeping durumu ('db_housekeeping:last_run')",
-        "dosya": "server/db/housekeeping.cjs:475"
+        "dosya": "server/db/housekeeping.cjs:473"
       },
       {
         "ad": "Baglantilar eski blob ('links', yalniz okuma)",
@@ -1809,7 +1809,7 @@
       {
         "tur": "portal",
         "ad": "DB housekeeping",
-        "dosya": "server/db/housekeeping.cjs:384",
+        "dosya": "server/db/housekeeping.cjs:383",
         "nasil": "30 günden eski JSON kolonlarını NULL'la",
         "ne_zaman": "Günlük, DB_HOUSEKEEPING_HOUR"
       }
@@ -1845,7 +1845,7 @@
       {
         "tur": "portal",
         "ad": "DB housekeeping",
-        "dosya": "server/db/housekeeping.cjs:404",
+        "dosya": "server/db/housekeeping.cjs:403",
         "nasil": "180 günden eski satırları TOP(n) parçalı DELETE",
         "ne_zaman": "Günlük"
       }
@@ -2293,8 +2293,8 @@
       {
         "tur": "portal",
         "ad": "OCO poller",
-        "dosya": "server/oco/poller.cjs:135",
-        "nasil": "durum UPDATE (LAUNCHED/EXPIRED/FAILED, oco/store.cjs:252-520)",
+        "dosya": "server/oco/poller.cjs:175",
+        "nasil": "durum UPDATE (LAUNCHED/EXPIRED/FAILED, oco/store.cjs:260-520)",
         "ne_zaman": "OCO_POLL_INTERVAL_SECONDS araliginda",
         "uzerinden": "server/oco/store.cjs"
       }
@@ -2539,7 +2539,7 @@
       }
     ],
     "saklama": "yok (elle yonetilen katalog)",
-    "notlar": "Token kolonu var; yedeklemede maskelenir (server/db/full-backup.cjs:100).",
+    "notlar": "Token kolonu var; yedeklemede maskelenir (server/db/full-backup.cjs:101).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -2840,7 +2840,7 @@
       },
       {
         "ad": "Retirement iş çıktısı",
-        "dosya": "server/retirement/is-ciktisi.cjs:625"
+        "dosya": "server/retirement/is-ciktisi.cjs:624"
       }
     ],
     "saklama": "yok",
@@ -2922,11 +2922,11 @@
     "okuyanlar": [
       {
         "ad": "ScaleX islem gecmisi",
-        "dosya": "server/scalex/index.cjs:3399"
+        "dosya": "server/scalex/index.cjs:3397"
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6063"
+        "dosya": "server/ansible/runner.cjs:6053"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -3648,7 +3648,7 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Smart talepleri ekrani (runner.cjs:5408 -> smartStore.listAll)",
+        "ad": "Smart talepleri ekrani (runner.cjs:5348 -> smartStore.listAll)",
         "dosya": "server/smart/store.cjs:99"
       },
       {
@@ -3696,7 +3696,7 @@
       {
         "tur": "portal",
         "ad": "DB housekeeping",
-        "dosya": "server/db/housekeeping.cjs:415",
+        "dosya": "server/db/housekeeping.cjs:414",
         "nasil": "DELETE TOP(@n) partileri",
         "ne_zaman": "Gunluk housekeeping saati"
       }
@@ -3708,7 +3708,7 @@
       },
       {
         "ad": "Coklu karsilastirma ve rapor",
-        "dosya": "server/nginx-loadtest/index.cjs:2845"
+        "dosya": "server/nginx-loadtest/index.cjs:2842"
       }
     ],
     "saklama": "housekeeping NGINX_LOADTEST_RETENTION_DAYS (varsayilan 365 gun), TOP(n) partileri",
@@ -3801,7 +3801,7 @@
       {
         "tur": "portal",
         "ad": "Yuk Testi poller",
-        "dosya": "server/nginx-loadtest/poller.cjs:623",
+        "dosya": "server/nginx-loadtest/poller.cjs:621",
         "nasil": "durum/sonuc UPDATE",
         "ne_zaman": "30 sn'de bir"
       },
@@ -3822,7 +3822,7 @@
       {
         "tur": "portal",
         "ad": "DB housekeeping",
-        "dosya": "server/db/housekeeping.cjs:424",
+        "dosya": "server/db/housekeeping.cjs:423",
         "nasil": "DELETE TOP(@n)",
         "ne_zaman": "Gunluk"
       }
@@ -3910,7 +3910,7 @@
       },
       {
         "ad": "Kuyruk detay ekrani",
-        "dosya": "server/nginx-loadtest/index.cjs:2911"
+        "dosya": "server/nginx-loadtest/index.cjs:2908"
       },
       {
         "ad": "Kosu silme korumasi",
