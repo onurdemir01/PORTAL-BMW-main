@@ -218,10 +218,11 @@
             echo "Not Exist|false|Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }}
             exit 0
           fi
+          parola={{ item.password | quote }}
           if ! "{{ oc_bin }}" login \
             --server={{ item.url | quote }} \
             --username={{ item.username | quote }} \
-            --password={{ item.password | quote }} \
+            --password="${parola}" \
             --insecure-skip-tls-verify=true >/dev/null 2>&1; then
             echo "Not Exist|false|Cluster'a login olunamadı: "{{ item.cluster_name | quote }}
             exit 0

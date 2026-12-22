@@ -1762,7 +1762,7 @@
     "okuyanlar": [
       {
         "ad": "Log maskeleyici",
-        "dosya": "server/logx/masker.cjs:92"
+        "dosya": "server/logx/masker.cjs:93"
       }
     ],
     "saklama": "anlik goruntu",
@@ -2512,7 +2512,7 @@
       },
       {
         "ad": "AI Analist araçları",
-        "dosya": "server/ai-analyst/portal-tools.cjs:734",
+        "dosya": "server/ai-analyst/portal-tools.cjs:768",
         "uzerinden": "server/ansible/ocp-store.cjs"
       }
     ],
@@ -2566,7 +2566,7 @@
       {
         "tur": "portal",
         "ad": "OCP uygulama taramasi kaydi (ocp-cache.cjs)",
-        "dosya": "server/logx/v2/ocp-cache.cjs:290",
+        "dosya": "server/logx/v2/ocp-cache.cjs:293",
         "nasil": "namespace basina upsert (INSERT :285)",
         "ne_zaman": "Her uygulama taramasindan sonra"
       }
@@ -2574,7 +2574,7 @@
     "okuyanlar": [
       {
         "ad": "Onbellek tazelik kontrolu",
-        "dosya": "server/logx/v2/ocp-cache.cjs:251"
+        "dosya": "server/logx/v2/ocp-cache.cjs:254"
       }
     ],
     "saklama": "anlik goruntu (namespace basina tek satir)",

@@ -153,6 +153,24 @@ test('maskLines: coklu PII ayni satirda hepsi maskelenir', () => {
   assert.ok(!maskedLines[0].includes('ali@test.com'));
 });
 
+// ── Sabit sir katmani: kural listesinden bagimsiz ─────────────────────────────
+test('maskLines: adi belli sir degeri hicbir bicimde acik kalmaz, satirin gerisi korunur', () => {
+  for (const [satir, beklenen] of [
+    [`java -Dornek.token=${PAROLA} -Xmx2g`, 'java -Dornek.token=*** -Xmx2g'],
+    [`komut --password ${PAROLA} --tekrar`, 'komut --password *** --tekrar'],
+    [`{"access_token":"${PAROLA}","hata":"x"}`, '{"access_token":"***","hata":"x"}'],
+    [`{"client_secret" : "a\\"${PAROLA}","son":1}`, '{"client_secret" : "***","son":1}'],
+    [`msg="{\\"api_key\\":\\"${PAROLA}\\"}"`, 'msg="{\\"api_key\\":\\"***"'],
+    [`amqp://kul:${PAROLA}@ornek.com/yol`, 'amqp://kul:***@ornek.com/yol'],
+    [`token: Bearer ${PAROLA}`, 'token: *** [TOKEN]'],
+    [`password=${PAROLA}&x=1`, 'password=[REDACTED]&x=1']
+  ]) {
+    assert.deepEqual(maskLines([satir]).maskedLines, [beklenen]);
+  }
+  const duz = ['"pass_count": 5, "ad": "x"', '"not":"password reset","son":"tamam"', 'port 8080'];
+  assert.deepEqual(maskLines(duz).maskedLines, duz);
+});
+
 test('maskLines: countsByRule kurallar arasi TOPLAM dogrular', () => {
   const lines = [
     'Kullanici 1: ali@a.com, TCKN 12345678901',

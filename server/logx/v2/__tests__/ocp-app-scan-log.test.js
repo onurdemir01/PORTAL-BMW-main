@@ -65,34 +65,31 @@ test('putAppScan(): BASARISIZ tarama kaydedilmez ("bos" demek yaniltici olurdu)'
   );
 });
 
-test('getApps(): tarandi + bos → scannedEmpty true (sihirbaz otomatik taramaz)', async () => {
-  await withDb(
-    (sql) => {
-      if (/FROM ocp_app_cache/i.test(sql)) {
-        return { rows: [] };
+test('getApps(): tarandi + bos → scannedEmpty, kayit onbellek omru kadar gecerli', async () => {
+  const oku = (saatOnce) => {
+    const scannedAt = new Date(Date.now() - saatOnce * 3_600_000).toISOString();
+    return withDb(
+      (sql) =>
+        /FROM ocp_app_scan_log/i.test(sql)
+          ? { rows: [{ app_count: 0, scanned_at: scannedAt }] }
+          : { rows: [], rowCount: 0 },
+      async () => {
+        const out = await cache.getApps({
+          env: 'prod',
+          tenant: 'ark',
+          clusterName: 'c1',
+          namespace: 'bos-ns'
+        });
+        assert.deepEqual(out.items, []);
+        assert.equal(out.cached, false, 'cached sozlesmesi DEGISMEMELI');
+        assert.equal(out.scannedAt, scannedAt, 'tarama zamani bayat olsa da gosterilir');
+        return out.scannedEmpty;
       }
-      if (/FROM ocp_app_scan_log/i.test(sql)) {
-        return { rows: [{ app_count: 0, scanned_at: '2026-08-10T09:00:00.000Z' }] };
-      }
-      return { rows: [], rowCount: 0 };
-    },
-    async () => {
-      const out = await cache.getApps({
-        env: 'prod',
-        tenant: 'ark',
-        clusterName: 'c1',
-        namespace: 'bos-ns'
-      });
-      assert.deepEqual(out.items, []);
-      assert.equal(
-        out.cached,
-        false,
-        'cached sozlesmesi DEGISMEMELI (mevcut akislar buna bakiyor)'
-      );
-      assert.equal(out.scannedEmpty, true);
-      assert.equal(new Date(out.scannedAt).toISOString(), '2026-08-10T09:00:00.000Z');
-    }
-  );
+    );
+  };
+  const { appCacheTtlHours: omur } = cfgMod.normalize({});
+  assert.equal(await oku(omur - 1), true, 'sihirbaz otomatik taramaz');
+  assert.equal(await oku(omur + 1), false, 'bayat kayit: sihirbaz yeniden tarar');
 });
 
 test('getApps(): HIC taranmamis namespace scannedEmpty=false (otomatik tarama surer)', async () => {

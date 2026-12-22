@@ -16,9 +16,9 @@
       ansible.builtin.debug:
         msg: "{{ df_out.stdout_lines }}"
 
-    - name: Inode kullanımı (df -i)
+    - name: Inode kullanımı (df -ih)
       ansible.builtin.shell:
-        cmd: df -i 2>/dev/null || echo 'inode bilgisi alınamadı'
+        cmd: df -ih 2>/dev/null || echo 'inode bilgisi alınamadı'
       register: df_inode
       changed_when: false
       ignore_errors: true
@@ -29,9 +29,15 @@
 
     - name: En büyük dizinler (/var, /opt, /home — 10 saniye sınırlı tarama)
       ansible.builtin.shell:
-        cmd: >
-          timeout 10 du -h --max-depth=2 /var /opt /home 2>/dev/null | sort -rh | head -20 ||
-          echo 'du taraması tamamlanamadı (zaman aşımı veya yetki)'
+        cmd: |
+          kod=0
+          liste="$(timeout 10 du -h --max-depth=2 /var /opt /home 2>/dev/null)" || kod=$?
+          printf '%s\n' "${liste}" | sort -rh | head -20
+          case "${kod}" in
+            0) ;;
+            124) echo 'NOT: tarama 10 saniyede bitmedi, liste eksik (en büyük dizinler görünmeyebilir)' ;;
+            *) echo 'NOT: bazı dizinler okunamadı, liste eksik' ;;
+          esac
       register: du_out
       changed_when: false
       ignore_errors: true
@@ -42,8 +48,12 @@
 
     - name: Açık silinmiş dosyalar (disk dolulukta gizli sebep olabilir)
       ansible.builtin.shell:
-        cmd: >
-          lsof +L1 2>/dev/null | head -20 || echo 'lsof bulunamadı veya yetki yok'
+        cmd: |
+          kod=0
+          liste="$(lsof +L1 2>/dev/null)" || kod=$?
+          [ "${kod}" -ne 127 ] || { echo 'lsof bulunamadı, silinmiş açık dosyalara bakılamadı'; exit 0; }
+          printf '%s\n' "${liste}" | head -20 | grep . || echo 'Silinmiş açık dosya görünmüyor'
+          [ "$(id -u)" = 0 ] || echo "NOT: yalnız $(id -un) kullanıcısının prosesleri görülebildi"
       register: deleted_files
       changed_when: false
       ignore_errors: true

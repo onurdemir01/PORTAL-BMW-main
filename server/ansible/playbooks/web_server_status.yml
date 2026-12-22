@@ -17,21 +17,21 @@
         msg: "{{ web_procs.stdout_lines }}"
 
     - name: Nginx config testi (varsa)
-      ansible.builtin.command:
-        cmd: nginx -t
+      ansible.builtin.shell:
+        cmd: nginx -t 2>&1 || [ $? -ne 127 ] || echo 'nginx bulunamadı, atlandı'
       register: nginx_test
       changed_when: false
       ignore_errors: true
-      failed_when: false
 
     - name: Nginx config sonucu
       ansible.builtin.debug:
-        msg: "{{ nginx_test.stdout_lines | default([]) + nginx_test.stderr_lines | default(['nginx bulunamadı, atlandı']) }}"
-      when: nginx_test is defined
+        msg: "{{ nginx_test.stdout_lines }}"
 
     - name: Apache/httpd config testi (varsa)
       ansible.builtin.shell:
-        cmd: apachectl configtest 2>&1 || httpd -t 2>&1 || echo 'httpd/apachectl bulunamadı, atlandı'
+        cmd: >
+          apachectl configtest 2>&1 || [ $? -ne 127 ] || httpd -t 2>&1 || [ $? -ne 127 ] ||
+          echo 'httpd/apachectl bulunamadı, atlandı'
       register: httpd_test
       changed_when: false
       ignore_errors: true

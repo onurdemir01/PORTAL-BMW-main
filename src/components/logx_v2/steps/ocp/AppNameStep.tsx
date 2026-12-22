@@ -22,6 +22,7 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { logxV2Api, type OcpAppItem } from '@/api/logxV2Api';
 import CacheBadge from '../../shared/CacheBadge';
+import { KumeHatalari, type KumeHatasi } from '../../shared/KumeHatalari';
 import { fmtDateShort } from '@/utils/datetime';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
@@ -47,6 +48,8 @@ interface Props {
    *  yani bileşen içi bir ref her turda sıfırlanıp korumayı ETKİSİZ bırakıyordu.
    *  Anahtar `<clusterKey>|<namespace>`, değer tarama zamanı. */
   autoScanMemo?: Map<string, number>;
+  /** Son taramada bu namespace'i okunamayan cluster'lar ve sebepleri. */
+  taramaHatalari?: KumeHatasi[];
   /** Arama kutusunun ilk değeri (Application Hub derin bağlantısı). Yalnız doldurur; seçim
    *  ve sepete ekleme yine kullanıcının elindedir. */
   initialSearch?: string;
@@ -245,6 +248,7 @@ const AppNameStep: React.FC<Props> = ({
   busy,
   submitLabel,
   autoScanMemo,
+  taramaHatalari = [],
   initialSearch
 }) => {
   const [search, setSearch] = useState(initialSearch ?? '');
@@ -273,7 +277,6 @@ const AppNameStep: React.FC<Props> = ({
   const [denied, setDenied] = useState(false);
   // Sunucunun ret açıklaması (kural + izinli gruplar + başvuru yolu).
   const [deniedMessage, setDeniedMessage] = useState('');
-  const [failed, setFailed] = useState<string[]>([]);
   // Tarandı ama BOŞ çıktı: "hiç taranmadı"dan ayrı bir durum (bkz. ocp_app_scan_log).
   // Bu bilgi olmadan sihirbaz aynı namespace'e her girişte yeni bir AWX job'ı açıyordu.
   const [scannedAt, setScannedAt] = useState<string | null>(null);
@@ -341,7 +344,6 @@ const AppNameStep: React.FC<Props> = ({
         // başlatıyor, o da 403 ile düşüyordu — kullanıcı sebepsiz bir "hata" görüyordu.
         if (r?.restriction) {
           setItems([]);
-          setFailed([]);
           setDenied(true);
           setDeniedMessage(r.message || '');
           setCache(null);
@@ -352,7 +354,6 @@ const AppNameStep: React.FC<Props> = ({
         setDeniedMessage('');
         if (!r?.cached) {
           setItems([]);
-          setFailed([]);
           setDenied(false);
           setCache(null);
           setSources({});
@@ -376,7 +377,6 @@ const AppNameStep: React.FC<Props> = ({
           return;
         }
         setItems(r.items || []);
-        setFailed([]);
         setDenied(false);
         setScannedAt(r.scannedAt ?? null);
         setCache({ fetchedAt: r.fetchedAt, stale: r.stale, source: r.source });
@@ -505,9 +505,16 @@ const AppNameStep: React.FC<Props> = ({
           </p>
         </div>
       )}
-      {failed.length > 0 && (
-        <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-          Bu liste eksik olabilir — şu cluster'lardan yanıt alınamadı: {failed.join(', ')}
+      {taramaHatalari.length > 0 && (
+        <div
+          className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800"
+          data-testid="logx-tarama-hatalari"
+        >
+          Bu liste eksik olabilir. Son taramada okunamayan cluster:{' '}
+          {taramaHatalari.map((h) => h.cluster).join(', ')}
+          <div className="mt-1">
+            <KumeHatalari hatalar={taramaHatalari} />
+          </div>
         </div>
       )}
       {cache && (

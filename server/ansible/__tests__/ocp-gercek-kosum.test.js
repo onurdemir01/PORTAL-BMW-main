@@ -2,13 +2,17 @@
 // (duzenek: fixtures/ansible-kosum.cjs). Kimlik dosyasindaki deger calisma aninda uretilir; `oc`, `telnet`, `getent`
 // sahte betiklerdir.
 //   OG1 is olaylari yalniz isin sonucunu tasir, baglanti bilgisini tasimaz; yayinlanan sonuc yerindedir; oturum
-//       dosyasi (KUBECONFIG) rastgele adli 0700 dizindedir ve is bitince kalmaz, giris reddedilse de
+//       dosyasi (KUBECONFIG) rastgele adli 0700 dizindedir ve is bitince kalmaz; giris reddedilse ya da giris
+//       komutu olse de boyledir, sonrasinda listeleme denenmez
 //   OG2 telnet: hedef ve port tek arguman; giris reddinde sebep gorunur; gecici pod her durumda silinir; baglanti
 //       bilgisi eksikse hicbir komut calismaz, eksik olan sonucta yazar
-//   OG3 pod durumu: namespace ve etiket secici tek arguman; secici namespace bosken de uygulanir
+//   OG3 pod durumu: namespace ve etiket secici tek arguman; secici namespace bosken de uygulanir; sorunlu pod secilir,
+//       liste okunamadiysa "yok" denmez, sebep yazar
 //   OG4 ag baglantisi: hedef ve port tek arguman; acik ve kapali port ayirt edilir
 //   OG5 calisma dizini: gunluk ve dump dosyalari rastgele adli 0700 dizinde toplanir, arsive girer, dizin silinir
 //   OG6 bastion'a ulasilamadiysa sebep sonuca yazilir, hicbir hedef sonuctan dusmez
+//   OG7 uygulama kesfi: bos namespace "ok" + bos listedir; okunamayan namespace sebebiyle "error"dur, tek tip
+//       okunamadiysa digerlerinin satirlari kalir; portal bunlari ayni ayirimla okur
 // Ansible yoksa gerekceli atlanir.
 'use strict';
 
@@ -21,6 +25,7 @@ const { spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const { PLAYBOOKS } = require('../paths.cjs');
+const { parseAppDiscoveryResult } = require('../../logx/v2/ocp-app-parse.cjs');
 const {
   HAS_ANSIBLE,
   ATLA,
@@ -34,17 +39,29 @@ const {
 
 const DEGER = sahteSir('Kume');
 const POD = 'ornek-app-7c9f6b8d4b-x2kq8';
+const UYARI = 'Warning: apps.openshift.io/v1 DeploymentConfig is deprecated';
+const YETKISIZ = 'Error from server (Forbidden): routes.route.openshift.io is forbidden';
+const SORUNLU = 'a ImagePullBackOff b ErrImagePull c OOMKilled d Evicted e Pending f Unknown';
 const BETIKLER = {
   oc: `
+[ "$SAHTE_LISTE" != yetkisiz ] || case "$*" in
+  whoami|version|*"get pods"*) echo "${YETKISIZ}" >&2; exit 1 ;;
+esac
 case "$*" in
-  *login*) : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" = red ] || exit 0; echo "error: Unauthorized" >&2; exit 1 ;;
+  *login*) : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" != olum ] || kill -9 $$
+    [ "$SAHTE_GIRIS" = red ] || exit 0; echo "error: Unauthorized" >&2; exit 1 ;;
   "exec "*telnet*) while [ "$1" != "--" ]; do shift; done; shift; exec "$@" ;;
   "exec "*Thread.print*) echo "Full thread dump" ;;
   *"get projects"*) echo "project.project.openshift.io/ornek-ns" ;;
   *"get pods"*"--output=name"*) echo "pod/${POD}" ;;
-  *"get pods"*) echo "${POD} 1/1 Running 0 1d" ;;
+  *"get pods"*) echo "${POD} 1/1 Running 0 1d"
+    [ "$SAHTE_LISTE" != sorunlu ] || printf '%s 0/1 %s 0 1d\\n' ${SORUNLU} ;;
   *"get pod "*) echo "pod/${POD}" ;;
-  *get*) echo "Deployment|ornek-app|1|img||ornek-app|2026-01-01T00:00:00Z" ;;
+  *get*) [ "$SAHTE_LISTE" != olum ] || kill -9 $$
+    echo "${UYARI}" >&2
+    [ "$SAHTE_LISTE" != bos ] || exit 0
+    [ "$SAHTE_LISTE" = yetkisiz ] || echo "Deployment|ornek-app|1|img||ornek-app|2026-01-01T00:00:00Z"
+    [ "$SAHTE_LISTE" = tam ] || { echo "${YETKISIZ}" >&2; exit 1; } ;;
   *logs*) echo "ornek gunluk satiri" ;;
 esac`,
   telnet: 'echo Connected',
@@ -85,7 +102,14 @@ const awx = (anahtar) => path.join('bmw_portal', PLAYBOOKS[anahtar]);
 const POD_DURUMU = 'ocp_pod_status.yml';
 const AG = 'network_connectivity_check.yml';
 
-// OG1 senaryolari ayrica `yayin` (set_stats adi) ve `beklenen` ([genel sonuc, ilk hedefin durumu]) tasir.
+const KESIF = {
+  playbook: awx('logxOcpAppDiscovery'),
+  ev: { ocp_scan_targets: [{ cluster_name: 'c1', namespace: 'ornek-ns' }] },
+  yayin: 'logx_result'
+};
+
+// `giris` ve `liste` sahte `oc`nin davranisidir (olum: surec SIGKILL ile olur). OG1 senaryolari ayrica `yayin`
+// (set_stats adi), `beklenen` ([genel sonuc, ilk hedefin durumu]) ve basarisiz biten iste `kod` tasir.
 const SENARYOLAR = {
   telnet: {
     playbook: awx('telnetOpenshift'),
@@ -98,7 +122,8 @@ const SENARYOLAR = {
     ev: TELNET,
     giris: 'red',
     yayin: 'telnet_result',
-    beklenen: ['error', 'error']
+    beklenen: ['error', 'error'],
+    kod: 2
   },
   telnetEksik: {
     playbook: awx('telnetOpenshift'),
@@ -111,6 +136,14 @@ const SENARYOLAR = {
     yayin: 'opsx_pods_result',
     beklenen: ['ok', true]
   },
+  podlarOlum: {
+    playbook: awx('opsxOpenshiftPods'),
+    ev: { namespaces: ['ornek-ns'] },
+    giris: 'olum',
+    yayin: 'opsx_pods_result',
+    beklenen: ['failed', false],
+    kod: 2
+  },
   dump: {
     playbook: awx('opsxOpenshiftDump'),
     ev: DUMP,
@@ -122,7 +155,16 @@ const SENARYOLAR = {
     ev: DUMP,
     giris: 'red',
     yayin: 'opsx_dump_result',
-    beklenen: ['failed', false]
+    beklenen: ['failed', false],
+    kod: 2
+  },
+  dumpOlum: {
+    playbook: awx('opsxOpenshiftDump'),
+    ev: DUMP,
+    giris: 'olum',
+    yayin: 'opsx_dump_result',
+    beklenen: ['failed', false],
+    kod: 2
   },
   dumpKapali: { playbook: awx('opsxOpenshiftDump'), ev: { ...DUMP, ...KAPALI } },
   podSil: {
@@ -137,12 +179,11 @@ const SENARYOLAR = {
     yayin: 'logx_result',
     beklenen: ['success', undefined]
   },
-  uygulamalar: {
-    playbook: awx('logxOcpAppDiscovery'),
-    ev: { ocp_scan_targets: [{ cluster_name: 'c1', namespace: 'ornek-ns' }] },
-    yayin: 'logx_result',
-    beklenen: ['success', undefined]
-  },
+  uygulamalar: { ...KESIF, beklenen: ['success', undefined] },
+  uygulamalarBos: { ...KESIF, liste: 'bos', beklenen: ['success', undefined] },
+  uygulamalarKismi: { ...KESIF, liste: 'kismi', beklenen: ['success', undefined] },
+  uygulamalarYetkisiz: { ...KESIF, liste: 'yetkisiz', beklenen: ['failed', undefined] },
+  uygulamalarOlum: { ...KESIF, liste: 'olum', beklenen: ['failed', undefined] },
   loglar: {
     playbook: awx('logxOcpDiscoverFetch'),
     ev: LOGLAR,
@@ -160,7 +201,8 @@ const SENARYOLAR = {
     playbook: POD_DURUMU,
     ev: { namespace: 'ornek ns', label_selector: 'env in (a, b),!eski' }
   },
-  podDurumuTumu: { playbook: POD_DURUMU, ev: { label_selector: 'app=x' } },
+  podDurumuTumu: { playbook: POD_DURUMU, ev: { label_selector: 'app=x' }, liste: 'sorunlu' },
+  podDurumuYetkisiz: { playbook: POD_DURUMU, ev: { namespace: 'ornek-ns' }, liste: 'yetkisiz' },
   agAcik: { playbook: AG, ev: { target_hosts: 'localhost', dest_host: '127.0.0.1' } },
   agKapali: {
     playbook: AG,
@@ -190,7 +232,7 @@ before(async () => {
   dinleyen = net.createServer((s) => s.end()).listen(0, '127.0.0.1');
   await once(dinleyen, 'listening');
   SENARYOLAR.agAcik.ev.dest_port = dinleyen.address().port;
-  const hazir = Object.entries(SENARYOLAR).map(([ad, { playbook, ev, giris = 'ok' }]) => {
+  const hazir = Object.entries(SENARYOLAR).map(([ad, s]) => {
     fs.mkdirSync(staging(ad));
     const ortak = {
       terminal_host: 'bastion1',
@@ -200,7 +242,8 @@ before(async () => {
       staging_dir: staging(ad),
       fallback_dir: path.join(staging(ad), 'yedek')
     };
-    return [ad, { playbook, ev: { ...ortak, ...ev }, ortam: { SAHTE_GIRIS: giris } }];
+    const ortam = { SAHTE_GIRIS: s.giris || 'ok', SAHTE_LISTE: s.liste || 'tam' };
+    return [ad, { playbook: s.playbook, ev: { ...ortak, ...s.ev }, ortam }];
   });
   SONUC = await duzenek.hepsiniOynat(Object.fromEntries(hazir));
 });
@@ -216,17 +259,20 @@ after(() => {
   duzenek?.kapat();
 });
 
-for (const [ad, { giris, yayin, beklenen }] of Object.entries(SENARYOLAR)) {
+for (const [ad, { giris, yayin, beklenen, kod = 0 }] of Object.entries(SENARYOLAR)) {
   if (!yayin) {
     continue;
   }
   test(`OG1 ${ad}: olaylar baglanti bilgisi tasimaz, sonuc yayinlanir`, ATLA, () => {
     const r = SONUC[ad];
-    assert.equal(r.kod === 0, !giris, r.cikti.slice(-2000));
+    assert.equal(r.kod, kod, r.cikti.slice(-2000));
     const { overall_status: genel, targets, results, clusters } = r.yayin[yayin];
     const [ilk, ...fazla] = targets || results || clusters;
     assert.deepEqual([genel, ilk.state ?? ilk.ok], beklenen);
     assert.deepEqual(fazla, [], 'tek hedefin tek sonucu olur');
+    if (giris) {
+      assert.deepEqual(argumanlar(r, 'oc', 'get'), [], 'giris dustu, listeleme denenmez');
+    }
     const oturumAcma = r.cagrilar.find((c) => c.arg.includes('login'));
     assert.ok(oturumAcma.arg.includes(`--password=${DEGER}`), 'deger oc login komutuna ulasmadi');
     assert.equal(oturumAcma.izin, 'drwx------', oturumAcma.oturum);
@@ -264,6 +310,22 @@ test('OG3 pod durumu: namespace ve etiket secici tek arguman', ATLA, () => {
     ['get', 'pods', '--all-namespaces', '-l', 'app=x', '-o', 'wide'],
     ['get', 'pods', '--all-namespaces']
   ]);
+});
+
+test('OG3 pod durumu: sorunlu pod secilir; okunamayan liste "sorun yok" sayilmaz', ATLA, () => {
+  const sorunlu = (ad) => mesaj(SONUC[ad], "Sorunlu pod'lar");
+  assert.equal(sorunlu('podDurumu'), 'Sorunlu pod yok');
+  assert.equal(sorunlu('podDurumuTumu'), SORUNLU.replace(/(\w) (\w+)/g, '$1 0/1 $2 0 1d'));
+  assert.equal(sorunlu('podDurumuYetkisiz'), `Pod listesi okunamadı: ${YETKISIZ}`);
+  for (const adim of [
+    'bağlantı durumu',
+    'versiyon bilgisi',
+    'Pod listesi',
+    'Node listesi',
+    "operator'lar"
+  ]) {
+    assert.ok(mesaj(SONUC.podDurumuYetkisiz, adim).includes(YETKISIZ), adim);
+  }
 });
 
 test('OG4 ag baglantisi: hedef ve port tek arguman, acik ve kapali port', ATLA, () => {
@@ -316,3 +378,22 @@ test('OG6 bastion ulasilamadi: sebep sonucta, hicbir hedef dusmez, komut calisma
     assert.deepEqual(SONUC[ad].cagrilar, []);
   }
 });
+
+test(
+  'OG7 uygulama kesfi: bos, yetkisiz ve sebepsiz olum ayirt edilir; kismi sonuc kalir',
+  ATLA,
+  () => {
+    const oku = (ad) => {
+      const [{ status, error, objects }] = parseAppDiscoveryResult(
+        SONUC[ad].yayin.logx_result
+      ).entries;
+      return [status, error.replaceAll('\n', ' '), objects.length];
+    };
+    assert.deepEqual(oku('uygulamalar'), ['ok', '', 1]);
+    assert.deepEqual(oku('uygulamalarBos'), ['ok', '', 0]);
+    const red = `oc get rc=1: ${UYARI} ${YETKISIZ}`;
+    assert.deepEqual(oku('uygulamalarKismi'), ['ok', red, 1]);
+    assert.deepEqual(oku('uygulamalarYetkisiz'), ['error', red, 0]);
+    assert.deepEqual(oku('uygulamalarOlum'), ['error', 'oc get rc=137:', 0]);
+  }
+);

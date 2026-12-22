@@ -357,10 +357,11 @@
         # AWX çıktısında OKUNABİLİR kalır (eskiden tek görev olduğu için hepsi "censored"di).
         - name: "--- [Task] Login to each cluster (isolated KUBECONFIG) ---"
           ansible.builtin.shell: |
+            parola={{ item.password | quote }}
             oc login \
               --server={{ item.url | quote }} \
               --username={{ item.username | quote }} \
-              --password={{ item.password | quote }}
+              --password="${parola}"
           environment:
             KUBECONFIG: "{{ telnet_birimler[birim_no].kubeconfig }}"
           loop: "{{ telnet_units }}"

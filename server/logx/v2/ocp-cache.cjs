@@ -221,6 +221,9 @@ async function getApps({ env, tenant, clusterName, namespace }) {
   // `rows.length` "hic taranmadi" ile "tarandi, bos cikti"yi AYIRT EDEMEZ. Bu ayrim
   // olmadan sihirbaz her giriste yeniden ~1 dk'lik bir AWX job'i aciyordu.
   const scan = await getAppScan({ env, tenant, clusterName, namespace });
+  // Bos tarama da dolu liste gibi BAYATLAR: sonradan kurulan uygulama elle tarama beklemesin.
+  const { app: ttl } = await ttlHours();
+  const taze = !isStale(new Date(scan?.scannedAt).getTime() + ttl * 3_600_000);
   return {
     items: rows.map((r) => ({
       kind: r.kind,
@@ -236,7 +239,7 @@ async function getApps({ env, tenant, clusterName, namespace }) {
     scannedAt: scan?.scannedAt || null,
     // "Tarandi ve GERCEKTEN bos cikti" — sihirbaz bu durumda otomatik tarama yapmaz.
     // `unknown` (tarama kaydi OKUNAMADI) bu sayilmaz: tarandigini bilmiyoruz.
-    scannedEmpty: Boolean(scan && !scan.unknown && scan.appCount === 0 && rows.length === 0),
+    scannedEmpty: Boolean(scan && !scan.unknown && scan.appCount === 0 && !rows.length && taze),
     // TARAMA KAYDI OKUNAMADI. Sihirbaz bu durumda OTOMATIK tarama YAPMAMALI: kayit
     // okunamadigi icin tarama sonrasi da ayni belirsizlik surer ve her giris yeni bir
     // AWX job'i acar (sonsuz dongu). Elle tarama yolu acik kalir.

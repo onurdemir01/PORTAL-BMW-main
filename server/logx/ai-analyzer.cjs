@@ -3,7 +3,7 @@
 // CRITICAL: Only reads/analyzes logs, never modifies anything.
 'use strict';
 
-const { maskLines } = require('./masker.cjs');
+const { maskLines, maskBlock } = require('./masker.cjs');
 // Saglayici cekirdegi ortak katmandan gelir (bkz. server/ai/provider.cjs) —
 // rate limit de artik orada, ozellik-bazli ('logs' kotasi).
 const {
@@ -105,7 +105,8 @@ async function analyze(lines, context = '', username = 'anonymous') {
   // PII masking — mandatory before sending to any external API
   const { maskedLines, totalMasked, countsByRule } = maskLines(truncatedLines);
   const logText = maskedLines.join('\n');
-  const contextSection = context ? `\nEk bağlam: ${context.slice(0, 500)}\n` : '';
+  const baglam = maskBlock(String(context).slice(0, MAX_LINE_LENGTH));
+  const contextSection = baglam ? `\nEk bağlam: ${baglam}\n` : '';
   const userMessage = `${contextSection}Aşağıdaki log satırlarını analiz et:\n\`\`\`\n${logText}\n\`\`\``;
 
   const provider = getProvider();

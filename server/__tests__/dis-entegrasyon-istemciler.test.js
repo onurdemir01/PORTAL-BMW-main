@@ -168,6 +168,7 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
   body = await r.json();
   assert.equal(body.source, 'live');
   assert.equal(body.eventCount, 1);
+  assert.deepEqual(body.sample, ['{"_raw":"GET /ok 200","host":"web-01"}']);
 
   // Cache hit
   r = await fetch(`${base}/api/splunk/search?product=nginx&windowMinutes=10`);

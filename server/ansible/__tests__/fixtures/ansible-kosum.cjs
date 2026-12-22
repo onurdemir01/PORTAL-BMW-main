@@ -171,8 +171,8 @@ const argumanlar = (r, betik, ilk) =>
   r.cagrilar.filter((c) => c.betik === betik && (!ilk || c.arg[0] === ilk)).map((c) => c.arg);
 /** Adinda `gorev` gecen gorevin olay sonuclari. */
 const sonuclar = (r, gorev) => r.olaylar.filter((o) => o.gorev.includes(gorev)).map((o) => o.sonuc);
-/** Gorevin ilk olayindaki `msg` metni. */
-const mesaj = (r, gorev) => [].concat(sonuclar(r, gorev)[0].msg).join(' ');
+/** Adinda `gorev` gecen gorevin yazdigi ilk `msg` metni. */
+const mesaj = (r, gorev) => [].concat(sonuclar(r, gorev).find((s) => s.msg).msg).join(' ');
 
 module.exports = {
   HAS_ANSIBLE,

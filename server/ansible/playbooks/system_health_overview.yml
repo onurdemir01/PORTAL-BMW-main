@@ -43,7 +43,7 @@
 
     - name: CPU'ya göre en yoğun 10 proses
       ansible.builtin.shell:
-        cmd: ps aux --sort=-%cpu 2>/dev/null | head -11 || echo 'ps çalıştırılamadı'
+        cmd: ps -eo user,pid,etime,pcpu,pmem,rss,args --sort=-pcpu 2>&1 | head -11 | cut -c1-120
       register: top_cpu
       changed_when: false
       ignore_errors: true
@@ -54,7 +54,7 @@
 
     - name: Belleğe göre en yoğun 10 proses
       ansible.builtin.shell:
-        cmd: ps aux --sort=-%mem 2>/dev/null | head -11 || echo 'ps çalıştırılamadı'
+        cmd: ps -eo user,pid,etime,pcpu,pmem,rss,args --sort=-pmem 2>&1 | head -11 | cut -c1-120
       register: top_mem
       changed_when: false
       ignore_errors: true
@@ -65,9 +65,10 @@
 
     - name: Son sistem hataları (dmesg, izin varsa)
       ansible.builtin.shell:
-        cmd: >
-          dmesg -T 2>/dev/null | grep -iE 'error|fail|oom' | tail -20 ||
-          echo 'dmesg okunamadı (yetki gerekebilir) — journalctl ile denenebilir'
+        cmd: |
+          gunluk="$(dmesg -T 2>&1)" || { echo "dmesg okunamadı: ${gunluk}"; exit 0; }
+          printf '%s\n' "${gunluk}" | grep -iE 'error|fail|oom|out of memory|killed process' |
+            tail -10 | cut -c1-120 | grep . || echo 'Hata satırı yok'
       register: dmesg_out
       changed_when: false
       ignore_errors: true
