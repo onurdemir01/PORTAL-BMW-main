@@ -13,14 +13,13 @@
 const { getConfig } = require('./config.cjs');
 const { buildCombinedCa } = require('../ai/ca.cjs');
 
-function buildDispatcher(targetUrl) {
-  const cfg = getConfig();
+function buildDispatcher(targetUrl, proxyUrl) {
   const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const target = new URL(targetUrl);
   const { ca } = buildCombinedCa();
   const tlsOpts = { ca, rejectUnauthorized: true, servername: target.hostname };
-  if (cfg.proxyUrl) {
-    return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+  if (proxyUrl) {
+    return proxyAgent({ uri: proxyUrl, requestTls: tlsOpts });
   }
   return agent({ connect: tlsOpts });
 }
@@ -171,11 +170,11 @@ const ZAMAN_ASIMI_KODLARI = new Set([
 const OCO_DENEME_SAYISI = 2;
 
 // Tek GET denemesi; her deneme kendi dispatcher'ini kurar ve kapatir.
-async function tekIstek(url, timeoutMs) {
+async function tekIstek(url, { proxyUrl, timeoutMs }) {
   const { request } = require('undici');
   let dispatcher = null;
   try {
-    dispatcher = buildDispatcher(url);
+    dispatcher = buildDispatcher(url, proxyUrl);
     const res = await request(url, {
       method: 'GET',
       headers: { accept: 'application/json' },
@@ -206,7 +205,7 @@ async function tekIstek(url, timeoutMs) {
 //     404 / HTTP / bicim hatalari saklanmaz (numara duzeltilince hemen yeniden sorulur).
 const ONBELLEK_MS = 30 * 1000;
 const ONBELLEK_AZAMI = 200;
-const ONBELLEK = new Map(); // num -> { soz, bitis: number|null }
+const ONBELLEK = new Map(); // Ayarlar ve OCO numarasi -> { soz, bitis: number|null }
 
 function onbellekSupur(simdi) {
   for (const [k, v] of ONBELLEK) {
@@ -223,15 +222,16 @@ function getChangeOrder(ocoNumber) {
   const num = normalizeOcoNumber(ocoNumber);
   const simdi = Date.now();
   onbellekSupur(simdi);
-  const k = num ? `${getConfig().baseUrl}|${num}` : '';
-  const var_ = k ? ONBELLEK.get(k) : null;
+  const cfg = getConfig();
+  if (!num) {
+    return getChangeOrderTaze(num, cfg);
+  }
+  const k = JSON.stringify([cfg.baseUrl, cfg.changeOrderPath, cfg.proxyUrl, cfg.timeoutMs, num]);
+  const var_ = ONBELLEK.get(k);
   if (var_) {
     return var_.soz;
   }
-  const soz = getChangeOrderTaze(ocoNumber);
-  if (!k) {
-    return soz;
-  }
+  const soz = getChangeOrderTaze(num, cfg);
   const kayit = { soz, bitis: null };
   ONBELLEK.set(k, kayit);
   soz.then(
@@ -253,13 +253,11 @@ function _onbellekSifirla() {
   ONBELLEK.clear();
 }
 
-async function getChangeOrderTaze(ocoNumber) {
-  const num = normalizeOcoNumber(ocoNumber);
+async function getChangeOrderTaze(num, cfg) {
   if (!num) {
     throw fail('OCO numarası yalnızca rakamlardan oluşmalıdır.', 400);
   }
 
-  const cfg = getConfig();
   if (!cfg.baseUrl) {
     throw fail('OCO servisi yapılandırılmamış (Admin > Sistem > OCO_API_URL).', 503);
   }
@@ -274,7 +272,7 @@ async function getChangeOrderTaze(ocoNumber) {
   let sonuc;
   for (let deneme = 1; ; deneme++) {
     try {
-      sonuc = await tekIstek(url.toString(), cfg.timeoutMs);
+      sonuc = await tekIstek(url.toString(), cfg);
       break;
     } catch (err) {
       if (deneme < OCO_DENEME_SAYISI && ZAMAN_ASIMI_KODLARI.has(err?.code)) {
