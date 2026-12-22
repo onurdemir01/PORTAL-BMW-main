@@ -35,8 +35,9 @@ const TABAN = {
   ],
   'fast-uri': ['3.1.8', 'GHSA-f65p-4m7j-42xc ve digerleri: host karisikligi / SSRF'],
   'ip-address': ['10.7.4', 'GHSA-rxp7-6hxx-x8q5 ve digerleri: SSRF siniflandirma, DoS'],
-  hono: ['4.13.11', 'GHSA-5r4p-p66f-jhc7 ve digerleri'],
-  '@hono/node-server': ['1.19.15', 'GHSA-frvp-7c67-39w9'],
+  tedious: ['20.6.0', 'GHSA-wwm4-gmj2-446j (XRAY-1207431)'],
+  hono: ['4.13.28', 'GHSA-mw99-gmf7-9h45 ve digerleri'],
+  '@hono/node-server': ['2.1.13', 'GHSA-9p9w-j23h-x3px ve digerleri'],
   'react-router': ['7.18.2', 'GHSA-qwww-vcr4-c8h2'],
   'react-router-dom': ['7.18.2', 'GHSA-qwww-vcr4-c8h2'],
   // Derleme / gelistirme: uretim sunucusunda da `npm ci` + `vite build` ile kurulur;

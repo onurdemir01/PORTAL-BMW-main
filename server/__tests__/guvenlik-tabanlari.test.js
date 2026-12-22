@@ -3,8 +3,9 @@
 //
 // Kurumsal bagimlilik taramasi (Xray) bu paketlerin asagidaki surumlerinden ESKISINI ihlal sayiyordu
 // (29 ihlal; teslim kapisi "Fail_build"). Duzeltme kilit guncellemesi + `overrides` ile yapildi; bu
-// bekci kilidi okur ve HER kopyanin (ic ice olanlar dahil) tabanin ustunde oldugunu sinar. Biri
-// `npm install` ile eski bir alt surumu geri getirirse ya da bir override silinirse kirmizi doner.
+// bekci iki kilidi de okur ve HER kopyanin (ic ice olanlar dahil) tabanin ustunde oldugunu sinar. Biri
+// `npm install` ile eski bir alt surumu geri getirirse, bir override silinirse ya da `npm run manifest`
+// unutulup kok kilit (kurumsal taramanin gordugu) eski kalirsa kirmizi doner.
 //   GT1 her paket, her kopya: taban <= surum (ayni ana surum hattinda)
 //   GT2 uri-js (bakimsiz, duzeltmesi yok) gercek paket olarak agacta YOK; ajv@6 icin fast-uri
 //   GT3 debug 2.x (compression / express-session sabitliyordu) agacta YOK
@@ -28,6 +29,11 @@
 // dolmadan alindi: guvenlik duzeltmesi istisnasi (en dusuk duzelten surum,
 // ayni yayimci, alt paketler ayni, kurulum betigi yok; tarball farki yalniz Windows cmd.exe kacisi ve
 // dosya tanitici kapatma; OSV'de temiz).
+//
+// 2026-12-22 (is #71, 15 ihlal): tedious 20.6.0, hono 4.13.28, @hono/node-server 2.1.13. tedious ve hono 7 gun
+// dolmadan alindi: guvenlik duzeltmesi istisnasi (kayit defteri imzasi + provenance dogrulandi, kurulum betigi
+// ve yeni alt paket yok). `npm audit` bu 15 kaydin hicbirini gostermiyordu: paketin KAYNAK deposunun guvenlik
+// kayitlarina da bakilir.
 'use strict';
 
 const { test } = require('node:test');
@@ -44,11 +50,13 @@ const PKG = JSON.parse(fs.readFileSync(path.join(TAM, 'package.json'), 'utf8'));
 const KOK_KILIT = JSON.parse(fs.readFileSync(path.join(KOK, 'package-lock.json'), 'utf8')).packages;
 const KOK_PKG = JSON.parse(fs.readFileSync(path.join(KOK, 'package.json'), 'utf8'));
 
-/** Kilitteki bir paketin butun kopyalari: [{ yer, surum, kaynak }]. */
+/** Bir paketin iki kilitteki butun kopyalari: [{ yer, surum, kaynak }]. */
 function kopyalar(ad) {
-  return Object.entries(KILIT)
-    .filter(([k]) => k === `node_modules/${ad}` || k.endsWith(`/node_modules/${ad}`))
-    .map(([k, v]) => ({ yer: k, surum: v.version, kaynak: v.resolved || '' }));
+  return Object.entries({ gelistirme: KILIT, kok: KOK_KILIT }).flatMap(([kilit, paketler]) =>
+    Object.entries(paketler)
+      .filter(([k]) => k === `node_modules/${ad}` || k.endsWith(`/node_modules/${ad}`))
+      .map(([k, v]) => ({ yer: `${kilit}:${k}`, surum: v.version, kaynak: v.resolved || '' }))
+  );
 }
 
 // Ana surum hattina gore en dusuk guvenli surum. Bir hat listede yoksa o hattaki HER surum ihlaldir.
@@ -57,8 +65,11 @@ const TABAN = {
   'body-parser': { 2: '2.4.0' },
   qs: { 6: '6.16.2' },
   '@azure/msal-node': { 7: '7.1.0' },
-  hono: { 4: '4.13.18' },
-  '@hono/node-server': { 2: '2.1.7' },
+  // is #71: XRAY-1207431 / GHSA-wwm4-gmj2-446j.
+  tedious: { 20: '20.6.0' },
+  // 4.13.27 is #71'deki kayitlari kapatir, ama kendisi de GHSA-mw99-gmf7-9h45 kapsaminda (2026-12-22).
+  hono: { 4: '4.13.28' },
+  '@hono/node-server': { 2: '2.1.13' },
   'fast-uri': { 3: '3.1.9' },
   // 8.7.5: XRAY-1169476 / GHSA-cppf-2hm6-mrvm (is #52, 2026-11-20; Object.prototype kirlenmesi limiti kapatir).
   'express-rate-limit': { 8: '8.7.5' },
