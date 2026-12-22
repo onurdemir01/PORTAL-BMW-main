@@ -582,34 +582,49 @@ test('DY10 diske yazilamayan tablo basarisizdir: son satirlarda dolan disk da; d
   assert.deepEqual(fs.readdirSync(dizin), []);
 });
 
-test('DY11 yavas disk: DB okumasi bekler, bellekte en cok ~1 MB birikir, satirlar sirayla eksiksiz', async (t) => {
-  const { dizin } = hazirla(t, { tablolar: [T('buyuk')], veriler: { buyuk: buyukTablo(6000) } });
-  let akis = null;
-  const asil = fs.createWriteStream;
-  t.mock.method(fs, 'createWriteStream', (p, o) => {
-    akis = asil(p, o);
-    return akis;
-  });
-  let enCok = 0;
-  const yayinla = SahteIstek.prototype.emit;
-  t.mock.method(SahteIstek.prototype, 'emit', function (...a) {
-    const r = yayinla.apply(this, a);
-    enCok = Math.max(enCok, akis?.writableLength ?? 0);
-    return r;
-  });
-  const s = await yukle().runBackup();
-  assert.equal(s.status, 'done');
-  assert.equal(s.totalRows, 6000);
-  assert.ok(istekler[0].durdurma >= 5, `okuma beklemedi: ${istekler[0].durdurma} duraklatma`);
-  assert.ok(enCok < 1.1 * 1024 * 1024, `bellekte ${enCok} bayt birikti`);
-  const [ad] = fs.readdirSync(dizin);
-  const satirlar = fs.readFileSync(path.join(dizin, ad), 'utf8').trimEnd().split('\n');
-  assert.equal(satirlar.length, 6001);
-  assert.ok(
-    satirlar.slice(1).every((x, i) => x.startsWith(`${i}~`)),
-    'satir sirasi bozuldu'
-  );
-});
+// Sure siniri: okuma yeniden baslatilmazsa yedek hic bitmez; test asili kalmak yerine duser.
+const SURELI = { timeout: 20_000 };
+test(
+  'DY11 yavas disk: DB okumasi bekler, bellekte en cok ~1 MB birikir, satirlar sirayla eksiksiz',
+  SURELI,
+  async (t) => {
+    const { dizin } = hazirla(t, { tablolar: [T('buyuk')], veriler: { buyuk: buyukTablo(6000) } });
+    let akis = null;
+    const asil = fs.createWriteStream;
+    t.mock.method(fs, 'createWriteStream', (p, o) => {
+      akis = asil(p, o);
+      return akis;
+    });
+    let enCok = 0;
+    const yayinla = SahteIstek.prototype.emit;
+    t.mock.method(SahteIstek.prototype, 'emit', function (...a) {
+      const r = yayinla.apply(this, a);
+      enCok = Math.max(enCok, akis?.writableLength ?? 0);
+      return r;
+    });
+    // Yazim surerken klasorde gercek adiyla dosya yoktur: surec o an olurse yarim tablo "tam yedek" gorunmez.
+    let yazilirken = null;
+    const surdur = SahteIstek.prototype.resume;
+    t.mock.method(SahteIstek.prototype, 'resume', function () {
+      yazilirken ??= tablolari(dizin);
+      return surdur.call(this);
+    });
+    const s = await yukle().runBackup();
+    assert.equal(s.status, 'done');
+    assert.equal(s.totalRows, 6000);
+    assert.deepEqual(yazilirken, ['buyuk.csv.yarim']);
+    assert.deepEqual(tablolari(dizin), ['buyuk.csv']);
+    assert.ok(istekler[0].durdurma >= 5, `okuma beklemedi: ${istekler[0].durdurma} duraklatma`);
+    assert.ok(enCok < 1.1 * 1024 * 1024, `bellekte ${enCok} bayt birikti`);
+    const [ad] = fs.readdirSync(dizin);
+    const satirlar = fs.readFileSync(path.join(dizin, ad), 'utf8').trimEnd().split('\n');
+    assert.equal(satirlar.length, 6001);
+    assert.ok(
+      satirlar.slice(1).every((x, i) => x.startsWith(`${i}~`)),
+      'satir sirasi bozuldu'
+    );
+  }
+);
 
 test.after(() => {
   mssql.sql.Request = asilRequest;
