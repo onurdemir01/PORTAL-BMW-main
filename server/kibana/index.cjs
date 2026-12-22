@@ -4,15 +4,9 @@
 const { isConfigured, checkReachable } = require('./client.cjs');
 
 function initKibana(app) {
-  let requireAuth = (req, res, next) => next();
-  try {
-    const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') {
-      requireAuth = ra;
-    }
-  } catch {
-    /* auth modulu yoksa passthrough */
-  }
+  // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
+  // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
+  const { requireAuth } = require('../auth/index.cjs');
 
   app.get('/api/kibana/health', requireAuth, async (req, res) => {
     const configured = isConfigured();

@@ -125,15 +125,9 @@ function appendSelectorClauses(baseSelector, { tag, managementZone } = {}) {
 }
 
 function initDynatrace(app) {
-  let requireAuth = (req, res, next) => next();
-  try {
-    const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') {
-      requireAuth = ra;
-    }
-  } catch {
-    /* auth modulu yoksa passthrough */
-  }
+  // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
+  // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
+  const { requireAuth } = require('../auth/index.cjs');
 
   // Performance sayfasi gizliyse bu API GERCEKTEN 403 doner (kozmetik degil). /health
   // muaf — dashboard KPI/probe icin tum authenticated kullanicilara acik.

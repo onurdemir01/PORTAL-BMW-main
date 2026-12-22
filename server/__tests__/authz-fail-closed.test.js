@@ -125,3 +125,22 @@ test('AZ2 sahiplik sorgusu DB hatasinda REDDEDIYOR (her modulde)', () => {
     );
   }
 });
+
+test('AZ3 kimlik / gorunurluk kapisi yuklenemezse GECIR islevine dusmuyor', () => {
+  // 2026-12-22: dynatrace, instana, splunk, kibana ve ai-analyst `requireAuth`'u once
+  // `(req, res, next) => next()` yapip auth modulu yuklenemezse oyle birakiyordu. /health
+  // uclari gorunurlukten muaf, kibana'da gorunurluk hic yok: kapi bilinmezlikte ACILIYORDU.
+  // Dogru desen: kapi dogrudan yuklenir (yuklenemezse modul acilmaz) ya da catch dalinda
+  // KAPALI kapi kurulur (gorunurluk-yok.cjs). Gecir islevi bir kapi degiskenine atanamaz.
+  const GECIR =
+    /\b(require[A-Z]\w*)\s*=\s*\(\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\)\s*=>\s*\{?\s*(?:return\s+)?\2\(\)/g;
+  const offenders = [];
+  for (const f of serverFiles()) {
+    const src = fs.readFileSync(f, 'utf8');
+    for (const m of src.matchAll(GECIR)) {
+      const line = src.slice(0, m.index).split('\n').length;
+      offenders.push(`${path.relative(SERVER, f)}:${line}  ${m[1]} = gecir`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'kapi degiskenine gecir islevi atanmis (fail-open)');
+});

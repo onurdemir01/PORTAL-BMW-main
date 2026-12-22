@@ -2751,7 +2751,7 @@ function initAnsibleRunner(app) {
   // DIKKAT: /api/ansible prefix'inin TAMAMI kapatilamaz — /ss/*, /survey/*,
   // /awx/recent-jobs gibi uclar Self Service sayfasi ve Dashboard tarafindan, Ansible
   // sayfasi gorunmese de kullanilir. Bu yuzden gate SAYFAYA OZGU uclara tek tek konur.
-  let requireAnsiblePage = (req, res, next) => next();
+  let requireAnsiblePage;
   try {
     requireAnsiblePage = require('../auth/visibility.cjs').requireVisible('Ansible');
   } catch (e) {

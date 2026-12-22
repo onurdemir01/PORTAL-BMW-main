@@ -23,7 +23,7 @@
 
 ### HTTP Güvenlik Başlıkları ve Oturum Sertleştirmesi
 
-- `server/auth/guvenlik-basliklari.cjs`: Tüm yanıtlar `Content-Security-Policy`, `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` ve production'da `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`) başlıklarıyla döner (`PORTAL_HSTS_MAX_AGE=0` yalnızca TLS proxy olmayan yerel testlerde kullanılır).
+- `server/auth/guvenlik-basliklari.cjs`: Tüm yanıtlar `Content-Security-Policy`, `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` başlıklarıyla döner. `Strict-Transport-Security` varsayılan **kapalıdır** (üretimde de): yalnız `PORTAL_HSTS_MAX_AGE` (sn) verilirse ve yalnız HTTPS isteğinde gönderilir (ayrıntı: `docs/OTURUM-YONETIMI.md`).
 - `COOKIE_SECURE=true` env ayarıyla HTTPS arkasındaki QA/Test ortamlarında oturum çerezlerine `Secure` bayrağı zorlanır (`server/auth/oturum-cerezi.cjs`).
 - Rate limiter (`server/service.cjs` `sessionOrIpKey`) yalnızca kriptografik doğrulamalı oturum kimliği veya `TRUST_PROXY` (`server/util/guvenlik-yardimci.cjs`) ile güvenilen istemci IP adresini kullanır; sahte başlıklar yoksayılır.
 
