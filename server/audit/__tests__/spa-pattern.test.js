@@ -37,7 +37,7 @@ const SURUM_EKLI = [
   'raf-core-lememo-v0',
   'pel-voyororoci-frontend-v0',
   'veredek-muya-munim-cf-v0',
-  'vozuri-keyok-cfa-v0',
+  'vozuri-kenok-cfa-v0',
   'yiyo-badar-rimimazuvu-v0',
   'zeparoda-gep-febuvo-v0'
 ];
