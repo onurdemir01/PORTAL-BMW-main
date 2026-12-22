@@ -13,6 +13,9 @@
 //   NB6 silme kimlikle; DB hatasi 500.
 //   NB7 gorunurluk kapisi ('Nobet') ve denetim ara katmani ('duty_roster') tum uclarda; ikisi de
 //       yuklenemezse uclar yine calisir.
+//   NB8 yazma uclari (upsert, import, silme) yalniz Admin: kullanici 403 (tablo degismez), okuma
+//       acik; oturumsuz 401. Liste Dashboard nobetci kartinin yedek kaynagi (nobetciFallback).
+//   Oturum `x-rol` basligindan kurulur; `iste` varsayilan olarak Admin gonderir.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -112,14 +115,24 @@ async function kur(t, { gecir = true } = {}) {
   delete require.cache[MODUL];
   const { initDutyRoster, readDutyRoster } = require(MODUL);
   const app = express();
+  app.use((req, _res, next) => {
+    const rol = req.headers['x-rol'];
+    if (rol) {
+      req.session = { user: { username: 'ornek.kisi', role: rol } };
+    }
+    next();
+  });
   initDutyRoster(app);
   const s = app.listen(0, '127.0.0.1');
   await once(s, 'listening');
   t.after(() => new Promise((r) => s.close(r)));
-  const iste = async (yol, { method = 'GET', govde } = {}) => {
+  const iste = async (yol, { method = 'GET', govde, rol = 'Admin' } = {}) => {
     const r = await fetch(`http://127.0.0.1:${s.address().port}${yol}`, {
       method,
-      headers: govde === undefined ? {} : { 'content-type': 'application/json' },
+      headers: {
+        ...(rol ? { 'x-rol': rol } : {}),
+        ...(govde === undefined ? {} : { 'content-type': 'application/json' })
+      },
       body: govde === undefined ? undefined : JSON.stringify(govde)
     });
     return { status: r.status, govde: await r.json() };
@@ -508,4 +521,29 @@ test('NB7 gorunurluk kapisi ve denetim ara katmani; gorunurluk kurulamazsa uclar
   const denetimsiz = await kur(t, { gecir: false });
   await yuklendi(denetimsiz);
   assert.equal((await denetimsiz.iste('/api/duty-roster')).status, 200);
+});
+
+test('NB8 yazma uclari yalniz Admin: kullanici 403 ve tablo degismez, okuma acik, oturumsuz 401', async (t) => {
+  eskiDosya(t, undefined);
+  const { tablo } = sahteDb(t, {
+    satirlar: [{ id: 'a', duty_date: '2026-12-01', email: 'a@ornek.invalid' }]
+  });
+  const s = await kur(t);
+  await yuklendi(s);
+  const yazmalar = [
+    ['/api/duty-roster/upsert', 'POST', kayit({})],
+    ['/api/duty-roster/import', 'POST', { items: [kayit({})] }],
+    ['/api/duty-roster/a', 'DELETE', undefined]
+  ];
+  for (const [yol, method, govde] of yazmalar) {
+    const r = await s.iste(yol, { method, govde, rol: 'User' });
+    assert.equal(r.status, 403, `${method} ${yol} kullaniciya acik`);
+    assert.equal((await s.iste(yol, { method, govde, rol: null })).status, 401, `${method} ${yol}`);
+  }
+  assert.deepEqual(
+    tablo.map((x) => x.id),
+    ['a'],
+    'reddedilen yazma tabloya dokundu'
+  );
+  assert.equal((await s.iste('/api/duty-roster', { rol: 'User' })).status, 200);
 });

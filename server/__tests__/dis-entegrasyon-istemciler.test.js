@@ -195,9 +195,12 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     '../auth/index.cjs',
     {
       requireAuth: (req, _res, next) => {
-        req.session = { user: { username: 'opsuser', role: 'User' } };
+        req.session = { user: { username: 'opsuser', role: req.headers['x-test-role'] || 'User' } };
         next();
-      }
+      },
+      // Onbellek silme yalniz Admin (2026-12-22); rol `x-test-role` basligindan.
+      requireAdmin: (req, res, next) =>
+        req.session?.user?.role === 'Admin' ? next() : res.status(403).json({ ok: false })
     },
     backups
   );
@@ -348,7 +351,9 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   assert.equal((await r.json()).services.length, 1);
   await fetch(`${base}/api/instana/services`); // cached
 
-  await fetch(`${base}/api/instana/cache`, { method: 'DELETE' });
+  assert.equal((await fetch(`${base}/api/instana/cache`, { method: 'DELETE' })).status, 403);
+  const admin = { method: 'DELETE', headers: { 'x-test-role': 'Admin' } };
+  assert.equal((await fetch(`${base}/api/instana/cache`, admin)).status, 200);
 
   instanaFail = true;
   assert.equal((await fetch(`${base}/api/instana/problems?refresh=1`)).status, 502);
@@ -430,7 +435,8 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     ).status,
     200
   );
-  assert.equal((await fetch(`${base}/api/dynatrace/cache`, { method: 'DELETE' })).status, 200);
+  assert.equal((await fetch(`${base}/api/dynatrace/cache`, { method: 'DELETE' })).status, 403);
+  assert.equal((await fetch(`${base}/api/dynatrace/cache`, admin)).status, 200);
 
   dtFail = true;
   assert.equal((await fetch(`${base}/api/dynatrace/problems?refresh=1`)).status, 502);

@@ -127,7 +127,7 @@ function appendSelectorClauses(baseSelector, { tag, managementZone } = {}) {
 function initDynatrace(app) {
   // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
   // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
-  const { requireAuth } = require('../auth/index.cjs');
+  const { requireAuth, requireAdmin } = require('../auth/index.cjs');
 
   // Performance sayfasi gizliyse bu API GERCEKTEN 403 doner (kozmetik degil). /health
   // muaf — dashboard KPI/probe icin tum authenticated kullanicilara acik.
@@ -457,7 +457,7 @@ function initDynatrace(app) {
   });
 
   // ── Cache temizle (admin) ─────────────────────────────────────────────────
-  app.delete('/api/dynatrace/cache', requireAuth, (req, res) => {
+  app.delete('/api/dynatrace/cache', requireAuth, requireAdmin, (req, res) => {
     cache.clear();
     res.json({ ok: true });
   });

@@ -203,7 +203,12 @@ function initDutyRoster(app) {
 
   app.get('/api/duty-roster', (req, res) => res.json(readDutyRoster()));
 
-  app.post('/api/duty-roster/upsert', express.json(), async (req, res) => {
+  // Yazma uclari YALNIZ Admin (2026-12-22): liste Dashboard nobetci kartinin yedek kaynagi
+  // (nobetci/index.cjs nobetciFallback). Nobet sayfasini goren her kullanici bu kaydi (ad,
+  // telefon) degistirebiliyordu; arayuz bu uclari cagirmiyor. Kapi dogrudan yuklenir (fail-closed).
+  const { requireAdmin } = require('../auth/index.cjs');
+
+  app.post('/api/duty-roster/upsert', requireAdmin, express.json(), async (req, res) => {
     const item = normalizeItem(req.body || {});
     const errors = validateItem(item);
     if (errors.length) {
@@ -218,24 +223,29 @@ function initDutyRoster(app) {
     res.json({ ok: true, items: readDutyRoster() });
   });
 
-  app.post('/api/duty-roster/import', express.json({ limit: '2mb' }), async (req, res) => {
-    const incoming = (Array.isArray(req.body?.items) ? req.body.items : []).map(normalizeItem);
-    const valid = incoming.filter((it) => validateItem(it).length === 0);
-    if (!valid.length) {
-      return res.status(400).json({ ok: false, error: 'No valid rows' });
-    }
-    try {
-      for (const item of valid) {
-        await upsertItem(item);
+  app.post(
+    '/api/duty-roster/import',
+    requireAdmin,
+    express.json({ limit: '2mb' }),
+    async (req, res) => {
+      const incoming = (Array.isArray(req.body?.items) ? req.body.items : []).map(normalizeItem);
+      const valid = incoming.filter((it) => validateItem(it).length === 0);
+      if (!valid.length) {
+        return res.status(400).json({ ok: false, error: 'No valid rows' });
       }
-      await reloadCache();
-    } catch (e) {
-      return res.status(500).json({ ok: false, error: `Import kaydedilemedi: ${e.message}` });
+      try {
+        for (const item of valid) {
+          await upsertItem(item);
+        }
+        await reloadCache();
+      } catch (e) {
+        return res.status(500).json({ ok: false, error: `Import kaydedilemedi: ${e.message}` });
+      }
+      res.json({ ok: true, items: readDutyRoster() });
     }
-    res.json({ ok: true, items: readDutyRoster() });
-  });
+  );
 
-  app.delete('/api/duty-roster/:id', async (req, res) => {
+  app.delete('/api/duty-roster/:id', requireAdmin, async (req, res) => {
     try {
       await db.query(`DELETE FROM duty_roster WHERE id = $1`, [String(req.params.id)]);
       await reloadCache();
