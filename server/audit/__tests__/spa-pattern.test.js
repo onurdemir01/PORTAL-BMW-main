@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { isSpaApp, isSpaLabel, SPA_RE, SPA_PATTERN_LABEL } = require('../spa-pattern.cjs');
+const { isSpaApp, SPA_RE, SPA_PATTERN_LABEL } = require('../spa-pattern.cjs');
 
 // Kurumsal kalip - SPA sayilir.
 const STANDART = [
@@ -66,20 +66,6 @@ test('SP2: surum eki TEK BASINA SPA yapmaz (genisletme geri alindi)', () => {
   for (const a of [...STANDART, ...SURUM_EKLI, ...API]) {
     assert.equal(isSpaApp(a), SPA_RE.test(a), `${a}: kural SPA_RE'den sapmis`);
   }
-});
-
-test('SP3: etiket kurali - alan adi kuyrugu karari ETKILEMEZ', () => {
-  const APPS = '.apps.fw.sirket.invalid';
-  assert.equal(isSpaLabel('sube-portali-app-v1-kurumsal-prod' + APPS), true);
-  assert.equal(isSpaLabel('dozu-rulivifali-app-emb-v1-dozu-rulivifali-ch' + APPS), true);
-  assert.equal(isSpaLabel('raf-core-lememo-v0-caloz-covorasovuvo' + APPS), false);
-  assert.equal(isSpaLabel('apigw' + APPS), false);
-  // Yalniz ILK etikete bakilir: alan adindan SPA cikarilmamali.
-  assert.equal(
-    isSpaLabel('apigw.x-app-v1-sahte.example.com'),
-    false,
-    'alan adindan SPA cikarilmis'
-  );
 });
 
 test('SP4: kalip TEK DOSYADA tanimli - kopya acilirsa ekranlar birbirini tutmaz', () => {

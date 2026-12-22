@@ -33,14 +33,6 @@ test('N1 uis deseni: hmz/hmzbank, 4 bilesen; eski desen uis- almaz', () => {
   assert.equal(das.exec('hmzbank-harmonize-uis-api-evm-x'), null, 'DAS deseni GAR adini almamali');
   assert.equal(gar.exec('hmz-harmonize-uis-api-evm-x'), null, 'GAR deseni DAS adini almamali');
   assert.equal(das.exec('hmz-harmonize-uis-foo-x1'), null, 'bilinmeyen bilesen dissarida');
-  const eski = N.eskiDeseni('hmz');
-  assert.ok(eski.exec('hmz-harmonize-nbxplorer-mainnet'));
-  assert.ok(eski.exec('hmz-harmonize-substrate-polkadot-assethub'));
-  assert.equal(
-    eski.exec('hmz-harmonize-uis-indexer-evm-ethereum-mainnet'),
-    null,
-    'eski desen yeni tipi almamali'
-  );
   // Okumadan gruplar: xrpl'de adapter yok -> grup var, adapter null.
   const t = tenantOf('metaco_das_test');
   const g = NODE.taramadanGruplar(

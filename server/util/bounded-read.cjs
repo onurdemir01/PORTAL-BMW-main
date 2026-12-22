@@ -131,21 +131,6 @@ async function readBodyLimited(body, { maxBytes, label } = {}) {
 }
 
 /**
- * Metni once SINIRLA, sonra `JSON.parse` et.
- *
- * SIRA ONEMLI: `JSON.parse` metnin **3-6 kati** buyuklukte bir nesne grafigi
- * uretir. Parse'tan SONRA kirpmak (repoda bir ornegi vardi) bellegi hic
- * kurtarmaz — zarar o noktada zaten olusmustur.
- */
-function parseJsonLimited(text, { maxBytes, label } = {}) {
-  const bayt = Buffer.byteLength(text || '', 'utf8');
-  if (bayt > maxBytes) {
-    throw tooLargeError(label, maxBytes);
-  }
-  return JSON.parse(text);
-}
-
-/**
  * Hata mesajina koymak icin govdenin YALNIZCA BASINI okur.
  *
  * NEDEN AYRI BIR YARDIMCI: hata yollarinda tekrarlanan desen suydu —
@@ -206,6 +191,5 @@ module.exports = {
   readResponseLimited,
   readBodyLimited,
   readBodyPreview,
-  parseJsonLimited,
   tooLargeError
 };

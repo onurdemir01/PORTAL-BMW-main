@@ -61,7 +61,8 @@ test('okuma uclari tablo adini DOGRUDAN SQL-e gommuyor', () => {
 
 // ── Yapilandirma ───────────────────────────────────────────────────────────────
 
-const { TABLES, getTable, snapshotTables } = require('../history-config.cjs');
+const { TABLES, getTable } = require('../history-config.cjs');
+const snapshotTables = () => TABLES.filter((t) => t.mode === 'snapshot');
 
 test('her tablonun anahtari ve etiketi var', () => {
   for (const t of TABLES) {

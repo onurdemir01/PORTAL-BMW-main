@@ -21,7 +21,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { readResponseLimited, readBodyLimited, parseJsonLimited } = require('../bounded-read.cjs');
+const { readResponseLimited, readBodyLimited } = require('../bounded-read.cjs');
 
 /** Istenen kadar bayt akitan sahte sunucu. */
 function sahteSunucu(bayt, { yavas = false } = {}) {
@@ -107,10 +107,8 @@ test('BR3 `readBodyLimited` .text() CAGIRMADAN sinirliyor', async () => {
   // `.text()` govdenin tamamini bellege alir; uzunluga SONRADAN bakmak
   // hicbir seyi kurtarmaz.
   const src = fs.readFileSync(path.join(__dirname, '..', 'bounded-read.cjs'), 'utf8');
-  const govde = src.slice(
-    src.indexOf('async function readBodyLimited'),
-    src.indexOf('function parseJsonLimited')
-  );
+  const bas = src.indexOf('async function readBodyLimited');
+  const govde = src.slice(bas, src.indexOf('\n}\n', bas));
   assert.ok(!/\.text\(\)/.test(govde), 'yardimci hala `.text()` kullaniyor');
 
   // Davranis: akis tavani asinca kesiliyor.
@@ -128,39 +126,6 @@ test('BR3 `readBodyLimited` .text() CAGIRMADAN sinirliyor', async () => {
   );
   const kucuk = await readBodyLimited(akis(1024), { maxBytes: 256 * 1024, label: 'test' });
   assert.equal(kucuk.length, 1024);
-});
-
-test('BR4 `parseJsonLimited` PARSE ETMEDEN once sinirliyor', () => {
-  // `JSON.parse` metnin 3-6 kati nesne grafigi uretir; parse'tan SONRA kirpmak
-  // bellegi kurtarmaz.
-  const buyuk = JSON.stringify({ a: 'x'.repeat(2 * 1024 * 1024) });
-  assert.throws(
-    () => parseJsonLimited(buyuk, { maxBytes: 64 * 1024, label: 'test' }),
-    (e) => e.tooLarge === true
-  );
-  assert.deepEqual(parseJsonLimited('{"a":1}', { maxBytes: 1024, label: 'test' }), { a: 1 });
-
-  // ── SIRAYI GERCEKTEN AYIRT ET ────────────────────────────────────────────
-  //
-  // Yukaridaki iki assert SIRAYI OLCMUYOR: parse once kosup SONRA boyut
-  // kontrolu firlatsa da sonuc yine `tooLarge` olurdu. Mutasyon turunda
-  // "kapiyi parse'tan sonraya al" mutasyonu HICBIR BEKCIYI ates almadi.
-  //
-  // AYIRT EDICI: hem TAVANI ASAN hem de GECERSIZ JSON olan bir girdi.
-  //   kapi ONCE ise  -> `tooLarge` (parse hic calismaz)
-  //   parse ONCE ise -> `SyntaxError`
-  const bozukVeBuyuk = '{' + 'x'.repeat(200 * 1024);
-  assert.throws(
-    () => parseJsonLimited(bozukVeBuyuk, { maxBytes: 64 * 1024, label: 'test' }),
-    (e) => {
-      assert.equal(
-        e.tooLarge,
-        true,
-        `kapi PARSE'TAN SONRA calisiyor — bellegi kurtarmiyor (alinan: ${e.name})`
-      );
-      return true;
-    }
-  );
 });
 
 // ── CAGRI YERLERI ──────────────────────────────────────────────────────────

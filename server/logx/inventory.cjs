@@ -25,11 +25,6 @@ async function getAllHosts() {
   return rows.map(normalizeHost);
 }
 
-async function getHostById(id) {
-  const { rows } = await db.query('SELECT * FROM inventory_hosts WHERE id = $1', [id]);
-  return rows[0] ? normalizeHost(rows[0]) : null;
-}
-
 async function createHost(data) {
   const {
     hostname,
@@ -116,4 +111,4 @@ function normalizeHost(row) {
   return { ...row, is_active: row.is_active === true || row.is_active === 1 };
 }
 
-module.exports = { listHosts, getAllHosts, getHostById, createHost, updateHost, deleteHost };
+module.exports = { listHosts, getAllHosts,  createHost, updateHost, deleteHost };

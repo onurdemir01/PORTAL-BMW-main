@@ -56,17 +56,6 @@ const labelOf = (s) =>
  */
 const isSpaApp = (app) => SPA_RE.test(String(app == null ? '' : app).trim());
 
-/**
- * ROUTE ADRESI / ETIKET icin: "<app>-<ns>" kalibinda, uygulama adi henuz ayrilmamis.
- * Yalniz ILK ETIKETE bakar — "apps.fw.sirket.invalid" kuyrugu her adreste ayni ve
- * alan adindan SPA cikarimi yapilmamali.
- *
- * isSpaApp ile AYNI kurali uyguluyor olmasi bugunku kuralin "icerir" tipinde olmasindan;
- * ikisi AYRI SORULAR oldugu icin ayri duruyorlar (uygulama adi vs. cozulmemis etiket) ve
- * nginx-process olcutu geldiginde yollari ayrilacak.
- */
-const isSpaLabel = (s) => SPA_RE.test(labelOf(s));
-
 /** Ekranda gosterilen kalip metni — kural degisirse BURASI da degisir. */
 const SPA_PATTERN_LABEL = '-app-v / -app-emb-v';
 
@@ -75,5 +64,4 @@ module.exports = {
   SPA_PATTERN_LABEL,
   labelOf,
   isSpaApp,
-  isSpaLabel
 };

@@ -85,11 +85,6 @@ const PORT_OFSET = '-Djboss.socket.binding.port-offset';
 // (ortam ici cluster karsilastirmasi, 2026-11-23) ayni kuralla calisir.
 const { anahtarDeger, argOzu } = require('../../shared/jvmArg.cjs');
 
-/** Arguman metni -> Map(anahtar -> etkin deger). */
-function argHaritasi(metin) {
-  return argOzu(metin).h;
-}
-
 const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
@@ -628,7 +623,6 @@ module.exports = {
   _ic: {
     anahtarDeger,
     argOzu,
-    argHaritasi,
     normallestir,
     grupKarsilastir,
     uygulamaKarsilastir,

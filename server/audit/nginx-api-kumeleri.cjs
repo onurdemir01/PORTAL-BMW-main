@@ -32,29 +32,6 @@ function apiGeneratorNonprod() {
   return { DEV: harita.DEV || [], TEST: harita.TEST || [], QA: harita.QA || [] };
 }
 
-/**
- * Bir API'nin bulundugu sunuculari kumelere gore ayirir.
- *
- * @param {string[]} hosts API'nin bulundugu sunucular (tum ortamlarin birlesimi)
- * @returns {{ rows: { cluster: { key: string, label: string, hosts: string[] }, present: string[], missing: string[] }[], outside: string[] }}
- *
- * `outside`: hicbir kumede olmayan sunucular. Yeni bir gateway eklendiginde burada gorunur; yani
- * listelerin bayatladiginin isaretidir (sessizce yanlis sayi gostermek yerine).
- */
-function clusterCoverage(hosts) {
-  const kumeler = apiKumeleri();
-  const set = new Set((hosts || []).map(UP));
-  const known = new Set(kumeler.flatMap((c) => c.hosts.map(UP)));
-  return {
-    rows: kumeler.map((cluster) => ({
-      cluster,
-      present: cluster.hosts.filter((h) => set.has(UP(h))),
-      missing: cluster.hosts.filter((h) => !set.has(UP(h)))
-    })),
-    outside: [...set].filter((h) => !known.has(h)).sort((a, b) => Number(a > b) - Number(a < b))
-  };
-}
-
 /** Kanal adina (harf duyarsiz) karsilik gelen production kumesi (sunuculariyla); yoksa null. */
 function apiCluster(channel) {
   const k = String(channel || '')
@@ -104,5 +81,4 @@ module.exports = {
   apiGeneratorNonprod,
   apiGeneratorHosts,
   apiCluster,
-  clusterCoverage
 };

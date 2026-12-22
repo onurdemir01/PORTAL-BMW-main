@@ -311,17 +311,6 @@ test('normalizeTargets(): TEK nesne de kabul edilir (eski cagri sekli)', () => {
   ]);
 });
 
-test('slugPart(): dosya adina guvenli, kirpilmis parca uretir', () => {
-  const { slugPart } = require('../ocp.cjs');
-  assert.equal(slugPart('Reference-Applications_PROD'), 'reference-applications_prod');
-  assert.equal(slugPart('risk/engine v2'), 'risk-engine-v2');
-  assert.equal(slugPart('!!!'), 'x', 'tamamen gecersiz girdi bos ad uretmemeli');
-  assert.equal(slugPart('a'.repeat(200)).length, 60, 'parca basina kirpma');
-  // Dosya adina giren her karakter guvenli olmali (path ayraci, bosluk, tirnak YOK).
-  assert.match(slugPart('../../etc/passwd'), /^[a-z0-9._-]+$/);
-  assert.ok(!slugPart('../../etc/passwd').includes('/'));
-});
-
 test('MAX_TARGETS: sunucu tarafinda ust sinir TANIMLI', () => {
   const { MAX_TARGETS } = require('../ocp.cjs');
   // Sinirsiz olsaydi tek POST ile yuzlerce `oc login` + pod taramasi tetiklenebilirdi.
