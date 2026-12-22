@@ -1762,7 +1762,7 @@
     "okuyanlar": [
       {
         "ad": "Log maskeleyici",
-        "dosya": "server/logx/masker.cjs:92"
+        "dosya": "server/logx/masker.cjs:93"
       }
     ],
     "saklama": "anlik goruntu",
@@ -2512,7 +2512,7 @@
       },
       {
         "ad": "AI Analist araçları",
-        "dosya": "server/ai-analyst/portal-tools.cjs:734",
+        "dosya": "server/ai-analyst/portal-tools.cjs:768",
         "uzerinden": "server/ansible/ocp-store.cjs"
       }
     ],

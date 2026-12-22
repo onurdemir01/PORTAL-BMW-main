@@ -13,6 +13,7 @@ const {
   icIceSinirsizNiceleyici,
   davranisDenetle
 } = require('./maske-deseni.cjs');
+const { KEY_ERE, katla, degerAcik, maskText } = require('../server-hub/mask.cjs');
 
 const RULES = [
   // Turkish TCKN (11 digits, starts with non-zero)
@@ -168,8 +169,25 @@ function maskString(input) {
   return { masked: text, counts };
 }
 
+// SABIT KATMAN: adi belli sir degerleri (`-Dx.password=`, `--password x`, `"token":"x"`, `kullanici:x@sunucu`).
+// Admin'in kural listesinden bagimsizdir ve ondan once kosar. Bearer en basta: `token: Bearer x` satirinda
+// anahtar deseni yalniz semayi maskelerdi.
+const BEARER = /\bBearer\s+[^\s,;"'\\]+/gi;
+const JSON_SIR = new RegExp(
+  `(${katla(KEY_ERE)}[^"\\\\]*\\\\*"\\s*:\\s*\\\\*")(?:[^"\\\\]|\\\\.)*`,
+  'gi'
+);
+
+function sirlariMaskele(satir) {
+  // Anahtar adi da '@' de yoksa desenlerin hicbiri eslesemez.
+  if (degerAcik(satir) && !satir.includes('@')) {
+    return satir;
+  }
+  return maskText(satir.replace(BEARER, 'Bearer [TOKEN]').replace(JSON_SIR, '$1***'));
+}
+
 /**
- * Mask an array of log lines.
+ * Mask an array of log lines (sabit sir katmani + kural listesi).
  * @param {string[]} lines
  * @returns {{ maskedLines: string[], totalMasked: number, countsByRule: Record<string, number> }}
  */
@@ -183,7 +201,7 @@ function maskLines(lines) {
   let totalMasked = 0;
 
   for (const line of lines) {
-    const { masked, counts } = maskString(line);
+    const { masked, counts } = maskString(sirlariMaskele(String(line)));
     maskedLines.push(masked);
     for (const [rule, n] of Object.entries(counts)) {
       countsByRule[rule] = (countsByRule[rule] || 0) + n;
@@ -194,9 +212,13 @@ function maskLines(lines) {
   return { maskedLines, totalMasked, countsByRule };
 }
 
+/** Cok satirli metin: satir satir maskelenir (bir satirin degeri sonrakini yutmaz). */
+const maskBlock = (metin) => maskLines(metin.split('\n')).maskedLines.join('\n');
+
 module.exports = {
   maskString,
   maskLines,
+  maskBlock,
   loadMaskRules,
   reloadMaskRules,
   reddedilenKurallar,

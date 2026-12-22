@@ -6,7 +6,8 @@
 //       komutu olse de boyledir, sonrasinda listeleme denenmez
 //   OG2 telnet: hedef ve port tek arguman; giris reddinde sebep gorunur; gecici pod her durumda silinir; baglanti
 //       bilgisi eksikse hicbir komut calismaz, eksik olan sonucta yazar
-//   OG3 pod durumu: namespace ve etiket secici tek arguman; secici namespace bosken de uygulanir
+//   OG3 pod durumu: namespace ve etiket secici tek arguman; secici namespace bosken de uygulanir; sorunlu pod secilir,
+//       liste okunamadiysa "yok" denmez, sebep yazar
 //   OG4 ag baglantisi: hedef ve port tek arguman; acik ve kapali port ayirt edilir
 //   OG5 calisma dizini: gunluk ve dump dosyalari rastgele adli 0700 dizinde toplanir, arsive girer, dizin silinir
 //   OG6 bastion'a ulasilamadiysa sebep sonuca yazilir, hicbir hedef sonuctan dusmez
@@ -40,8 +41,12 @@ const DEGER = sahteSir('Kume');
 const POD = 'ornek-app-7c9f6b8d4b-x2kq8';
 const UYARI = 'Warning: apps.openshift.io/v1 DeploymentConfig is deprecated';
 const YETKISIZ = 'Error from server (Forbidden): routes.route.openshift.io is forbidden';
+const SORUNLU = 'a ImagePullBackOff b ErrImagePull c OOMKilled d Evicted e Pending f Unknown';
 const BETIKLER = {
   oc: `
+[ "$SAHTE_LISTE" != yetkisiz ] || case "$*" in
+  whoami|version|*"get pods"*) echo "${YETKISIZ}" >&2; exit 1 ;;
+esac
 case "$*" in
   *login*) : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" != olum ] || kill -9 $$
     [ "$SAHTE_GIRIS" = red ] || exit 0; echo "error: Unauthorized" >&2; exit 1 ;;
@@ -49,7 +54,8 @@ case "$*" in
   "exec "*Thread.print*) echo "Full thread dump" ;;
   *"get projects"*) echo "project.project.openshift.io/ornek-ns" ;;
   *"get pods"*"--output=name"*) echo "pod/${POD}" ;;
-  *"get pods"*) echo "${POD} 1/1 Running 0 1d" ;;
+  *"get pods"*) echo "${POD} 1/1 Running 0 1d"
+    [ "$SAHTE_LISTE" != sorunlu ] || printf '%s 0/1 %s 0 1d\\n' ${SORUNLU} ;;
   *"get pod "*) echo "pod/${POD}" ;;
   *get*) [ "$SAHTE_LISTE" != olum ] || kill -9 $$
     echo "${UYARI}" >&2
@@ -195,7 +201,8 @@ const SENARYOLAR = {
     playbook: POD_DURUMU,
     ev: { namespace: 'ornek ns', label_selector: 'env in (a, b),!eski' }
   },
-  podDurumuTumu: { playbook: POD_DURUMU, ev: { label_selector: 'app=x' } },
+  podDurumuTumu: { playbook: POD_DURUMU, ev: { label_selector: 'app=x' }, liste: 'sorunlu' },
+  podDurumuYetkisiz: { playbook: POD_DURUMU, ev: { namespace: 'ornek-ns' }, liste: 'yetkisiz' },
   agAcik: { playbook: AG, ev: { target_hosts: 'localhost', dest_host: '127.0.0.1' } },
   agKapali: {
     playbook: AG,
@@ -303,6 +310,22 @@ test('OG3 pod durumu: namespace ve etiket secici tek arguman', ATLA, () => {
     ['get', 'pods', '--all-namespaces', '-l', 'app=x', '-o', 'wide'],
     ['get', 'pods', '--all-namespaces']
   ]);
+});
+
+test('OG3 pod durumu: sorunlu pod secilir; okunamayan liste "sorun yok" sayilmaz', ATLA, () => {
+  const sorunlu = (ad) => mesaj(SONUC[ad], "Sorunlu pod'lar");
+  assert.equal(sorunlu('podDurumu'), 'Sorunlu pod yok');
+  assert.equal(sorunlu('podDurumuTumu'), SORUNLU.replace(/(\w) (\w+)/g, '$1 0/1 $2 0 1d'));
+  assert.equal(sorunlu('podDurumuYetkisiz'), `Pod listesi okunamadı: ${YETKISIZ}`);
+  for (const adim of [
+    'bağlantı durumu',
+    'versiyon bilgisi',
+    'Pod listesi',
+    'Node listesi',
+    "operator'lar"
+  ]) {
+    assert.ok(mesaj(SONUC.podDurumuYetkisiz, adim).includes(YETKISIZ), adim);
+  }
 });
 
 test('OG4 ag baglantisi: hedef ve port tek arguman, acik ve kapali port', ATLA, () => {

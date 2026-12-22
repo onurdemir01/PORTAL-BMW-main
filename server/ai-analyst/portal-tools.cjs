@@ -2,14 +2,17 @@
 //
 // Amac: LLM'in "X hostuna git, Y logunu oku, sonra Dynatrace/Instana ile capraz
 // dogrula" zincirini TEK sohbette kurabilmesi. Araclar mevcut portal yeteneklerini
-// sarar; log icerigi LLM'e verilmeden once ZORUNLU PII maskelemesinden gecer.
+// sarar; log, rapor ve Splunk icerigi LLM'e verilmeden once ZORUNLU maskelemeden gecer.
 'use strict';
 
-const { maskLines } = require('../logx/masker.cjs');
+const { maskLines, maskBlock } = require('../logx/masker.cjs');
+const { degerAcik } = require('../server-hub/mask.cjs');
 const { ocpGirdisi } = require('../util/ocp-girdi.cjs');
 const hedefKurali = require('./hedef-kurali.cjs');
 
 const LOG_RESULT_MAX = 8_000;
+// Tek satirdan ya da olay alanindan giden en cok karakter: maske desenleri uzun tek satirda karesel surer.
+const SATIR_MAX = 4_000;
 
 // ── Host envanteri: kurumsal EnvanterApps tablosundan (env, host, app) ─────────
 // Eski portalin kendi inventory_hosts tablosu (port-1111 LogX kalintisi) yerine artik
@@ -115,19 +118,47 @@ function pendingMessage(jobId) {
 
 // ── Sonuc bicimlendiriciler — hem "hemen bitti" hem "sonradan portal_logx_job_result ile
 // sorgulandi" yollarindan AYNI kod uzerinden gecsin diye tool.exec()'lerden ayristirildi.
-function formatFetchResult({ hostname, logFilePath, grepPattern, safeLines, rawLines }) {
-  const { maskedLines, totalMasked } = maskLines(rawLines);
-  let text = maskedLines.join('\n');
-  if (text.length > LOG_RESULT_MAX) {
-    // loglarin SONU daha degerli — sondan kirp
-    text = text.slice(-LOG_RESULT_MAX);
-    text = `…(baş taraf kırpıldı)\n${text}`;
+const kisalt = (s) => (s.length > SATIR_MAX ? `${s.slice(0, SATIR_MAX)}…` : s);
+
+/** Ciktinin SONU (loglarda en degerli yer), maskelenmis: en cok LOG_RESULT_MAX karakter. Yalniz gidecek kisim islenir. */
+function maskeliSon(satirlar) {
+  const son = [];
+  let uzunluk = 0;
+  let adet = 0;
+  let kalan = satirlar.length;
+  while (kalan > 0 && uzunluk <= LOG_RESULT_MAX) {
+    kalan -= 1;
+    const { maskedLines, totalMasked } = maskLines([kisalt(satirlar[kalan])]);
+    son.push(maskedLines[0]);
+    uzunluk += maskedLines[0].length + 1;
+    adet += totalMasked;
   }
+  const metin = son.reverse().join('\n');
+  return {
+    metin: metin.slice(-LOG_RESULT_MAX),
+    adet,
+    kirpildi: kalan > 0 || metin.length > LOG_RESULT_MAX
+  };
+}
+
+/** Splunk olayi (JSON metni): her alan ayri maskelenir, adi sir olan alanin degeri hic gitmez. */
+function maskeliOlay(olay) {
+  const maskeli = JSON.parse(olay, (ad, deger) => {
+    if (!degerAcik(ad)) {
+      return '***';
+    }
+    return typeof deger === 'string' ? maskBlock(kisalt(deger)) : deger;
+  });
+  return JSON.stringify(maskeli);
+}
+
+function formatFetchResult({ hostname, logFilePath, grepPattern, safeLines, rawLines }) {
+  const { metin, adet, kirpildi } = maskeliSon(rawLines);
   const header =
     `[${hostname}:${logFilePath}] son ${safeLines} satır` +
     (grepPattern ? `, filtre: ${grepPattern}` : '') +
-    (totalMasked > 0 ? ` — ${totalMasked} PII değeri maskelendi` : '');
-  return `${header}\n${'─'.repeat(40)}\n${text}`;
+    (adet > 0 ? ` — ${adet} PII değeri maskelendi` : '');
+  return `${header}\n${'─'.repeat(40)}\n${kirpildi ? '…(baş taraf kırpıldı)\n' : ''}${metin}`;
 }
 
 async function formatAnalyzeResult({ hostname, logFilePath, rawLines, context, username }) {
@@ -150,7 +181,8 @@ async function formatAnalyzeResult({ hostname, logFilePath, rawLines, context, u
 }
 
 function formatRawTemplateResult(label, output) {
-  return `${label}:\n${'─'.repeat(40)}\n${String(output || '').slice(-LOG_RESULT_MAX)}`;
+  const { metin } = maskeliSon(String(output || '').split('\n'));
+  return `${label}:\n${'─'.repeat(40)}\n${metin}`;
 }
 
 // Ansible ile hosttan log satirlarini ceker (HAM — maskeleme yok). fetchLogTool
@@ -664,7 +696,9 @@ const splunkSearchTool = {
     return {
       text:
         `Splunk "${product}" (son ${pencere} dk): ${result.eventCount} kayıt bulundu.\n` +
-        (result.sample.length ? `Örnek kayıtlar:\n${result.sample.slice(0, 5).join('\n')}` : '')
+        (result.sample.length
+          ? `Örnek kayıtlar:\n${result.sample.slice(0, 5).map(maskeliOlay).join('\n')}`
+          : '')
     };
   }
 };

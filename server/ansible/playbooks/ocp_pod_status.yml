@@ -14,11 +14,13 @@
       {{ lookup('vars', 'namespace', default='') | string | trim
          or '--all-namespaces' }}
     ocp_label_selector: "{{ label_selector | default('') }}"
+    ocp_kapsam: >-
+      {{ ocp_namespace if ocp_namespace == '--all-namespaces' else '-n ' ~ (ocp_namespace | quote) }}
 
   tasks:
     - name: OCP bağlantı testi
       ansible.builtin.shell:
-        cmd: oc whoami 2>/dev/null || echo 'oc bağlantısı kurulamadı'
+        cmd: oc whoami 2>&1 || echo 'oc bağlantısı kurulamadı'
       register: oc_whoami
       changed_when: false
       ignore_errors: true
@@ -29,7 +31,7 @@
 
     - name: Cluster versiyonu
       ansible.builtin.shell:
-        cmd: oc version 2>/dev/null || echo 'oc version alınamadı'
+        cmd: oc version 2>&1 || echo 'oc version alınamadı'
       register: oc_version
       changed_when: false
       ignore_errors: true
@@ -41,10 +43,9 @@
     - name: Pod listesi (namespace bazlı)
       ansible.builtin.shell:
         cmd: >
-          oc get pods
-          {% if ocp_namespace == '--all-namespaces' %} --all-namespaces{% else %} -n {{ ocp_namespace | quote }}{% endif %}
+          oc get pods {{ ocp_kapsam }}
           {% if ocp_label_selector != '' %} -l {{ ocp_label_selector | quote }}{% endif %}
-          -o wide 2>/dev/null || echo 'pod listesi alınamadı'
+          -o wide 2>&1 || echo 'pod listesi alınamadı'
       register: pod_list
       changed_when: false
       ignore_errors: true
@@ -53,14 +54,11 @@
       ansible.builtin.debug:
         msg: "{{ pod_list.stdout_lines }}"
 
-    - name: CrashLoopBackOff ve Error durumundaki pod'lar
+    - name: Sorunlu durumdaki pod'ları seç
       ansible.builtin.shell:
-        cmd: >
-          {% if ocp_namespace == '--all-namespaces' %}
-          oc get pods --all-namespaces 2>/dev/null | grep -E 'CrashLoop|Error|OOMKilled|Evicted' || echo 'Sorunlu pod yok'
-          {% else %}
-          oc get pods -n {{ ocp_namespace | quote }} 2>/dev/null | grep -E 'CrashLoop|Error|OOMKilled|Evicted' || echo 'Sorunlu pod yok'
-          {% endif %}
+        cmd: |
+          liste="$(oc get pods {{ ocp_kapsam }} 2>&1)" || { echo "Pod listesi okunamadı: ${liste}"; exit 0; }
+          printf '%s\n' "${liste}" | grep -E 'BackOff|Err|OOMKilled|Evicted|Pending|Unknown' || echo 'Sorunlu pod yok'
       register: problem_pods
       changed_when: false
       ignore_errors: true
@@ -71,7 +69,7 @@
 
     - name: Node durumu
       ansible.builtin.shell:
-        cmd: oc get nodes -o wide 2>/dev/null || echo 'node listesi alınamadı'
+        cmd: oc get nodes -o wide 2>&1 || echo 'node listesi alınamadı'
       register: node_list
       changed_when: false
       ignore_errors: true
@@ -82,7 +80,7 @@
 
     - name: Cluster operator durumu
       ansible.builtin.shell:
-        cmd: oc get clusteroperators 2>/dev/null || echo 'cluster operator bilgisi alınamadı'
+        cmd: oc get clusteroperators 2>&1 || echo 'cluster operator bilgisi alınamadı'
       register: co_status
       changed_when: false
       ignore_errors: true

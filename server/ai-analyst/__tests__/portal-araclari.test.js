@@ -17,6 +17,7 @@ const splunk = require('../../splunk/client.cjs');
 const kayit = require('../../ansible/playbook-registry.cjs');
 const gorunurluk = require('../../auth/visibility.cjs');
 const pt = require('../portal-tools.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 pt._setQuickCheckDelayMs(1);
 
@@ -34,6 +35,7 @@ const TABAN = [
   'portal_splunk_search'
 ];
 const CIZGI = '─'.repeat(40);
+const SIR = sahteSir('arac');
 
 /**
  * Playbook kaydi ve gorunurluk: her test kendi kayitlarini / kararini kurar.
@@ -206,12 +208,13 @@ test('AT4 log cekme sonucu: PII maskelenir ve basliga yazilir, filtre basliga gi
       `[h1:/var/log/a.log] son 200 satır, filtre: giris|tckn — 2 PII değeri maskelendi\n${CIZGI}\ngiris [EMAIL]\ntckn [TCKN]`
     );
 
-    const uzun = `${'B'.repeat(5000)}\n${'S'.repeat(4999)}`;
-    awx(t, { cikti: uzun });
-    const metin = await a.exec({ hostname: 'h1', logFilePath: '/logs/l', lines: 10 });
+    // Kirpilan bas taraf maskelenmez, sayisi basliga yazilmaz; uzun satirin basi kalir.
+    const uzun = ['ali@ornek.com', 'B'.repeat(3000), 'O'.repeat(3000), 'S'.repeat(9000)];
+    awx(t, { cikti: uzun.join('\n') });
+    const kalan = [...uzun.slice(1, 3), `${'S'.repeat(4000)}…`].join('\n');
     assert.equal(
-      metin,
-      `[h1:/logs/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${uzun.slice(-8000)}`
+      await a.exec({ hostname: 'h1', logFilePath: '/logs/l', lines: 10 }),
+      `[h1:/logs/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${kalan.slice(-8000)}`
     );
   });
 });
@@ -284,7 +287,7 @@ test('AT6 is sonucu: basarisiz is kaydi siler ve soyler; durum alani bossa "bili
   });
 });
 
-test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pencereyi yazar; en cok 5 ornek', async (t) => {
+test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pencereyi yazar; en cok 5 ornek, maskeli', async (t) => {
   const a = await arac(t, 'portal_splunk_search');
   t.mock.method(splunk, 'isConfigured', () => false);
   await assert.rejects(
@@ -295,11 +298,12 @@ test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pence
   t.mock.method(splunk, 'isConfigured', () => true);
   const ara = t.mock.method(splunk, 'search', async () => ({
     eventCount: 7,
-    sample: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6']
+    sample: [1, 2, 3, 4, 5, 6].map((n) => `{"_raw":"e${n}"}`)
   }));
   assert.equal(
     (await a.exec({ product: 'nginx', windowMinutes: 500 })).text,
-    'Splunk "nginx" (son 60 dk): 7 kayıt bulundu.\nÖrnek kayıtlar:\ne1\ne2\ne3\ne4\ne5'
+    'Splunk "nginx" (son 60 dk): 7 kayıt bulundu.\nÖrnek kayıtlar:\n' +
+      [1, 2, 3, 4, 5].map((n) => `{"_raw":"e${n}"}`).join('\n')
   );
   assert.deepEqual(ara.mock.calls[0].arguments, [{ product: 'nginx', windowMinutes: 60 }]);
   for (const [girdi, pencere] of [
@@ -313,6 +317,25 @@ test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pence
     assert.equal(ara.mock.calls.at(-1).arguments[0].windowMinutes, pencere);
     assert.match(r.text, new RegExp(`^Splunk "jboss" \\(son ${pencere} dk\\)`));
   }
+
+  ara.mock.mockImplementation(async () => ({
+    eventCount: 1,
+    sample: [
+      JSON.stringify({
+        _raw: `{"access_token":"${SIR}"}\nali@ornek.com`,
+        client_secret: SIR,
+        _cd: 5,
+        uzun: 'u'.repeat(9000)
+      })
+    ]
+  }));
+  const { text } = await a.exec({ product: 'nginx' });
+  assert.deepEqual(JSON.parse(text.split('\n').at(-1)), {
+    _raw: '{"access_token":"***"}\n[EMAIL]',
+    client_secret: '***',
+    _cd: 5,
+    uzun: `${'u'.repeat(4000)}…`
+  });
 
   ara.mock.mockImplementation(async () => ({ eventCount: 0, sample: [] }));
   assert.equal(
@@ -373,7 +396,7 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
   assert.deepEqual(adlar, ['portal_logx_job_result']);
 });
 
-test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, pending ve sonradan sonuc', async (t) => {
+test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000 ve maskeli, pending ve sonradan sonuc', async (t) => {
   pt._pendingJobs.clear();
   const a = await arac(t, 'portal_playbook_jvm_heap', KULLANICI, { kayitlar: KAYITLAR });
   await assert.rejects(a.exec({}), /hostname zorunlu\./);
@@ -381,7 +404,7 @@ test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, p
   t.mock.method(runner, 'isConfigured', () => false);
   await assert.rejects(a.exec({ hostname: 'h1' }), /^Error: AWX yapılandırılmamış\.$/);
 
-  const cikti = `${'x'.repeat(9000)}SON`;
+  const cikti = `${'x\n'.repeat(9000)}SON`;
   const launch = awx(t, { cikti });
   const r = await a.exec({ hostname: 'h1' });
   assert.deepEqual(launch.mock.calls[0].arguments, [
@@ -398,9 +421,12 @@ test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, p
   awx(t, { durum: 'running', jobId: 89 });
   const p = await a.exec({ hostname: 'h2' });
   assert.match(p.text, /henüz tamamlanmadı \(jobId=89\)/);
-  awx(t, { durum: 'successful', jobId: 89, cikti: 'heap %40' });
+  awx(t, { durum: 'successful', jobId: 89, cikti: `java -Dornek.token=${SIR}\nheap %40` });
   const sonuc = await arac(t, 'portal_logx_job_result');
-  assert.equal((await sonuc.exec({ jobId: 89 })).text, `[h2] JVM heap:\n${CIZGI}\nheap %40`);
+  assert.equal(
+    (await sonuc.exec({ jobId: 89 })).text,
+    `[h2] JVM heap:\n${CIZGI}\njava -Dornek.token=***\nheap %40`
+  );
 });
 
 test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok, namespace yedegi', async (t) => {
