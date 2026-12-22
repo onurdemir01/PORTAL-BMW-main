@@ -216,9 +216,9 @@ const retVeri = () => {
     { host: 'OREFJAP01' },
     { host: 'ORJBOK01' },
     { host: 'ORJTPQ01.ornek.local' },
-    { host: 'ORJRET01' },
+    { host: 'ORJYOK02' },
     { host: 'ORJYOK01' },
-    { host: 'ORJYOK02' }
+    { host: 'ORJRET01' }
   ];
   v.capraz = {
     retirement: {
