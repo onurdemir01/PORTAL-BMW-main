@@ -55,8 +55,6 @@ const YETKISIZ_IZINLI = new Map([
   ['GET /api/ansible/history', 'yalniz kendi isleri (username = oturum)'],
   ['GET /api/ansible/playbooks/available', ORTAK],
   ['GET /api/ansible/servers', ORTAK],
-  ['GET /api/ansible/ss/choices/:source', SS],
-  ['GET /api/ansible/ss/choices/:source/details', SS],
   ['GET /api/ansible/ss/items', SS],
   ['GET /api/ansible/ss/job-status/:serverId/:jobId', 'yalniz kendi isi (is-sahipligi.cjs)'],
   ['GET /api/ansible/ss/oco/scheduled/mine', SS],
