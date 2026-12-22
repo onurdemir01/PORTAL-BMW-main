@@ -14,6 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { getPool, sql } = require('./portal-mssql.cjs');
+const { yerelGun } = require('../util/yerel-gun.cjs');
 
 const BLOB_NAME = 'db_full_backup:last_run';
 
@@ -75,7 +76,7 @@ const state = {
 };
 
 let _timer = null;
-// 'YYYY-MM-DD' — ayni gun icinde ikinci kez tetiklenmesin
+// Son calismanin BASLADIGI gun ('YYYY-MM-DD', sunucu saati) — ayni gun icinde ikinci kez tetiklenmesin
 let _lastRunDateStr = null;
 
 function csvEscape(v) {
@@ -109,32 +110,57 @@ const SECRET_COLUMN_RE =
   /(^|_)(token|password|passwd|secret|credential|api_key|apikey)($|_)|pending_launch_json/i;
 const MASK = '***maskelendi***';
 
+// Tablo once `.yarim` adiyla yazilir; EKSIKSIZ yazilip kapaninca gercek adini alir, yarida kalan silinir. Boylece
+// klasordeki her `.csv` tam bir tablodur (eskiden yarim dosya gercek adiyla kaliyor, son satirlari diske yazilamayan
+// tablo da "tamam" sayiliyordu).
+const YARIM = '.yarim';
+
+// Diske yazilmayi bekleyen en cok bu kadar satir metni bellekte durur; NFS yavassa DB okumasi bekler.
+const YAZMA_TAMPONU = 1024 * 1024;
+
 // node-mssql'in streaming Request API'si — buyuk tablolarda TUM sonucu bellege
 // yuklemek yerine satir satir diske yazar.
 function backupTable(pool, schema, table, dir, tsStr) {
+  const outFile = path.join(dir, `${table}.${tsStr}.csv`);
+  const yarim = outFile + YARIM;
   return new Promise((resolve, reject) => {
-    const outFile = path.join(dir, `${table}.${tsStr}.csv`);
-    const ws = fs.createWriteStream(outFile, { encoding: 'utf-8' });
+    const ws = fs.createWriteStream(yarim, { encoding: 'utf-8', highWaterMark: YAZMA_TAMPONU });
+    const request = new sql.Request(pool);
+    request.stream = true;
     let rowCount = 0;
-    let settled = false;
+    let hata = null;
     let maskedCols = new Set();
 
     const fail = (err) => {
-      if (settled) {
+      if (hata) {
         return;
       }
-      settled = true;
-      ws.end();
-      reject(err);
+      hata = err;
+      // Duraklatilmis istek iptal edilmezse havuz baglantisini birakmaz.
+      request.cancel();
+      ws.destroy();
+    };
+    const yaz = (hucreler) => {
+      if (!hata && !ws.write(hucreler.join('~') + '\n')) {
+        request.pause();
+      }
     };
 
     // DISK DOLARSA/NFS DUSERSE SUREC COKMESIN: 'error' dinleyicisi olmayan bir
     // WriteStream'de Node `unhandled 'error' event` ile process'i dusurur — gece calisan
     // bir yedek isinin portali komple indirmesi kabul edilemez.
     ws.on('error', fail);
-
-    const request = new sql.Request(pool);
-    request.stream = true;
+    ws.on('drain', () => request.resume());
+    // TEK BITIS NOKTASI: dosya kapandi. Son bosaltmadaki yazma hatasi (disk dolu) da bundan once 'error' olur.
+    ws.on('close', () => {
+      const son = hata
+        ? fs.promises.rm(yarim, { force: true })
+        : fs.promises.rename(yarim, outFile);
+      son.then(
+        () => (hata ? reject(hata) : resolve(rowCount)),
+        (e) => reject(hata || e)
+      );
+    });
 
     request.on('recordset', (columns) => {
       const names = Object.keys(columns);
@@ -144,30 +170,34 @@ function backupTable(pool, schema, table, dir, tsStr) {
           `[DBFullBackup] ${table}: maskelenen kolon(lar) — ${[...maskedCols].join(', ')}`
         );
       }
-      ws.write(names.map(csvEscape).join('~') + '\n');
+      yaz(names.map(csvEscape));
     });
     request.on('row', (row) => {
-      const cells = Object.entries(row).map(([k, v]) =>
-        // NULL maskelenmez: "deger yok" bilgisi sir degil ve yedegin butunlugu icin anlamli.
-        maskedCols.has(k) && v !== null && v !== undefined ? MASK : csvEscape(v)
+      yaz(
+        Object.entries(row).map(([k, v]) =>
+          // NULL maskelenmez: "deger yok" bilgisi sir degil ve yedegin butunlugu icin anlamli.
+          maskedCols.has(k) && v !== null && v !== undefined ? MASK : csvEscape(v)
+        )
       );
-      ws.write(cells.join('~') + '\n');
       rowCount++;
     });
     request.on('error', fail);
+    // Surucu hatadan sonra da 'done' verir; o durumda dosya zaten kapatiliyor.
     request.on('done', () => {
-      if (settled) {
-        return;
+      if (!hata) {
+        ws.end();
       }
-      settled = true;
-      ws.end(() => resolve(rowCount));
     });
 
     request.query(`SELECT * FROM [${schema}].[${table}]`);
   });
 }
 
-async function cleanupOldFiles(dir, cutoffMs) {
+// Yalniz bu isin yazdigi adlar: `<tablo>.<YYYYMMDD-HH.MM.SS>.csv`, sureci olen yedekten kalan `.yarim`.
+const YEDEK_ADI_RE = /^(.+)\.\d{8}-\d{2}\.\d{2}\.\d{2}\.csv(\.yarim)?$/;
+const GUN_MS = 86_400_000;
+
+async function cleanupOldFiles(dir, retentionDays, failedTables) {
   let entries = [];
   try {
     entries = await fs.promises.readdir(dir);
@@ -176,10 +206,15 @@ async function cleanupOldFiles(dir, cutoffMs) {
   }
   let removed = 0;
   for (const name of entries) {
+    const [, tablo, yarim] = YEDEK_ADI_RE.exec(name) || [];
+    // Bu calismada yedeklenemeyen tablonun eski dosyalari onun son saglam kopyasi olabilir: durur.
+    if (!tablo || (!yarim && failedTables.includes(tablo))) {
+      continue;
+    }
     const p = path.join(dir, name);
     try {
       const st = await fs.promises.stat(p);
-      if (st.isFile() && st.mtimeMs < cutoffMs) {
+      if (st.isFile() && st.mtimeMs < Date.now() - (yarim ? 1 : retentionDays) * GUN_MS) {
         await fs.promises.unlink(p);
         removed++;
       }
@@ -248,6 +283,7 @@ async function runBackup() {
 
   const cfg = getConfig();
   state.startedAt = new Date().toISOString();
+  _lastRunDateStr = yerelGun(state.startedAt);
   state.finishedAt = null;
   state.failedTables = [];
   state.totalRows = 0;
@@ -278,10 +314,7 @@ async function runBackup() {
       state.doneCount++;
     }
 
-    state.removedFiles = await cleanupOldFiles(
-      cfg.dir,
-      Date.now() - cfg.retentionDays * 86_400_000
-    );
+    state.removedFiles = await cleanupOldFiles(cfg.dir, cfg.retentionDays, state.failedTables);
 
     state.status = state.failedTables.length > 0 ? 'error' : 'done';
     if (state.failedTables.length > 0) {
@@ -297,7 +330,6 @@ async function runBackup() {
   } finally {
     state.currentTable = null;
     state.finishedAt = new Date().toISOString();
-    _lastRunDateStr = new Date().toISOString().slice(0, 10);
     await persistLastRun();
   }
   return state;
@@ -306,7 +338,7 @@ async function runBackup() {
 function scheduleTick() {
   const cfg = getConfig();
   const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = yerelGun(now);
   if (now.getHours() !== cfg.hour) {
     return;
   }
@@ -325,9 +357,9 @@ function startScheduler() {
     return;
   }
   // Onceki calismalarin tarihini bilelim ki restart sonrasi ayni gun icinde IKINCI
-  // kez tetiklenmesin (finishedAt'ten gunu cikar).
-  if (state.finishedAt) {
-    _lastRunDateStr = state.finishedAt.slice(0, 10);
+  // kez tetiklenmesin.
+  if (state.startedAt) {
+    _lastRunDateStr = yerelGun(state.startedAt);
   }
   const cfg = getConfig();
   _timer = setInterval(scheduleTick, cfg.checkIntervalMinutes * 60 * 1000);

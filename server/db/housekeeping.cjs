@@ -24,6 +24,7 @@
 'use strict';
 
 const { getPool, sql } = require('./portal-mssql.cjs');
+const { yerelGun } = require('../util/yerel-gun.cjs');
 
 const BLOB_NAME = 'db_housekeeping:last_run';
 
@@ -90,6 +91,7 @@ const state = {
 };
 
 let _timer = null;
+// Son temizligin BASLADIGI gun ('YYYY-MM-DD', sunucu saati)
 let _lastRunDateStr = null;
 
 // ── Doluluk ──────────────────────────────────────────────────────────────────────
@@ -214,12 +216,8 @@ async function readUsage() {
 
 // ── Uyari ────────────────────────────────────────────────────────────────────────
 
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 // Esigi asan dosyalar (saf fonksiyon — test edilir). Dosya basina gunde bir.
-function filesNeedingAlert(usage, cfg, alertsSent, today = todayStr()) {
+function filesNeedingAlert(usage, cfg, alertsSent, today = yerelGun()) {
   return (usage?.files || []).filter(
     (f) => f.alert_pct >= cfg.alertPercent && alertsSent[f.name] !== today
   );
@@ -332,7 +330,7 @@ async function checkAndAlert(usage) {
     // webhook yoksa yalniz log + ekran
   }
   await postTeams(cfg, buildAlertCard(usage, due, cfg));
-  const today = todayStr();
+  const today = yerelGun();
   for (const f of due) {
     state.alertsSent[f.name] = today;
   }
@@ -366,6 +364,7 @@ async function runHousekeeping() {
   const cfg = getConfig();
   state.status = 'running';
   state.startedAt = new Date().toISOString();
+  _lastRunDateStr = yerelGun(state.startedAt);
   state.finishedAt = null;
   state.lastError = null;
   state.logxBlobsCleared = 0;
@@ -440,7 +439,6 @@ async function runHousekeeping() {
     console.error('[DBHousekeeping] hata:', e.message);
   } finally {
     state.finishedAt = new Date().toISOString();
-    _lastRunDateStr = state.finishedAt.slice(0, 10);
     await persistState();
   }
   return state;
@@ -501,8 +499,11 @@ async function tick() {
     console.warn('[DBHousekeeping] doluluk okunamadi:', e.message);
   }
   const now = new Date();
-  const today = todayStr();
-  if (now.getHours() === cfg.hour && _lastRunDateStr !== today && state.status !== 'running') {
+  if (
+    now.getHours() === cfg.hour &&
+    _lastRunDateStr !== yerelGun(now) &&
+    state.status !== 'running'
+  ) {
     await runHousekeeping();
   }
 }
@@ -511,8 +512,8 @@ function startScheduler() {
   if (_timer) {
     return;
   }
-  if (state.finishedAt) {
-    _lastRunDateStr = state.finishedAt.slice(0, 10);
+  if (state.startedAt) {
+    _lastRunDateStr = yerelGun(state.startedAt);
   }
   const cfg = getConfig();
   _timer = setInterval(() => tick().catch(() => {}), cfg.checkIntervalMinutes * 60 * 1000);
