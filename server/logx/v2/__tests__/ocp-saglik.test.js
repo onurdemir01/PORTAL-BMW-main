@@ -79,7 +79,7 @@ test('OH1 yoklama sonuclari', async (t) => {
   try {
     assert.deepEqual(await _probeApiUrl('https://127.0.0.1:1/'), {
       ok: false,
-      message: 'OCP_TLS_CA okunamadi: /yok/ocp-ca.pem (dosya yok ya da izin yok; docs/TLS-SETUP.md)'
+      message: 'OCP_TLS_CA okunamadi: /yok/ocp-ca.pem (dosya yok ya da izin yok)'
     });
   } finally {
     if (eskiCa === undefined) {

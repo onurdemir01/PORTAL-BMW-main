@@ -16,7 +16,7 @@
 //   node scripts/build-ca-bundle.cjs --no-roots     # yalniz kurumsal zincirler
 //
 // Sonrasi: .env.local → CORP_CA_CERT_PATH=server/certs/combined-ca-chain.pem
-// Dogrulama: node scripts/test-tls.cjs   · Tam rehber: docs/TLS-SETUP.md
+// Dogrulama: node scripts/test-tls.cjs   · README "TLS"
 'use strict';
 
 const fs = require('fs');
@@ -116,5 +116,4 @@ if (chainFiles.length === 0) {
   console.log('');
   console.log('⚠ Hic kurumsal zincir bulunamadi — once fetch-ca.{sh,ps1} ile zincirleri cekin:');
   console.log('  bash scripts/fetch-ca.sh api.openai.com          (Linux/macOS)');
-  console.log('  powershell -File scripts\\fetch-ca.ps1 -TargetHost api.openai.com   (Windows)');
 }

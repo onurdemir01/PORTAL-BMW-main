@@ -3,7 +3,7 @@
 #
 # Kullanim:  sudo bash deploy/setup-rhel.sh
 # Yaptiklari: dizinler, firewalld, SELinux boolean'lari.
-# Node kurulumu ve uygulama adimlari icin: docs/DEPLOYMENT.md
+# Node kurulumu ve uygulama adimlari: asagidaki ozet ve README "Dagitim"
 #
 # Hedef yerlesim (orlabt02):
 #   /vhosting8/bmw_portal/deploy/PORTAL-BMW-main.zip   ← surum zip'i buraya
@@ -43,9 +43,9 @@ fi
 
 echo "── [4/4] Ozet"
 cat <<EOF
-  Sonraki adimlar (docs/DEPLOYMENT.md):
+  Sonraki adimlar:
     1. Node 22.23.5+ (Kasim 2026 guvenlik yayini; 20.x EOL): dnf module reset -y nodejs && dnf module enable -y nodejs:22 && dnf install -y nodejs
-       (dnf yamali surumu getirmiyorsa root'suz: deploy/install-node.sh ile resmi ikili, docs/DEPLOYMENT.md)
+       (dnf yamali surumu getirmiyorsa root'suz: deploy/install-node.sh ile resmi ikili)
     2. Zip'i kopyala:  cp PORTAL-BMW-main.zip $BASE_DIR/deploy/
     3. Surum yukle:    dzdo su - $APP_USER; cd $BASE_DIR; \\
                        app/PORTAL-BMW-main/deploy/release.sh prod
@@ -60,6 +60,6 @@ cat <<EOF
        - Root/sudo VARSA: sudo cp deploy/bmw-portal@.service /etc/systemd/system/ && \\
          sudo systemctl daemon-reload && sudo systemctl enable --now bmw-portal@prod
          (bu durumda deploy/run.sh KULLANILMAZ — dogrudan systemctl start/stop/status)
-       Ikisini AYNI ortam icin BIRLIKTE kullanmayin — bkz. docs/DEPLOYMENT.md.
+       Ikisini AYNI ortam icin BIRLIKTE kullanmayin.
 EOF
 echo "OK Sistem hazirligi tamam."

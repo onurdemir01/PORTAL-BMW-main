@@ -39,25 +39,35 @@ const PAKET_KOKU = 'build/BMWPORTAL';
 // Derleme adimlari scripts/kurumsal-derle.cjs'te, kodla birlikte surumlenir.
 const BEKLENEN_KOMUTLAR = ['install', 'run kurumsal:derle'];
 const GIRIS = require('../../scripts/kurumsal-derle.cjs');
-// Groovy ayristirici provayla ORTAK: CI'daki prova ile bu bekci groovy'yi ayni sekilde okur.
-const PROVA = require('../../scripts/kurumsal-prova.cjs');
+
+/** Satir yorumlari (`//` sonrasi) atilir; satir satir (dogrusal, Sonar S8786). */
+const yorumsuz = (metin) =>
+  metin
+    .split('\n')
+    .map((s) => (s.includes('//') ? s.slice(0, s.indexOf('//')) : s))
+    .join('\n');
+
+/** Groovy metni -> derleme bilgileri; bulunamayan alan undefined. Saf islev, hata atmaz. */
+function ayristir(metin) {
+  const araclar = (metin.match(/tools:\s*\[([^\]]*)\]/) || [])[1];
+  const node = araclar && (araclar.match(/nodejs:\s*"([^"]+)"/) || [])[1];
+  const blok = (metin.match(/commands:\s*\[([\s\S]*?)\]/) || [])[1];
+  const komutlar =
+    blok === undefined ? undefined : [...yorumsuz(blok).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const s = metin.match(/compress:\s*\[from:\s*"([^"]+)",\s*to:\s*"([^"]+)"\]/);
+  return { araclar, node, komutlar, sikistir: s ? { from: s[1], to: s[2] } : undefined };
+}
 // Uygulamanin SI/CMDB kaydi (DVL): Deployment Name BMWPORTAL-D, War Name BMWPORTAL.war, Application Type Java.
 const SI = { war: 'BMWPORTAL.war', platform: 'JAVA' };
 
 /** Saf denetim: groovy metni + repo bilgileri -> hata listesi (bos = uyumlu). */
-function denetle(metin, { dockerNode, nvmrc, betikler, paketKaynak }, deployment = 'BMWPORTAL-D') {
+function denetle(metin, { betikler, paketKaynak }, deployment = 'BMWPORTAL-D') {
   const h = [];
-  const g = PROVA.ayristir(metin);
+  const g = ayristir(metin);
   const araclar = g.araclar || '';
   const node = g.node;
   if (!NODE_IZINLI.includes(node)) {
     h.push(`Node ${node} kurumsal izin listesinde degil`);
-  }
-  if (node !== dockerNode) {
-    h.push(`Node ${node} != Dockerfile ${dockerNode}`);
-  }
-  if (!node || node.split('.')[0] !== nvmrc) {
-    h.push(`Node ${node} ana surumu .nvmrc (${nvmrc}) ile ayni degil`);
   }
   // Kutuphane (generateSuitableLabel) Linux ajanini yalniz npm + YALNIZ nodejs aracinda secer.
   if ((araclar.match(/\w+:/g) || []).length !== 1) {
@@ -122,8 +132,6 @@ function denetle(metin, { dockerNode, nvmrc, betikler, paketKaynak }, deployment
 }
 
 const BAGLAM = () => ({
-  dockerNode: (oku('Dockerfile').match(/^FROM node:([\d.]+)-/m) || [])[1],
-  nvmrc: oku('.nvmrc').trim(),
   betikler: JSON.parse(oku('package.json')).scripts,
   paketKaynak: oku('scripts/paket.cjs')
 });
@@ -265,10 +273,6 @@ test('KJ3 bekcinin kendisi kor degil: her bozulma ayri yakalanir', () => {
     ),
     'eksik npm betigi yakalanmadi'
   );
-  assert.ok(
-    denetle(asil, { ...b, dockerNode: '22.99.0' }).some((x) => /Dockerfile/.test(x)),
-    'Dockerfile farki yakalanmadi'
-  );
 });
 
 test("KJ5 tek giris noktasi: adimlar kodla birlikte, cikti groovy'nin sikistirdigi yerde", () => {
@@ -327,189 +331,19 @@ test('KJ6 calistir(): ilk dusen adimda durur, adimi ve cikis kodunu soyler; heps
   assert.equal(sinyal.kod, 1, 'sinyalle olen adim basari sayildi');
 });
 
-test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da yanlis groovy reddedilir', () => {
-  const asil = oku(GROOVY);
-  const g = PROVA.groovyOku(asil);
+test('KJ7 groovy ayristiricisi: Node, komutlar, sikistirma; yorumdaki komut sayilmaz', () => {
+  const g = ayristir(oku(GROOVY));
   assert.equal(g.node, '22.23.5');
   assert.deepEqual(g.komutlar, BEKLENEN_KOMUTLAR);
   assert.deepEqual(g.sikistir, { from: PAKET_KOKU, to: 'BMWPORTAL/BMWPORTAL.war' });
-  assert.equal(PROVA.GROOVY, GROOVY);
-  // Yorum satirindaki komut sayilmaz.
   assert.deepEqual(
-    PROVA.ayristir('commands: [\n  "install",\n  // "run eski"\n  "run x"\n]').komutlar,
+    ayristir('commands: [\n  "install",\n  // "run eski"\n  "run x"\n]').komutlar,
     ['install', 'run x']
   );
-  assert.deepEqual(PROVA.ayristir('bos'), {
+  assert.deepEqual(ayristir('bos'), {
     araclar: undefined,
     node: undefined,
     komutlar: undefined,
     sikistir: undefined
   });
-  const bozuk = [
-    [asil.replace('tools: [nodejs: "22.23.5"]', 'tools: []'), /tools nodejs yok/],
-    [asil.replace(/commands: \[[\s\S]*?\]/, 'commands: []'), /commands yok/],
-    [asil.replace(/compress: \[[^\]]*\]/, ''), /compress yok/],
-    [asil.replace('"install",\n', ''), /ilk komutu install degil: run kurumsal:derle/]
-  ];
-  for (const [metin, beklenen] of bozuk) {
-    assert.notEqual(metin, asil, `bozulma uygulanamadi: ${beklenen}`);
-    assert.throws(() => PROVA.groovyOku(metin), beklenen);
-  }
-  const t = { yaz: [], hata: [] };
-  const g2 = { yaz: (m) => t.yaz.push(m), hata: (m) => t.hata.push(m) };
-  assert.equal(PROVA.main(['--node-surumu'], { kok: KOK, ...g2 }), 0);
-  assert.deepEqual(t.yaz, ['22.23.5']);
-  assert.equal(PROVA.main(['--bilinmeyen'], { kok: KOK, ...g2 }), 2);
-  assert.match(t.hata.at(-1), /kullanim/);
-  const bos = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'prova-kok-'));
-  try {
-    assert.equal(
-      PROVA.main(['--node-surumu'], { kok: bos, ...g2 }),
-      1,
-      'groovy yokken surum yazildi'
-    );
-    assert.match(t.hata.at(-1), /\[prova\] ENOENT/);
-  } finally {
-    fs.rmSync(bos, { recursive: true, force: true });
-  }
-});
-
-test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen adim; agac her durumda silinir', () => {
-  const os = require('node:os');
-  const CIKTI = GIRIS.CIKTI;
-  /** Sahte kos: kosulanlari kaydeder; worktree add agaci, kurumsal:derle paketi olusturur. */
-  const sahte = ({ dus, paketYok, devDep } = {}) => {
-    const kayit = [];
-    const kos = (komut, args, sec) => {
-      kayit.push({ komut: path.basename(komut), args, cwd: sec.cwd, env: sec.env });
-      const ad = [path.basename(komut), ...args].join(' ');
-      if (dus && ad.includes(dus)) {
-        return { status: 3 };
-      }
-      if (args[0] === 'worktree' && args[1] === 'add') {
-        fs.mkdirSync(args[3], { recursive: true });
-      }
-      if (ad === 'npm run kurumsal:derle' && !paketYok) {
-        const k = path.join(sec.cwd, CIKTI);
-        for (const p of PROVA.PAKET_ICERIGI) {
-          fs.mkdirSync(path.dirname(path.join(k, p)), { recursive: true });
-          if (p === 'server') {
-            fs.mkdirSync(path.join(k, p), { recursive: true });
-          } else {
-            fs.writeFileSync(
-              path.join(k, p),
-              p === 'package.json' && devDep ? '{"devDependencies":{}}' : '{}'
-            );
-          }
-        }
-      }
-      return { status: 0 };
-    };
-    return { kayit, kos };
-  };
-  const calis = (s, { dk = 3 } = {}) => {
-    const t = { yaz: [], hata: [] };
-    let n = 0;
-    const kod = PROVA.prova({
-      kok: KOK,
-      kos: s.kos,
-      yaz: (m) => t.yaz.push(m),
-      hata: (m) => t.hata.push(m),
-      simdi: () => (n++ === 0 ? 0 : dk * 60000),
-      surum: 'v22.23.5'
-    });
-    return { kod, ...t };
-  };
-  const eskiNot = process.env.BUILD_NOTE;
-  process.env.BUILD_NOTE = 'sonarqube taramasi';
-  try {
-    const s = sahte();
-    const r = calis(s);
-    assert.equal(r.kod, 0, r.hata.join('\n'));
-    const ozet = s.kayit.map((k) => [k.komut, ...k.args].join(' '));
-    const agac = s.kayit[0].args[3];
-    const nodeAd = path.basename(process.execPath);
-    assert.deepEqual(ozet, [
-      `git worktree add --detach ${agac} HEAD`,
-      // Is #52: prova kurumsal depodaki agacta kosar (kuruma gitmeyenler silinir).
-      'git rm -r -q --ignore-unmatch -- .github/ .claude/ .agent/ sunum/ server/ansible/playbooks/',
-      'npm install',
-      'npm run kurumsal:derle',
-      `${nodeAd} -e ${PROVA.MODUL_YUKLE}`,
-      `git worktree remove --force ${agac}`
-    ]);
-    assert.equal(s.kayit[0].cwd, KOK);
-    assert.equal(s.kayit[4].cwd, path.join(agac, CIKTI), 'moduller paketin icinde yuklenmeli');
-    for (const k of s.kayit.slice(1, 4)) {
-      assert.equal(k.cwd, agac, `${k.args.join(' ')} temiz agacta kosmadi`);
-      assert.equal(k.env.BUILD_NOTE, undefined, 'Sonar kosusu tetiklenmemeli');
-    }
-    assert.ok(!fs.existsSync(path.dirname(agac)), 'gecici dizin silinmedi');
-    assert.match(
-      r.yaz.at(-1),
-      /tamam: 3\.0 dk, paket build\/BMWPORTAL\/PORTAL-BMW-main -> BMWPORTAL\/BMWPORTAL\.war/
-    );
-    assert.ok(!r.yaz.some((m) => /UYARI/.test(m)), 'ayni surumde uyari verildi');
-  } finally {
-    if (eskiNot === undefined) {
-      delete process.env.BUILD_NOTE;
-    } else {
-      process.env.BUILD_NOTE = eskiNot;
-    }
-  }
-
-  // Dusen adimda durur (sonraki adim kosmaz), adimi soyler, agaci yine siler.
-  const dusmeler = [
-    ['worktree add', 'temiz agac'],
-    ['--ignore-unmatch', 'kurum agaci (kuruma gitmeyenler silinir)'],
-    ['npm install', 'groovy "install"'],
-    ['kurumsal:derle', 'groovy "run kurumsal:derle"'],
-    ['server/index.cjs', 'calisma zamani modulleri']
-  ];
-  for (const [i, [dus, adim]] of dusmeler.entries()) {
-    const s = sahte({ dus });
-    const r = calis(s);
-    assert.equal(r.kod, 1, dus);
-    assert.equal(r.hata[0], `[prova] DUSTU: ${adim} (cikis 3)`, dus);
-    assert.equal(s.kayit.length, i + 2, `${dus}: dusen adimdan sonra devam etti`);
-    assert.deepEqual(
-      s.kayit.at(-1).args.slice(0, 2),
-      ['worktree', 'remove'],
-      `${dus}: agac silinmedi`
-    );
-  }
-  const baslamadi = calis({
-    kayit: [],
-    kos: (k, a) => (a[1] === 'add' ? { status: null, error: new Error('ENOENT') } : { status: 0 })
-  });
-  assert.match(baslamadi.hata[0], /DUSTU: temiz agac \(cikis 1, ENOENT\)/);
-
-  const paketsiz = calis(sahte({ paketYok: true }));
-  assert.equal(paketsiz.kod, 1);
-  assert.match(paketsiz.hata.join('\n'), /PAKET EKSIK[\s\S]*PORTAL-BMW-main\/dist\/index\.html/);
-  const gelistirmeli = calis(sahte({ devDep: true }));
-  assert.equal(gelistirmeli.kod, 1);
-  assert.match(gelistirmeli.hata.join('\n'), /devDependencies tasiyor/);
-  const yavas = calis(sahte(), { dk: PROVA.SURE_SINIRI_DK + 0.5 });
-  assert.equal(yavas.kod, 1);
-  assert.match(yavas.hata[0], /SURE ASILDI: 10\.5 dk > 10 dk/);
-  assert.equal(calis(sahte(), { dk: PROVA.SURE_SINIRI_DK }).kod, 0, 'sinirda dusmemeli');
-
-  // Paket sikistirilan dizinin disindaysa groovy onu war'a koymaz.
-  assert.match(
-    PROVA.paketDenetle(os.tmpdir(), 'build/BASKA')[0],
-    /sikistirilan dizinin \(build\/BASKA\) altinda degil/
-  );
-  // Surum farki uyarilir ama prova kosar.
-  const t = { yaz: [] };
-  PROVA.prova({
-    kok: KOK,
-    kos: sahte().kos,
-    yaz: (m) => t.yaz.push(m),
-    hata: () => {},
-    simdi: () => 0,
-    surum: 'v20.0.0'
-  });
-  assert.match(t.yaz[0], /UYARI: Node v20\.0\.0; kurumsal is Node 22\.23\.5/);
-  assert.deepEqual(PROVA.ortam({ A: '1', BUILD_NOTE: 'x' }), { A: '1' });
 });

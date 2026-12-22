@@ -1,5 +1,5 @@
 // scripts/arac-kontrol.cjs — gelistirme araci isteyen komutlardan once (predev, prebuild,
-// pretest:ui, prelint). Kokteki manifest yalniz calisma zamani paketlerini tasir
+// pretest:ui). Kokteki manifest yalniz calisma zamani paketlerini tasir
 // (scripts/manifest.cjs): kokte `npm ci` / `npm install` gelistirme araclarini KURMAZ, kuruluysa
 // SILER; komut o zaman "vite: command not found" gibi nedeni soylemeyen bir hatayla duserdi.
 'use strict';
@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const KOK = path.join(__dirname, '..');
-const ARACLAR = ['vite', 'vitest', 'eslint', 'typescript'];
+const ARACLAR = ['vite', 'vitest', 'typescript'];
 
 /** Saf islev: kurulu olmayan araclarin listesi. */
 function eksikAraclar(kok = KOK, araclar = ARACLAR) {

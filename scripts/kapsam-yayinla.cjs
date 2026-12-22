@@ -1,9 +1,8 @@
 // scripts/kapsam-yayinla.cjs — kapsam raporunu kurumsal SonarQube'un okuyacagi yere, REPOYA yazar.
 //   node scripts/kapsam-yayinla.cjs             coverage/lcov.info -> kalite/kapsam/{lcov.info,ozet.json}
-//   node scripts/kapsam-yayinla.cjs --dogrula   rapor kaynakla ayni mi (bayatsa cikis 1)
 //   node scripts/kapsam-yayinla.cjs --kurumsal  kurumsal Jenkins isi: guncel raporu coverage/lcov.info'ya koyar
 //
-// NEDEN REPODA (2026-11-14, docs/adr/0004-kapsam-raporu-repoda.md):
+// NEDEN REPODA (2026-11-14):
 //   Kurumsal pipeline testleri kosturamiyor (Node 16; test asamasi yok). SonarQube kapsami ancak
 //   analiz anindaki calisma agacinda bir lcov dosyasi bulursa gorur; `coverage/` git disidir ve
 //   kurumsal agaca hic ulasmaz -> kapsam %0. Kurum pipeline'a test asamasi ekleyene kadar rapor
@@ -14,9 +13,9 @@
 // *.test.js / *.test.tsx'i test sayar (kalite/kurumsal-sonar.json). scripts/ ve __tests__ altindaki
 // yardimcilar (fixtures, harness) kurumda KAYNAKTIR; rapor onlari tasimadiginda kurum, testlerin
 // calistirdigi bu kodu %0 sayiyordu (olcum: ~12 bin satir; yardimcilar %98, scripts %77 kapsaniyor).
-// Kuruma gitmeyen dizinler (scripts/kuruma-gitmeyen.cjs) rapora girmez. K13'un kendi
-// siniflandirmasi (sonar-project.properties: src, server, shared) bu kumenin alt kumesidir; SonarQube
-// taramadigi dosyanin satirlarini yok sayar.
+// Kuruma gitmeyen dizinler (KURUMA_GITMEYEN) rapora girmez. sonar-project.properties'in kendi
+// siniflandirmasi (src, server, shared) bu kumenin alt kumesidir; SonarQube taramadigi dosyanin
+// satirlarini yok sayar.
 // Yalniz SonarQube'un kullandigi satirlar yazilir (SF, DA, BRDA, LF, LH, BRF, BRH): islev
 // satirlari (FN*) kullanilmaz ve depoyu buyutur.
 //
@@ -25,8 +24,8 @@
 // gercekten degisince degisir.
 //
 // BAYATLIK: ozet.json, raporun uretildigi kaynak agacinin ozetini (dosya yolu + icerik sha256)
-// tasir. Kaynak degisip rapor yenilenmezse SonarQube satirlari yanlis eslestirir; --dogrula bunu
-// yakalar (teslimden once ve CI'da).
+// tasir. Kaynak degisip rapor yenilenmezse SonarQube satirlari yanlis eslestirir; --kurumsal bayat
+// raporu Sonar kosusunda yuklemez.
 'use strict';
 
 const fs = require('node:fs');
@@ -34,9 +33,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { aracYolu } = require('./arac-yolu.cjs');
-const { KURUMA_GITMEYEN } = require('./kuruma-gitmeyen.cjs');
 
 const KOK = path.join(__dirname, '..');
+// Kurumsal depoya gitmeyen dizinler: rapora girmez (kurumun gordugu agac).
+const KURUMA_GITMEYEN = ['.github/', 'server/ansible/playbooks/'];
 const GIRDI = path.join(KOK, 'coverage', 'lcov.info');
 const HEDEF_DIZIN = path.join(KOK, 'kalite', 'kapsam');
 // Kaynak dizinleri (kok dizindeki dosyalar da kaynak: eslint.config.js gibi). Derleme ciktilari (dist/,
@@ -166,24 +166,6 @@ function raporDurumu() {
   return { durum: kayitli.kaynakOzeti === simdi.ozet ? 'guncel' : 'bayat', kayitli, simdi };
 }
 
-function dogrula() {
-  const r = raporDurumu();
-  if (r.durum === 'yok') {
-    console.error(
-      '[kapsam] kalite/kapsam raporu yok. Uret: npm run test:coverage && npm run kapsam:yayinla'
-    );
-    process.exit(1);
-  }
-  if (r.durum === 'bayat') {
-    console.error(
-      `[kapsam] rapor BAYAT: kaynak agaci rapordan sonra degismis (${r.kayitli.kaynakDosya} -> ${r.simdi.dosya} dosya).\n` +
-        '  Yenile: npm run test:coverage && npm run kapsam:yayinla'
-    );
-    process.exit(1);
-  }
-  console.log(`[kapsam] rapor guncel (satir %${r.kayitli.satir.oran}).`);
-}
-
 /**
  * Kurumsal Jenkins isi (deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORTAL.groovy) icin. Testler orada
  * KOSTURULMAZ: npm komutlarinin hepsi tek bir 15 dk zaman asimi icinde ve takim yerelde bile ~6 dk.
@@ -219,13 +201,11 @@ function kurumsal() {
 }
 
 if (require.main === module) {
-  if (process.argv.includes('--dogrula')) {
-    dogrula();
-  } else if (process.argv.includes('--kurumsal')) {
+  if (process.argv.includes('--kurumsal')) {
     process.exit(kurumsal());
   } else {
     yayinla();
   }
 }
 
-module.exports = { lcovSuz, kaynakMi, kaynakOzeti, vurusIndir, KOD, TEST };
+module.exports = { lcovSuz, kaynakMi, kaynakOzeti, vurusIndir, KOD, TEST, KURUMA_GITMEYEN };

@@ -189,7 +189,7 @@ function initLogX(app) {
     if (!runnerMod.isConfigured()) {
       return res
         .status(503)
-        .json({ ok: false, error: 'AWX yapılandırılmamış. NEEDS.md dosyasına bakın.' });
+        .json({ ok: false, error: 'AWX yapılandırılmamış (Admin > Ansible ayarlarında AWX sunucusu ya da AWX_URL tanımlı değil).' });
     }
 
     const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(key);

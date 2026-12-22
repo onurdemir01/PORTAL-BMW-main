@@ -393,7 +393,7 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
   ]);
   assert.match(
     ar.ozetSabitYokMesaji([`${K} tanımlı değil`]),
-    /^Yük aracı arşiv özetleri sabitlenmemiş \(NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil\): .*“Arşiv özetlerini sabitleme”/
+    /^Yük aracı arşiv özetleri sabitlenmemiş \(NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil\): .*sha256sum çıktısı\)\.$/
   );
   assert.equal(ar.WRK_SURUM, '4.2.0');
   assert.equal(ar.WRK_SURUM, dg.WRK_SURUM);

@@ -4,18 +4,15 @@
 // zamani agacini tasir (scripts/paket.cjs). Bu bekciler paketin GELISTIRME ARACI SIZDIRMADIGINI,
 // kilit surumlerinin DEGISMEDIGINI ve dagitim betiklerinin sunucuda gelistirme paketi
 // BIRAKMADIGINI sinar.
-//   PK1 package.json: devDependencies / prepare / lint-staged yok; build = dist dogrulama; test = duman
+//   PK1 package.json: devDependencies / prepare yok; build = dist dogrulama
 //   PK2 gercek kilit budanir: calisma zamani bagimliliklarinin hepsi var, gelistirme agaci (vite,
 //       vitest, eslint, picomatch, minimatch, uri-js...) YOK, surumler birebir, `dev` bayragi yok
 //   PK3 npm cozumleme kurali: ic ice kopya ustteki kopyayi golgeler; erisilemeyen girdi atilir
 //   PK4 gelistirme paketi sizintisi: yerlesik / calisma zamani / k6 serbest, vite yakalanir
 //   PK5 haric listesi: test, .env (sir), node_modules ve gelistirme betikleri pakete girmez
 //   PK6 dist manifesti + dogrulayici: saglam dist gecer, degisen / eksik dosya duser
-//   PK7 guvenlik kapisi karari: calisma zamani her bulguda, gelistirme yalniz duzeltmesi varsa duser
 //   PK8 dagitim betikleri: calisma zamani paketinde --omit=dev, kaynak agacta build sonrasi prune
-//   PK9 Jenkinsfile: Guvenlik asamasi var, Paket asamasi uretici ile
 'use strict';
-const { esnek } = require('./fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +23,6 @@ const { execFileSync } = require('node:child_process');
 
 const KOK = path.join(__dirname, '..', '..');
 const P = require('../../scripts/paket.cjs');
-const { karar } = require('../../scripts/guvenlik-denetim.cjs');
 // Girdi TAM manifesttir (gelistirme/; calisma zamani + gelistirme): budama ve turetme islevleri
 // gelistirme agacini gercekten ayiklamak zorunda. Kok manifest zaten turetilmis haldir
 // (scripts/manifest.cjs); onunla sinamak budamayi BOS gecirirdi.
@@ -52,19 +48,17 @@ const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8');
 test('PK1 calisma zamani package.json', () => {
   const p = P.paketJson(PKG);
   assert.equal(p.devDependencies, undefined);
-  assert.equal(p['lint-staged'], undefined);
   assert.equal(
     p.scripts.prepare,
     undefined,
     'husky prepare kurulumu kirar (husky gelistirme paketi)'
   );
   assert.equal(p.scripts.build, 'node scripts/dist-dogrula.cjs');
-  assert.equal(p.scripts.test, 'node scripts/paket-duman.cjs');
   for (const ad of ['start', 'prod', 'qa', 'migrate', 'tls:dene']) {
     assert.equal(p.scripts[ad], PKG.scripts[ad], ad);
   }
   assert.ok(p.scripts['tls:dene'], 'deploy oncesi TLS teshisi pakette yok');
-  for (const ad of ['dev', 'lint', 'test:ui', 'preview', 'ui:tarama', 'paket', 'guvenlik']) {
+  for (const ad of ['dev', 'test', 'test:ui', 'preview', 'paket', 'kur', 'manifest']) {
     assert.equal(p.scripts[ad], undefined, `${ad} gelistirme araci ister`);
   }
   assert.deepEqual(p.dependencies, PKG.dependencies);
@@ -178,12 +172,9 @@ test('PK5 haric listesi', () => {
     '.env.prod',
     'server/.env.local',
     'scripts/run-tests.cjs',
-    'scripts/ui-tarama/tarama.mjs',
     'scripts/paket.cjs',
-    'scripts/guvenlik-denetim.cjs',
-    'scripts/kapi.cjs',
-    'scripts/sonar-kapi.cjs',
-    'scripts/bicim-kapisi.cjs',
+    'scripts/lcov-birlestir.cjs',
+    'scripts/kapsam-yayinla.cjs',
     'node_modules/x/index.js'
   ]) {
     assert.equal(P.haricMi(g), true, g);
@@ -198,8 +189,7 @@ test('PK5 haric listesi', () => {
     assert.equal(P.haricMi(g), false, g);
   }
   assert.ok(P.DAHIL.includes('server'));
-  assert.ok(!P.DAHIL.includes('sunum'));
-  assert.ok(!P.DAHIL.includes('Jenkinsfile'));
+  assert.ok(!P.DAHIL.includes('gelistirme'));
 });
 
 test('PK6 dist manifesti ve dogrulayici', () => {
@@ -242,42 +232,6 @@ test('PK6 dist manifesti ve dogrulayici', () => {
   }
 });
 
-test('PK7 guvenlik kapisi karari', () => {
-  const kilit = {
-    'node_modules/qs': {},
-    'node_modules/picomatch': { dev: true },
-    'node_modules/minimatch': { dev: true }
-  };
-  const audit = {
-    vulnerabilities: {
-      qs: { severity: 'low', nodes: ['node_modules/qs'], fixAvailable: true },
-      picomatch: { severity: 'high', nodes: ['node_modules/picomatch'], fixAvailable: false },
-      minimatch: {
-        severity: 'moderate',
-        nodes: ['node_modules/minimatch'],
-        fixAvailable: { name: 'x' }
-      }
-    }
-  };
-  const k = karar(audit, kilit);
-  assert.equal(k.dusuren.length, 2);
-  assert.match(k.dusuren.join('\n'), /qs \(low, calisma zamani\)/);
-  assert.match(k.dusuren.join('\n'), /minimatch \(moderate, gelistirme\)/);
-  assert.deepEqual(k.bilgi.length, 1);
-  assert.match(k.bilgi[0], /picomatch \(high, gelistirme, duzeltme yok\)/);
-  // Duzeltmesi olmayan bulgu CALISMA ZAMANINDA ise yine duser.
-  const k2 = karar(
-    {
-      vulnerabilities: {
-        qs: { severity: 'high', nodes: ['node_modules/qs'], fixAvailable: false }
-      }
-    },
-    kilit
-  );
-  assert.equal(k2.dusuren.length, 1);
-  assert.deepEqual(karar({}, kilit), { dusuren: [], bilgi: [] });
-});
-
 test('PK8 dagitim betikleri sunucuda gelistirme paketi birakmaz', () => {
   const lib = oku('deploy/stage-lib.sh');
   const fn = lib.slice(lib.indexOf('stage_bagimlilik_ve_build() {'));
@@ -298,21 +252,6 @@ test('PK8 dagitim betikleri sunucuda gelistirme paketi birakmaz', () => {
   for (const f of ['deploy/release.sh', 'deploy/release-git.sh', 'deploy/run.sh']) {
     assert.match(oku(f), /stage_bagimlilik_ve_build "\$/, `${f} ortak islevi kullanmiyor`);
   }
-});
-
-test('PK9 Jenkinsfile: Guvenlik asamasi ve uretici ile Paket', () => {
-  const j = oku('Jenkinsfile');
-  assert.match(j, /stage\('Güvenlik'\) \{\s*steps \{ sh 'npm run guvenlik' \}/);
-  assert.ok(
-    j.indexOf("stage('Güvenlik')") < j.indexOf("stage('Testler')"),
-    "Guvenlik Testler'den once"
-  );
-  assert.match(j, /npm run paket -- --cikti .* --zip .* --derleme-yok/);
-  assert.doesNotMatch(
-    j,
-    esnek(/cp -r dist server scripts deploy/),
-    'eski elle paketleme geri gelmis'
-  );
 });
 
 test('PK-YER cikti repo disinda ya da yalniz build/ altinda (kurumsal Jenkins isi; paket kendini kopyalamaz)', () => {

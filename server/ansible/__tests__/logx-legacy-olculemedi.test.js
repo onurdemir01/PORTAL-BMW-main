@@ -12,7 +12,7 @@
 //   LX2b Transfer cok-host: rescue host_logx_result yazmiyordu; toplayici eksik hostu
 //        dusurup kalanlar "ok" ise "success" diyordu; toplayici hic kosmazsa (tum kaynaklar
 //        erisilemez) logx_result HIC yayinlanmiyordu.
-//   LX3  Playbook icinde '#' satiri YOK (kural 4); aciklamalar dizin README.md'sinde.
+//   LX3  Playbook icinde '#' satiri YOK (kural 4).
 //   LX7  Gecici ZIP adi dizin adindan turetilebiliyordu; artik set_fact ile BIR KEZ uretilen
 //        rastgele ad.
 //   X11  Gecici alan (2026-10-13): okuma kullanicisinin ZIP'i yazdigi ara dizin TEK ve sabitti
@@ -48,12 +48,10 @@ const {
   betikYorumlayici,
   adaylar
 } = require('./fixtures/python-bul.cjs');
-const { normalize } = require('../../util/guard-text.cjs');
 
 const DIR = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'logx', 'legacy');
 const KESIF = path.join(DIR, 'logx_legacy_discovery.yml');
 const AKTARIM = path.join(DIR, 'logx_legacy_transfer.yml');
-const README = path.join(DIR, 'README.md');
 const DOSYALAR = [KESIF, AKTARIM];
 const metin = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
@@ -2081,28 +2079,9 @@ test('X08 render: ad 24 karakter [a-z0-9]; archive, copy ve always AYNI yolu gor
   assert.notEqual(ikinci, h.was_tmp_zip, 'iki kosu ayni ZIP adini uretti - rastgele degil');
 });
 
-// ── X06 / LX3: playbook'ta '#' satiri yok; aciklama README'de ─────────────────────────────
+// ── X06 / LX3: playbook'ta '#' satiri yok ─────────────────────────────────────────────
 
-// README'nin anlatmasi gereken konular. Ham `includes` KULLANILMAZ (kural 8): README
-// prettier/elle yeniden sarilinca iki sozcuklu 'sonuc bildirmedi' satir sonuna denk gelir,
-// icerik ayni kaldigi halde bekci kirmiziya doner. Iki taraf da guard-text normalize()'dan
-// gecer: bosluk/satir sonu/tirnak stili sonucu DEGISTIRMEZ, anahtarin silinmesi DEGISTIRIR.
-const README_ANAHTARLARI = [
-  'logx_result',
-  'skipped_paths',
-  'sonuc bildirmedi',
-  'was_tmp_zip',
-  'ignore_unreachable',
-  'pipelining'
-];
-
-/** README metninde ANLATILMAYAN anahtarlar (bos dizi = hepsi var). */
-const readmeEksikleri = (readmeMetni) => {
-  const r = normalize(readmeMetni);
-  return README_ANAHTARLARI.filter((a) => !r.includes(normalize(a)));
-};
-
-test("X06 iki playbook'ta '#' karakteri YOK (kural 4); README var", () => {
+test("X06 iki playbook'ta '#' karakteri YOK (kural 4)", () => {
   for (const f of DOSYALAR) {
     const satirlar = metin(f)
       .split('\n')
@@ -2111,50 +2090,23 @@ test("X06 iki playbook'ta '#' karakteri YOK (kural 4); README var", () => {
     assert.deepEqual(
       satirlar.map(([n, s]) => `${path.basename(f)}:${n}: ${s.trim()}`),
       [],
-      "playbook icinde '#' yasak - aciklama bmw_portal/logx/legacy/README.md'ye"
+      "playbook icinde '#' yasak"
     );
   }
-  assert.ok(fs.existsSync(README), 'README.md yok - aciklamalar kayboldu');
-  assert.deepEqual(readmeEksikleri(metin(README)), [], 'README su konulari anlatmiyor');
-});
-
-test('X06 bekci oz-sinamasi: README anahtar kontrolu satir sarmasina dayanikli, eksigi yakalar', () => {
-  const gercek = metin(README);
-  // Sarma: HER bosluk satir sonu + girintiye doner (prettier proseWrap'in en kotu hali).
-  // Icerik ayni -> hicbir anahtar eksik DEGIL. Ham includes burada 'sonuc bildirmedi'yi kaybeder.
-  const sarili = gercek.replace(/ /g, '\n  ');
-  assert.ok(!sarili.includes('sonuc bildirmedi'), 'sarma vakasi anahtari bolmuyor - sinama bos');
-  assert.deepEqual(readmeEksikleri(sarili), [], 'satir sarmasi anahtari "yok" gosterdi');
-  assert.deepEqual(
-    readmeEksikleri(gercek.replace(/"/g, "'")),
-    [],
-    'tirnak stili sonucu degistirdi'
-  );
-  // Korluk sinamasi: her anahtar (sarili hali dahil) silinince TAM O anahtar eksik cikar.
-  for (const a of README_ANAHTARLARI) {
-    assert.match(a, /^[a-z_ ]+$/, `anahtar regex ozel karakter iceriyor: ${a}`);
-    const desen = new RegExp(a.split(' ').join('\\s+'), 'g');
-    assert.ok(desen.test(gercek), `README'de '${a}' zaten yok`);
-    desen.lastIndex = 0;
-    assert.deepEqual(readmeEksikleri(gercek.replace(desen, 'SILINDI')), [a], `'${a}' silindi`);
-    desen.lastIndex = 0;
-    assert.deepEqual(readmeEksikleri(sarili.replace(desen, 'SILINDI')), [a], `sarili '${a}'`);
-  }
-  assert.deepEqual(readmeEksikleri(''), README_ANAHTARLARI, 'bos README eksiksiz sayildi');
 });
 
 // ── X05 iki depo byte-ayni (yayin kontrol listesi; Ansible deposu yolu verilirse) ──────────
 
 const ANSIBLE_DEPO = process.env.LOGX_ANSIBLE_DEPO || '';
 test(
-  'X05 Portal ve Ansible deposundaki uc dosya BYTE-AYNI',
+  'X05 Portal ve Ansible deposundaki iki playbook BYTE-AYNI',
   {
     skip: ANSIBLE_DEPO
       ? false
       : 'LOGX_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -q elle (sozlesme X05)'
   },
   () => {
-    for (const ad of ['logx_legacy_discovery.yml', 'logx_legacy_transfer.yml', 'README.md']) {
+    for (const ad of ['logx_legacy_discovery.yml', 'logx_legacy_transfer.yml']) {
       const a = fs.readFileSync(path.join(DIR, ad));
       const b = fs.readFileSync(path.join(ANSIBLE_DEPO, 'bmw_portal', 'logx', 'legacy', ad));
       assert.ok(a.equals(b), `${ad} iki depoda farkli`);

@@ -4356,7 +4356,7 @@ const ARAC_MESAJ = {
   geriCekildi:
     'Sabitlenen özetlerle hazırlanmış araç setleri geri çekildi: Yük Testi › Araçlar bölümünden “Araçları hazırla” ile yeni set hazırlayın (yalnız Admin).',
   ozetSabitYok: (eksik) =>
-    `Yük aracı arşiv özetleri sabitlenmemiş (${eksik}): iki özeti de Portal ortamına (.env) 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın; komutlar docs/NGINX-YUK-TESTI.md › “Arşiv özetlerini sabitleme” bölümünde.`,
+    `Yük aracı arşiv özetleri sabitlenmemiş (${eksik}): iki özeti de Portal ortamına (.env) 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın (özet: kurum vekili dışında indirilen k6 / wrk arşivinin sha256sum çıktısı).`,
   okunamadi: 'Araç seti okunamadı; iş başlatılmadı, lütfen tekrar deneyin.',
   onKontrolEski:
     'Etkin yük aracı seti ön kontrolden bu yana değişti (yeniden hazırlandı ya da geri çekildi); ön kontrolü yeniden çalıştırın.',

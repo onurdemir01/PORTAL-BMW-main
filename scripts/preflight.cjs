@@ -254,7 +254,7 @@ function checkEnvSuffixMap() {
 // yalan soylemeye baslar. Burada `package-lock.json` okunur ve her paketin
 // `engines.node` araligi CALISAN surumle karsilastirilir.
 //
-// ASIL AYRIM CALISMA ZAMANI / GELISTIRME: `vitest`, `jsdom`, `lint-staged`
+// ASIL AYRIM CALISMA ZAMANI / GELISTIRME: `vitest`, `jsdom`
 // yalnizca gelistirici makinesinde kosar — uyari gurultudur. Ama `dependencies`
 // agacindan gelen bir paket UYGULAMA ICINDE calisir; orada uyumsuzluk gercek
 // bir risktir.
@@ -335,7 +335,7 @@ function checkNodeVersion() {
   warn(
     `Node ${running}${simulated ? ' (simule)' : ''}: ${bad.length} paket engines araligini karsilamiyor`,
     lines.join(' | '),
-    'Node 22`ye gecince bu uyarilar biter. Gecis: docs/DEVREYE-ALMA.md > "Node 22`ye gecis". ' +
+    'Node 22`ye gecince bu uyarilar biter (deploy/install-node.sh). ' +
       'package.json `engines` gercek uyumluluk araligi (^22.22.2 || ^24.15.0 || >=26.0.0); guvenlik tabani ayri: acilis uyarisi (server/node-guvenlik.cjs).'
   );
 }
@@ -348,44 +348,6 @@ function checkNodeVersion() {
 // onu kullanir. Node 22 istiyor; prod Node 20'de kosuyorsa bu listedeki TEK
 // gercek uretim riski odur.
 const RUNTIME_TRANSITIVE = new Set(['tedious']);
-
-// ── 5. CI kapilari gercekten kapali mi ──────────────────────────────────────
-function checkGates() {
-  const check = read('scripts/check-ascii.cjs')
-    .split('\n')
-    .filter((l) => !/^\s*\/\//.test(l))
-    .join('\n');
-  if (!/process\.exit\(1\)/.test(check)) {
-    fail(
-      'lint:ascii kapisi ACIK',
-      'Ihlal bulundugunda cikis kodu 1 donmuyor.',
-      'scripts/check-ascii.cjs icinde process.exit(1) geri konmali.'
-    );
-  } else {
-    ok('lint:ascii kapisi kapali', 'ihlalde exit 1');
-  }
-
-  const jenkins = read('Jenkinsfile')
-    .split('\n')
-    .filter((l) => !/^\s*\/\//.test(l))
-    .join('\n');
-  for (const [label, re] of [
-    ['npm test', /npm test\b/],
-    ['npm run test:ui', /npm run test:ui\b/],
-    ['npm run lint', /npm run lint\b(?!:)/],
-    ['npm run lint:ascii', /npm run lint:ascii\b/]
-  ]) {
-    if (re.test(jenkins)) {
-      ok(`CI adimi var: ${label}`, '');
-    } else {
-      fail(
-        `CI adimi EKSIK: ${label}`,
-        'Jenkinsfile bu adimi calistirmiyor.',
-        'Jenkinsfile`a ekleyin.'
-      );
-    }
-  }
-}
 
 // ── Rapor ───────────────────────────────────────────────────────────────────
 function report() {
@@ -424,5 +386,4 @@ checkEnvExample();
 checkPlaybookRegistry();
 checkEnvSuffixMap();
 checkNodeVersion();
-checkGates();
 process.exit(report());

@@ -237,7 +237,7 @@ export default function AnsibleConfigTab() {
       {/* Uzun suren isleri otomatik iptal (2026-09-14) — template listesi yukaridaki ozetten */}
       <LongJobCancelPanel summary={templateSummary} />
 
-      {/* Ortam Değişkenleri Notu — actions.md #10: her değişkenin (i) ikonunda açıklama/örnek/kullanım yeri */}
+      {/* Ortam Değişkenleri Notu: her değişkenin (i) ikonunda açıklama/örnek/kullanım yeri */}
       <section className="px-4 py-3 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-700">
         <p className="font-semibold mb-1">Gerekli Env Değişkenleri</p>
         <ul className="space-y-1 font-mono">

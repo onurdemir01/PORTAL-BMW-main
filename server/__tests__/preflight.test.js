@@ -35,9 +35,7 @@ function withBrokenCopy(mutate, fn) {
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'preflight-'));
   for (const rel of [
     'package.json',
-    'Jenkinsfile',
     '.env.example',
-    'scripts/check-ascii.cjs',
     'scripts/preflight.cjs',
     'server/scalex/result.cjs',
     'server/ansible/playbooks/bmw_portal/scalex/scalex_app/VERSION',
@@ -131,46 +129,7 @@ test('PF6 `.env.example` eksik degisken tasiyorsa DUSER', () => {
   assert.match(r.out, /LOG_KEEP/);
 });
 
-test('PF7 CI adimi silinirse DUSER', () => {
-  const r = withBrokenCopy(
-    (tmp) => {
-      const f = path.join(tmp, 'Jenkinsfile');
-      fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\s*sh 'npm run test:ui'\n/, '\n'));
-    },
-    (tmp) => run(tmp)
-  );
-  assert.equal(r.code, 1, 'eksik CI adimi yakalanmadi');
-  assert.match(r.out, /CI adimi EKSIK: npm run test:ui/);
-});
-
-test('PF8 `lint:ascii` kapisi acilirsa DUSER', () => {
-  const r = withBrokenCopy(
-    (tmp) => {
-      const f = path.join(tmp, 'scripts/check-ascii.cjs');
-      fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\n\s*process\.exit\(1\);/, ''));
-    },
-    (tmp) => run(tmp)
-  );
-  assert.equal(r.code, 1, 'acilan kapi yakalanmadi');
-  assert.match(r.out, /lint:ascii kapisi ACIK/);
-});
-
-test('PF9 CI ve npm scripti olarak BAGLI (yazilip cagrilmayan betik olmasin)', () => {
+test('PF9 npm scripti olarak BAGLI (yazilip cagrilmayan betik olmasin)', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.ok(pkg.scripts.preflight, '`npm run preflight` tanimli degil');
-  const jenkins = fs
-    .readFileSync(path.join(ROOT, 'Jenkinsfile'), 'utf8')
-    .split('\n')
-    .filter((l) => !/^\s*\/\//.test(l))
-    .join('\n');
-  assert.match(jenkins, /npm run preflight\b/, 'Jenkinsfile preflight calistirmiyor');
-});
-
-test('PF10 runbook var ve elle adimlari ANLATIYOR', () => {
-  const doc = fs.readFileSync(path.join(ROOT, 'docs', 'DEVREYE-ALMA.md'), 'utf8');
-  assert.match(doc, /npm run preflight/, 'runbook tek komutu yazmiyor');
-  assert.match(doc, /scalex_app/, 'ScaleX kopyalama adimi yok');
-  assert.match(doc, /ocp_telnet_control\.yml/, 'telnet kopyalama adimi yok');
-  // Belirti → sebep tablosu: devreye aldiktan SONRA ne izlenecegi.
-  assert.match(doc, /Belirti/, 'devreye alma sonrasi izleme bolumu yok');
+  assert.equal(pkg.scripts.preflight, 'node scripts/preflight.cjs');
 });

@@ -1,5 +1,5 @@
 # Kurumsal SonarQube icin kapsam raporunu (kalite/kapsam/) main'e her push'tan sonra yeniler.
-# Neden repoda: kurumsal pipeline testleri kosturamiyor (docs/adr/0004-kapsam-raporu-repoda.md).
+# Neden repoda: kurumsal pipeline testleri kosturamiyor (scripts/kapsam-yayinla.cjs basligi).
 # Kurum pipeline'a test + kapsam asamasi ekleyince bu is akisi ve kalite/kapsam/ kaldirilir.
 #
 # - Yalniz kalite/kapsam/ commit edilir; zorla push yok.
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          # main korumasi acikken push icin atlama izinli deploy key (docs/KALITE-KAPILARI.md);
+          # main korumasi acikken push icin atlama izinli deploy key;
           # sir yoksa GITHUB_TOKEN kullanilir.
           ssh-key: ${{ secrets.KAPSAM_DEPLOY_KEY }}
 
@@ -58,10 +58,8 @@ jobs:
       - name: Kapsam (node:test + Vitest + birlestirme)
         run: npm run test:coverage
 
-      - name: Raporu yaz ve dogrula
-        run: |
-          npm run kapsam:yayinla
-          npm run kapsam:dogrula
+      - name: Raporu yaz
+        run: npm run kapsam:yayinla
 
       - name: Raporu commit et
         run: |

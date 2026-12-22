@@ -50,7 +50,7 @@ export const hazirlamaMetni = (host: string, k6Surum: string, wrkSurum: string) 
 export const glibcUyariMetni = (g: string) =>
   `Bu wrk en az glibc ${g} istiyor; RHEL 8 (glibc 2.28) yük sunucularında çalışmaz — ön kontrol bunu “glibc uyumsuz” engeliyle bildirir. Tüm yük sunucularında çalışması için araçları RHEL 8 bir derleme makinesinde hazırlayın (NGINX_LOADTEST_DERLEME_HOSTLARI).`;
 export const OZET_EKSIK_METNI =
-  'Portal ortamına (.env) NGINX_LOADTEST_K6_ARSIV_SHA256 ve NGINX_LOADTEST_WRK_KAYNAK_SHA256 değerlerini 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın; komutlar docs/NGINX-YUK-TESTI.md › “Arşiv özetlerini sabitleme” bölümünde. Bu değerler olmadan araçlar hazırlanamaz ve hiçbir araç seti kullanılmaz.';
+  'Portal ortamına (.env) NGINX_LOADTEST_K6_ARSIV_SHA256 ve NGINX_LOADTEST_WRK_KAYNAK_SHA256 değerlerini 64 haneli sha256 olarak yazıp Portal’ı yeniden başlatın (özet: kurum vekili dışında indirilen k6 / wrk arşivinin sha256sum çıktısı). Bu değerler olmadan araçlar hazırlanamaz ve hiçbir araç seti kullanılmaz.';
 export const SET_YOK_METNI =
   'Henüz hazırlanmış bir araç seti yok. Araçlar hazırlanana dek ön kontrol ve koşu başlatılamaz.';
 export const geriCekmeMetni = (id: number) =>

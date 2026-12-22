@@ -22,7 +22,7 @@
 # build` calistirir (temiz checkout'ta tek komut yeterli).
 #
 # Kalici calisma (crash/reboot kurtarma): bu script TEK BASINA crash sonrasi otomatik
-# yeniden baslamaz. Iki secenek (bkz. docs/DEPLOYMENT.md "Kalici Calisma"):
+# yeniden baslamaz. Iki secenek (README "Dagitim"):
 #   - Root YOKSA: ./deploy/install-cron.sh <env>  (cron watchdog + @reboot, bu script'i kullanir)
 #   - Root VARSA: systemd sablon birimi deploy/bmw-portal@.service (bu script'i KULLANMAZ,
 #     dogrudan node calistirir — ikisini AYNI ortam icin birlikte calistirmayin)

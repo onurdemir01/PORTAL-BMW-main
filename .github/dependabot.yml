@@ -10,7 +10,8 @@
 #   - Kucuk / yama guncellemeleri gruplanir (calisma zamani ve gelistirme ayri PR); BUYUK surumler
 #     tek tek gelir: her biri degisiklik notu ve testle ayrica degerlendirilir.
 #   - @types/node calisma zamaniyla (Node 22) ayni ana surumde tutulur.
-#   - Birlestirmeden once: npm test, npx vitest run, npx tsc --noEmit, npm run lint, npm run build.
+#   - Dependabot yalniz gelistirme/ manifestini gunceller. Birlestirmeden once ayni dala `npm run manifest`
+#     (kok manifest), sonra `npm test`, `npm run test:ui`, `npm run build`.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -36,7 +37,7 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # BILEREK ERTELENEN BUYUK SURUMLER (2026-10-23). Kosul gerceklesince satiri silin.
-      # TypeScript 7: typescript-eslint en fazla <6.1.0 destekliyor; 7 lint'i kirar.
-      #   Kaldirma kosulu: @typescript-eslint/parser peerDependencies typescript 7'yi kapsadiginda.
+      # TypeScript 7: testler tsc'yi ve derleyici API'sini (ts.createSourceFile) kullanir; 7'de dogrulanmadi.
+      #   Kaldirma kosulu: unbound-identifier ve retirement testleri TypeScript 7 ile yesil.
       - dependency-name: "typescript"
         versions: [">=7.0.0"]

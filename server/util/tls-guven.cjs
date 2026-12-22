@@ -7,7 +7,7 @@
 // MODEL — dogrulama HER ZAMAN acik; guven deposu uc katmanin birlesimi:
 //   1) Node'un VARSAYILAN deposu: gomulu genel kokler + NODE_EXTRA_CA_CERTS (deploy betikleri ve
 //      systemd birimi bunu sunucunun sistem CA paketine ayarlar; kurum ici CA oradadir).
-//   2) CORP_CA_CERT_PATH (AI / MCP icin zaten kurulu kurumsal zincirler; docs/TLS-SETUP.md).
+//   2) CORP_CA_CERT_PATH (AI / MCP icin zaten kurulu kurumsal zincirler).
 //   3) Entegrasyona ozel ek CA: <ONEK>_TLS_CA (or. AWX_TLS_CA=/etc/pki/awx-ca.pem).
 // DIKKAT: `ca` secenegi verilirse Node VARSAYILAN depoyu (NODE_EXTRA_CA_CERTS dahil) BIRAKIR. Bu
 // yuzden 2/3 varsa 1 de acikca eklenir; hicbiri yoksa `ca` hic verilmez (varsayilan depo gecerli).
@@ -156,7 +156,7 @@ function okunabilirEkler(anahtar) {
     } catch {
       if (d.zorunlu) {
         throw new Error(
-          `${d.etiket} okunamadi: ${d.yol} (dosya yok ya da izin yok; docs/TLS-SETUP.md)`
+          `${d.etiket} okunamadi: ${d.yol} (dosya yok ya da izin yok)`
         );
       }
       durumuLogla(anahtar, `${d.etiket} okunamadi (${d.yol}); bu ek atlandi.`, true, d.etiket);
@@ -258,7 +258,7 @@ function tlsHatasiAcikla(err, anahtar, host) {
   err.message =
     `${ad} TLS sertifikasi dogrulanamadi${yer}: ${err.code}. ` +
     `Cozum: sunucunun CA zincirini ${onek}_TLS_CA ile verin ya da sunucunun sistem CA paketine ekleyin ` +
-    `(once: npm run tls:dene; docs/TLS-SETUP.md). Acil gecici cikis: ${onek}_TLS_DOGRULAMA=kapali. [${ilk}]`;
+    `(once: npm run tls:dene). Acil gecici cikis: ${onek}_TLS_DOGRULAMA=kapali. [${ilk}]`;
   return err;
 }
 

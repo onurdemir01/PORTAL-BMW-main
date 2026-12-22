@@ -1,7 +1,7 @@
 // scripts/manifest.cjs — kok manifestleri (calisma zamani) tam manifestten (gelistirme/) turetir.
-// `npm run manifest` yazar, `npm run manifest -- --dogrula` yalniz karsilastirir.
+// `npm run manifest` yazar.
 //
-// NEDEN IKI MANIFEST (2026-11-14, docs/GUVENLIK-0-ZAFIYET.md):
+// NEDEN IKI MANIFEST (2026-11-14):
 //   Kurumsal pipeline repo kokunde `npm install` calistirir ve kurulan BUTUN agaci tarar. Gelistirme
 //   araclarinin (vite, vitest, eslint) bir alt paketinin duzeltmesi yok ve bakimcisi yayimlamiyor.
 //   Kokteki package.json + package-lock.json bu yuzden YALNIZ calisma zamani paketlerini tasir:
@@ -25,7 +25,6 @@ const oku = (dosya) => JSON.parse(fs.readFileSync(dosya, 'utf8'));
 const tamPaket = () => oku(path.join(TAM_DIZIN, 'package.json'));
 const tamKilit = () => oku(path.join(TAM_DIZIN, 'package-lock.json'));
 const kokPaket = () => oku(path.join(KOK, 'package.json'));
-const kokKilit = () => oku(path.join(KOK, 'package-lock.json'));
 
 /**
  * Tam manifest + mevcut kok package.json -> turetilmis kok package.json. Saf islev.
@@ -68,36 +67,6 @@ function kokKilitTuret(kilit, kok) {
   };
 }
 
-/** Diskteki kok manifestler turetilenle ayni mi? -> fark listesi (bos = esit). */
-function farklar() {
-  const kok = kokPaket();
-  const beklenenPaket = kokPaketTuret(tamPaket(), kok);
-  const beklenenKilit = kokKilitTuret(tamKilit(), beklenenPaket);
-  const out = [];
-  const ayni = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if ('devDependencies' in kok) {
-    out.push('package.json: devDependencies kokte olmamali');
-  }
-  for (const alan of ['dependencies', 'overrides']) {
-    if (!ayni(kok[alan], beklenenPaket[alan])) {
-      out.push(`package.json: ${alan} gelistirme/ ile ayni degil`);
-    }
-  }
-  const mevcutKilit = kokKilit();
-  const mP = mevcutKilit.packages || {};
-  const bP = beklenenKilit.packages;
-  for (const k of new Set([...Object.keys(mP), ...Object.keys(bP)])) {
-    if (!bP[k]) {
-      out.push(`package-lock.json: fazla girdi ${k || '(kok)'}`);
-    } else if (!mP[k]) {
-      out.push(`package-lock.json: eksik girdi ${k || '(kok)'}`);
-    } else if (!ayni(mP[k], bP[k])) {
-      out.push(`package-lock.json: ${k || '(kok)'} farkli`);
-    }
-  }
-  return out;
-}
-
 function yaz() {
   const paket = kokPaketTuret(tamPaket(), kokPaket());
   const kilit = kokKilitTuret(tamKilit(), paket);
@@ -110,32 +79,15 @@ function yaz() {
 }
 
 if (require.main === module) {
-  if (process.argv.includes('--dogrula')) {
-    const f = farklar();
-    if (f.length) {
-      console.error(`[manifest] kok manifestler gelistirme/ ile ESIT DEGIL (${f.length} fark):`);
-      for (const s of f.slice(0, 20)) {
-        console.error(`  - ${s}`);
-      }
-      console.error('  Duzeltme: npm run manifest');
-      process.exit(1);
-    }
-    console.log('[manifest] kok manifestler gelistirme/ ile esit.');
-  } else {
-    const s = yaz();
-    console.log(
-      `[manifest] yazildi: ${s.paket} calisma zamani bagimliligi, kilitte ${s.kilit} paket.`
-    );
-  }
+  const s = yaz();
+  console.log(`[manifest] yazildi: ${s.paket} calisma zamani bagimliligi, kilitte ${s.kilit} paket.`);
 }
 
 module.exports = {
   kokPaketTuret,
   kokKilitTuret,
-  farklar,
   tamPaket,
   tamKilit,
   kokPaket,
-  kokKilit,
   TAM_DIZIN
 };

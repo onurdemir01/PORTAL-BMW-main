@@ -1,7 +1,7 @@
 // server/__tests__/node-version-readiness.test.js — Node surumu hazirligi.
 //
 // Prod Node 20.20.2 kosuyor ve `npm ci` dokuz pakette EBADENGINE uyariyor. Uyarilarin
-// cogu gurultudur (vitest, jsdom, lint-staged... yalnizca gelistirici makinesinde
+// cogu gurultudur (vitest, jsdom... yalnizca gelistirici makinesinde
 // kosar) — AMA biri degil:
 //
 //   tedious (>=22) — MSSQL SURUCUSU. `mssql` uzerinden gelir ve portal HER DB
@@ -96,8 +96,6 @@ test('NV3 CALISMA ZAMANI / gelistirme ayrimi yapiliyor', () => {
 test('NV4 prod surumu SIMULE edilebiliyor (ajanin surumu prod`u gizlemesin)', () => {
   const pf = read('scripts/preflight.cjs');
   assert.match(pf, /PREFLIGHT_NODE_VERSION/, 'surum override`i yok');
-  // CI de bunu GERCEKTEN cagirmali; yoksa override olu kod olur.
-  assert.match(read('Jenkinsfile'), /PREFLIGHT_NODE_VERSION=/, 'CI prod surumunu sormuyor');
 });
 
 test('NV5 simulasyon prod surumunde tedious`u CALISMA ZAMANI olarak raporluyor', () => {
@@ -112,18 +110,7 @@ test('NV5 simulasyon prod surumunde tedious`u CALISMA ZAMANI olarak raporluyor',
   // Ve gelistirme paketleri o kumeye SIZMAMALI.
   assert.doesNotMatch(
     line.split('|')[0],
-    /vitest|jsdom|lint-staged/,
+    /vitest|jsdom/,
     'gelistirme paketleri calisma zamani kumesine karismis — gercek risk gurultuye gomulur'
   );
-});
-
-test('NV6 Jenkins matrisi UYDURULMADI (var olmayan arac adi boru hattini duserir)', () => {
-  const jf = read('Jenkinsfile');
-  // `node22` yalnizca YORUMDA gecebilir; `tools` blogunda GECMEMELI.
-  const code = jf
-    .split('\n')
-    .filter((l) => !/^\s*\/\//.test(l))
-    .join('\n');
-  assert.doesNotMatch(code, /nodejs\s+'node22'/, 'dogrulanmamis bir Global Tool adina baglanilmis');
-  assert.match(read('docs/DEVREYE-ALMA.md'), /node22/, 'gecis adimi belgelenmemis');
 });

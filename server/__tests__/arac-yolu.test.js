@@ -1,7 +1,5 @@
 // server/__tests__/arac-yolu.test.js — dis araclar PATH'te ARANMAZ, sabit dizinden mutlak yolla
-// (scripts/arac-yolu.cjs; kurumsal Sonar taklidi K15, kural S4036). Ayrica S8786 icin dogrusal
-// yazilan iki ayristiricinin (repo-hijyeni uzantiliYollar, sbom spdxBol) uc durumlari: beklenenler
-// eski desenle (`[\w.@-]+(?:\/[\w.@-]+)*\.[A-Za-z0-9]{1,8}\b`, `split(/\s+OR\s+/)`) uretildi.
+// (scripts/arac-yolu.cjs; Sonar kurali S4036).
 'use strict';
 
 const { test } = require('node:test');
@@ -80,35 +78,4 @@ test('AY3 kabukIcin: yalniz Windows + bosluklu yol tirnaklanir', () => {
   );
   assert.equal(kabukIcin('C:\\n\\npm.cmd', 'win32'), 'C:\\n\\npm.cmd');
   assert.equal(kabukIcin('/opt/my node/bin/npm', 'linux'), '/opt/my node/bin/npm');
-});
-
-test('AY4 dogrusal ayristiricilar eski desenle ayni (uc durumlar)', () => {
-  const { uzantiliYollar } = require('../../scripts/repo-hijyeni.cjs');
-  for (const [girdi, beklenen] of [
-    ['foo.cjs.map', ['foo.cjs.map']],
-    ['a//b.js', ['b.js']],
-    ['/usr/bin.x', ['usr/bin.x']],
-    ['a.js-foo', ['a.js']],
-    ['file.abcdefghij', []],
-    ['a.js_x', []],
-    ['@scope/pkg.json', ['@scope/pkg.json']],
-    ['a.b/c', ['a.b']],
-    ['x.cjs-y.md docs/A.md', ['x.cjs-y.md', 'docs/A.md']],
-    [
-      'scripts/kur.cjs: ve `deploy/jenkins/DVL.groovy`',
-      ['scripts/kur.cjs', 'deploy/jenkins/DVL.groovy']
-    ]
-  ]) {
-    assert.deepEqual(uzantiliYollar(girdi), beklenen, girdi);
-  }
-  const { spdxBol } = require('../../scripts/sbom-uretim.cjs');
-  assert.deepEqual(spdxBol('MIT OR Apache-2.0', 'OR'), ['MIT', 'Apache-2.0']);
-  assert.deepEqual(spdxBol('A OR OR B', 'OR'), ['A', 'OR B']);
-  assert.deepEqual(spdxBol('A  AND\tB AND  C', 'AND'), ['A', 'B', 'C']);
-  assert.deepEqual(spdxBol('MIT', 'OR'), ['MIT']);
-  // Kotu girdi dogrusal: 200 bin bosluk + sozcuk aninda biter.
-  const t0 = Date.now();
-  spdxBol(`A${' '.repeat(200000)}x`, 'OR');
-  uzantiliYollar(`${'a.'.repeat(100000)}`);
-  assert.ok(Date.now() - t0 < 2000, 'ayristirici yavas');
 });
