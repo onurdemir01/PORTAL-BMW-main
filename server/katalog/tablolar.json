@@ -1169,7 +1169,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kolon ayarı",
-        "dosya": "server/inventory/index.cjs:1408",
+        "dosya": "server/inventory/index.cjs:1397",
         "nasil": "UPDATE, yoksa INSERT (:1218)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1177,7 +1177,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter veri görüntüleme (gizli kolon filtresi)",
-        "dosya": "server/inventory/index.cjs:893"
+        "dosya": "server/inventory/index.cjs:882"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1226,7 +1226,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü geçmiş ayarı (PUT /history/config)",
-        "dosya": "server/inventory/index.cjs:2461",
+        "dosya": "server/inventory/index.cjs:2450",
         "nasil": "UPDATE, yoksa INSERT",
         "ne_zaman": "Admin işlemi"
       }
@@ -1238,7 +1238,7 @@
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
-        "dosya": "server/inventory/index.cjs:2336"
+        "dosya": "server/inventory/index.cjs:2325"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1284,7 +1284,7 @@
       {
         "tur": "portal",
         "ad": "Envanter > Kayıtlı sorgular (kaydet/yayınla/varsayılan/sil)",
-        "dosya": "server/inventory/index.cjs:616",
+        "dosya": "server/inventory/index.cjs:605",
         "nasil": "UPDATE (:546), yoksa INSERT; DELETE (:595)",
         "ne_zaman": "Kullanıcı işlemi"
       }
@@ -1292,7 +1292,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter > Kayıtlı sorgular",
-        "dosya": "server/inventory/index.cjs:586"
+        "dosya": "server/inventory/index.cjs:575"
       }
     ],
     "saklama": "yok",
@@ -1309,7 +1309,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü takma ad",
-        "dosya": "server/inventory/index.cjs:124",
+        "dosya": "server/inventory/index.cjs:113",
         "nasil": "UPDATE (:109), yoksa INSERT; DELETE (:125)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1317,11 +1317,11 @@
     "okuyanlar": [
       {
         "ad": "GET /api/inventory/table-aliases (Envanter sayfası)",
-        "dosya": "server/inventory/index.cjs:83"
+        "dosya": "server/inventory/index.cjs:72"
       },
       {
         "ad": "Envanter görünürlük listesi",
-        "dosya": "server/inventory/index.cjs:1137"
+        "dosya": "server/inventory/index.cjs:1126"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1338,7 +1338,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü rol ayarı",
-        "dosya": "server/inventory/index.cjs:324",
+        "dosya": "server/inventory/index.cjs:313",
         "nasil": "rol için delete+insert (:292)",
         "ne_zaman": "Admin işlemi; ilk kurulumda eski tablodan göç (:225)"
       }
@@ -1346,7 +1346,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo listesi erişim filtresi",
-        "dosya": "server/inventory/index.cjs:282"
+        "dosya": "server/inventory/index.cjs:271"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1363,7 +1363,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kullanıcı istisnası",
-        "dosya": "server/inventory/index.cjs:1332",
+        "dosya": "server/inventory/index.cjs:1321",
         "nasil": "UPDATE (:1130), yoksa INSERT; DELETE (:1158)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1371,7 +1371,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter erişim filtresi",
-        "dosya": "server/inventory/index.cjs:356"
+        "dosya": "server/inventory/index.cjs:345"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1388,14 +1388,14 @@
       {
         "tur": "portal",
         "ad": "Tablo listesi uzlaştırma (DB'deki tablolar)",
-        "dosya": "server/inventory/index.cjs:185",
+        "dosya": "server/inventory/index.cjs:174",
         "nasil": "yeni tablo INSERT, kaybolan tablo is_active=0 (:188)",
         "ne_zaman": "10 dk'da bir en fazla, tablo listesi istendiğinde"
       },
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü düzenle",
-        "dosya": "server/inventory/index.cjs:1245",
+        "dosya": "server/inventory/index.cjs:1234",
         "nasil": "UPDATE",
         "ne_zaman": "Admin işlemi"
       }
@@ -1403,11 +1403,11 @@
     "okuyanlar": [
       {
         "ad": "Envanter görünürlük ekranı",
-        "dosya": "server/inventory/index.cjs:1136"
+        "dosya": "server/inventory/index.cjs:1125"
       },
       {
         "ad": "Erişim filtreleri",
-        "dosya": "server/inventory/index.cjs:380"
+        "dosya": "server/inventory/index.cjs:369"
       }
     ],
     "saklama": "anlik goruntu (silinmez, pasifleşir)",
@@ -1424,7 +1424,7 @@
     "okuyanlar": [
       {
         "ad": "Tek seferlik eski veri göçü",
-        "dosya": "server/inventory/index.cjs:225"
+        "dosya": "server/inventory/index.cjs:214"
       }
     ],
     "saklama": "yok",
@@ -1680,7 +1680,7 @@
       }
     ],
     "saklama": "yok",
-    "notlar": "LEGACY: src/ altinda bu uclari cagiran ekran yok. AI Analist host araclari artik inventory_hosts yerine apps tablosunu (varsayilan dbo.MWAppsInventory, server/inventory/index.cjs:2460 getHostsForAiTools) okuyor; portal-tools.cjs yorumlarindaki 'EnvanterApps' adi bayat. Envanter API'sinde gizli tablolar listesinde (server/inventory/index.cjs:22).",
+    "notlar": "LEGACY: src/ altinda bu uclari cagiran ekran yok. AI Analist host araclari artik inventory_hosts yerine apps tablosunu (varsayilan dbo.MWAppsInventory, server/inventory/index.cjs:2449 getHostsForAiTools) okuyor; portal-tools.cjs yorumlarindaki 'EnvanterApps' adi bayat. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -1790,7 +1790,7 @@
     "yazanlar": [],
     "okuyanlar": [],
     "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
-    "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/index.cjs:21). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
+    "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs:23). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -1802,7 +1802,7 @@
     "yazanlar": [],
     "okuyanlar": [],
     "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
-    "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat).",
+    "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/engelli-tablolar.cjs:21). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat).",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -4449,7 +4449,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter katmanı getTeamOwnership (kolonları ad kalıbıyla keşfeder: host/sunucu + ekip/team)",
-        "dosya": "server/inventory/index.cjs:939-861"
+        "dosya": "server/inventory/index.cjs:928-861"
       },
       {
         "ad": "Dynatrace varlık keşfi ekranı - owningTeam zenginleştirme",
@@ -4463,7 +4463,7 @@
       },
       {
         "ad": "Envanter ekranı tablo listesi (DB yokken yedek liste) + genel tablo tarayıcı",
-        "dosya": "server/inventory/index.cjs:36"
+        "dosya": "server/inventory/index.cjs:25"
       },
       {
         "ad": "Eski (çöpe atılmış) openshift_certificates / openshift_inventory playbook'ları - HysEkipId ile Ekip/Birim/IsAlani okuyordu",
@@ -4520,7 +4520,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter ekrani / genel tablo tarayici",
-        "dosya": "server/inventory/index.cjs:206"
+        "dosya": "server/inventory/index.cjs:195"
       },
       {
         "ad": "Envanter metrikleri (Denetim)",
@@ -4710,7 +4710,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2516"
+        "dosya": "server/inventory/index.cjs:2505"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",
@@ -4734,7 +4734,7 @@
     ],
     "okuyanlar": [],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır); geçmiş /sw/.../Ping_Sweep/history CSV'lerinde",
-    "notlar": "İki depoda da okuyan ekran/iş bulunamadı (betik yalnız kendi önceki durumunu okur). Portal'in Envanter engel listesinde (server/inventory/index.cjs:23 BLOCKED_TABLES) 'servers' adiyla geciyor (eski PostgreSQL donemi kalintisi); Portal tablolari da TBMWANS'ta oldugu icin ayni tablo olmali. Liste JS'te buyuk/kucuk harfe duyarli karsilastirildigindan dbo.Servers Envanter gezgininde fiilen engellenmiyor.",
+    "notlar": "İki depoda da okuyan ekran/iş bulunamadı (betik yalnız kendi önceki durumunu okur). Envanter gezgininde kapalidir (server/inventory/engelli-tablolar.cjs).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -4809,7 +4809,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini (ham liste)",
-        "dosya": "server/inventory/index.cjs:31"
+        "dosya": "server/inventory/index.cjs:20"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
@@ -4834,7 +4834,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini (ham liste)",
-        "dosya": "server/inventory/index.cjs:32"
+        "dosya": "server/inventory/index.cjs:21"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
@@ -4859,7 +4859,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini (ham liste)",
-        "dosya": "server/inventory/index.cjs:33"
+        "dosya": "server/inventory/index.cjs:22"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
@@ -4884,7 +4884,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini (ham liste)",
-        "dosya": "server/inventory/index.cjs:34"
+        "dosya": "server/inventory/index.cjs:23"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
@@ -4909,7 +4909,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini (ham liste)",
-        "dosya": "server/inventory/index.cjs:35"
+        "dosya": "server/inventory/index.cjs:24"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
@@ -4973,7 +4973,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2462). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
+    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2451). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -5034,19 +5034,19 @@
     "okuyanlar": [
       {
         "ad": "Envanter tablo gezgini - DB erişilemezse kullanılan yedek liste",
-        "dosya": "server/inventory/index.cjs:30"
+        "dosya": "server/inventory/index.cjs:19"
       },
       {
         "ad": "Envanter ekranı - User rolü için varsayılan görünür tablolar",
-        "dosya": "server/inventory/index.cjs:150"
+        "dosya": "server/inventory/index.cjs:139"
       },
       {
         "ad": "Envanter ekranı - DB erişilemezken gösterilen yedek tablo listesi",
-        "dosya": "server/inventory/index.cjs:30"
+        "dosya": "server/inventory/index.cjs:19"
       }
     ],
     "saklama": "yok (yazan yok)",
-    "notlar": "Eski tablo: aktif yazani yok (yalniz trash_olds/openshift_inventory.yml), guncel veri dbo.Openshift_Inventory'de. Envanter varsayilaninda (server/inventory/index.cjs:150) hala adi geciyor; kullaniciyi bayat veriye yonlendirebilir - varsayilandan cikarilmasi / tablonun kaldirilmasi adayi.",
+    "notlar": "Eski tablo: aktif yazani yok (yalniz trash_olds/openshift_inventory.yml), guncel veri dbo.Openshift_Inventory'de. Envanter varsayilaninda (server/inventory/index.cjs:139) hala adi geciyor; kullaniciyi bayat veriye yonlendirebilir - varsayilandan cikarilmasi / tablonun kaldirilmasi adayi.",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },

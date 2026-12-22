@@ -9,19 +9,8 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 // salt-okunur havuz tanimli degilse bu uyariyi SADECE BIR KEZ logla.
 let _warnedSharedPoolFallback = false;
 
-// ── Blocklist — system tables + internal portal tables (never exposed via API) ──
-const BLOCKED_TABLES = [
-  'sys',
-  'sysdiagrams',
-  'MSreplication_options',
-  'dtproperties',
-  // Internal portal tables — must not be visible in inventory UI
-  'logx_sessions',
-  'logx_audit_logs',
-  'logx_permissions',
-  'inventory_hosts',
-  'servers'
-];
+// Envanter'e kapali tablolar (sistem + sir tasiyan Portal tablolari), harf duyarsiz.
+const { engelliTablo } = require('./engelli-tablolar.cjs');
 
 // Fallback list used when DB is unavailable
 const FALLBACK_TABLES = [
@@ -820,7 +809,7 @@ async function fetchTableList() {
     );
     const tables = result.recordset
       .map((r) => r.TABLE_NAME)
-      .filter((t) => !BLOCKED_TABLES.includes(t));
+      .filter((t) => !engelliTablo(t));
     _tableCache = tables;
     _tableCacheAt = Date.now();
     // best-effort, kendi TTL'iyle sinirli
@@ -832,7 +821,7 @@ async function fetchTableList() {
 }
 
 async function isAllowedTable(tableName) {
-  if (BLOCKED_TABLES.includes(tableName)) {
+  if (engelliTablo(tableName)) {
     return false;
   }
   const tables = await fetchTableList();
@@ -1423,7 +1412,7 @@ function initInventory(app) {
       );
       const tables = result.recordset
         .map((r) => r.TABLE_NAME)
-        .filter((t) => !BLOCKED_TABLES.includes(t));
+        .filter((t) => !engelliTablo(t));
       // Refresh shared cache
       _tableCache = tables;
       _tableCacheAt = Date.now();
@@ -1577,7 +1566,7 @@ function initInventory(app) {
       return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
     }
     // Rol-bazli ACL (inventory_visible_tables): eskiden yalniz /tables LISTELEMESI bunu
-    // uyguluyordu; /data/:table dogrudan okuma BLOCKED_TABLES disinda kalan ama role
+    // uyguluyordu; /data/:table dogrudan okuma engelli tablo listesi disinda kalan ama role
     // kapali birakilmis bir tabloyu koruyordu — kesif bulgusu (ai_review_3 planinda "ek
     // gozlem"). filterTablesByRole artik cache'li oldugu icin (bkz. readVisibleTables)
     // bu kontrolun maliyeti dusuk.
@@ -1892,7 +1881,7 @@ function initInventory(app) {
         .json({ ok: false, error: 'Sadece SELECT sorguları çalıştırılabilir.' });
     }
     // /data/:table, /columns/:table gibi diger route'larla ayni tablo whitelist'i:
-    // referans edilen tum tablolar BLOCKED_TABLES/mevcut-tablo listesinden gecmeli
+    // referans edilen tum tablolar engelli tablo listesi/mevcut-tablo listesinden gecmeli
     // (kurumsal AI kod incelemesi, review.md #3 — onceden bu route whitelist'i atliyordu).
     const referencedTables = extractReferencedTables(sqlText);
     const allowedFlags = await Promise.all(referencedTables.map((t) => isAllowedTable(t)));
@@ -2536,6 +2525,7 @@ module.exports = {
   _isSelectOnly: isSelectOnly,
   _linkedServerAdiVar: linkedServerAdiVar,
   _extractReferencedTables: extractReferencedTables,
+  _isAllowedTable: isAllowedTable,
   _writeSavedQueries: writeSavedQueries,
   _buildAdvancedWhereClause: buildAdvancedWhereClause,
   _calisanKosulMetni: calisanKosulMetni,
