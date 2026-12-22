@@ -14,6 +14,9 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - `/health` uçları görünürlükten muaf, kibana'da görünürlük kapısı yok; bu uçlar o durumda oturumsuz açılırdı.
   - Kapı artık doğrudan yükleniyor; yüklenemezse modül açılmaz. Bugün auth zorunlu modül olduğu için durum tetiklenmiyordu.
   - Yeni AZ3 (`authz-fail-closed.test.js`) bir kapı değişkenine geçir işlevi atanmasını yasaklar.
+- **Kullanıcı yazma yetkisi daraltıldı** (görünürlük kapalı uç matrisi, admin olmayan kullanıcı boyutu):
+  - Nöbet listesi yazma uçları (`/api/duty-roster/upsert`, `/import`, `DELETE /:id`) yalnız Admin. Liste Dashboard nöbetçi kartının yedek kaynağı; Nöbet sayfasını gören her kullanıcı oradaki adı ve telefonu değiştirebiliyordu. Arayüz bu uçları çağırmıyor.
+  - Dynatrace ve Instana önbellek silme uçları yalnız Admin (kodda "admin" yazıyordu, kapı `requireAuth`'tu).
 
 ### Added (Admin › Ansible: AWX sunucusu için şifreli token, 2026-12-21)
 
