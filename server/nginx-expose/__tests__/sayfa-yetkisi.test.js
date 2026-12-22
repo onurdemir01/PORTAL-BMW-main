@@ -1,0 +1,73 @@
+// server/nginx-expose/__tests__/sayfa-yetkisi.test.js - "Internete Acma" uclari ekranin yetkisine bagli.
+//   NY1 Nginx Hub sayfasi ya da API Envanteri sekmesi kapaliysa liste ve islem 403, is baslamaz; ikisi acikken gecer
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const express = require('express');
+
+function sahte(rel, exports) {
+  const p = require.resolve(path.join(__dirname, '..', '..', rel));
+  require.cache[p] = { id: p, filename: p, loaded: true, exports };
+}
+
+let acik = new Set();
+const baslatilan = [];
+sahte('auth/visibility.cjs', {
+  requireVisible: (k) => (_req, res, next) =>
+    acik.has(k) ? next() : res.status(403).json({ ok: false })
+});
+sahte('auth/index.cjs', {
+  requireAuth: (_req, _res, next) => next(),
+  requireAdmin: (_req, res) => res.status(403).json({ ok: false }),
+  getRequestUser: () => ({ username: 'ornekkisi' })
+});
+sahte('db/index.cjs', {
+  query: async () => ({
+    rows: [{ data: JSON.stringify({ awxServerId: 1, templateId: 5, targetHost: 'ORNGWT09' }) }]
+  })
+});
+sahte('inventory/mssql.cjs', {
+  sql: { NVarChar: () => null },
+  query: async () => ({ recordset: [{ ok: 1, d: null }] })
+});
+sahte('audit/nginx-hosts.cjs', { envOfHost: () => 'TEST' });
+sahte('ansible/runner.cjs', {
+  launchJobOnServer: async (...a) => {
+    baslatilan.push(a);
+    return { jobId: 9 };
+  }
+});
+
+let sunucu;
+let taban;
+before(async () => {
+  const app = express();
+  require('../index.cjs').initNginxExpose(app);
+  await new Promise((r) => {
+    sunucu = app.listen(0, '127.0.0.1', r);
+  });
+  taban = `http://127.0.0.1:${sunucu.address().port}/api/nginx-expose`;
+});
+after(() => sunucu.close());
+
+const ac = () =>
+  fetch(`${taban}/open`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ api: 'ornekapi', sourceHost: 'ORNGWT03' })
+  });
+
+test('NY1 sayfa ve sekme yetkisi olmadan liste ve islem kapali', async () => {
+  for (const k of [[], ['NginxConsole'], ['tab:nginx:api']]) {
+    acik = new Set(k);
+    assert.equal((await fetch(`${taban}/apis`)).status, 403, `liste: ${k}`);
+    assert.equal((await ac()).status, 403, `islem: ${k}`);
+  }
+  assert.equal(baslatilan.length, 0, 'yetkisiz istek is baslatti');
+  acik = new Set(['NginxConsole', 'tab:nginx:api']);
+  assert.equal((await fetch(`${taban}/apis`)).status, 200);
+  assert.equal((await ac()).status, 200);
+  assert.equal(baslatilan.length, 1);
+});

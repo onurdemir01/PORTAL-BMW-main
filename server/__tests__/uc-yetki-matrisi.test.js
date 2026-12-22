@@ -13,10 +13,13 @@
 //   UY1 sunucu tum modulleriyle acilir, uc listesi kor degil (taban sayi + farkli baglama bicimleri)
 //   UY2 her uc oturumsuz reddedilir ya da izin listesindedir
 //   UY3 izin listesi bayat degil: her girdi var ve gercekten oturumsuz yanit veriyor
+//   UY4 oturumu olan ama HICBIR sayfa yetkisi olmayan User: yanit veren her uc YETKISIZ_IZINLI'dadir. DB'siz
+//       sunucuda gorunurluk motoru okunamaz ve sayfa kapisi 503 "Görünürlük servisi" doner; o yanit ret sayilir.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
@@ -39,6 +42,45 @@ const ANONIM_IZINLI = new Map([
   ['GET /api/branding/meta', 'giris ekrani markasi: hangi slot ozel (icerik yok)']
 ]);
 
+// Sayfa yetkisi olmadan da (yalniz oturumla) yanit verebilen uclar. Yeni bir uc buraya ancak gerekcesiyle girer.
+const SS = 'Self Service: servis erisimi oge bazinda (ss-erisim.cjs), kayitlar sahibine';
+const ORTAK = 'birden cok ekranin ortak verisi; sir ve kisi verisi yok';
+const YETKISIZ_IZINLI = new Map([
+  ['GET /api/ai-analyst/health', 'yapilandirma durumu'],
+  ['GET /api/dynatrace/health', 'yapilandirma durumu'],
+  ['GET /api/instana/health', 'yapilandirma durumu'],
+  ['GET /api/kibana/health', 'yapilandirma durumu'],
+  ['GET /api/splunk/health', 'yapilandirma durumu'],
+  ['GET /api/ansible/awx/recent-jobs', 'ana sayfa kuyruk karti'],
+  ['GET /api/ansible/history', 'yalniz kendi isleri (username = oturum)'],
+  ['GET /api/ansible/playbooks/available', ORTAK],
+  ['GET /api/ansible/servers', ORTAK],
+  ['GET /api/ansible/ss/choices/:source', SS],
+  ['GET /api/ansible/ss/choices/:source/details', SS],
+  ['GET /api/ansible/ss/items', SS],
+  ['GET /api/ansible/ss/job-status/:serverId/:jobId', 'yalniz kendi isi (is-sahipligi.cjs)'],
+  ['GET /api/ansible/ss/oco/scheduled/mine', SS],
+  ['GET /api/ansible/ss/smart-ticket/:id/detail', SS],
+  ['GET /api/ansible/ss/smart-ticket/:id/status', SS],
+  ['GET /api/ansible/ss/smart-tickets/mine', SS],
+  ['GET /api/ansible/survey/:serverId/:templateId', SS],
+  ['POST /api/ansible/launch-ss/:serverId/:templateId', SS],
+  ['POST /api/ansible/ss/oco/scheduled/:id/cancel', SS],
+  ['POST /api/ansible/ss/oco/validate', SS],
+  ['POST /api/ansible/ss/smart-ticket/:id/cancel', SS],
+  ['GET /api/nobetci/list', 'ana sayfa nobetci karti'],
+  ['GET /api/nobetci/today', 'ana sayfa nobetci karti'],
+  ['GET /api/nobetci/today/avatar', 'ana sayfa nobetci karti'],
+  ['GET /api/veri-isleri', 'ekranlarin veri tazeligi; Admin olmayana kisaltilmis'],
+  ['GET /api/visibility/explain', 'yalniz kendi erisimi (baskasi icin Admin)'],
+  ['GET /api/visibility/nav-groups', 'menu'],
+  ['GET /api/visibility/pages', 'menu: sayfa gorunurlugu'],
+  ['GET /api/visibility/resolved', 'yalniz kendi gorunurlugu'],
+  ['GET /api/visibility/version', 'menu tazeligi']
+]);
+// Guvenilir baslik kapisinin (auth/utils.cjs trustedHeaderUser) kosuya ozel anahtari.
+const BASLIK_ANAHTARI = crypto.randomBytes(24).toString('hex');
+
 // Kor kalma korumasi (boyut kapisi degil): yigin gezintisi bozulursa test bos gecmesin.
 const EN_AZ_UC = 500;
 // Farkli baglama bicimleri: dogrudan app, modul yonlendiricisi, ic ice alt yonlendirici.
@@ -56,7 +98,8 @@ test.before(async () => {
     LOG_DIR: path.join(gecici, 'log'),
     API_RATE_LIMIT_PER_MIN: '100000',
     KURUM_AYAR_DOSYASI: path.join(KOK, 'deploy', 'kurum-ayari.ornek.json'),
-    UC_LISTESI_DOSYA: listeDosyasi
+    UC_LISTESI_DOSYA: listeDosyasi,
+    PORTAL_TRUSTED_HEADER_SECRET: BASLIK_ANAHTARI
   };
   for (const ad of GECEN.filter((a) => process.env[a] !== undefined)) {
     ortam[ad] = process.env[ad];
@@ -112,23 +155,32 @@ function somutla(yol) {
     .replaceAll(/[{}]/g, '');
 }
 
-async function oturumsuzCagir(u) {
+async function cagir(u, basliklar = {}) {
   const govdeli = !['GET', 'HEAD'].includes(u.yontem);
   const r = await fetch(`http://127.0.0.1:${durum.port}${somutla(u.yol)}`, {
     method: u.yontem,
     redirect: 'manual',
-    headers: govdeli ? { 'Content-Type': 'application/json' } : {},
+    headers: { ...basliklar, ...(govdeli ? { 'Content-Type': 'application/json' } : {}) },
     body: govdeli ? '{}' : undefined,
     signal: AbortSignal.timeout(10_000)
   });
+  const metin = await r.text();
   let ust = null;
   try {
-    ust = JSON.parse(await r.text())?.upstreamStatus ?? null;
+    ust = JSON.parse(metin)?.upstreamStatus ?? null;
   } catch {
     ust = null;
   }
-  return { kod: r.status, ust };
+  return { kod: r.status, ust, sayfaKapisi: metin.includes('Görünürlük servisi') };
 }
+
+const oturumsuzCagir = (u) => cagir(u);
+const yetkisizCagir = (u) =>
+  cagir(u, {
+    'x-portal-auth-secret': BASLIK_ANAHTARI,
+    'x-portal-user': 'ornek.kisi',
+    'x-portal-role': 'User'
+  });
 
 function reddedildi({ kod, ust }) {
   return kod === 401 || kod === 403 || (kod === 409 && (ust === 401 || ust === 403));
@@ -175,4 +227,33 @@ test('UY3 izin listesi bayat degil: her girdi var ve oturumsuz yanit veriyor', a
     const y = await oturumsuzCagir(uclar.get(ad));
     assert.ok(!reddedildi(y), `${ad} artik oturum istiyor (${y.kod}): izin listesinden cikar`);
   }
+});
+
+test('UY4 sayfa yetkisi olmayan oturum: yanit veren uc gerekceli listededir, liste bayat degil', async (t) => {
+  const ben = await yetkisizCagir({ yontem: 'GET', yol: '/api/ansible/ss/items' });
+  assert.equal(ben.kod, 200, 'sinama oturumu kurulamadi: test kor');
+  const acik = [];
+  let kapali = 0;
+  for (const u of durum.uclar) {
+    if (ANONIM_IZINLI.has(anahtar(u))) {
+      continue;
+    }
+    const y = await yetkisizCagir(u);
+    if (reddedildi(y) || y.sayfaKapisi) {
+      kapali += 1;
+    } else {
+      acik.push(anahtar(u));
+    }
+  }
+  t.diagnostic(`kapali: ${kapali}, acik: ${acik.length}`);
+  assert.deepEqual(
+    acik.filter((a) => !YETKISIZ_IZINLI.has(a)),
+    [],
+    'yalniz oturumla yanit veren uclar (sayfa / Admin kapisi ekle ya da gerekceyle listeye yaz)'
+  );
+  assert.deepEqual(
+    [...YETKISIZ_IZINLI.keys()].filter((a) => !acik.includes(a)),
+    [],
+    'artik kapali ya da yok: listeden cikar'
+  );
 });

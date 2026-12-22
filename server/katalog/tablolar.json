@@ -90,14 +90,14 @@
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2666",
+        "dosya": "server/ansible/runner.cjs:2668",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2876",
+        "dosya": "server/ansible/runner.cjs:2878",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       },
@@ -112,11 +112,11 @@
     "okuyanlar": [
       {
         "ad": "AWX bağlantı yükleme (tüm Ansible işleri)",
-        "dosya": "server/ansible/runner.cjs:125"
+        "dosya": "server/ansible/runner.cjs:126"
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2897"
+        "dosya": "server/ansible/runner.cjs:2899"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
@@ -133,7 +133,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:4227",
+        "dosya": "server/ansible/runner.cjs:4232",
         "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:6100)",
         "ne_zaman": "Her iş başlatmada"
       },
@@ -200,7 +200,7 @@
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6637"
+        "dosya": "server/ansible/runner.cjs:6643"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -233,7 +233,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6977",
+        "dosya": "server/ansible/runner.cjs:6983",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -356,7 +356,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3596",
+        "dosya": "server/ansible/runner.cjs:3601",
         "nasil": "upsert (UPDATE, yoksa INSERT :2928)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -371,7 +371,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3552"
+        "dosya": "server/ansible/runner.cjs:3557"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3581",
+        "dosya": "server/ansible/runner.cjs:3586",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -411,11 +411,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:5126"
+        "dosya": "server/ansible/runner.cjs:5132"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:5167"
+        "dosya": "server/ansible/runner.cjs:5173"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -432,7 +432,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:3483",
+        "dosya": "server/ansible/runner.cjs:3488",
         "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2838)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -447,7 +447,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:3384"
+        "dosya": "server/ansible/runner.cjs:3389"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -487,7 +487,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:3394"
+        "dosya": "server/ansible/runner.cjs:3399"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -782,7 +782,7 @@
       {
         "tur": "portal",
         "ad": "API'yi internete ac ayari ('nginx-expose')",
-        "dosya": "server/nginx-expose/index.cjs:154",
+        "dosya": "server/nginx-expose/index.cjs:161",
         "nasil": "upsert (INSERT :140)",
         "ne_zaman": "Admin elle"
       },
@@ -829,7 +829,7 @@
       },
       {
         "ad": "API'yi internete ac ('nginx-expose')",
-        "dosya": "server/nginx-expose/index.cjs:87"
+        "dosya": "server/nginx-expose/index.cjs:94"
       },
       {
         "ad": "Tam DB yedegi durumu ('db_full_backup:last_run')",
@@ -1226,7 +1226,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü geçmiş ayarı (PUT /history/config)",
-        "dosya": "server/inventory/index.cjs:2515",
+        "dosya": "server/inventory/index.cjs:2505",
         "nasil": "UPDATE, yoksa INSERT",
         "ne_zaman": "Admin işlemi"
       }
@@ -1238,7 +1238,7 @@
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
-        "dosya": "server/inventory/index.cjs:2387"
+        "dosya": "server/inventory/index.cjs:2377"
       }
     ],
     "saklama": "anlik goruntu",
@@ -2503,7 +2503,7 @@
     "okuyanlar": [
       {
         "ad": "GET /api/ansible/clusters (Ansible Info, AI)",
-        "dosya": "server/ansible/runner.cjs:3044",
+        "dosya": "server/ansible/runner.cjs:3046",
         "uzerinden": "server/ansible/ocp-store.cjs"
       },
       {
@@ -3013,7 +3013,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6434"
+        "dosya": "server/ansible/runner.cjs:6440"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -4698,7 +4698,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2590"
+        "dosya": "server/inventory/index.cjs:2580"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",
@@ -4961,7 +4961,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2516). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
+    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2506). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },

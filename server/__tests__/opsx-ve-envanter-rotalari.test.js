@@ -281,7 +281,7 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     '../db/index.cjs',
     {
       query: async (_sql, params) => {
-        if (params && params[0] === 7702) {
+        if (params && [7701, 7702].includes(params[0])) {
           return { rows: [{ username: 'alice', params: '{}' }] };
         }
         return { rows: [] };
@@ -539,6 +539,10 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     (await fetch(`${base}/api/opsx/job-status/0/7702`, { headers: { 'x-user': 'bob' } })).status,
     403
   );
+  // Kaydi olmayan is: durum ve sonuc uclari
+  for (const yol of ['job-status/0/7703', 'legacy/jvm/0/7703/status']) {
+    assert.equal((await fetch(`${base}/api/opsx/${yol}`)).status, 403, yol);
+  }
   wasMatch = true;
   assert.equal(
     (await fetch(`${base}/api/opsx/job-status/0/7702`, { headers: { 'x-user': 'alice' } })).status,
