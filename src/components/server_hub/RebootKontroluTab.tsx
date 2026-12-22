@@ -34,6 +34,7 @@ import {
 import { serverHubApi } from '@/api/serverHubApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
+import LoadError from '@/components/common/LoadError';
 import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -1299,7 +1300,9 @@ function Ayrinti({
 
 export default function RebootKontroluTab() {
   const { addJob } = useJobTracker();
-  const [kayitlar, setKayitlar] = useState<RcKayit[]>([]);
+  // null: liste henuz okunmadi. Okunamayan liste "kayit yok" DEGILDIR (2026-12-22).
+  const [kayitlar, setKayitlar] = useState<RcKayit[] | null>(null);
+  const [kayitHatasi, setKayitHatasi] = useState<string | null>(null);
   const [secili, setSecili] = useState<RcKayit | null>(null);
   const [metin, setMetin] = useState('');
   const [not, setNot] = useState('');
@@ -1317,11 +1320,10 @@ export default function RebootKontroluTab() {
       const r = await rebootCheckApi.list();
       if (r.ok) {
         setKayitlar(r.kayitlar || []);
-      } else {
-        toast.error(r.message || 'Kayıtlar alınamadı.');
       }
+      setKayitHatasi(r.ok ? null : r.message || 'Sunucu yanıt vermedi.');
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      setKayitHatasi(e instanceof Error ? e.message : String(e));
     }
   }, []);
   const ac = useCallback(async (id: number, sessiz = false) => {
@@ -1624,11 +1626,23 @@ export default function RebootKontroluTab() {
             </button>
           </div>
           <AlimNotu a={alim} />
-          {kayitlar.length === 0 ? (
-            <div className="p-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
-              Henüz kayıt yok.
+          {kayitHatasi && (
+            <div className="p-3">
+              <LoadError
+                compact
+                title="Kayıtlar okunamadı"
+                message={kayitHatasi}
+                onRetry={() => void yukle()}
+                testId="rc-kayit-hata"
+              />
             </div>
-          ) : (
+          )}
+          {!kayitHatasi && !kayitlar?.length && (
+            <div className="p-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              {kayitlar ? 'Henüz kayıt yok.' : 'Yükleniyor…'}
+            </div>
+          )}
+          {!!kayitlar?.length && (
             <ul>
               {kayitlar.map((k) => (
                 <li key={k.id}>

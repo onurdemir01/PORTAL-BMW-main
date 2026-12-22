@@ -423,10 +423,12 @@ const KD_KAYIT = {
 };
 let AKTIF: typeof KAYIT | typeof BOS_KAYIT | typeof OTO_KAYIT | typeof KD_KAYIT = KAYIT;
 
-const alimMock = vi.fn(async (_tara?: boolean): Promise<{ ok: boolean; durum?: unknown }> => ({
-  ok: true,
-  durum: ALIM
-}));
+const alimMock = vi.fn(
+  async (_tara?: boolean): Promise<{ ok: boolean; durum?: unknown }> => ({
+    ok: true,
+    durum: ALIM
+  })
+);
 let getBekle: Promise<void> | null = null;
 // AWX alimi (2026-11-21): son tarama ozeti; varsayilan "alinan + Portal'dan baslatilmis" iki is.
 let ALIM: unknown = {
@@ -1349,6 +1351,27 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
         return { ok: true, kayit: AKTIF } as never;
       });
     }
+  });
+});
+
+describe('Reboot Kontrolü sekmesi — okunamayan liste (2026-12-22)', () => {
+  it('RT21 liste okunamazsa sebep yazar, "kayıt yok" DENMEZ; "Tekrar dene" listeyi getirir', async () => {
+    AKTIF = KAYIT;
+    vi.mocked(rebootCheckApi.list)
+      .mockResolvedValueOnce({ ok: false, message: 'veritabanı yok' } as never)
+      .mockRejectedValueOnce(new Error('ağ hatası'))
+      .mockResolvedValueOnce({ ok: true, kayitlar: [] } as never);
+    render(<RebootKontroluTab />);
+    const hata = await screen.findByTestId('rc-kayit-hata');
+    expect(hata.textContent).toMatch(/Kayıtlar okunamadı.*veritabanı yok/);
+    expect(screen.queryByText('Henüz kayıt yok.')).toBeNull();
+    expect(screen.queryByText('Yükleniyor…')).toBeNull();
+    fireEvent.click(within(hata).getByRole('button', { name: /Tekrar dene/ }));
+    expect(await screen.findByText('ağ hatası')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
+    // Gercekten bos liste: "yok" simdi soylenir, hata kalkar.
+    expect(await screen.findByText('Henüz kayıt yok.')).toBeTruthy();
+    expect(screen.queryByTestId('rc-kayit-hata')).toBeNull();
   });
 });
 

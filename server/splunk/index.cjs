@@ -20,7 +20,9 @@ function initSplunk(app) {
   // Splunk, Performance sayfasinin bir alt-tab'idir — Performance gizliyse gercek 403. /health muaf.
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
-    app.use('/api/splunk', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
+    for (const oge of ['Performance', 'Perf:splunk']) {
+      app.use('/api/splunk', requireVisiblePrefix(oge, { exempt: ['/health'] }));
+    }
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
     app.use('/api/splunk', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Performance', e));

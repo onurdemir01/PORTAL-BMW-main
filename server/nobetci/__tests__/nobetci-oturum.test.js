@@ -3,7 +3,7 @@
 // e-postasini ve telefonunu oturumsuz donduruyordu. Gercek express uygulamasi + gercek HTTP.
 //   NO1 oturumsuz: today / today/avatar / list -> 401, govdede kisi verisi yok
 //   NO2 oturumlu (Admin olmayan da): isleyici calisir (401 degil)
-//   NO4 tum liste Nobet sayfasi yetkisine bagli; bugunun nobetcisi acik kalir
+//   NO4 tum liste yalniz Nobet sayfasinin; bugunun nobetcisi Nobet ya da Self Service sayfasinin; ikisi de yoksa 403
 //   NO3 avatar ortak onbellege girmez (private)
 'use strict';
 
@@ -17,15 +17,18 @@ const express = require('express');
 // Dis servis yok: liste ucu kaynak bulamaz ve kendi hata koduyla doner; onemli olan kapidan
 // GECIP GECMEDIGI.
 delete process.env.NOBETCI_API_URL;
-let sayfaAcik = true;
+const TUM_SAYFALAR = ['Nöbet', 'Self Service'];
+let acikSayfalar = TUM_SAYFALAR;
 const VIS = require.resolve('../../auth/visibility.cjs');
 require.cache[VIS] = {
   id: VIS,
   filename: VIS,
   loaded: true,
   exports: {
-    requireVisible: (k) => (_req, res, next) =>
-      k === 'Nöbet' && sayfaAcik ? next() : res.status(403).json({ ok: false })
+    requireVisible: (anahtarlar) => (_req, res, next) =>
+      [anahtarlar].flat().some((k) => acikSayfalar.includes(k))
+        ? next()
+        : res.status(403).json({ ok: false })
   }
 };
 const { initNobetci } = require('../index.cjs');
@@ -69,14 +72,23 @@ test('NO2 oturumu olan her kullanici kapidan gecer', async () => {
   }
 });
 
-test('NO4 sayfa kapaliyken liste 403, bugunun nobetcisi acik', async (t) => {
-  sayfaAcik = false;
+test('NO4 kisi verisi, onu gosteren ekranin yetkisiyle acilir', async (t) => {
   t.after(() => {
-    sayfaAcik = true;
+    acikSayfalar = TUM_SAYFALAR;
   });
-  const kod = async (uc) => (await fetch(taban + uc, { headers: { 'x-test-rol': 'User' } })).status;
-  assert.equal(await kod('/api/nobetci/list'), 403);
-  assert.notEqual(await kod('/api/nobetci/today'), 403);
+  const BUGUN = ['/api/nobetci/today', '/api/nobetci/today/avatar'];
+  for (const [sayfalar, acik] of [
+    [[], []],
+    [['Self Service'], BUGUN],
+    [['Nöbet'], UCLAR]
+  ]) {
+    acikSayfalar = sayfalar;
+    for (const uc of UCLAR) {
+      const r = await fetch(taban + uc, { headers: { 'x-test-rol': 'User' } });
+      await r.arrayBuffer();
+      assert.equal(r.status !== 403, acik.includes(uc), `${uc} (acik sayfa: ${sayfalar})`);
+    }
+  }
 });
 
 test('NO3 avatar ortak onbellege girmez', () => {

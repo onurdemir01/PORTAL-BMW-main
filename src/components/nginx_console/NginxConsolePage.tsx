@@ -514,7 +514,11 @@ export default function NginxConsolePage() {
       ) : (
         <>
           {tab === 'dashboard' && canSee('tab:nginx:dashboard') && (
-            <DashboardTab hosts={hosts} onGo={(t, h) => go(t, h)} />
+            <DashboardTab
+              hosts={hosts}
+              onGo={(t, h) => go(t, h)}
+              acik={(t) => visibleIds.includes(t)}
+            />
           )}
           {tab === 'instances' && canSee('tab:nginx:instances') && (
             <InstancesTab

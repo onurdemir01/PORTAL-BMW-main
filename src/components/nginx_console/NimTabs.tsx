@@ -29,6 +29,7 @@ import {
 import { fmtRelative, fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
 import Donut from '@/components/common/Donut';
 
@@ -198,31 +199,55 @@ const StatusCell = ({ online }: { online: boolean }) => (
 );
 
 // ── Dashboard ───────────────────────────────────────────────────────────────────────
+type HubSekmesi = 'instances' | 'certs' | 'changes' | 'config';
+/** null: bekleniyor, 'hata': okunamadi. Ikisi de "kayit yok" DEGILDIR. */
+type Okuma<T> = T | 'hata' | null;
+
+function bosMetni(okuma: Okuma<unknown>, ad: string, yok: string): string {
+  if (okuma === 'hata') {
+    return `${ad} okunamadı.`;
+  }
+  return okuma === null ? 'Yükleniyor…' : yok;
+}
+
+/** `acik`: sekme bu kullaniciya acik mi? Kapali sekmenin verisi istenmez, karti ve baglantisi cizilmez. */
 export function DashboardTab({
   hosts,
-  onGo
+  onGo,
+  acik
 }: Readonly<{
   hosts: NcHost[];
-  onGo: (tab: 'instances' | 'certs' | 'changes' | 'config', host?: string) => void;
+  onGo: (tab: HubSekmesi, host?: string) => void;
+  acik: (tab: HubSekmesi) => boolean;
 }>) {
-  const [certs, setCerts] = useState<NcCertsResult | null>(null);
-  const [changes, setChanges] = useState<NcChange[]>([]);
+  const [certsOkuma, setCerts] = useState<Okuma<NcCertsResult>>(null);
+  const [changesOkuma, setChanges] = useState<Okuma<NcChange[]>>(null);
   const [now, setNow] = useState(() => Date.now());
+  const sertifikaAcik = acik('certs');
+  const degisiklikAcik = acik('changes');
   useEffect(() => {
+    if (!sertifikaAcik) {
+      return;
+    }
     nginxConsoleApi
       .certs({ limit: 5, sort: 'daysLeft' })
       .then((r) => {
-        if (r.ok) {
-          setCerts(r);
-          setNow(Date.now());
-        }
+        setCerts(r.ok ? r : 'hata');
+        setNow(Date.now());
       })
-      .catch(() => {});
+      .catch(() => setCerts('hata'));
+  }, [sertifikaAcik]);
+  useEffect(() => {
+    if (!degisiklikAcik) {
+      return;
+    }
     nginxConsoleApi
       .changes({ limit: 8 })
-      .then((r) => r.ok && setChanges(r.changes || []))
-      .catch(() => {});
-  }, []);
+      .then((r) => setChanges(r.ok ? r.changes || [] : 'hata'))
+      .catch(() => setChanges('hata'));
+  }, [degisiklikAcik]);
+  const certs = certsOkuma === 'hata' ? null : certsOkuma;
+  const changes = changesOkuma === 'hata' ? [] : (changesOkuma ?? []);
   const online = hosts.filter((h) => isOnline(h, now)).length;
   const tFail = hosts.filter((h) => h.nginxT === 'fail');
   const noDump = hosts.filter((h) => !h.dumpedAt).length;
@@ -323,104 +348,116 @@ export function DashboardTab({
 
   return (
     <div className="grid gap-4 xl:grid-cols-3">
-      <Card
-        title="Sertifikalar"
-        info="Dokumu alınan tüm sunuculardaki sertifikalar (aynı sertifika birden çok sunucuda tek sayılır)."
-      >
-        {certs ? (
-          <div className="space-y-5 py-1">
-            <BigStat n={Math.max(0, healthy)} label="Sağlıklı" color="var(--status-success)" />
-            <BigStat
-              n={certs.summary.within30}
-              label="Süresi yaklaşan (≤30 gün)"
-              color="var(--status-warning)"
-            />
-            <BigStat n={certs.summary.expired} label="Süresi dolmuş" color="var(--status-danger)" />
-            {certs.summary.missing > 0 && (
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {certs.summary.missing} sertifika dosyası konfigürasyonda geçiyor ama sunucuda yok.
+      {sertifikaAcik && (
+        <>
+          <Card
+            title="Sertifikalar"
+            info="Dokumu alınan tüm sunuculardaki sertifikalar (aynı sertifika birden çok sunucuda tek sayılır)."
+          >
+            {certsOkuma === 'hata' && <LoadError compact title="Sertifikalar okunamadı" />}
+            {certs && (
+              <div className="space-y-5 py-1">
+                <BigStat n={Math.max(0, healthy)} label="Sağlıklı" color="var(--status-success)" />
+                <BigStat
+                  n={certs.summary.within30}
+                  label="Süresi yaklaşan (≤30 gün)"
+                  color="var(--status-warning)"
+                />
+                <BigStat
+                  n={certs.summary.expired}
+                  label="Süresi dolmuş"
+                  color="var(--status-danger)"
+                />
+                {certs.summary.missing > 0 && (
+                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    {certs.summary.missing} sertifika dosyası konfigürasyonda geçiyor ama sunucuda
+                    yok.
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        ) : (
-          <LoadingLogo compact />
-        )}
-        <div className="-mx-5 -mb-4 mt-2">
-          <SeeAll label="Tüm sertifikalar" onClick={() => onGo('certs')} />
-        </div>
-      </Card>
+            {certsOkuma === null && <LoadingLogo compact />}
+            <div className="-mx-5 -mb-4 mt-2">
+              <SeeAll label="Tüm sertifikalar" onClick={() => onGo('certs')} />
+            </div>
+          </Card>
 
-      <Card
-        title="Süresi yaklaşan sertifikalar"
-        info="En yakın bitiş tarihine göre ilk 5."
-        className="xl:col-span-2"
-      >
-        <div
-          className="overflow-auto rounded-md border"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <table className="w-full text-[13px] border-collapse">
-            <thead>
-              <tr>
-                <Th>Sertifika (CN)</Th>
-                <Th>Veren</Th>
-                <Th>Sunucu</Th>
-                <Th right>Kalan gün</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {soon.length === 0 ? (
-                <TableEmptyRow colSpan={4} title="Sertifika verisi yok." />
-              ) : (
-                soon.map((c) => (
-                  <tr
-                    key={c.fingerprint || c.cn || String(c.hosts[0]?.path)}
-                    className="border-t"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <td className="px-3 py-2">
-                      <div className="truncate max-w-[18rem]" title={c.cn || c.subject || ''}>
-                        {c.cn || c.subject || (c.hosts[0]?.path ?? '—')}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <div
-                        className="truncate max-w-[12rem]"
-                        title={c.issuerCn || c.issuer || ''}
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        {c.issuerCn || c.issuer || '—'}
-                      </div>
-                    </td>
-                    <td
-                      className="px-3 py-2 text-[12px]"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {c.hosts.length === 1 ? c.hosts[0].host : `${c.hosts.length} sunucu`}
-                    </td>
-                    <td
-                      className="px-3 py-2 text-right tabular-nums font-semibold"
-                      style={{
-                        color:
-                          (c.daysLeft as number) < 0
-                            ? 'var(--status-danger)'
-                            : (c.daysLeft as number) <= 30
-                              ? 'var(--status-warning)'
-                              : 'var(--status-success)'
-                      }}
-                    >
-                      {c.daysLeft}
-                    </td>
+          <Card
+            title="Süresi yaklaşan sertifikalar"
+            info="En yakın bitiş tarihine göre ilk 5."
+            className="xl:col-span-2"
+          >
+            <div
+              className="overflow-auto rounded-md border"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <table className="w-full text-[13px] border-collapse">
+                <thead>
+                  <tr>
+                    <Th>Sertifika (CN)</Th>
+                    <Th>Veren</Th>
+                    <Th>Sunucu</Th>
+                    <Th right>Kalan gün</Th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="-mx-5 -mb-4 mt-3">
-          <SeeAll label="Daha fazla" onClick={() => onGo('certs')} />
-        </div>
-      </Card>
+                </thead>
+                <tbody>
+                  {soon.length === 0 ? (
+                    <TableEmptyRow
+                      colSpan={4}
+                      title={bosMetni(certsOkuma, 'Sertifikalar', 'Sertifika verisi yok.')}
+                    />
+                  ) : (
+                    soon.map((c) => (
+                      <tr
+                        key={c.fingerprint || c.cn || String(c.hosts[0]?.path)}
+                        className="border-t"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                      >
+                        <td className="px-3 py-2">
+                          <div className="truncate max-w-[18rem]" title={c.cn || c.subject || ''}>
+                            {c.cn || c.subject || (c.hosts[0]?.path ?? '—')}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div
+                            className="truncate max-w-[12rem]"
+                            title={c.issuerCn || c.issuer || ''}
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {c.issuerCn || c.issuer || '—'}
+                          </div>
+                        </td>
+                        <td
+                          className="px-3 py-2 text-[12px]"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          {c.hosts.length === 1 ? c.hosts[0].host : `${c.hosts.length} sunucu`}
+                        </td>
+                        <td
+                          className="px-3 py-2 text-right tabular-nums font-semibold"
+                          style={{
+                            color:
+                              (c.daysLeft as number) < 0
+                                ? 'var(--status-danger)'
+                                : (c.daysLeft as number) <= 30
+                                  ? 'var(--status-warning)'
+                                  : 'var(--status-success)'
+                          }}
+                        >
+                          {c.daysLeft}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="-mx-5 -mb-4 mt-3">
+              <SeeAll label="Daha fazla" onClick={() => onGo('certs')} />
+            </div>
+          </Card>
+        </>
+      )}
 
       <Card
         title="Sunucular"
@@ -442,9 +479,11 @@ export function DashboardTab({
             </div>
           )}
         </div>
-        <div className="-mx-5 -mb-4 mt-2">
-          <SeeAll label="Tüm sunucular" onClick={() => onGo('instances')} />
-        </div>
+        {acik('instances') && (
+          <div className="-mx-5 -mb-4 mt-2">
+            <SeeAll label="Tüm sunucular" onClick={() => onGo('instances')} />
+          </div>
+        )}
       </Card>
 
       <Card
@@ -694,73 +733,82 @@ export function DashboardTab({
         )}
       </Card>
 
-      <Card
-        title="Son değişiklikler"
-        info="Konfigürasyon geçmişi: son 8 değişiklik (sunucu taraması ya da Portal push)."
-        className="xl:col-span-3"
-      >
-        <div
-          className="overflow-auto rounded-md border"
-          style={{ borderColor: 'var(--border-subtle)' }}
+      {degisiklikAcik && (
+        <Card
+          title="Son değişiklikler"
+          info="Konfigürasyon geçmişi: son 8 değişiklik (sunucu taraması ya da Portal push)."
+          className="xl:col-span-3"
         >
-          <table className="w-full text-[13px] border-collapse">
-            <thead>
-              <tr>
-                <Th>Sunucu</Th>
-                <Th>Dosya</Th>
-                <Th>Kaynak</Th>
-                <Th>İsteyen</Th>
-                <Th>Zaman</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {changes.length === 0 ? (
-                <TableEmptyRow colSpan={5} title="Değişiklik kaydı yok." />
-              ) : (
-                changes.map((c) => (
-                  <tr
-                    key={c.id}
-                    className="border-t"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <td className="px-3 py-2">
-                      <button
-                        className="underline"
-                        style={{ color: 'var(--accent)' }}
-                        onClick={() => onGo('config', c.host)}
+          <div
+            className="overflow-auto rounded-md border"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <table className="w-full text-[13px] border-collapse">
+              <thead>
+                <tr>
+                  <Th>Sunucu</Th>
+                  <Th>Dosya</Th>
+                  <Th>Kaynak</Th>
+                  <Th>İsteyen</Th>
+                  <Th>Zaman</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {changes.length === 0 ? (
+                  <TableEmptyRow
+                    colSpan={5}
+                    title={bosMetni(changesOkuma, 'Değişiklikler', 'Değişiklik kaydı yok.')}
+                  />
+                ) : (
+                  changes.map((c) => (
+                    <tr
+                      key={c.id}
+                      className="border-t"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <td className="px-3 py-2">
+                        {acik('config') ? (
+                          <button
+                            className="underline"
+                            style={{ color: 'var(--accent)' }}
+                            onClick={() => onGo('config', c.host)}
+                          >
+                            {c.host.toLowerCase()}
+                          </button>
+                        ) : (
+                          c.host.toLowerCase()
+                        )}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[12px]">
+                        <div className="truncate max-w-[26rem]" title={c.path}>
+                          {c.path}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-[12px]">{c.source}</td>
+                      <td
+                        className="px-3 py-2 text-[12px]"
+                        style={{ color: 'var(--text-secondary)' }}
                       >
-                        {c.host.toLowerCase()}
-                      </button>
-                    </td>
-                    <td className="px-3 py-2 font-mono text-[12px]">
-                      <div className="truncate max-w-[26rem]" title={c.path}>
-                        {c.path}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-[12px]">{c.source}</td>
-                    <td
-                      className="px-3 py-2 text-[12px]"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {c.requester || '—'}
-                    </td>
-                    <td
-                      className="px-3 py-2 text-[12px]"
-                      style={{ color: 'var(--text-secondary)' }}
-                      title={fmtDateTime(c.seenAt || c.dumpTime)}
-                    >
-                      {fmtRelative(c.seenAt || c.dumpTime)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="-mx-5 -mb-4 mt-3">
-          <SeeAll label="Daha fazla" onClick={() => onGo('changes')} />
-        </div>
-      </Card>
+                        {c.requester || '—'}
+                      </td>
+                      <td
+                        className="px-3 py-2 text-[12px]"
+                        style={{ color: 'var(--text-secondary)' }}
+                        title={fmtDateTime(c.seenAt || c.dumpTime)}
+                      >
+                        {fmtRelative(c.seenAt || c.dumpTime)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="-mx-5 -mb-4 mt-3">
+            <SeeAll label="Daha fazla" onClick={() => onGo('changes')} />
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

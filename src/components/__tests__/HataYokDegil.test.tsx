@@ -21,6 +21,7 @@ import { render } from '@/test/test-utils';
 import { AuthContext } from '@/contexts/AuthContext';
 import { AppDataProvider, useAppData } from '@/contexts/AppContext';
 import { nobetciApi } from '@/api/nobetciApi';
+import { dynatraceApi } from '@/api/dynatraceApi';
 import LoadError from '@/components/common/LoadError';
 import UserManagementTab from '@/components/admin/tabs/UserManagementTab';
 import PlaybookRegistryTab from '@/components/admin/tabs/PlaybookRegistryTab';
@@ -241,24 +242,27 @@ describe('Uygulama verisi (AppContext)', () => {
   };
   const oku = () => JSON.parse(screen.getByTestId('sonda').textContent || '{}');
 
+  const kur = (kapali: string[] = []) =>
+    render(
+      <AuthContext.Provider
+        value={{ canViewPage: (k: string) => !kapali.includes(k), visibilityReady: true } as never}
+      >
+        <AppDataProvider>
+          <Sonda />
+        </AppDataProvider>
+      </AuthContext.Provider>
+    );
+
   it('HY5 katalog okunamazsa sayi `null` olur (0 = "okundu, servis yok" ile karismaz)', async () => {
     fetchKur([['/api/ansible/ss/items', HATA('x')]]);
-    render(
-      <AppDataProvider>
-        <Sonda />
-      </AppDataProvider>
-    );
+    kur();
     await waitFor(() => expect(oku().selfSrvLoading).toBe(false));
     expect(oku().selfSrvCount).toBeNull();
   });
 
   it('HY6 katalog okunup BOS geldiyse sayi 0 kalir', async () => {
     fetchKur([['/api/ansible/ss/items', json(200, { ok: true, items: [] })]]);
-    render(
-      <AppDataProvider>
-        <Sonda />
-      </AppDataProvider>
-    );
+    kur();
     await waitFor(() => expect(oku().selfSrvLoading).toBe(false));
     expect(oku().selfSrvCount).toBe(0);
   });
@@ -272,14 +276,26 @@ describe('Uygulama verisi (AppContext)', () => {
         }
       ]
     ]);
-    render(
-      <AppDataProvider>
-        <Sonda />
-      </AppDataProvider>
-    );
+    kur();
     await waitFor(() => expect(oku().nobetci).not.toBeNull());
     expect(oku().nobetci[0]).toBe(false);
     expect(oku().nobetci[1]).toMatch(/Failed to fetch|alınamadı/);
+  });
+
+  it('HY12 sayfasi kapali kartin verisi hic istenmez (uc ayni yetkiyi ister, 403 uretilmez)', async () => {
+    const istenen = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([u]) => String(u))
+        .filter((u) => /nobetci|ss\/items/.test(u));
+    // Kosulsuz istenen saglik ucu, yuklemenin gercekten calistigini gosterir.
+    dynatraceApi.invalidateCache();
+    const { unmount } = kur(['Nöbet', 'Self Service']);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(istenen()).toEqual([]);
+    unmount();
+    kur();
+    await waitFor(() => expect(istenen()).toEqual(['/api/nobetci/today', '/api/ansible/ss/items']));
   });
 });
 
@@ -288,10 +304,12 @@ describe('Dashboard', () => {
     user: { username: 'u', role: 'Admin', displayName: 'Deneme' },
     canViewPage: () => true,
     visibilityReady: true
-  } as never;
-  const ac = () =>
+  };
+  const ac = (kapali: string[] = []) =>
     render(
-      <AuthContext.Provider value={oturum}>
+      <AuthContext.Provider
+        value={{ ...oturum, canViewPage: (k: string) => !kapali.includes(k) } as never}
+      >
         <AppDataProvider>
           <DashboardPage />
         </AppDataProvider>
@@ -328,6 +346,36 @@ describe('Dashboard', () => {
     ac();
     expect(await screen.findByText('Bugün için nöbetçi tanımlı değil.')).toBeTruthy();
     expect(screen.queryByText('?')).toBeNull();
+  });
+
+  const saglik: [string, Yanit] = [
+    '/api/dynatrace/health',
+    json(200, { ok: true, configured: true, reachable: true, mcpConnected: true })
+  ];
+
+  it('HY13 Problems sekmesi kapaliysa sorun listesi istenmez ve "sorun yok" DENMEZ', async () => {
+    const sorunIstendi = () =>
+      vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('/api/dynatrace/problems'));
+    dynatraceApi.invalidateCache();
+    fetchKur([saglik]);
+    const { unmount } = ac(['Perf:problems']);
+    expect(await screen.findByText('Bağlı')).toBeTruthy();
+    expect(screen.queryByText('Açık sorun yok')).toBeNull();
+    expect(sorunIstendi()).toBe(false);
+    unmount();
+    ac();
+    expect(await screen.findByText('Açık sorun yok')).toBeTruthy();
+    expect(sorunIstendi()).toBe(true);
+    dynatraceApi.invalidateCache();
+  });
+
+  it('HY14 sorun listesi okunamazsa "sorun yok" DENMEZ', async () => {
+    dynatraceApi.invalidateCache();
+    fetchKur([saglik, ['/api/dynatrace/problems', json(502, { ok: false, message: 'hata' })]]);
+    ac();
+    expect(await screen.findByText('Sorun listesi okunamadı')).toBeTruthy();
+    expect(screen.queryByText('Açık sorun yok')).toBeNull();
+    dynatraceApi.invalidateCache();
   });
 
   it('HY11 durum satirlari klavyeyle de acilir (Enter)', async () => {

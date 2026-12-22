@@ -25,6 +25,7 @@ const TOOLS_CACHE_TTL_MS = 2 * 60_000;
 
 // ad cakismasini onlemek icin
 const INSTANA_PREFIX = 'instana__';
+const DYNATRACE_SEKMELERI = ['Perf:problems', 'Perf:events', 'Perf:entities', 'Perf:metrics'];
 
 // ── Tool seti kurulumu ────────────────────────────────────────────────────────
 // { name, description, inputSchema, exec(args) } listesi doner.
@@ -345,10 +346,17 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
 // emit(event): SSE'ye yazan callback
 async function orchestrate({ messages, sources, instanaEnv, emit, user = {} }) {
   const deadline = Date.now() + BUDGET_MS;
-  // Izleme verisi Performance sayfasinin yetkisine baglidir (uclari da ayni kapidadir).
-  const kaynaklar = (await canUseTool(user, 'Performance'))
-    ? { ...sources }
-    : { dynatrace: false, instana: false };
+  // Izleme verisi Performance sayfasinin VE sekmesinin yetkisine baglidir (uclari da ayni kapidadir). Dynatrace
+  // araclari dort sekmenin verisini birden okur: biri kapaliysa sunulmaz.
+  const izinli = async (...ogeler) =>
+    (await Promise.all(ogeler.map((oge) => canUseTool(user, oge)))).every(Boolean);
+  const kaynaklar = { ...sources };
+  if (!(await izinli('Performance', ...DYNATRACE_SEKMELERI))) {
+    kaynaklar.dynatrace = false;
+  }
+  if (!(await izinli('Performance', 'Perf:instana'))) {
+    kaynaklar.instana = false;
+  }
   const tools = await buildToolset({ ...kaynaklar, instanaEnv, user });
   if (tools.length === 0) {
     throw new Error('Kullanılabilir MCP aracı yok (kaynak seçimini/bağlantıları kontrol edin).');

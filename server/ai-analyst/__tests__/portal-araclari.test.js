@@ -235,7 +235,11 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
       '[h1:/logs/l] LogX AI analizi (yerel/m1, 3 PII maskelendi):\nÖZET: Bellek doldu\nSEVİYE: high\n' +
         'OLASI NEDENLER:\n- heap kucuk\n- sizinti\nÖNERİLER:\n- Xmx artir'
     );
-    assert.deepEqual(analiz.mock.calls[0].arguments, [['l1', 'l2'], 'Host: h1, dosya: /logs/l', 'ayse']);
+    assert.deepEqual(analiz.mock.calls[0].arguments, [
+      ['l1', 'l2'],
+      'Host: h1, dosya: /logs/l',
+      'ayse'
+    ]);
 
     analiz.mock.mockImplementation(async () => ({
       provider: 'p',
@@ -247,7 +251,11 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
     }));
     // Oturumsuz cagri: kullanici adi 'anonymous'.
     const anonim = (await pt.getPortalTools()).find((x) => x.name === 'portal_logx_analyze_log');
-    const r2 = await anonim.exec({ hostname: 'h1', logFilePath: '/logs/l', context: 'deploy sonrasi' });
+    const r2 = await anonim.exec({
+      hostname: 'h1',
+      logFilePath: '/logs/l',
+      context: 'deploy sonrasi'
+    });
     assert.equal(
       r2.text,
       '[h1:/logs/l] LogX AI analizi (p/m, 0 PII maskelendi):\nÖZET: Temiz\nSEVİYE: low\n'
@@ -332,7 +340,15 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
   assert.deepEqual(adlar, [...TABAN, 'portal_playbook_jvm_heap', 'portal_playbook_ocp_pod']);
   assert.deepEqual(
     gor.mock.calls.map((c) => c.arguments[1]),
-    ['LogX', 'Envanter', 'Performance', 'aitool:jvm_heap', 'aitool:gizli', 'aitool:ocp_pod']
+    [
+      'LogX',
+      'Envanter',
+      'Performance',
+      'Perf:splunk',
+      'aitool:jvm_heap',
+      'aitool:gizli',
+      'aitool:ocp_pod'
+    ]
   );
   assert.equal(gor.mock.calls[0].arguments[0], KULLANICI);
 

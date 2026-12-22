@@ -228,19 +228,6 @@ export const dynatraceApi = {
       body: JSON.stringify(body)
     }).then(safeJson),
 
-  logs: (body: {
-    query?: string;
-    from?: string;
-    to?: string;
-    limit?: number;
-    env?: string;
-  }): Promise<{ ok: boolean; text?: string; message?: string }> =>
-    fetch(`${BASE}/logs`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(safeJson),
-
   invalidateCache: () => {
     _healthCache = null;
     _healthCacheAt = 0;

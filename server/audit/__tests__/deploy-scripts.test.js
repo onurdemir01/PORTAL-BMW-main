@@ -69,14 +69,16 @@ test('DS3 erisim: seed tab:denetim:deploy + DENETIM_TAB_KEYS', () => {
   // Dizi satirlara bolunmus olabilir (prettier): bosluklar normallenerek aranir.
   assert.match(
     read('server/auth/visibility-routes.cjs').replace(/\s+/g, ' '),
-    /'init', 'deploy', 'routetraffic', 'envanter'/
+    /'init', 'deploy', 'envanter'/
   );
 });
 
 test('DS4 Ansible job dosyalari repo icinde belgelenmis (tablo adi ve CSV sozlesmesi ayni)', () => {
   // Portal tablo adi ile Ansible loader'in tablo adi AYNI olmali (iki repo, tek sozlesme)
-  const ans =
-    'C:/Users/demir/Downloads/Compressed/gar_bmt_ansible_scripts/bmw_wds_scripts/deployment_scripts';
+  const ans = path.join(
+    require('node:os').homedir(),
+    'Downloads/Compressed/gar_bmt_ansible_scripts/bmw_wds_scripts/deployment_scripts'
+  );
   if (!fs.existsSync(ans)) {
     return;
   } // baska makinede Ansible deposu yoksa atla

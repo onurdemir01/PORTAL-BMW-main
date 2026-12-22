@@ -1,7 +1,7 @@
 // server/instana/index.cjs — Instana MCP proxy routes
 'use strict';
 
-const { isConfigured, callTool, listTools } = require('./client.cjs');
+const { isConfigured, callTool } = require('./client.cjs');
 
 /** @type {(names: string[]) => Promise<Map<string, any>>} */
 let _getTeamOwnership = async (_names) => new Map();
@@ -109,7 +109,10 @@ function initInstana(app) {
   // Performance sayfasi gizliyse gercek 403 (dynatrace ile ayni desen). /health muaf.
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
-    app.use('/api/instana', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
+    // Sayfa + kendi sekmesi (Perf:instana): sekme kapatilinca verisi sunucuda da kapanir.
+    for (const oge of ['Performance', 'Perf:instana']) {
+      app.use('/api/instana', requireVisiblePrefix(oge, { exempt: ['/health'] }));
+    }
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
     app.use('/api/instana', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Performance', e));
@@ -123,20 +126,6 @@ function initInstana(app) {
       configured: isConfigured(env),
       env
     });
-  });
-
-  // ── Tools listesi (admin debug) ───────────────────────────────────────────
-  app.get('/api/instana/tools', requireAuth, async (req, res) => {
-    const env = req.query.env || 'nonprod';
-    if (!isConfigured(env)) {
-      return res.json({ ok: false, message: 'Instana yapılandırılmamış.', tools: [] });
-    }
-    try {
-      const tools = await listTools(env);
-      res.json({ ok: true, env, tools });
-    } catch (err) {
-      res.status(502).json({ ok: false, message: err.message });
-    }
   });
 
   // ── Problemler / Acik Issue'lar ──────────────────────────────────────────

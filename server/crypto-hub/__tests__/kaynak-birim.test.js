@@ -343,7 +343,7 @@ test('KR8 riskli bilesen adi Ansible RISKLI_BILESEN ile AYNI', () => {
   }
   const kok =
     process.env.CRYPTO_HUB_ANSIBLE_ROOT ||
-    path.join('C:', 'Users', 'demir', 'Downloads', 'Compressed', 'gar_bmt_ansible_scripts');
+    path.join(require('node:os').homedir(), 'Downloads', 'Compressed', 'gar_bmt_ansible_scripts');
   const py = path.join(
     kok,
     'bmw_automation_folder',

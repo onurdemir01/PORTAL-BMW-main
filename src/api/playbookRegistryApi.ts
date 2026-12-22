@@ -40,14 +40,6 @@ export interface SilinenVarsayilan {
   deletedAt: string | null;
 }
 
-export interface AvailablePlaybook {
-  keyName: string;
-  displayName: string;
-  description: string;
-  category: string;
-  handler: 'host_target' | 'ocp_cluster';
-}
-
 export const playbookRegistryApi = {
   // KATI: okunamayan liste "kayit yok" diye gosterilmesin (bkz. api/http.ts okJson).
   // silinenVarsayilanlar null + silinenHata dolu: o bölüm okunamadı (liste yine gelir).
@@ -58,10 +50,6 @@ export const playbookRegistryApi = {
     silinenVarsayilanlar?: SilinenVarsayilan[] | null;
     silinenHata?: string | null;
   }> => fetch(BASE).then(okJson),
-
-  // Admin gerekmez — LogX sayfasının dinamik buton listesi için (template ID sızdırılmaz).
-  available: (): Promise<{ ok: boolean; playbooks?: AvailablePlaybook[]; message?: string }> =>
-    fetch(`${BASE}/available`).then(safeJson),
 
   create: (data: {
     keyName: string;

@@ -356,10 +356,11 @@ function initLinks(app) {
   const router = express.Router();
   router.use(express.json());
 
-  // Linkler sayfasi gizliyse gercek 403 (kozmetik degil).
+  // Linkleri artik yalniz Nobet sayfasi gosterir ("Hizli linkler"). Kapi eski 'Linkler' sayfasina bagliydi; o oge
+  // silindigi icin (removeKaynaklarNavGroup) kayitsiz kaldi ve kayitsiz oge GORUNUR sayildigindan kapi kapanmiyordu.
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
-    router.use(requireVisiblePrefix('Linkler'));
+    router.use(requireVisiblePrefix('Nöbet'));
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
     router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Linkler', e));

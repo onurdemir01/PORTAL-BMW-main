@@ -12,7 +12,6 @@ const {
   isConfigured,
   checkReachable,
   callTool,
-  listTools,
   getStatus,
   checkConnect,
   getEnvironments,
@@ -132,8 +131,12 @@ function initDynatrace(app) {
   // Performance sayfasi gizliyse bu API GERCEKTEN 403 doner (kozmetik degil). /health
   // muaf — dashboard KPI/probe icin tum authenticated kullanicilara acik.
   try {
-    const { requireVisiblePrefix } = require('../auth/visibility.cjs');
+    const { requireVisiblePrefix, requireVisible } = require('../auth/visibility.cjs');
     app.use('/api/dynatrace', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
+    // Sekme (Perf:<id>) kapatilinca yalniz ekrandan degil sunucudan da kapanir; /environments dordunun ortak listesi.
+    for (const sekme of ['problems', 'events', 'entities', 'metrics']) {
+      app.use(`/api/dynatrace/${sekme}`, requireVisible(`Perf:${sekme}`));
+    }
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
     app.use(
@@ -199,17 +202,6 @@ function initDynatrace(app) {
     } catch (err) {
       console.error('[DT-MCP] getEnvironments hatasi:', err.message);
       res.status(502).json({ ok: false, message: 'Dynatrace ortam listesi alınamadı.' });
-    }
-  });
-
-  // ── Tools listesi (admin debug) ───────────────────────────────────────────
-  app.get('/api/dynatrace/tools', requireAuth, async (req, res) => {
-    try {
-      const tools = await listTools();
-      res.json({ ok: true, tools });
-    } catch (err) {
-      console.error('[DT-MCP] listTools hatasi:', err.message);
-      res.status(502).json({ ok: false, message: 'Dynatrace araç listesi alınamadı.' });
     }
   });
 
@@ -433,26 +425,6 @@ function initDynatrace(app) {
     } catch (err) {
       console.error('[DT-MCP] query_metrics hatasi:', err.message);
       res.status(502).json({ ok: false, message: 'Dynatrace metrik sorgusu başarısız oldu.' });
-    }
-  });
-
-  // ── Loglar ────────────────────────────────────────────────────────────────
-  app.post('/api/dynatrace/logs', requireAuth, async (req, res) => {
-    const { query, from, to, limit, env } = req.body || {};
-    try {
-      const args = {
-        from: from || 'now-1h',
-        to: to || 'now',
-        limit: limit ? Number(limit) : 50
-      };
-      if (query?.trim()) {
-        args.query = query.trim();
-      }
-      const result = await callTool('dynatrace_managed_query_logs', args, env || null);
-      res.json({ ok: true, text: asText(result) });
-    } catch (err) {
-      console.error('[DT-MCP] query_logs hatasi:', err.message);
-      res.status(502).json({ ok: false, message: 'Dynatrace log sorgusu başarısız oldu.' });
     }
   });
 

@@ -2747,19 +2747,23 @@ function initAnsibleRunner(app) {
     // auth modulu yoksa deny kalir
   }
 
-  // "Ansible" SAYFASINA ozgu uclar icin gercek server-side gorunurluk kontrolu: sayfa
-  // kullaniciya kapatilsa bile bu API'ler aciktir ve URL'i bilen biri cagirabilirdi.
+  // SAYFA KAPILARI: uc, onu cagiran ekranin yetkisini ister (ekran kapaliyken URL'i bilen de alamaz).
   //
-  // DIKKAT: /api/ansible prefix'inin TAMAMI kapatilamaz — /ss/*, /survey/*,
-  // /awx/recent-jobs gibi uclar Self Service sayfasi ve Dashboard tarafindan, Ansible
-  // sayfasi gorunmese de kullanilir. Bu yuzden gate SAYFAYA OZGU uclara tek tek konur.
-  let requireAnsiblePage;
-  try {
-    requireAnsiblePage = require('../auth/visibility.cjs').requireVisible('Ansible');
-  } catch (e) {
-    // Motor yoksa Ansible sayfa uclari KAPALI (O1, 2026-12-04).
-    requireAnsiblePage = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Ansible', e);
-  }
+  // DIKKAT: /api/ansible on eki TEK sayfanin degil: Ansible, Self Service, Crypto Hub (OCO dogrulama) ve her
+  // ekranda duran "Taleplerim" paneli (yalniz kendi kayitlari) buradan okur. Bu yuzden kapi uclara TEK TEK
+  // konur; sayfaya baglanmayan uclar gerekcesiyle server/__tests__/uc-yetki-matrisi.test.js'te listelidir.
+  const sayfaKapisi = (anahtar, ad) => {
+    try {
+      return require('../auth/visibility.cjs').requireVisible(anahtar);
+    } catch (e) {
+      // Motor yoksa sayfa uclari KAPALI (O1, 2026-12-04).
+      return require('../auth/gorunurluk-yok.cjs').gorunurlukYok(ad, e);
+    }
+  };
+  const requireAnsiblePage = sayfaKapisi('Ansible', 'Ansible');
+  const requireSelfServicePage = sayfaKapisi('Self Service', 'Self Service');
+  // Iki cagiran: Self Service formu ve Crypto Hub node degisikligi penceresi.
+  const requireOcoSoran = sayfaKapisi(['Self Service', 'CryptoHub'], 'OCO doğrulama');
 
   // GET /api/ansible/awx/health — GERCEK AWX baglanti kontrolu.
   // Onceden bu ucu yalniz env/DB'de yapilandirma VAR MI kontrol ediyordu, AWX'e hic
@@ -2865,7 +2869,7 @@ function initAnsibleRunner(app) {
   });
 
   // GET /api/ansible/servers — multi-server list (no credentials exposed)
-  app.get('/api/ansible/servers', requireAuth, (req, res) => {
+  app.get('/api/ansible/servers', requireAuth, requireAnsiblePage, (req, res) => {
     const servers = getServers().map((s) => ({
       id: s.id,
       name: s.name,
@@ -3075,7 +3079,7 @@ function initAnsibleRunner(app) {
   // kurumun ana AWX sunucularinda su an kuyrukta/calisan (pending|waiting|running) job'lari
   // doner. Sunucu adi kurum ayarindaki `awx.kuyrukSunucuOneki` ile BASLAYANLAR taranir
   // (bosluk / tire / alt cizgi yok sayilir); onek yoksa ya da eslesen yoksa tum sunucular.
-  app.get('/api/ansible/awx/recent-jobs', requireAuth, async (req, res) => {
+  app.get('/api/ansible/awx/recent-jobs', requireAuth, requireAnsiblePage, async (req, res) => {
     const all = getServers();
     const onek = awxAdOneki('kuyrukSunucuOneki');
     const targets = onek ? all.filter((s) => awxAdNormal(s.name).startsWith(onek)) : [];
@@ -3363,27 +3367,6 @@ function initAnsibleRunner(app) {
   // DELETE /api/ansible/playbooks/:id (varsayilan satirda silme izi) ve
   // POST /api/ansible/playbooks/silinen/:keyName/geri-yukle - bkz. playbook-kayit-rotalari.cjs.
   require('./playbook-kayit-rotalari.cjs').kaydet(app, { requireAuth, requireAdmin });
-
-  // GET /api/ansible/playbooks/available — herkese acik (yalnizca giris), template ID SIZDIRILMAZ
-  // LogX sayfasinin dinamik "Tanilama Araclari" listesi bunu kullanir.
-  app.get('/api/ansible/playbooks/available', requireAuth, async (req, res) => {
-    try {
-      const playbookRegistry = require('./playbook-registry.cjs');
-      const rows = await playbookRegistry.listEnabled();
-      const available = rows
-        .filter((r) => playbookRegistry.getEffectiveTemplateId(r) !== null)
-        .map((r) => ({
-          keyName: r.keyName,
-          displayName: r.displayName,
-          description: r.description,
-          category: r.category,
-          handler: r.handler
-        }));
-      res.json({ ok: true, playbooks: available });
-    } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
-    }
-  });
 
   // POST /api/ansible/playbooks — admin, yeni kayit ekle (her zaman handler=host_target)
   app.post('/api/ansible/playbooks', requireAuth, requireAdmin, async (req, res) => {
@@ -4800,7 +4783,7 @@ function initAnsibleRunner(app) {
   // GET /api/ansible/ss/choices/:source?env=... — bir kaynagin secenekleri. Formdaki
   // bagimli alan (or. env) degisince istemci yeniden cagirir. Asil dogrulama launch'ta
   // (assertChoiceSources) yeniden yapilir; burasi yalnizca liste sunar.
-  app.get('/api/ansible/ss/choices/:source', requireAuth, kaynakKapisi, async (req, res) => {
+  app.get('/api/ansible/ss/choices/:source', requireAuth, requireSelfServicePage, kaynakKapisi, async (req, res) => {
     try {
       const params = {};
       for (const [k, v] of Object.entries(req.query || {})) {
@@ -4817,7 +4800,7 @@ function initAnsibleRunner(app) {
   // (API Generator: secilen konfigurasyonla AYNI zone'u paylasan, limit degisikliginden birlikte
   // etkilenecek API uclari). Ayni koruma (requireAuth + kaynakKapisi); deger listede yoksa ayrinti verilmez.
   // Deger yolda degil sorguda: konum turu degerler "/" tasir.
-  app.get('/api/ansible/ss/choices/:source/details', requireAuth, kaynakKapisi, async (req, res) => {
+  app.get('/api/ansible/ss/choices/:source/details', requireAuth, requireSelfServicePage, kaynakKapisi, async (req, res) => {
     try {
       const params = {};
       for (const [k, v] of Object.entries(req.query || {})) {
@@ -4838,7 +4821,7 @@ function initAnsibleRunner(app) {
 
   // Admin TUM servisleri erisim ayariyla gorur; digerleri yalniz erisebildiklerini (kapali ve
   // kendi ekibine acilmamis servisler listede hic yoktur - eskiden filtre yalniz istemcideydi).
-  app.get('/api/ansible/ss/items', requireAuth, (req, res) => {
+  app.get('/api/ansible/ss/items', requireAuth, requireSelfServicePage, (req, res) => {
     res.json({ ok: true, items: ssErisim.ssKullaniciListesi(readSsItems(), req.session?.user) });
   });
 
@@ -5005,7 +4988,7 @@ function initAnsibleRunner(app) {
   // default'larini parse ederek ayni alanlari goster — "Ansible'dan calistir" akisi
   // (LaunchModal, extra_vars'i zaten boyle gosteriyor) ile self-service arasindaki
   // tutarsizligi giderir.
-  app.get('/api/ansible/survey/:serverId/:templateId', requireAuth, async (req, res) => {
+  app.get('/api/ansible/survey/:serverId/:templateId', requireAuth, requireSelfServicePage, async (req, res) => {
     const server = getServerById(req.params.serverId);
     if (!server) {
       return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5671,7 +5654,7 @@ function initAnsibleRunner(app) {
     }
   });
 
-  app.post('/api/ansible/launch-ss/:serverId/:templateId', requireAuth, async (req, res) => {
+  app.post('/api/ansible/launch-ss/:serverId/:templateId', requireAuth, requireSelfServicePage, async (req, res) => {
     const server = getServerById(req.params.serverId);
     if (!server) {
       return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -6068,7 +6051,7 @@ function initAnsibleRunner(app) {
   // hesaplar. HICBIR SEY TETIKLEMEZ, hicbir kayit olusturmaz: arayuz kullaniciya
   // "scheduled tetikle / o saatte tekrar gel" sorusunu sormadan once bu ucla bilgiyi
   // ceker. Asil karar yine launch-ss'te dogrulanir (istemciye guvenilmez).
-  app.post('/api/ansible/ss/oco/validate', requireAuth, async (req, res) => {
+  app.post('/api/ansible/ss/oco/validate', requireAuth, requireOcoSoran, async (req, res) => {
     const ocoWindow = require('../oco/window.cjs');
     const ocoNumber = String(req.body?.ocoNumber || '').trim();
     try {

@@ -144,12 +144,16 @@ function isKarti(is) {
   };
 }
 
-/** Yonetici olmayana giden satir: sablon kaynagi / adaylar / sunucu yok, yalniz durum. Saf islev. */
+/**
+ * Yonetici olmayana giden satir: sablon kaynagi / adaylar / sunucu ve AWX hatasinin ham metni yok, yalniz durum.
+ * Kosu okunamadiysa ekran yine "okunamadi" der ("yok" demez), sebep sabit metindir. Saf islev.
+ */
 function herkeseAcik(satir) {
-  const { sablon, ...geri } = satir;
+  const { sablon, kosuOkunamadi, zamanliOkunamadi: _adminTetigininMetni, ...geri } = satir;
   return {
     ...geri,
-    sablon: sablon && { durum: sablon.durum }
+    sablon: sablon && { durum: sablon.durum },
+    ...(kosuOkunamadi && { kosuOkunamadi: 'AWX hatası' })
   };
 }
 

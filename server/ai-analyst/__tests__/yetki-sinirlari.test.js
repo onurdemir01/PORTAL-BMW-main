@@ -2,7 +2,7 @@
 //   YS1 sayfa kapaliysa o sayfanin verisini veren arac listede yok; motor okunamazsa da yok
 //   YS2 is sonucunu yalniz isi baslatan alir; baskasinin denemesi kaydi silmez
 //   YS3 /chat: baskasinin ya da silinmis sohbetin numarasi yeni sohbet acar, o sohbete yazilmaz
-//   YS4 Performance kapaliysa Dynatrace / Instana istemcisine hic gidilmez
+//   YS4 Performance ya da ilgili sekmesi kapaliysa Dynatrace / Instana istemcisine hic gidilmez
 'use strict';
 
 const { test, mock } = require('node:test');
@@ -55,6 +55,8 @@ test('YS1 kapali sayfanin araci sunulmaz', async (t) => {
   assert.deepEqual(await adlar(AYSE), [...HOST, SONUC, SPLUNK]);
   kapali(t, 'Envanter');
   assert.deepEqual(await adlar(AYSE), [...HOST, ...LOG, SONUC, SPLUNK]);
+  kapali(t, 'Perf:splunk');
+  assert.deepEqual(await adlar(AYSE), [...HOST, ...LOG, SONUC]);
   kapali(t, 'LogX', 'Envanter', 'Performance');
   assert.deepEqual(await adlar(AYSE), [SONUC]);
   t.mock.method(gorunurluk, 'canSee', async () => {
@@ -148,13 +150,23 @@ test('YS4 Performance kapaliysa izleme istemcilerine gidilmez', async (t) => {
       emit: () => {},
       user: AYSE
     });
-  require('../../dynatrace/cache.cjs').clear();
-  kapali(t, 'Performance');
-  await calis();
-  assert.equal(dtListe.mock.callCount() + inListe.mock.callCount(), 0);
+  // [kapali ogeler, Dynatrace'e gidilir mi, Instana'ya gidilir mi]. Dynatrace araclari dort sekmeyi birden okur.
+  for (const [ogeler, dtBeklenen, inBeklenen] of [
+    [['Performance'], 0, 0],
+    [['Perf:instana'], 1, 0],
+    [['Perf:problems'], 0, 1],
+    [['Perf:events'], 0, 1],
+    [['Perf:entities'], 0, 1],
+    [['Perf:metrics'], 0, 1],
+    [[], 1, 1]
+  ]) {
+    require('../../dynatrace/cache.cjs').clear();
+    dtListe.mock.resetCalls();
+    inListe.mock.resetCalls();
+    kapali(t, ...ogeler);
+    await calis();
+    assert.equal(dtListe.mock.callCount(), dtBeklenen, `Dynatrace (kapali: ${ogeler})`);
+    assert.equal(inListe.mock.callCount(), inBeklenen, `Instana (kapali: ${ogeler})`);
+  }
   assert.ok(post.mock.callCount() > 0);
-  kapali(t);
-  await calis();
-  assert.equal(dtListe.mock.callCount(), 1);
-  assert.equal(inListe.mock.callCount(), 1);
 });
