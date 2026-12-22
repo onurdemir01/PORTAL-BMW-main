@@ -2555,6 +2555,26 @@ async function getHostsForAiTools() {
   return result.recordset || [];
 }
 
+/** Tek sunucu (tam ad): { host, envs, apps } ya da null. Uygulama envanteri + dbo.Inventory. */
+async function getServerForAiTools(host) {
+  const girdi = () => [{ name: 'host', type: sql.NVarChar(128), value: host.toUpperCase() }];
+  const [uygulama, sunucu] = await Promise.all([
+    query(
+      `SELECT env, host, app FROM ${require('../config/apps-table.cjs').getAppsTable()} WHERE UPPER(LTRIM(RTRIM(host))) = @host`,
+      girdi()
+    ),
+    query(`SELECT env, host FROM dbo.Inventory WHERE UPPER(LTRIM(RTRIM(host))) = @host`, girdi())
+  ]);
+  const satirlar = [...(uygulama.recordset || []), ...(sunucu.recordset || [])];
+  if (!satirlar.length) {
+    return null;
+  }
+  const tekil = (alan) => [
+    ...new Set(satirlar.map((r) => String(r[alan] ?? '').trim()).filter(Boolean))
+  ];
+  return { host: String(satirlar[0].host).trim(), envs: tekil('env'), apps: tekil('app') };
+}
+
 /**
  * GET /api/inventory/health yaniti. Uc gorunurluk kapisindan MUAFTIR (probe) ve oturum istemez:
  * oturumsuz / Admin olmayan cagirana YALNIZ "DB erisilebilir mi" doner. Veritabani sunucu adi,
@@ -2585,6 +2605,7 @@ module.exports = {
   _saglikYaniti: saglikYaniti,
   getTeamOwnership,
   getHostsForAiTools,
+  getServerForAiTools,
   // test-only: /query'nin SQL-injection sertlestirmesini, kayitli-sorgu upsert desenini ve
   // WHERE-builder arayuzunu (ai_review_3 fazi) DB gerektirmeden dogrulamak icin acildi.
   _isSelectOnly: isSelectOnly,

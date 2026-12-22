@@ -1664,23 +1664,11 @@
         "dosya": "server/db/seed.cjs:97",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Elle çalıştırılınca"
-      },
-      {
-        "tur": "portal",
-        "ad": "/api/logx/admin/inventory CRUD",
-        "dosya": "server/logx/inventory.cjs:43",
-        "nasil": "INSERT/UPDATE/DELETE",
-        "ne_zaman": "API çağrılırsa (ekran yok)"
       }
     ],
-    "okuyanlar": [
-      {
-        "ad": "GET /api/logx/inventory",
-        "dosya": "server/logx/inventory.cjs:10"
-      }
-    ],
+    "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: src/ altinda bu uclari cagiran ekran yok. AI Analist host araclari artik inventory_hosts yerine apps tablosunu (varsayilan dbo.MWAppsInventory, server/inventory/index.cjs:2514 getHostsForAiTools) okuyor; portal-tools.cjs yorumlarindaki 'EnvanterApps' adi bayat. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
+    "notlar": "LEGACY: Portal bu tabloyu artik okumaz ve yazmaz (uclar 2026-12-22'de kaldirildi); yalniz ornek veri betigi yazar. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -1790,7 +1778,7 @@
     "yazanlar": [],
     "okuyanlar": [],
     "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
-    "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs:23). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
+    "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/engelli-tablolar.cjs:23). Kalan anmalar yalniz yorum: server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
     "kullanilmiyor": true,
     "guven": "KESIN"
   },
@@ -2524,7 +2512,7 @@
       },
       {
         "ad": "AI Analist araçları",
-        "dosya": "server/ai-analyst/portal-tools.cjs:729",
+        "dosya": "server/ai-analyst/portal-tools.cjs:733",
         "uzerinden": "server/ansible/ocp-store.cjs"
       }
     ],
@@ -4710,7 +4698,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2570"
+        "dosya": "server/inventory/index.cjs:2590"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",

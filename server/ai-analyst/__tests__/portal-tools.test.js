@@ -12,6 +12,11 @@ const { getPortalTools, _setQuickCheckDelayMs } = require('../portal-tools.cjs')
 
 // Sayfa yetkileri acik (kapali hali: yetki-sinirlari.test.js).
 mock.method(require('../../auth/visibility.cjs'), 'canSee', async () => true);
+mock.method(require('../../inventory/index.cjs'), 'getServerForAiTools', async (host) => ({
+  host,
+  envs: [],
+  apps: []
+}));
 
 // Gercek 2s'lik gecikmeleri beklemeden "hic terminal olmuyor" senaryolarini hizli test et.
 _setQuickCheckDelayMs(5);
