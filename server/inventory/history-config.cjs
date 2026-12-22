@@ -103,10 +103,6 @@ function getTable(name) {
   return BY_NAME.get(String(name || '').toLowerCase()) || null;
 }
 
-function snapshotTables() {
-  return TABLES.filter((t) => t.mode === 'snapshot');
-}
-
 // ── DB'den yonetilen kapsam ───────────────────────────────────────────────────────
 // Yukaridaki TABLES artik yalnizca VARSAYILAN ve YEDEK: gercek kapsam
 // `inventory_history_config` tablosundan gelir (Admin > Envanter Gorunurlugu).
@@ -198,7 +194,6 @@ const MIN_ROW_RATIO = 0.5;
 module.exports = {
   TABLES,
   getTable,
-  snapshotTables,
   COMMON_VOLATILE,
   MIN_ROW_RATIO,
   effectiveTables,

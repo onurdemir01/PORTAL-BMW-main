@@ -229,11 +229,6 @@ function sabitOzetDurumu(env, ad) {
   return { deger: null, neden: '64 hex değil' };
 }
 
-/** Geriye uyumlu tekil okuma: gecerli deger ya da null. */
-function sabitOzetEnv(env, ad) {
-  return sabitOzetDurumu(env, ad).deger;
-}
-
 /**
  * Sabit arsiv ozetleri (SENKRON; DB okumaz - onceki setten devralma YOK). Donus:
  * { k6Arsiv, wrkKaynak (64 kucuk hex | ''), eksikler: ['<ENV> <neden>', ...] }.
@@ -1257,7 +1252,6 @@ module.exports = {
   varsayilanDerlemeHost,
   aracProxy,
   k6Surum,
-  sabitOzetEnv,
   sabitOzetDurumu,
   sabitOzetler,
   ozetlerGuncelMi,

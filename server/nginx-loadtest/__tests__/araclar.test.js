@@ -360,9 +360,9 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
     assert.equal(ar.k6Surum({ NGINX_LOADTEST_K6_SURUM: kotu }), 'v0.49.0', kotu);
   }
   // Sabit ozet env'leri: buyuk harf kucultulur, bozuk yok sayilir.
-  assert.equal(ar.sabitOzetEnv({ X: 'AB'.repeat(32) }, 'X'), 'ab'.repeat(32));
-  assert.equal(ar.sabitOzetEnv({ X: 'a'.repeat(63) }, 'X'), null);
-  assert.equal(ar.sabitOzetEnv({}, 'X'), null);
+  assert.equal(ar.sabitOzetDurumu({ X: 'AB'.repeat(32) }, 'X').deger, 'ab'.repeat(32));
+  assert.equal(ar.sabitOzetDurumu({ X: 'a'.repeat(63) }, 'X').deger, null);
+  assert.equal(ar.sabitOzetDurumu({}, 'X').deger, null);
   // D1: iki ozet ZORUNLU; eksik / gecersiz olan adiyla ve nedeniyle listelenir (TAM 64 hex; 65, bosluklu, g yok).
   const K = 'NGINX_LOADTEST_K6_ARSIV_SHA256';
   const W = 'NGINX_LOADTEST_WRK_KAYNAK_SHA256';

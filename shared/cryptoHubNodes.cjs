@@ -27,14 +27,6 @@ function uisDeseni(release) {
   );
 }
 
-/**
- * Eski tip deployment deseni: <release>-harmonize-<ek>. `uis-` ile baslayan ek DISARIDA:
- * yeni tip bir deployment eski grup gibi okunursa ayni env iki ayri gruptan yazilabilirdi.
- */
-function eskiDeseni(release) {
-  return new RegExp(`^${kacis(release)}-harmonize-(?!uis-)([a-z0-9][a-z0-9-]*[a-z0-9])$`);
-}
-
 const GRUP_RE = /^(uis|eski):[a-z0-9][a-z0-9-]*[a-z0-9]$/;
 
 // Prod acilis anahtari 1 (anahtar 2: tenants.yml node_degisikligi_acik). Faz 1: bos.
@@ -295,7 +287,6 @@ function talepNoMetni(externalTicketId, talepId) {
 module.exports = {
   UIS_BILESENLER,
   uisDeseni,
-  eskiDeseni,
   GRUP_RE,
   NODE_PROD_ACIK,
   NODE_PROD_OKUMA,

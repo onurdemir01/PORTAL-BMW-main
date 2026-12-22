@@ -85,16 +85,10 @@ function allConditions(dependsOn) {
   return [...flat, ...grouped];
 }
 
-/** dependsOn hic kosul tasimiyor mu? (kayitta reddedilir) */
-function hasNoConditions(dependsOn) {
-  return allConditions(dependsOn).length === 0;
-}
-
 module.exports = {
   evaluateCondition,
   evaluateList,
   nonEmptyGroups,
   isFieldActive,
   allConditions,
-  hasNoConditions
 };

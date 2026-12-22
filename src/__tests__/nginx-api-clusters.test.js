@@ -13,7 +13,7 @@ const path = require('node:path');
 
 // Sunucular kurum ayarinda (nginx.apiKumeleri); testler kurgusal ornekle kosar. Kume kimligi / etiketi
 // ekranla paylasilan dosyada (shared/nginxApiClusters.cjs).
-const { apiKumeleri, clusterCoverage } = require('../../server/audit/nginx-api-kumeleri.cjs');
+const { apiKumeleri } = require('../../server/audit/nginx-api-kumeleri.cjs');
 const { API_CLUSTERS: KUME_TANIMLARI } = require('../../shared/nginxApiClusters.cjs');
 const API_CLUSTERS = apiKumeleri();
 const UI = fs.readFileSync(
@@ -98,28 +98,6 @@ test('AC1 küme listeleri kullanıcının verdiği listelerle BİREBİR aynı', 
   assert.equal(API_CLUSTERS[2].hosts.length, 18);
   const hepsi = API_CLUSTERS.flatMap((c) => c.hosts);
   assert.equal(new Set(hepsi).size, hepsi.length, 'bir sunucu iki kümede birden');
-});
-
-test('AC2 kapsam: var / yok listeleri ve büyük-küçük harf', () => {
-  const r = clusterCoverage(['orngwp01', 'ORNGWP02', 'ORNGWAP22']);
-  const mbl = r.rows.find((x) => x.cluster.key === 'mblcustomers');
-  assert.deepEqual(mbl.present, ['ORNGWP01', 'ORNGWP02'], 'küçük harf sunucu eşleşmedi');
-  assert.equal(mbl.missing.length, 22);
-  assert.ok(!mbl.missing.includes('ORNGWP01'));
-
-  const cust = r.rows.find((x) => x.cluster.key === 'customers');
-  assert.deepEqual(cust.present, ['ORNGWAP22']);
-
-  const mcust = r.rows.find((x) => x.cluster.key === 'mcustomers');
-  assert.deepEqual(mcust.present, [], 'bu kümede hiç olmamalı');
-  assert.equal(mcust.missing.length, 18, 'hiç yoksa TÜM sunucular eksik sayılmalı');
-});
-
-test('AC3 hiçbir kümede olmayan sunucu "liste dışı" olarak görünür (liste bayatlarsa fark edilsin)', () => {
-  const r = clusterCoverage(['ORNGWP01', 'ORNGWT03', 'ORNGXP99']);
-  assert.deepEqual(r.outside, ['ORNGWT03', 'ORNGXP99']);
-  assert.deepEqual(clusterCoverage([]).outside, []);
-  assert.equal(clusterCoverage([]).rows[0].present.length, 0);
 });
 
 test('AC4 ekran sözleşmesi: satırda küme özeti, detayda var/yok dökümü, CSV sütunları', () => {

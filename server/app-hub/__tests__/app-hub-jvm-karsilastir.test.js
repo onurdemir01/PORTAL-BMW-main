@@ -37,7 +37,7 @@ function sahte(yol, exp) {
 }
 
 const J = require('../jvm-karsilastir.cjs');
-const { grupKarsilastir, uygulamaKarsilastir, argHaritasi, girdiDogrula, normallestir } = J._ic;
+const { grupKarsilastir, uygulamaKarsilastir, argOzu, girdiDogrula, normallestir } = J._ic;
 
 const uye = (host, args, ek = {}) => ({
   etiket: `${host}/MUSTERI`,
@@ -347,9 +347,9 @@ test('JK10 calismayan JVM yapilandirilan argumanla; grup kaynagi tutarli', () =>
 });
 
 test('JK11 anahtar=deger ayristirma', () => {
-  const h = argHaritasi(
+  const h = argOzu(
     '--add-opens=b/y=ALL -Xmx2g -XX:+UseG1GC -XX:-Foo -XX:MaxMetaspaceSize=512m -cp /a/b.jar -Dk -Dk2=v -Dm=1 -Dm=2 --add-opens=java.base/java.lang=ALL -Xlog:gc*:file=x -server'
-  );
+  ).h;
   assert.equal(h.get('-Xmx'), '2g');
   assert.equal(h.get('-XX:UseG1GC'), '+');
   assert.equal(h.get('-XX:Foo'), '-');

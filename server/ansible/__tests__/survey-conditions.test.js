@@ -11,8 +11,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   isFieldActive,
-  allConditions,
-  hasNoConditions
+  allConditions
 } = require('../../../shared/surveyConditions.cjs');
 
 // Kullanicinin istedigi sekil: (ortam=X VEYA Y VEYA Z) VE (operasyon=P)
@@ -135,11 +134,6 @@ test('allConditions duz + gruplu kosullarin TAMAMINI dondurur (kayit dogrulamasi
   assert.equal(allConditions(IKI_DUZEY).length, 4);
   assert.equal(allConditions({ mode: 'any', conditions: [{ field: 'a', equals: '1' }] }).length, 1);
   assert.equal(allConditions(undefined).length, 0);
-});
-
-test('hasNoConditions: yalnizca BOS gruplar varsa "kosul yok" sayilir', () => {
-  assert.equal(hasNoConditions({ mode: 'all', groups: [{ mode: 'all', conditions: [] }] }), true);
-  assert.equal(hasNoConditions(IKI_DUZEY), false);
 });
 
 test('Degerler trim edilir ve string olarak karsilastirilir', () => {

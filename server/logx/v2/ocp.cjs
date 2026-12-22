@@ -454,21 +454,6 @@ function normalizeTargets(targets) {
   return out;
 }
 
-// Arsiv adinin parcalari dosya adina girer: yalnizca guvenli karakterler kalir ve her
-// parca kirpilir. Playbook ayni kurali uygular; buradaki amac portalin urettigi degerin
-// de daha bastan guvenli olmasi (assert'e takilip is yarida kalmasin).
-const ARCHIVE_PART_MAX = 60;
-function slugPart(value) {
-  return (
-    String(value || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, ARCHIVE_PART_MAX) || 'x'
-  );
-}
-
 // POST /ocp/:requestId/discover-fetch — { targets: [{namespace, appName}, ...] }.
 // Pod adi hicbir zaman client'tan gelmez — playbook kendi `oc get pods` ciktisindan bulur.
 //
@@ -564,7 +549,6 @@ module.exports = {
   buildOcpExtraVars,
   buildOcpRuntimeVars,
   normalizeTargets,
-  slugPart,
   MAX_TARGETS,
   assertVaultKeysKnownOrThrow
 };

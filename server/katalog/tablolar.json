@@ -1234,7 +1234,7 @@
     "okuyanlar": [
       {
         "ad": "Geçmiş motoru ayarları",
-        "dosya": "server/inventory/history-config.cjs:159"
+        "dosya": "server/inventory/history-config.cjs:155"
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
@@ -1668,7 +1668,7 @@
       {
         "tur": "portal",
         "ad": "/api/logx/admin/inventory CRUD",
-        "dosya": "server/logx/inventory.cjs:48",
+        "dosya": "server/logx/inventory.cjs:43",
         "nasil": "INSERT/UPDATE/DELETE",
         "ne_zaman": "API çağrılırsa (ekran yok)"
       }
@@ -3839,14 +3839,14 @@
       {
         "tur": "portal",
         "ad": "Yuk Testi > Araclar: arac derleme baslat",
-        "dosya": "server/nginx-loadtest/araclar.cjs:1051",
+        "dosya": "server/nginx-loadtest/araclar.cjs:1046",
         "nasil": "is basina INSERT, durum UPDATE'leri (:460-:609)",
         "ne_zaman": "Admin arac seti derlettiginde; poller sonuclandirir"
       },
       {
         "tur": "portal",
         "ad": "Arac seti geri cekme",
-        "dosya": "server/nginx-loadtest/araclar.cjs:1200",
+        "dosya": "server/nginx-loadtest/araclar.cjs:1195",
         "nasil": "UPDATE geri_ceken/geri_cekme_at",
         "ne_zaman": "Admin elle"
       }
@@ -3854,11 +3854,11 @@
     "okuyanlar": [
       {
         "ad": "Etkin arac seti secimi / Araclar ekrani",
-        "dosya": "server/nginx-loadtest/araclar.cjs:426"
+        "dosya": "server/nginx-loadtest/araclar.cjs:421"
       },
       {
         "ad": "Araclar listesi",
-        "dosya": "server/nginx-loadtest/araclar.cjs:935"
+        "dosya": "server/nginx-loadtest/araclar.cjs:930"
       }
     ],
     "saklama": "yok (satir silinmez, kucuk tablo); housekeeping dokunmaz",

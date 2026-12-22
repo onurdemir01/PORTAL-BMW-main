@@ -236,8 +236,6 @@ test('server/logx/inventory: CRUD operations and boolean normalization', async (
     const all = await inv.getAllHosts();
     assert.equal(all[0].is_active, false);
 
-    assert.equal((await inv.getHostById(7)).hostname, 'srv-01');
-    assert.equal(await inv.getHostById(999), null);
 
     const created = await inv.createHost({
       hostname: 'srv-02',
