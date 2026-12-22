@@ -76,7 +76,7 @@ function hedefOrtami(app, envanterEnv) {
 }
 
 /**
- * JVM SECIMI SURUMLE (2026-10-13, OPJBAP10: ayni adli iki GFYINTERNETBRANCH JVM'i - JBoss 7 ve 8, portlari
+ * JVM SECIMI SURUMLE (2026-10-13, OPJBAP10: ayni adli iki ORNINTERNETBRANCH JVM'i - JBoss 7 ve 8, portlari
  * farkli). Eskiden `sunucu|ad` anahtari ikinciyi birinciye YAZIYORDU: AJP eslesmesi ve "calisiyor/kapali"
  * bilgisi yanlis surumden okunabiliyordu. Kural: surum biliniyorsa AYNI surumun JVM'i; yoksa ya da
  * eslesen surum yoksa ve ayni adla TEK JVM varsa (surum bilgisi tasimayan eski satir) o; birden fazlaysa
@@ -221,7 +221,7 @@ function trafikSinifi(v) {
 }
 
 // ── IKINCI WEB KAYNAGI: SERVER HUB (2026-10-08) ─────────────────────────────────────
-// Kullanici: "GBSVCVOICEORDER uygulamasinin Apache konfigurasyonu olmasina ragmen bunu
+// Kullanici: "ORNEKSIPARIS uygulamasinin Apache konfigurasyonu olmasina ragmen bunu
 // kesfedememis gozukuyor." Kesif web vhost'larini YALNIZ dbo.BMW_Certificates_Inventory'den
 // aliyordu; sertifika envanterinde olmayan bir vhost (Server Hub'in ayni sunucuda IHS/RHA
 // yapilandirmasindan GERCEKTEN gordugu) hic bulunmuyordu. Sertifika envanteri eslemezse
@@ -230,7 +230,7 @@ function trafikSinifi(v) {
 // ESLEME SIKI: server_name'in ya da bir alias'in ILK ETIKETI uygulama adina BIREBIR esit.
 // Sertifika yolundaki "iceriyor" / taban ad eslemesi burada YOK, cunku retirement bu
 // vhost'lari KAPATIYOR ve ayni sunucu cogu kez kardes ortamlari da barindiriyor (ORJBOT07:
-// gbsvcvoiceorder-d VE -t). '-d' retire edilirken '-t'nin vhost'unu yakalamak, calisan bir
+// orneksiparis-d VE -t). '-d' retire edilirken '-t'nin vhost'unu yakalamak, calisan bir
 // ortami kapatmak olurdu.
 function hubWebFallback(app, appHost, certSonucu, hubVhostsByHost) {
   // Alt cizgili ad: '-' ve bitisik bicimler de (alan adinda '_' olamaz). Esleme yine BIREBIR ilk etiket.

@@ -1,10 +1,10 @@
 // server/retirement/__tests__/web-kesif.test.js — WK1..WK5 (2026-10-13).
 //
-// Kullanici: GFY_INTERNET_SERVICES retirement kaydinda tum hedeflerde "web bulunamadi". Iki sebep:
+// Kullanici: ORN_INTERNET_SERVICES retirement kaydinda tum hedeflerde "web bulunamadi". Iki sebep:
 //   1) web listesi kayit ACILIRKEN donduruluyor; sonraki kesif duzeltmeleri eski kayda ulasmiyor
 //      (PROD hedefi OCO penceresinde vhost'u kapatmadan duracakti) -> /:id/web-kesif
-//   2) alan adinda alt cizgi olamaz: `gfy_internet_services` vhost'ta `gfy-internet-services`
-//      ya da `gfyinternetservices` olur -> ad varyantlari
+//   2) alan adinda alt cizgi olamaz: `orn_internet_services` vhost'ta `orn-internet-services`
+//      ya da `orninternetservices` olur -> ad varyantlari
 'use strict';
 
 const { test } = require('node:test');
@@ -23,25 +23,25 @@ const UC = (() => {
 })();
 
 test('WK1 alt cizgili ad: tire ve bitisik bicim de denenir', () => {
-  assert.deepEqual(adVaryantlari('GFY_INTERNET_SERVICES-D'), [
-    'gfy_internet_services-d',
-    'gfy-internet-services-d',
-    'gfyinternetservices-d'
+  assert.deepEqual(adVaryantlari('ORN_INTERNET_SERVICES-D'), [
+    'orn_internet_services-d',
+    'orn-internet-services-d',
+    'orninternetservices-d'
   ]);
   assert.deepEqual(adVaryantlari('crm-d'), ['crm-d']);
 });
 
-test('WK2 GFY_INTERNET_SERVICES: sertifika (tire) ve Server Hub (bitisik, BIREBIR ilk etiket) bulunur', () => {
+test('WK2 ORN_INTERNET_SERVICES: sertifika (tire) ve Server Hub (bitisik, BIREBIR ilk etiket) bulunur', () => {
   const inv = [
     {
-      app: 'GFY_INTERNET_SERVICES',
+      app: 'ORN_INTERNET_SERVICES',
       host: 'OPJBAP10',
       env: 'PROD',
       domain: 'odmz.invalid',
       jboss_version: '7'
     },
     {
-      app: 'GFY_INTERNET_SERVICES-T',
+      app: 'ORN_INTERNET_SERVICES-T',
       host: 'OPJBAT01',
       env: 'Test',
       domain: 'odmz.invalid',
@@ -51,7 +51,7 @@ test('WK2 GFY_INTERNET_SERVICES: sertifika (tire) ve Server Hub (bitisik, BIREBI
   const certs = [
     {
       host: 'OPJBWP10',
-      server_name: 'gfy-internet-services.odmz.invalid',
+      server_name: 'orn-internet-services.odmz.invalid',
       port: '443',
       conf_file: '/a.conf',
       product: 'IHS'
@@ -60,7 +60,7 @@ test('WK2 GFY_INTERNET_SERVICES: sertifika (tire) ve Server Hub (bitisik, BIREBI
   const vh = [
     {
       host: 'OPJBWT01',
-      server_name: 'gfyinternetservices-t.odmz.invalid',
+      server_name: 'orninternetservices-t.odmz.invalid',
       aliases: '',
       listen: '*:443',
       conf_file: '/t.conf',
@@ -69,20 +69,20 @@ test('WK2 GFY_INTERNET_SERVICES: sertifika (tire) ve Server Hub (bitisik, BIREBI
     // Kardes ortamin vhost'u -T hedefine BAGLANMAMALI (ilk etiket birebir).
     {
       host: 'OPJBWT01',
-      server_name: 'gfyinternetservices-d.odmz.invalid',
+      server_name: 'orninternetservices-d.odmz.invalid',
       aliases: '',
       listen: '*:443',
       conf_file: '/d.conf',
       product: 'IHS'
     }
   ];
-  const t = buildTargets('GFY_INTERNET_SERVICES', inv, certs, [], vh).targets;
+  const t = buildTargets('ORN_INTERNET_SERVICES', inv, certs, [], vh).targets;
   const prod = t.find((x) => x.host === 'OPJBAP10');
   const test_ = t.find((x) => x.host === 'OPJBAT01');
   assert.equal(prod.web[0]?.host, 'OPJBWP10', prod.webHow);
   assert.deepEqual(
     test_.web.map((w) => w.serverName),
-    ['gfyinternetservices-t.odmz.invalid'],
+    ['orninternetservices-t.odmz.invalid'],
     test_.webHow
   );
 });
@@ -214,11 +214,11 @@ test('WK6 ad standardi DISI web sunucusu (OPJBAP07 <- OPJBWP03): vhost konfigund
   assert.ok(t.web.every((w) => w.kaynak === 'ajp'));
 });
 
-test('WK7 ayni sunucuda ayni adli JBoss 7 ve 8 JVMi: AJP eslesmesi HEDEFIN surumunun portuyla (OPJBAP10 GFYINTERNETBRANCH)', () => {
+test('WK7 ayni sunucuda ayni adli JBoss 7 ve 8 JVMi: AJP eslesmesi HEDEFIN surumunun portuyla (OPJBAP10 ORNINTERNETBRANCH)', () => {
   const jvm = [
     {
       host: 'OPJBAP10',
-      jvm: 'GFYINTERNETBRANCH',
+      jvm: 'ORNINTERNETBRANCH',
       gen: 7,
       running: 1,
       auto_start: 'true',
@@ -228,7 +228,7 @@ test('WK7 ayni sunucuda ayni adli JBoss 7 ve 8 JVMi: AJP eslesmesi HEDEFIN surum
     },
     {
       host: 'OPJBAP10',
-      jvm: 'GFYINTERNETBRANCH',
+      jvm: 'ORNINTERNETBRANCH',
       gen: 8,
       running: 0,
       auto_start: 'false',
@@ -259,10 +259,10 @@ test('WK7 ayni sunucuda ayni adli JBoss 7 ve 8 JVMi: AJP eslesmesi HEDEFIN surum
     }
   ];
   const yedi = buildTargets(
-    'GFYINTERNETBRANCH',
+    'ORNINTERNETBRANCH',
     [
       {
-        app: 'GFYINTERNETBRANCH',
+        app: 'ORNINTERNETBRANCH',
         host: 'OPJBAP10',
         env: 'PROD',
         domain: 'odmz.invalid',
@@ -275,10 +275,10 @@ test('WK7 ayni sunucuda ayni adli JBoss 7 ve 8 JVMi: AJP eslesmesi HEDEFIN surum
     ips
   ).targets[0];
   const sekiz = buildTargets(
-    'GFYINTERNETBRANCH',
+    'ORNINTERNETBRANCH',
     [
       {
-        app: 'GFYINTERNETBRANCH',
+        app: 'ORNINTERNETBRANCH',
         host: 'OPJBAP10',
         env: 'PROD',
         domain: 'odmz.invalid',
@@ -312,9 +312,9 @@ test('WK8 mod_cluster: balancer://<app> vhostu JBoss 8 hedefine baglanir; JBoss 
       server_name: 'intservices.ornekbankakirala.invalid',
       aliases: '',
       listen: '*:443',
-      conf_file: '/rha/GFYINTERNETSERVICES.conf',
+      conf_file: '/rha/ORNINTERNETSERVICES.conf',
       product: 'RHA',
-      proxy_targets: '~DYNAMIC,gfyinternetservices'
+      proxy_targets: '~DYNAMIC,orninternetservices'
     },
     {
       host: 'OPJBWAP05',
@@ -323,7 +323,7 @@ test('WK8 mod_cluster: balancer://<app> vhostu JBoss 8 hedefine baglanir; JBoss 
       listen: '*:443',
       conf_file: '/rha/a.conf',
       product: 'RHA',
-      proxy_targets: '~DYNAMIC,gfyinternetservices'
+      proxy_targets: '~DYNAMIC,orninternetservices'
     },
     {
       host: 'OPJBWT05',
@@ -332,7 +332,7 @@ test('WK8 mod_cluster: balancer://<app> vhostu JBoss 8 hedefine baglanir; JBoss 
       listen: '*:443',
       conf_file: '/rha/t.conf',
       product: 'RHA',
-      proxy_targets: '~DYNAMIC,gfyinternetservices'
+      proxy_targets: '~DYNAMIC,orninternetservices'
     },
     {
       host: 'OPJBWP05',
@@ -341,27 +341,27 @@ test('WK8 mod_cluster: balancer://<app> vhostu JBoss 8 hedefine baglanir; JBoss 
       listen: '*:443',
       conf_file: '/rha/b.conf',
       product: 'RHA',
-      proxy_targets: '~DYNAMIC,gfyinternetservicesx'
+      proxy_targets: '~DYNAMIC,orninternetservicesx'
     }
   ];
   const inv = (v) => [
     {
-      app: 'GFYINTERNETSERVICES',
+      app: 'ORNINTERNETSERVICES',
       host: 'OPJBAP10',
       env: 'PROD',
       domain: 'odmz.invalid',
       jboss_version: v
     }
   ];
-  const sekiz = buildTargets('GFYINTERNETSERVICES', inv('8'), [], [], vh).targets[0];
+  const sekiz = buildTargets('ORNINTERNETSERVICES', inv('8'), [], [], vh).targets[0];
   assert.deepEqual(
     sekiz.web.map((w) => `${w.host}/${w.serverName}`),
     ['OPJBWP05/intservices.ornekbankakirala.invalid'],
     sekiz.webHow
   );
   assert.equal(sekiz.web[0].kaynak, 'mc');
-  assert.equal(sekiz.web[0].mcBalancer, 'gfyinternetservices');
-  const yedi = buildTargets('GFYINTERNETSERVICES', inv('7'), [], [], vh).targets[0];
+  assert.equal(sekiz.web[0].mcBalancer, 'orninternetservices');
+  const yedi = buildTargets('ORNINTERNETSERVICES', inv('7'), [], [], vh).targets[0];
   assert.equal(yedi.web.length, 0, 'JBoss 7 hedefine mod_cluster (JBoss 8) vhostu baglandi');
 });
 

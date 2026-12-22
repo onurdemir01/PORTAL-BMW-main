@@ -6,7 +6,7 @@
 // KAYNAKLAR (hepsi mevcut tablolar):
 //   dbo.Nginx_Config_Audit    LOC satirlari (kind spa/NULL: include -> application-confs)
 //                             PRX satirlari (kind proxy: eski PROD proxy_pass -> route)
-//   dbo.Nginx_Intranet_Audit  yeni PROD (GBNGXP4x/AP3x) dizin kurulumu (conf_exists)
+//   dbo.Nginx_Intranet_Audit  yeni PROD (ORNGXP4x/AP3x) dizin kurulumu (conf_exists)
 //   dbo.Nginx_Audit_Upstreams upstream takma adinin gercek server'i (eski PROD)
 //   dbo.Nginx_Spa_Traffic     RP access log sayimi, IKI KIP (nginx_spa_traffic.sh):
 //     location kipi  location '/' ile baslar; anahtar (host, vhost, location)

@@ -132,9 +132,9 @@ function buildCertIndex(certRows) {
 }
 
 /**
- * AD VARYANTLARI (2026-10-13, GFY_INTERNET_SERVICES retirement'i: web bulunamadi). Alan adinda
- * ALT CIZGI OLAMAZ; envanter adi `gfy_internet_services` ise vhost `gfy-internet-services` ya da
- * `gfyinternetservices` olur. Alt cizgili adda bu iki bicim de denenir (once kendisi).
+ * AD VARYANTLARI (2026-10-13, ORN_INTERNET_SERVICES retirement'i: web bulunamadi). Alan adinda
+ * ALT CIZGI OLAMAZ; envanter adi `orn_internet_services` ise vhost `orn-internet-services` ya da
+ * `orninternetservices` olur. Alt cizgili adda bu iki bicim de denenir (once kendisi).
  */
 function adVaryantlari(ad) {
   const a = String(ad || '').toLowerCase();

@@ -118,7 +118,7 @@ async function resolveTarget(platform) {
 // calisirken bazilari durmus, bkz. java_app_ops/operations/tasks/main.yml) okunur — daha once
 // bir playbook tetikleyip polling yapan /api/opsx/status-check yaklasimi TERK EDILDI, cunku bu
 // deger zaten envanterde hazir.
-// KURULUM KOLU (2026-10-08, uretim: ORJBOP18 / GBCCSECURETRACKER). OpsX playbook'lari kurulumu
+// KURULUM KOLU (2026-10-08, uretim: ORJBOP18 / ORNEKTAKIP). OpsX playbook'lari kurulumu
 // SURUME gore degil DIZINE gore secer: "7" kolu = /usr/jboss/AppServer (jboss-cli.sh), "8" kolu =
 // /usr/jboss8/AppServer (jboss-cli8.sh, :9998). CLI adresindeki host adi 2026-11-14'ten beri sabit
 // (master/primary) degil, controller'dan :read-attribute(name=local-host-name) ile okunur (bkz.

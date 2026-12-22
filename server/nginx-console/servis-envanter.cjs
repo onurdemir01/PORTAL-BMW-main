@@ -2,7 +2,7 @@
 // SAF; test edilir). Ekran: SPA Uygulamalari > Nginx filolari > Internet / Intranet (ayri "Servisler" ekrani
 // 2026-12-04'te kalkti; onunla yalniz orada cizilen Kural A "intranete donusturulmeli" listesi de silindi).
 //
-// Kullanici: Glomo ve Glomo disi (Open Banking, Web Forms, Otokredim, Saklama ... her servis ayri) icin
+// Kullanici: Glomo ve Glomo disi (Open Banking, Web Forms, Ornek Kredi, Saklama ... her servis ayri) icin
 // uygulama tanimlari tum sunucularda esit mi, surumler esit mi, networkDomain uygun mu.
 //
 // SERVIS NEREDEN: dokum betigi ve @@SPAPKG sozlesmesi DEGISMEZ. Servis, dokumde zaten olan conf

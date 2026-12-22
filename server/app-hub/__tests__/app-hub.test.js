@@ -671,15 +671,15 @@ test('AH8 arama: JBoss -D/-T/-Q taban ada toplanir, okunamayan tip ayri soylenir
 
 test("AH8b arama harf duyarsiz: kucuk / karisik harf ayni sonucu verir; LIKE tablonun (Turkce / CS) collation'ina birakilmaz", async () => {
   // Sahte DB, Turkce / CS collation gibi davranir: sorgu ad kolonunu Latin1_General_CI_AI ile karsilastirmiyorsa
-  // eslesme BUYUK/kucuk harfe duyarlidir (gercekte 'geinternet' GEINTERNET'i bulmuyordu).
+  // eslesme BUYUK/kucuk harfe duyarlidir (gercekte 'orinternet' ORINTERNET'i bulmuyordu).
   const metinler = [];
   const tablo = {
     MWAppsInventory: [
-      { app: 'GEINTERNETBRANCH-T', host: 'OGJBOT03' },
-      { app: 'GEINTERNETBRANCH-D', host: 'OGJBOT03' }
+      { app: 'ORINTERNETBRANCH-T', host: 'OGJBOT03' },
+      { app: 'ORINTERNETBRANCH-D', host: 'OGJBOT03' }
     ],
-    WASAppsInventory: [{ app: 'GEINTERNETWAS', n: 1 }],
-    Openshift_Inventory: [{ app: 'geinternet-api', ns: 1, cl: 1 }]
+    WASAppsInventory: [{ app: 'ORINTERNETWAS', n: 1 }],
+    Openshift_Inventory: [{ app: 'orinternet-api', ns: 1, cl: 1 }]
   };
   sorgu.yanit = (t, p) => {
     metinler.push(t);
@@ -689,16 +689,16 @@ test("AH8b arama harf duyarsiz: kucuk / karisik harf ayni sonucu verir; LIKE tab
     const ad = Object.keys(tablo).find((k) => t.includes(k));
     return { recordset: tablo[ad].filter((r) => es(r.app)) };
   };
-  for (const q of ['geinternet', 'GeInternet', 'GEINTERNET']) {
+  for (const q of ['orinternet', 'OrInternet', 'ORINTERNET']) {
     const r = await V.ara(q);
     assert.deepEqual(
       r.sonuclar.map((s) => `${s.tip}:${s.ad}`).sort(),
-      ['jboss:GEINTERNETBRANCH', 'ocp:geinternet-api', 'was:GEINTERNETWAS'],
+      ['jboss:ORINTERNETBRANCH', 'ocp:orinternet-api', 'was:ORINTERNETWAS'],
       q
     );
     assert.deepEqual(
       r.sonuclar.find((s) => s.tip === 'jboss').varyantlar,
-      ['GEINTERNETBRANCH-D', 'GEINTERNETBRANCH-T'],
+      ['ORINTERNETBRANCH-D', 'ORINTERNETBRANCH-T'],
       q
     );
   }

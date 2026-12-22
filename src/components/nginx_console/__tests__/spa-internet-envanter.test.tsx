@@ -214,7 +214,7 @@ const SERVIS_YANITI = {
         olculemeyen: [{ host: 'ORRVPP02', durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok' }],
         servisler: {
           WEBFORMS: { eskiLocation: 1, eksik: [] },
-          OTOKREDIM: {
+          ORNEKKREDIM: {
             eskiLocation: 1,
             eksik: [{ location: '/ok/', hedefler: [], eksikHostlar: NG, eskiHostlar: ['ORRVPP01'] }]
           }
@@ -355,7 +355,7 @@ describe('Nginx filoları › Internet', () => {
         .map((t) => t.textContent)
     ).toEqual([
       'GLOMO · 5 location',
-      'OTOKREDIM · 0 location',
+      'ORNEKKREDIM · 0 location',
       'WEBFORMS · 1 location',
       'Servis adı çözülemedi · 1 location'
     ]);
@@ -703,8 +703,8 @@ describe('Nginx filoları › Internet', () => {
       )
     ).toEqual([['/eski-a/', 'eski-a.ornek.invalid', 'hepsinde', '—']]);
     // Yalnız eski filoda olan servis: yeni sunucularda location yok, listede eksik; kısmi ölçüm notu.
-    fireEvent.click(screen.getByRole('tab', { name: /OTOKREDIM/ }));
-    const o = await screen.findByTestId('internet-sayfa-OTOKREDIM');
+    fireEvent.click(screen.getByRole('tab', { name: /ORNEKKREDIM/ }));
+    const o = await screen.findByTestId('internet-sayfa-ORNEKKREDIM');
     expect(within(o).getByTestId('internet-bos').textContent).toBe(
       "Bu servisin yeni sunucularda vhost'u yok (location'larının hepsi eski filoda)."
     );
@@ -781,7 +781,7 @@ describe('Nginx filoları › Internet', () => {
             yeniOlculemeyen: ['ORNGXP45'],
             servisler: {
               WEBFORMS: { eskiLocation: 1, eksik: [eksikWf('wf-x.ornek.invalid', NG, [])] },
-              OTOKREDIM: { eskiLocation: 1, eksik: [eksikWf('ok.ornek.invalid', NG, [])] }
+              ORNEKKREDIM: { eskiLocation: 1, eksik: [eksikWf('ok.ornek.invalid', NG, [])] }
             }
           })
         }
@@ -794,7 +794,7 @@ describe('Nginx filoları › Internet', () => {
       within(sv)
         .getAllByRole('tab')
         .map((t) => t.textContent)
-    ).toEqual(['GLOMO · 1 location', 'OTOKREDIM · 0 location', 'WEBFORMS · 0 location']);
+    ).toEqual(['GLOMO · 1 location', 'ORNEKKREDIM · 0 location', 'WEBFORMS · 0 location']);
     // I58: iki uygulama aynı location'da (biri farklı) -> 1/1 location; location'sız tanım (eşit) ayrı birim.
     const g = screen.getByTestId('internet-sayfa-GLOMO');
     expect(within(g).getAllByTestId('filo-esitligi')[0].textContent).toBe('1/1 location farklı');
@@ -819,8 +819,8 @@ describe('Nginx filoları › Internet', () => {
     ).toEqual(['/wf-x/', 'wf-prod/wf-x, wf-x.ornek.invalid', 'hepsinde', "kendi vhost'unda"]);
     expect(within(w).getByTestId('eksik-baska-yerde').textContent).toContain('1 tanesinin');
     // Yalnız eski filodaki servis, yeni sunucunun biri ölçülemedi: "vhost'u yok" kesin denmez.
-    fireEvent.click(within(sv).getByRole('tab', { name: /OTOKREDIM/ }));
-    const o = await screen.findByTestId('internet-sayfa-OTOKREDIM');
+    fireEvent.click(within(sv).getByRole('tab', { name: /ORNEKKREDIM/ }));
+    const o = await screen.findByTestId('internet-sayfa-ORNEKKREDIM');
     expect(within(o).getByTestId('internet-bos').textContent).toContain(
       'ölçülemeyen sunucular için "yok" denmez'
     );

@@ -1,6 +1,6 @@
 // server/server-hub/ear-temizlik.cjs - Server Hub > EAR Temizligi (2026-11-16).
 //
-// Kullanici: "/vhosting/GBSTPCOMPLIANCE.ear: EAR icinde WAR yok -> bu uyarilari rahatlikla temizleyebilmek icin
+// Kullanici: "/vhosting/ORNEKUYUM.ear: EAR icinde WAR yok -> bu uyarilari rahatlikla temizleyebilmek icin
 // bana bir sayfa hazirlamani istiyorum. ancak on kontrolde gercekten bu dizine bir ls -ltr ile bakilmali ve benim
 // tarafimdan silinmeden once teyit edilmeli".
 //

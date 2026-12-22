@@ -808,7 +808,7 @@ type HedefOzet = {
   digerSurumler?: number[] | null;
 };
 // Ust satir: sunucu · ortam · JB · site · in-place cipi (sabit kolonlar, 18rem'de sigar); alt satir uygulama
-// adi TAM genislikte - cip ayni satirdayken adi kesiyordu ("GBCORPORATEBANKINGSERVI…", ana ajan olcumu V1).
+// adi TAM genislikte - cip ayni satirdayken adi kesiyordu ("ORNEKUZUNADLIUYGULAMASERVI…", ana ajan olcumu V1).
 function HedefHucresi({ h }: Readonly<{ h: HedefOzet }>) {
   const prod = h.env === 'PROD';
   return (

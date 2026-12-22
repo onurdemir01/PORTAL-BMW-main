@@ -451,7 +451,7 @@ async function deleteEnvSuffixRow(id) {
 }
 
 // EAR klasor adindan ("-T","-D", son-ek-yok) en uzun eslesen son-eke gore ortam etiketini
-// doner (orn. "GBCEPPOSDASHBOARD-T.ear" -> "-T" -> "TEST"). Eslesme yoksa "PROD" varsayilan.
+// doner (orn. "ORNEKPANO-T.ear" -> "-T" -> "TEST"). Eslesme yoksa "PROD" varsayilan.
 async function resolveEnvLabel(folderName, suffixRows) {
   const upper = String(folderName || '').replace(/\.ear$/i, '');
   const activeRows = suffixRows.filter((r) => r.is_active !== false && r.is_active !== 0);

@@ -20,8 +20,8 @@ const SATIRLAR = [
   'ONKONTROL\tkomut\t/host=master/server-config=ORPOSWEBAPI:write-attribute(name=auto-start,value=false)\tDEGISTIRIR - auto-start kapatilir',
   'ONKONTROL\tkomut\t/server-group=ORPOSWEBAPI_Group:stop-servers\tDEGISTIRIR - JVM durdurulur',
   'ONKONTROL\tkomut\tls host=master/server-config=ORPOSWEBAPI\tsalt okunur - durum okuma',
-  'ONKONTROL\tkomut\tmv -- /vhosting/ORPOSWEBAPI.ear /vhosting/ORPOSWEBAPI.ear.23523236.old\tDEGISTIRIR - dosya sistemi, yeniden adlandirma (SILME YOK)',
-  'ONKONTROL\tdosya\t/vhosting/ORPOSWEBAPI.ear\t/vhosting/ORPOSWEBAPI.ear.23523236.old',
+  'ONKONTROL\tkomut\tmv -- /vhosting/ORPOSWEBAPI.ear /vhosting/ORPOSWEBAPI.ear.23500001.old\tDEGISTIRIR - dosya sistemi, yeniden adlandirma (SILME YOK)',
+  'ONKONTROL\tdosya\t/vhosting/ORPOSWEBAPI.ear\t/vhosting/ORPOSWEBAPI.ear.23500001.old',
   'ONKONTROL\tdokunulmaz\t/vhosting8\tJBoss 8 dizini - aranmaz, hicbir dosyasina dokunulmaz',
   'ONKONTROL\tdokunulmaz\t/hysdeploy\t/hysdeploy taranmaz: JBoss 8 dizininde /vhosting8/ORPOSWEBAPI.ear',
   'ONKONTROL\tozet\t3 degistiren islem, 1 dosya\tOnaydan sonra YALNIZ bu listedeki islemler yapilir',
@@ -72,7 +72,7 @@ describe('Retirement ön kontrol listesi', () => {
     expect(g.dosya[0]).toEqual({
       tur: 'dosya',
       ne: '/vhosting/ORPOSWEBAPI.ear',
-      ayrinti: '/vhosting/ORPOSWEBAPI.ear.23523236.old'
+      ayrinti: '/vhosting/ORPOSWEBAPI.ear.23500001.old'
     });
     expect(g.dokunulmaz.map((x) => x.ne)).toEqual(['/vhosting8', '/hysdeploy']);
   });
@@ -114,10 +114,10 @@ describe('Retirement ön kontrol listesi', () => {
 const SILME = [
   'ONKONTROL\tuygulama\tGBPOSWEBAPI\tJBoss 7 - kurulum /usr/jboss/AppServer, controller ORJEXP05, host=master; server-config var (DISABLED)',
   'ONKONTROL\tkonfig\t/host=master/server-config=ORPOSWEBAPI\tKALDIRILACAK (su an DISABLED)',
-  'ONKONTROL\tkomut\trm -rf -- /vhosting/ORPOSWEBAPI.ear.23523236.old\tDEGISTIRIR - dosya sistemi, KALICI SILME (geri alinamaz)',
+  'ONKONTROL\tkomut\trm -rf -- /vhosting/ORPOSWEBAPI.ear.23500001.old\tDEGISTIRIR - dosya sistemi, KALICI SILME (geri alinamaz)',
   'ONKONTROL\tkomut\tls deployment\tsalt okunur - icerik havuzu',
-  'ONKONTROL\tdosya\t/vhosting/ORPOSWEBAPI.ear.23523236.old\tSILINECEK',
-  'ONKONTROL\tdokunulmaz\t/vhosting8/ORPOSWEBAPI.ear.23523236.old\tJBoss 8 paketi olabilir - silinmez'
+  'ONKONTROL\tdosya\t/vhosting/ORPOSWEBAPI.ear.23500001.old\tSILINECEK',
+  'ONKONTROL\tdokunulmaz\t/vhosting8/ORPOSWEBAPI.ear.23500001.old\tJBoss 8 paketi olabilir - silinmez'
 ];
 const kayit = (o: Partial<RtOnKontrolKaydi> = {}): RtOnKontrolKaydi => ({
   jobId: 20,
@@ -141,9 +141,9 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
     expect(screen.getByText('Silinecek dosyalar (KALICI)')).toBeInTheDocument();
     expect(screen.getByText(/SİLİNECEK/)).toBeInTheDocument();
     expect(
-      screen.getByText('rm -rf -- /vhosting/ORPOSWEBAPI.ear.23523236.old')
+      screen.getByText('rm -rf -- /vhosting/ORPOSWEBAPI.ear.23500001.old')
     ).toBeInTheDocument();
-    expect(screen.getByText('/vhosting8/ORPOSWEBAPI.ear.23523236.old')).toBeInTheDocument();
+    expect(screen.getByText('/vhosting8/ORPOSWEBAPI.ear.23500001.old')).toBeInTheDocument();
     expect(screen.getByText(/HİÇBİR ŞEY SİLMEDEN/)).toBeInTheDocument();
   });
 

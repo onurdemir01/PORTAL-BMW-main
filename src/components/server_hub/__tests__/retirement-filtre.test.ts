@@ -21,19 +21,19 @@ const kayit = (o: Partial<RtRecordRow>): RtRecordRow =>
 const ROWS = [
   kayit({
     id: 1,
-    app: 'GFY_INTERNET_SERVICES',
-    smartNo: '23392995',
-    ocoNo: '23359160',
+    app: 'ORN_INTERNET_SERVICES',
+    smartNo: '10000001',
+    ocoNo: '20000001',
     requestedBy: 'deneme.kisi',
     status: 'stopping',
     envs: [
-      { env: 'PROD', toplam: 2, durdurulan: 0, silinen: 0, uygulamalar: ['GFY_INTERNET_SERVICES'] },
+      { env: 'PROD', toplam: 2, durdurulan: 0, silinen: 0, uygulamalar: ['ORN_INTERNET_SERVICES'] },
       {
         env: 'DEV',
         toplam: 2,
         durdurulan: 2,
         silinen: 1,
-        uygulamalar: ['GFY_INTERNET_SERVICES-D']
+        uygulamalar: ['ORN_INTERNET_SERVICES-D']
       }
     ]
   }),
@@ -41,7 +41,7 @@ const ROWS = [
     id: 2,
     app: 'CRM',
     smartNo: '111',
-    requestedBy: 'Cansu Özgöz',
+    requestedBy: 'Gönül Örnek',
     status: 'deleted',
     envs: [{ env: 'QA', toplam: 1, durdurulan: 1, silinen: 1, uygulamalar: ['CRM-Q'] }]
   })
@@ -52,16 +52,16 @@ const ids = (f: Partial<typeof BOS_FILTRE>) =>
 describe('retirement kayit filtreleri', () => {
   it('bos filtre hepsini gosterir', () => expect(ids({})).toEqual([1, 2]));
   it("uygulama: buyuk/kucuk ve '_'/'-'/bosluk duyarsiz; ortam adlarinda da arar", () => {
-    expect(ids({ app: 'gfy internet' })).toEqual([1]);
-    expect(ids({ app: 'gfy-int' })).toEqual([1]);
+    expect(ids({ app: 'orn internet' })).toEqual([1]);
+    expect(ids({ app: 'orn-int' })).toEqual([1]);
     expect(ids({ app: 'crm-q' })).toEqual([2]);
   });
-  it('acan kisi (Turkce harf)', () => expect(ids({ acan: 'özgöz' })).toEqual([2]));
+  it('acan kisi (Turkce harf)', () => expect(ids({ acan: 'örnek' })).toEqual([2]));
   it('smart / oco / durum / ortam', () => {
-    expect(ids({ smart: '2339' })).toEqual([1]);
-    expect(ids({ oco: '23359160' })).toEqual([1]);
+    expect(ids({ smart: '1000' })).toEqual([1]);
+    expect(ids({ oco: '20000001' })).toEqual([1]);
     expect(ids({ durum: 'deleted' })).toEqual([2]);
     expect(ids({ ortam: 'DEV' })).toEqual([1]);
   });
-  it('filtreler VE ile birlesir', () => expect(ids({ app: 'gfy', acan: 'cansu' })).toEqual([]));
+  it('filtreler VE ile birlesir', () => expect(ids({ app: 'orn', acan: 'gönül' })).toEqual([]));
 });

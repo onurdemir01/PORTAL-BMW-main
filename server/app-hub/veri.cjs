@@ -131,7 +131,7 @@ function tablolar() {
  * Uygulama adiyla uc tipte arama. JBoss adlari taban ada toplanir (<APP>-D/-T/-Q ayni uygulama).
  * Siralama: tam eslesme, sonra onek, sonra icerir; her tipten en cok 25.
  * HARF DUYARSIZ (2026-11-16, kullanici: "kucuk harfle yazsam bile uygulamayi bulalim"): LIKE tablonun kendi
- * collation'ina birakilmaz. Turkce collation'da 'i'nin buyugu 'I' degil (GEINTERNET 'geinternet' ile bulunmuyordu),
+ * collation'ina birakilmaz. Turkce collation'da 'i'nin buyugu 'I' degil (ORINTERNET 'orinternet' ile bulunmuyordu),
  * CS collation'da hic eslesmez. Ad kolonu Latin1_General_CI_AI ile karsilastirilir (q zaten ASCII: ARA_RE).
  */
 async function ara(q) {
