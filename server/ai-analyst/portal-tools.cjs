@@ -6,6 +6,7 @@
 'use strict';
 
 const { maskLines } = require('../logx/masker.cjs');
+const hedefKurali = require('./hedef-kurali.cjs');
 
 const LOG_RESULT_MAX = 8_000;
 
@@ -176,15 +177,16 @@ async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kul
   }
 
   const safeLines = Math.min(Number(lines) || 200, 500);
+  const hedef = await hedefKurali.logHedefi({ hostname, logFilePath, grepPattern }, kullanici);
   const launch = await runnerMod.launchJob(
     Number(templateId),
     {
-      target_host: hostname,
-      log_file_path: logFilePath,
-      grep_pattern: grepPattern || '',
+      target_host: hedef.host,
+      log_file_path: hedef.yol,
+      grep_pattern: hedef.filtre,
       lines: String(safeLines)
     },
-    hostname,
+    hedef.host,
     { kaynak: 'AI Analist › Log çekme', kullanici }
   );
 
@@ -390,7 +392,8 @@ const makeFetchLogTool = (user) => ({
 // orkestrator) bir arac olarak acar — "capraz AI cagirma" burada gerceklesir:
 // MCP AI ham logu okumak yerine LogX AI'in urettigi yapilandirilmis ozeti alir
 // (token tasarrufu + PII maskeleme ai-analyzer icinde zaten zorunlu).
-function makeAnalyzeLogTool(username) {
+function makeAnalyzeLogTool(user) {
+  const { username } = user;
   return {
     name: 'portal_logx_analyze_log',
     description:
@@ -429,7 +432,7 @@ function makeAnalyzeLogTool(username) {
         logFilePath,
         grepPattern,
         lines,
-        kullanici: { username }
+        kullanici: user
       });
       if (result.pending) {
         rememberPendingJob(result.jobId, {
@@ -697,11 +700,12 @@ function makeHostTargetTool(row, templateId, user) {
       if (!hostname) {
         throw new Error('hostname zorunlu.');
       }
-      const label = `[${hostname}] ${row.displayName}`;
+      const { host } = await hedefKurali.sunucuBul(hostname);
+      const label = `[${host}] ${row.displayName}`;
       const result = await runReadOnlyAwxTemplate({
         templateId,
-        extraVars: { target_hosts: hostname },
-        limit: hostname,
+        extraVars: { target_hosts: host },
+        limit: host,
         kaynak: `AI Analist › ${row.displayName || row.keyName}`,
         kullanici: user
       });
@@ -748,6 +752,7 @@ function makeOcpPodStatusTool(row, templateId, user) {
       if (!clusterName) {
         throw new Error('clusterName zorunlu.');
       }
+      hedefKurali.ocpGirdisi({ namespace, labelSelector });
       const runnerMod = require('../ansible/runner.cjs');
       const clusters = runnerMod.getOcpClusters();
       const q = String(clusterName).toLowerCase().trim();
@@ -856,7 +861,7 @@ async function getPortalTools(user = {}) {
   );
   const tools = [
     ...(logx || envanter ? [listHostsTool, inventoryLookupTool] : []),
-    ...(logx ? [makeFetchLogTool({ ...user, username }), makeAnalyzeLogTool(username)] : []),
+    ...(logx ? [makeFetchLogTool({ ...user, username }), makeAnalyzeLogTool({ ...user, username })] : []),
     makeJobResultTool(username),
     ...(performans ? [splunkSearchTool] : []),
     ...(await buildRegistryTools({ ...user, username }))

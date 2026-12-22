@@ -29,6 +29,11 @@ const pt = require('../portal-tools.cjs');
 const { orchestrate } = require('../orchestrator.cjs');
 
 pt._setQuickCheckDelayMs(1);
+mock.method(require('../../inventory/index.cjs'), 'getServerForAiTools', async (host) => ({
+  host,
+  envs: [],
+  apps: []
+}));
 const AYSE = { username: 'ayse', role: 'User' };
 const VELI = { username: 'veli', role: 'User' };
 
@@ -70,7 +75,7 @@ test('YS2 is sonucunu yalniz isi baslatan alir', async (t) => {
   process.env.AWX_LOG_FETCH_TEMPLATE_ID = '42';
   try {
     const cek = await bul(AYSE, 'portal_logx_fetch_log');
-    assert.match(await cek.exec({ hostname: 'h1', logFilePath: '/l' }), /jobId=77/);
+    assert.match(await cek.exec({ hostname: 'h1', logFilePath: '/logs/l' }), /jobId=77/);
   } finally {
     if (eski === undefined) {
       delete process.env.AWX_LOG_FETCH_TEMPLATE_ID;

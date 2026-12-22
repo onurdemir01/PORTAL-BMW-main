@@ -231,7 +231,7 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
       adet: 1,
       ornekler: ['AWX_URL'],
       ipucu:
-        'AI araçları, LogX v1 ve OCP sağlık kontrolü bu yoldan gider; devre dışı bırakmak onları KESMEZ. AWX_URL ve AWX_LOG_FETCH_TEMPLATE_ID değerlerini diğer sunucuya çevirin.'
+        'AI araçları ve OCP sağlık kontrolü bu yoldan gider; devre dışı bırakmak onları KESMEZ. AWX_URL ve AWX_LOG_FETCH_TEMPLATE_ID değerlerini diğer sunucuya çevirin.'
     });
   }
 

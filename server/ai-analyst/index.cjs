@@ -210,7 +210,7 @@ function initAiAnalyst(app) {
         sources,
         instanaEnv,
         emit,
-        user: { username, role }
+        user: { username, role, groups: req.session?.user?.groups || [] }
       });
       emit({ type: 'done' });
       history

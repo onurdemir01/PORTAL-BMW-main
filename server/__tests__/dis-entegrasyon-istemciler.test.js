@@ -526,17 +526,6 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     backups
   );
   setMockModule(
-    '../logx/inventory.cjs',
-    {
-      listHosts: async () => [{ id: 1, hostname: 'app-1' }],
-      getAllHosts: async () => [{ id: 1, hostname: 'app-1' }],
-      createHost: async (d) => ({ id: 2, ...d }),
-      updateHost: async (id, d) => (id === 2 ? { id, ...d } : null),
-      deleteHost: async (id) => id === 2
-    },
-    backups
-  );
-  setMockModule(
     '../logx/audit.cjs',
     {
       getLogs: async () => [{ id: 1, action: 'view' }],
@@ -707,51 +696,14 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
   const oturumla = { headers: { 'x-oturum': '1' } };
   assert.equal((await (await fetch(`${base}/api/logx/health`, oturumla)).json()).db, true);
   assert.equal('db' in (await (await fetch(`${base}/api/logx/health`)).json()), false);
-  assert.equal((await (await fetch(`${base}/api/logx/inventory`)).json()).hosts.length, 1);
-  assert.equal((await fetch(`${base}/api/logx/admin/inventory`)).status, 403);
-  assert.equal(
-    (await fetch(`${base}/api/logx/admin/inventory`, { headers: { 'x-role': 'Admin' } })).status,
-    200
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/admin/inventory`, {
-        method: 'POST',
-        headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
-      })
-    ).status,
-    201
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/admin/inventory/2`, {
-        method: 'PUT',
-        headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
-      })
-    ).status,
-    200
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/admin/inventory/99`, {
-        method: 'PUT',
-        headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
-      })
-    ).status,
-    404
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/admin/inventory/2`, {
-        method: 'DELETE',
-        headers: { 'x-role': 'Admin' }
-      })
-    ).status,
-    200
-  );
+  // Ekrani olmayan v1 uclari kaldirildi.
+  for (const [method, yol] of [
+    ['GET', 'inventory'],
+    ['GET', 'admin/inventory'],
+    ['POST', 'playbook-run']
+  ]) {
+    assert.equal((await fetch(`${base}/api/logx/${yol}`, { method })).status, 404, yol);
+  }
   assert.equal(
     (await fetch(`${base}/api/logx/admin/audit`, { headers: { 'x-role': 'Admin' } })).status,
     200
@@ -760,27 +712,6 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     (await fetch(`${base}/api/logx/admin/audit/verify`, { headers: { 'x-role': 'Admin' } })).status,
     200
   );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/playbook-run`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}'
-      })
-    ).status,
-    400
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/logx/playbook-run`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ key: 'heap', hostname: 'h1' })
-      })
-    ).status,
-    503
-  );
-
   assert.equal(
     (await (await fetch(`${base}/api/ansible/health`, oturumla)).json()).awxConfigured,
     false

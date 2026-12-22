@@ -7,7 +7,7 @@
 // Bekleme / pending yolunun temeli portal-tools.test.js'te; burada geri kalan davranis.
 'use strict';
 
-const { test } = require('node:test');
+const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const runner = require('../../ansible/runner.cjs');
 const envanter = require('../../inventory/index.cjs');
@@ -19,6 +19,9 @@ const gorunurluk = require('../../auth/visibility.cjs');
 const pt = require('../portal-tools.cjs');
 
 pt._setQuickCheckDelayMs(1);
+
+// Hedef kurali acik (kapali hali: hedef-kurali.test.js): her sunucu envanterde, kisit yok.
+mock.method(envanter, 'getServerForAiTools', async (host) => ({ host, envs: [], apps: [] }));
 
 const KULLANICI = { username: 'ayse', role: 'User' };
 const ADMIN = { username: 'yonetici', role: 'Admin' };
@@ -150,18 +153,18 @@ test('AT2 envanter kaydi: tam eslesme kismiden once, kismi eslesme, bulunamadi, 
 test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri, basarisiz is', async (t) => {
   const a = await arac(t, 'portal_logx_fetch_log');
   await assert.rejects(a.exec({ hostname: 'h1' }), /hostname ve logFilePath zorunlu\./);
-  await assert.rejects(a.exec({ logFilePath: '/l' }), /hostname ve logFilePath zorunlu\./);
+  await assert.rejects(a.exec({ logFilePath: '/logs/l' }), /hostname ve logFilePath zorunlu\./);
 
   t.mock.method(runner, 'isConfigured', () => false);
   await assert.rejects(
-    a.exec({ hostname: 'h1', logFilePath: '/l' }),
+    a.exec({ hostname: 'h1', logFilePath: '/logs/l' }),
     /AWX yapılandırılmamış — log çekme kullanılamaz\./
   );
 
   const launch = awx(t, { cikti: 'satir' });
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: undefined }, () =>
     assert.rejects(
-      a.exec({ hostname: 'h1', logFilePath: '/l' }),
+      a.exec({ hostname: 'h1', logFilePath: '/logs/l' }),
       /AWX_LOG_FETCH_TEMPLATE_ID tanımlı değil — log çekme kullanılamaz\./
     )
   );
@@ -174,21 +177,21 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
       [50, '50'],
       [9999, '500']
     ]) {
-      await a.exec({ hostname: 'h1', logFilePath: '/l', lines });
+      await a.exec({ hostname: 'h1', logFilePath: '/logs/l', lines });
       assert.deepEqual(launch.mock.calls.at(-1).arguments, [
         42,
-        { target_host: 'h1', log_file_path: '/l', grep_pattern: '', lines: beklenen },
+        { target_host: 'h1', log_file_path: '/logs/l', grep_pattern: '', lines: beklenen },
         'h1',
         // Kim hangi isi tetikledi (2026-12-08): kaynak + aracin kullanicisi denetime gider.
         { kaynak: 'AI Analist › Log çekme', kullanici: KULLANICI }
       ]);
     }
-    await a.exec({ hostname: 'h1', logFilePath: '/l', grepPattern: 'ERROR' });
+    await a.exec({ hostname: 'h1', logFilePath: '/logs/l', grepPattern: 'ERROR' });
     assert.equal(launch.mock.calls.at(-1).arguments[1].grep_pattern, 'ERROR');
 
     awx(t, { durum: 'failed', jobId: 777 });
     await assert.rejects(
-      a.exec({ hostname: 'h1', logFilePath: '/l' }),
+      a.exec({ hostname: 'h1', logFilePath: '/logs/l' }),
       /Log çekme job'ı başarısız: failed \(job #777\)/
     );
   });
@@ -205,10 +208,10 @@ test('AT4 log cekme sonucu: PII maskelenir ve basliga yazilir, filtre basliga gi
 
     const uzun = `${'B'.repeat(5000)}\n${'S'.repeat(4999)}`;
     awx(t, { cikti: uzun });
-    const metin = await a.exec({ hostname: 'h1', logFilePath: '/l', lines: 10 });
+    const metin = await a.exec({ hostname: 'h1', logFilePath: '/logs/l', lines: 10 });
     assert.equal(
       metin,
-      `[h1:/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${uzun.slice(-8000)}`
+      `[h1:/logs/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${uzun.slice(-8000)}`
     );
   });
 });
@@ -226,13 +229,13 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
     awx(t, { cikti: 'l1\nl2' });
     const a = await arac(t, 'portal_logx_analyze_log');
-    const r = await a.exec({ hostname: 'h1', logFilePath: '/l' });
+    const r = await a.exec({ hostname: 'h1', logFilePath: '/logs/l' });
     assert.equal(
       r.text,
-      '[h1:/l] LogX AI analizi (yerel/m1, 3 PII maskelendi):\nÖZET: Bellek doldu\nSEVİYE: high\n' +
+      '[h1:/logs/l] LogX AI analizi (yerel/m1, 3 PII maskelendi):\nÖZET: Bellek doldu\nSEVİYE: high\n' +
         'OLASI NEDENLER:\n- heap kucuk\n- sizinti\nÖNERİLER:\n- Xmx artir'
     );
-    assert.deepEqual(analiz.mock.calls[0].arguments, [['l1', 'l2'], 'Host: h1, dosya: /l', 'ayse']);
+    assert.deepEqual(analiz.mock.calls[0].arguments, [['l1', 'l2'], 'Host: h1, dosya: /logs/l', 'ayse']);
 
     analiz.mock.mockImplementation(async () => ({
       provider: 'p',
@@ -244,10 +247,10 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
     }));
     // Oturumsuz cagri: kullanici adi 'anonymous'.
     const anonim = (await pt.getPortalTools()).find((x) => x.name === 'portal_logx_analyze_log');
-    const r2 = await anonim.exec({ hostname: 'h1', logFilePath: '/l', context: 'deploy sonrasi' });
+    const r2 = await anonim.exec({ hostname: 'h1', logFilePath: '/logs/l', context: 'deploy sonrasi' });
     assert.equal(
       r2.text,
-      '[h1:/l] LogX AI analizi (p/m, 0 PII maskelendi):\nÖZET: Temiz\nSEVİYE: low\n'
+      '[h1:/logs/l] LogX AI analizi (p/m, 0 PII maskelendi):\nÖZET: Temiz\nSEVİYE: low\n'
     );
     assert.deepEqual(analiz.mock.calls[1].arguments.slice(1), ['deploy sonrasi', 'anonymous']);
   });
@@ -259,7 +262,7 @@ test('AT6 is sonucu: basarisiz is kaydi siler ve soyler; durum alani bossa "bili
   const sonuc = await arac(t, 'portal_logx_job_result');
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
     awx(t, { durum: null, jobId: 61 });
-    assert.match(await a.exec({ hostname: 'h1', logFilePath: '/l' }), /jobId=61/);
+    assert.match(await a.exec({ hostname: 'h1', logFilePath: '/logs/l' }), /jobId=61/);
     assert.equal(
       (await sonuc.exec({ jobId: '61' })).text,
       'Job #61 hâlâ çalışıyor (durum=bilinmiyor). Birkaç saniye sonra tekrar deneyin.'
@@ -561,18 +564,18 @@ test('AT14 bekleyen isler: en cok 200 kayit, en eskisi duser; ayni is yeniden so
   t.mock.method(runner, 'getJobStatus', async () => ({ status: 'running' }));
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
     for (; siradaki <= 200; siradaki++) {
-      await a.exec({ hostname: 'h', logFilePath: '/l' });
+      await a.exec({ hostname: 'h', logFilePath: '/logs/l' });
     }
     assert.equal(pt._pendingJobs.size, 200);
     // 5 numarali is yeniden bekleniyor: kaydi tazelenir ve sona alinir (yerinde kalmaz).
     siradaki = 5;
-    await a.exec({ hostname: 'h', logFilePath: '/yeni' });
+    await a.exec({ hostname: 'h', logFilePath: '/logs/yeni' });
     assert.equal(pt._pendingJobs.size, 200);
-    assert.equal(pt._pendingJobs.get(5).logFilePath, '/yeni');
+    assert.equal(pt._pendingJobs.get(5).logFilePath, '/logs/yeni');
     assert.ok(pt._pendingJobs.has(1));
     // Bes yeni is: en eski bes (1-4 ve 6) duser; sona alinan 5 kalir.
     for (siradaki = 201; siradaki <= 205; siradaki++) {
-      await a.exec({ hostname: 'h', logFilePath: '/l' });
+      await a.exec({ hostname: 'h', logFilePath: '/logs/l' });
     }
     assert.equal(pt._pendingJobs.size, 200);
     for (const id of [1, 2, 3, 4, 6]) {
@@ -600,10 +603,10 @@ test('AT15 bekleyen isler 15 dk sonra 5 dakikalik suprurmede silinir; tazeler ka
   t.mock.method(runner, 'launchJob', async () => ({ jobId: id, status: 'pending' }));
   t.mock.method(runner, 'getJobStatus', async () => ({ status: 'running' }));
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
-    await a.exec({ hostname: 'h', logFilePath: '/l' }); // t=0
+    await a.exec({ hostname: 'h', logFilePath: '/logs/l' }); // t=0
     t.mock.timers.tick(10 * 60_000);
     id = 2;
-    await a.exec({ hostname: 'h', logFilePath: '/l' }); // t=10 dk
+    await a.exec({ hostname: 'h', logFilePath: '/logs/l' }); // t=10 dk
     t.mock.timers.tick(5 * 60_000); // t=15 dk: 1 numara tam 15 dk, henuz silinmez
     assert.deepEqual([...taze._pendingJobs.keys()], [1, 2]);
     t.mock.timers.tick(5 * 60_000); // t=20 dk
