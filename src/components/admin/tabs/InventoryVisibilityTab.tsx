@@ -1,4 +1,4 @@
-// src/components/admin/tabs/InventoryVisibilityTab.tsx — actions.md #12 (Bölüm K):
+// src/components/admin/tabs/InventoryVisibilityTab.tsx —
 // Kullanıcı Tablo Görünürlüğü. Eskiden yalnızca 2 satırlık (rol → CSV liste) bir model
 // SystemConfigTab içinde yaşıyordu; artık HER tabloya bir satır (aktif/pasif/sıra/açıklama,
 // rol-bazlı User/Admin görünürlüğü, kullanıcı-bazlı override, kolon-seviyesi görünürlük) —

@@ -537,7 +537,7 @@ test('OS8 guvenlik basliklari', async () => {
     { 'x-forwarded-proto': 'https' }
   );
   // Uretimde ayar YOKKEN baslik gitmez: makine adinin butun portlarini bir yil HTTPS'e zorlamak
-  // ancak o adi bilenin kararidir (docs/OTURUM-YONETIMI.md, Admin > Sistem aciklamasi).
+  // ancak o adi bilenin kararidir (Admin > Sistem aciklamasi).
   assert.equal(hProd['strict-transport-security'], null);
   const hProdAcik = await al(
     { NODE_ENV: 'production', PORTAL_HSTS_MAX_AGE: '15552000' },

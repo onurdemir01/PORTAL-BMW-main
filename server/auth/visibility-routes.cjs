@@ -80,7 +80,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   // Her mutasyon bumpVersion() cagirir → acik oturumdaki kullanicilar reload'suz tazeler.
   const elementsStore = require('./elements.cjs');
 
-  // actions.md #19 (Bolum O.2) — ana menu grup YAPISI (hangi sayfa hangi grupta, hangi
+  // ana menu grup YAPISI (hangi sayfa hangi grupta, hangi
   // sirada). Admin-gated DEGIL (herkes menuyu gormeli) — kill-switch/rol/kullanici
   // gorunurlugu zaten ayri ayri /resolved uzerinden (canSee) uygulanir; bu uc sadece
   // YAPIYI (grup->sayfa iliskisini) doner, boolean karar vermez.

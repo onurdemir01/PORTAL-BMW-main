@@ -174,7 +174,7 @@ const SENARYOLAR = Object.freeze({
     baslik: 'Web dışı çağrılar ölçülmedi',
     elle: 'Bağlantı görüntüsünü açın ya da ss -tn ile JVM portuna gelen bağlantılara bakın.'
   },
-  // FAZ 1 (2026-11-11, docs/RETIREMENT-MOTOR-BIRLESTIRME.md): RETIRE_ADAYI'yi KAPATAN eksikler.
+  // FAZ 1 (2026-11-11): RETIRE_ADAYI'yi KAPATAN eksikler.
   RETIRE_ENGELI: {
     katman: 'app',
     etki: 'EKSIK',
@@ -707,7 +707,7 @@ function yapilabilecekler(karar, kk) {
   }
   if (karar === 'RETIRE_ADAYI')
   // FAZ 0 (2026-11-11): Analiz'den DOGRULAMASIZ kayit acma yolu kapandi. Karar elle dogrulanmadan
-  // kayit acilmaz (docs/RETIREMENT-MOTOR-BIRLESTIRME.md); yonlendirme yerine ne yapilacagi yazilir.
+  // kayit acilmaz; yonlendirme yerine ne yapilacagi yazilir.
   {
     out.push({
       tur: 'elle',

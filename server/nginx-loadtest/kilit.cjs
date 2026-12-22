@@ -23,8 +23,8 @@
 // isi basarili biterse (iki sunucu da "kalan surec yok") kilit hemen birakilir.
 'use strict';
 
-// KILIT SURESI: AWX template timeout'u en cok SABLON_ZAMAN_ASIMI_DK olmali (belge:
-// docs/NGINX-YUK-TESTI.md); kilit ondan UZUN tutulur ki AWX isi oldurmeden kilit dusmesin. Kilit
+// KILIT SURESI: AWX template timeout'u en cok SABLON_ZAMAN_ASIMI_DK olmali;
+// kilit ondan UZUN tutulur ki AWX isi oldurmeden kilit dusmesin. Kilit
 // launch'tan HEMEN ONCE TAM sureyle alinir (kisa alip uzatmak opsx'te reddedildi: uzatma yazimi
 // dusse kilit is surerken duserdi).
 const SABLON_ZAMAN_ASIMI_DK = 60;

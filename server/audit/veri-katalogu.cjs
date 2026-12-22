@@ -3,7 +3,7 @@
 // Kullanici: "veritabanindaki her bir tablonun hangi job veya portal isi tarafindan ne amacla
 // kullanildigini yaz; artik cok fazla playbook, portal isi ve tablo olustu".
 //
-// KAYNAK: server/katalog/tablolar.json (elle bakilan katalog; bkz. docs/VERI-KATALOGU.md).
+// KAYNAK: server/katalog/tablolar.json (elle bakilan katalog).
 // Uc katalogu CANLI bilgiyle birlestirir (SALT OKUNUR):
 //   - Portal DB ve TBMWANS icin tablo basina satir sayisi + ayrilmis alan (MB): veritabani basina
 //     TEK ucuz sorgu (sys.tables + sys.dm_db_partition_stats). VIEW DATABASE STATE izni yoksa

@@ -1,6 +1,6 @@
 // src/components/server_hub/GrupKontrolu.tsx — Retirement Analizi: grup kararı ve elle kontrol (Faz 2b, 2026-11-11).
 //
-// docs/RETIREMENT-MOTOR-BIRLESTIRME.md: karar birimi uygulama + ORTAM + NESİL. Elle kontrol (doğrulandı / yanlış
+// karar birimi uygulama + ORTAM + NESİL. Elle kontrol (doğrulandı / yanlış
 // alarm) bu gruba ve kararın kanıt imzasına bağlıdır; kanıt değişince "veri değişti" olur. "Retirement kaydı aç"
 // YALNIZ grup "Retire adayı" ve doğrulanmışsa görünür (Faz 0'da kaldırılan doğrulamasız yol bu kapıyla geri döndü).
 import React, { useState } from 'react';

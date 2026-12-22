@@ -6,7 +6,7 @@
 // CVE-2026-106069 / CVE-2026-105483 ...) yalniz 22 / 24 / 26 hatlarina cikti. Node 20 Nisan
 // 2026'da destek disi kaldi; tek sayili hatlar (21, 23, 25) zaten destek disi. Istek
 // govdesindeki Brotli yolu auth/brotli-govde-reddi.cjs ile kapali; giden isteklerin yanitlari
-// ve TLS / DNS duzeltmeleri yalniz Node yukseltmesiyle gelir (docs/DEVREYE-ALMA.md).
+// ve TLS / DNS duzeltmeleri yalniz Node yukseltmesiyle gelir.
 //
 // Bu modul acilista surumu upstream tabanla karsilastirir; asagidaysa logda tek bir uyari
 // satiri yazar. Davranisi degistirmez (portal yine acilir). Dagitim paketi (RHEL) duzeltmeyi

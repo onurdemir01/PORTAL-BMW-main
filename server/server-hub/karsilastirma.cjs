@@ -1,5 +1,5 @@
 // server/server-hub/karsilastirma.cjs - Retirement etiket motoru (A) ile Analiz grup karari (B) karsilastirmasi
-// (Faz 4, 2026-11-11; docs/RETIREMENT-MOTOR-BIRLESTIRME.md). Saf fonksiyon; uc index.cjs'te.
+// (Faz 4, 2026-11-11). Saf fonksiyon; uc index.cjs'te.
 //
 // Gozlem doneminde iki motorun NEREDE ayristigini sayar; etiket motoru kaldirilmadan once KRITIK ve
 // B_ADAY_A_ENGEL satirlari sifir olmali ve B_ADAY_A_YOK satirlari elle incelenmis olmali.

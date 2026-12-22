@@ -5,7 +5,7 @@
 // gitmez (engel sayimi ve survey yazicisi `db` / `istek` fonksiyonunu disaridan alir);
 // rotalar server/ansible/ss-tasima-rotalari.cjs'te.
 //
-// Kararlar (ayrintisi docs/PLAYBOOK-REGISTRY.md "Self Servis Tasima" bolumu):
+// Kararlar:
 //   - Template ADI ile tam esleme (trim, buyuk/kucuk harf DUYARLI). Eslesmeyen elle secilir.
 //   - Kaynak ayar satiri (ansible_ss_customizations) TASINMAZ, KOPYALANIR: gecmis islerin
 //     cikti filtresi kaynak satirdan okunur; geri alma tek UPDATE ile aninda olur.

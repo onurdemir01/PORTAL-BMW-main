@@ -71,9 +71,9 @@ export const PAGES: PageElement[] = [
 ];
 
 // ── Navigasyon grupları (Sidebar render'ı) ────────────────────────────────────
-// "Gözlemlenebilirlik" grubu kaldırıldı (actions.md #19) — LogX ve Performance
+// "Gözlemlenebilirlik" grubu kaldırıldı — LogX ve Performance
 // artık kendi tek-öğeli üst-seviye gruplarında, tek bir belirsiz şemsiye altında
-// gizlenmiyor. Bölüm O.2 (actions.md #19): grup yapısı artık DB'de (nav_group elementleri,
+// gizlenmiyor. Grup yapısı artık DB'de (nav_group elementleri,
 // bkz. server/auth/visibility-routes.cjs GET /api/visibility/nav-groups) — Sidebar.tsx onu
 // çeker ve BU sabiti yalnızca backend erişilemezse/boş dönerse FALLBACK olarak kullanır.
 //

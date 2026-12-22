@@ -11,7 +11,7 @@ const db = require('../db/index.cjs');
 async function readRoles() {
   try {
     // is_active=0 satirlar admin listesinde ARTIK gorunmez (login'de de uygulanmaz) —
-    // pasife alma, silmeden "gecici olarak devre disi birak" imkani verir (actions.md #14).
+    // pasife alma, silmeden "gecici olarak devre disi birak" imkani verir.
     const { rows } = await db.query(
       `SELECT username, role FROM user_role_overrides WHERE is_active = 1`
     );

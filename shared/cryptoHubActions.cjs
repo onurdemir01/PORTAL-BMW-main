@@ -15,7 +15,7 @@
 //    bayat. Plan, son taramada GÖRÜLEN Deployment/StatefulSet'lerden üretilir; sıralama ipucu
 //    (Metaco'da önce gateway, Wyden'de aeron en sonda) runbook'tan gelir.
 //
-// 3) PAROLA PLANDA GÖRÜNMEZ. Runbook'larda düz metin parola var (Metaco chart deposu);
+// 3) PAROLA PLANDA GÖRÜNMEZ. Chart deposuna girişte
 //    plan `--password-stdin` gösterir ve parolanın AWX credential'ından geldiğini yazar.
 //    Bir adımın metnine parola konması bekçiyle engelleniyor.
 //
@@ -356,7 +356,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
           writes: false,
           title: 'Chart deposuna giriş',
           command: 'helm registry login metaco.azurecr.io -u <kullanıcı> --password-stdin',
-          note: "Parola AWX credential'ından okunur. Runbook'taki düz metin parola KULLANILMAZ (rotasyon bekliyor).",
+          note: "Parola AWX credential'ından okunur.",
           source: 'Metaco runbook (chart indirme) adım 2'
         },
         {

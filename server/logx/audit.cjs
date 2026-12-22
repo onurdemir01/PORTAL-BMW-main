@@ -42,7 +42,7 @@ async function getLastHash() {
 // Zincir butunlugu "son hash'i oku → yeni hash'i yaz" adimlarinin atomik SIRAYLA
 // calismasini gerektirir. Eszamanli log() cagrilari (LogX proxy'nin paralel
 // alt-istekleri gibi) bu promise zincirine seri baglanir — tek instance icin
-// yeterli garanti (coklu replika senaryosu icin bkz. docs/SCALABILITY.md).
+// yeterli garanti (coklu replika senaryosu ayrica ele alinir).
 let _writeQueue = Promise.resolve();
 
 function log(entry) {

@@ -69,7 +69,7 @@ export default function AnsibleConfigTab() {
   }, []);
 
   useEffect(() => {
-    // Periyodik kontrol (actions.md #8) — 5 dk'da bir otomatik yenile, backend'e ek
+    // Periyodik kontrol — 5 dk'da bir otomatik yenile, backend'e ek
     // yuk bindirmez (yalniz bu sekme acikken calisir, kisa TTL'li tek bir ping/sunucu).
     const timer = setInterval(reload, 5 * 60 * 1000);
     return () => clearInterval(timer);

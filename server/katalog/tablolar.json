@@ -4171,7 +4171,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok (sınırsız büyür)",
-    "notlar": "İki depoda okuyan bulunamadı; depo dışı raporlama okuyor olabilir. Betikte gömülü TBMWANS bağlantısı (vault planı).",
+    "notlar": "İki depoda okuyan bulunamadı; depo dışı raporlama okuyor olabilir.",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -4734,7 +4734,7 @@
     ],
     "okuyanlar": [],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır); geçmiş /sw/.../Ping_Sweep/history CSV'lerinde",
-    "notlar": "İki depoda da okuyan ekran/iş bulunamadı (betik yalnız kendi önceki durumunu okur). DENETIM_VERI_AKISI.md bunu yanlışlıkla middleware_inventory'ye bağlıyor. Betikte gömülü TBMWANS parolası var (vault planı). Portal'in Envanter engel listesinde (server/inventory/index.cjs:23 BLOCKED_TABLES) 'servers' adiyla geciyor (eski PostgreSQL donemi kalintisi); Portal tablolari da TBMWANS'ta oldugu icin ayni tablo olmali. Liste JS'te buyuk/kucuk harfe duyarli karsilastirildigindan dbo.Servers Envanter gezgininde fiilen engellenmiyor.",
+    "notlar": "İki depoda da okuyan ekran/iş bulunamadı (betik yalnız kendi önceki durumunu okur). Portal'in Envanter engel listesinde (server/inventory/index.cjs:23 BLOCKED_TABLES) 'servers' adiyla geciyor (eski PostgreSQL donemi kalintisi); Portal tablolari da TBMWANS'ta oldugu icin ayni tablo olmali. Liste JS'te buyuk/kucuk harfe duyarli karsilastirildigindan dbo.Servers Envanter gezgininde fiilen engellenmiyor.",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -4933,7 +4933,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok (sinirsiz buyur)",
-    "notlar": "Fiilen olu: gorev yorum satirinda, kalan satir sahipsiz. Ayni dosyada (yorumda) duz DB parolasi var - vault planina dahil edilmeli, deger buraya kopyalanmadi.",
+    "notlar": "Fiilen olu: gorev yorum satirinda, kalan satir sahipsiz.",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -5734,7 +5734,7 @@
       }
     ],
     "saklama": "DELETE TOP(5000) parti silme; RETENTION_DAYS=1 (bugün + dün; fark için önceki tarama ayrıca korunur) - ratelimit_loader.py:133",
-    "notlar": "FULL recovery: toplu DELETE yok, parti başı commit. Portal yalnız MAX(scan_date) okur. scan_date indeksini Portal kendisi açar (server/db/external-indexes.cjs:35). DENETIM_VERI_AKISI.md'deki '14 gün' yazısı eski.",
+    "notlar": "FULL recovery: toplu DELETE yok, parti başı commit. Portal yalnız MAX(scan_date) okur. scan_date indeksini Portal kendisi açar (server/db/external-indexes.cjs:35).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },

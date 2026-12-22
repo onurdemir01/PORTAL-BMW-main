@@ -2,7 +2,7 @@
 //
 // Denetim ara katmanindan gecen rota testleri (LogX /admin, gorunurluk, ...) DB'siz ortamda kaydi
 // LOG_DIR/audit-spool.<tablo>.ndjson'a spool'luyordu. LOG_DIR verilmediginde bu deponun logs/ dizini
-// demek: her `npm run kapi` kosusu calisma agacinda dosya biriktiriyordu (main'de 1,8 MB). Kosucu
+// demek: her test kosusu calisma agacinda dosya biriktiriyordu (main'de 1,8 MB). Kosucu
 // (scripts/run-tests.cjs) artik kosu basina gecici bir LOG_DIR verir ve kosu bitince siler.
 //   TL1 kosucu altinda LOG_DIR var, deponun disinda, kosu basina ayri dizin
 //   TL2 spool yolu o dizine duser

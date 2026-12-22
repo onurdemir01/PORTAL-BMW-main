@@ -25,6 +25,8 @@ const assert = require('node:assert/strict');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
 const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
+const HATALI = sahteSir('Hatali-');
+const BASKA_HATALI = sahteSir('Baska-');
 
 process.env.SESSION_STORE = 'memory';
 process.env.LDAP_URL = 'ldaps://sahte';
@@ -300,15 +302,15 @@ test('GH9 HTTP: UPN girildiyse userPrincipalName ile aranir, sifre kirpilmadan g
 });
 
 test('GT5 ayni hatali sifre pencere icinde taninir; sifre saklanmaz', () => {
-  throttle.hataKaydet('Ayse', 'EskiSifre!1');
-  assert.equal(throttle.ayniHataliSifre('ayse', 'EskiSifre!1'), 90, 'ayni hatali sifre taninmadi');
+  throttle.hataKaydet('Ayse', HATALI);
+  assert.equal(throttle.ayniHataliSifre('ayse', HATALI), 90, 'ayni hatali sifre taninmadi');
   assert.equal(
-    throttle.ayniHataliSifre('ayse', 'EskiSifre!2'),
+    throttle.ayniHataliSifre('ayse', BASKA_HATALI),
     0,
     'FARKLI sifre "ayni" sayildi — dogru sifre de reddedilirdi'
   );
   assert.equal(
-    throttle.ayniHataliSifre('veli', 'EskiSifre!1'),
+    throttle.ayniHataliSifre('veli', HATALI),
     0,
     'baska kullanicinin sifresi eslesti'
   );
@@ -316,22 +318,22 @@ test('GT5 ayni hatali sifre pencere icinde taninir; sifre saklanmaz', () => {
   // Bellekteki kayit sifreyi DUZ tasimaz.
   const kayit = throttle._kayitlar.get('ayse');
   assert.ok(
-    !JSON.stringify({ ...kayit, sonOzet: kayit.sonOzet.toString('latin1') }).includes('EskiSifre'),
+    !JSON.stringify({ ...kayit, sonOzet: kayit.sonOzet.toString('latin1') }).includes(HATALI),
     'sifre bellekte duz duruyor'
   );
   assert.equal(kayit.sonOzet.length, 32);
   // Pencere: 1 sn kala hala taninir, dolunca AD'ye yeniden gidilebilir.
   simdi += 89 * 1000;
-  assert.equal(throttle.ayniHataliSifre('ayse', 'EskiSifre!1'), 1);
+  assert.equal(throttle.ayniHataliSifre('ayse', HATALI), 1);
   simdi += 1000;
   assert.equal(
-    throttle.ayniHataliSifre('ayse', 'EskiSifre!1'),
+    throttle.ayniHataliSifre('ayse', HATALI),
     0,
     'pencere dolmasina ragmen hala engelli'
   );
   simdi += 30 * 1000;
   assert.equal(
-    throttle.ayniHataliSifre('ayse', 'EskiSifre!1'),
+    throttle.ayniHataliSifre('ayse', HATALI),
     0,
     'pencere disinda negatif / anlamsiz deger donuyor'
   );

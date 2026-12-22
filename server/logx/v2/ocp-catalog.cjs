@@ -4,7 +4,7 @@
 //
 //   1) dbo.Openshift_Inventory  — BIRINCIL. Portaldan bagimsiz, zamanlanmis bir Ansible
 //      job'i besler; secim aninda doner, AWX job'i tetiklenmez.
-//      (PROJE SAHIBININ KARARI — bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md ve ocp-inventory.cjs)
+//      (PROJE SAHIBININ KARARI — bkz. ocp-inventory.cjs)
 //   2) ocp_namespace_cache / ocp_app_cache — kullanici-tetikli "Bu namespace'i tara"
 //      sonuclari + periyodik sync (ocp-sync.cjs).
 //

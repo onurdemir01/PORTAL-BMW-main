@@ -505,7 +505,7 @@ export default function PageVisibilityTab() {
   );
 }
 
-// actions.md #16 — YENİ yardım/dokümantasyon özelliği. İçerik tamamen statik (bu, DB'de
+// YENİ yardım/dokümantasyon özelliği. İçerik tamamen statik (bu, DB'de
 // tutulması gereken "iş verisi" değil, salt-okunur dokümantasyondur) — 3 örnek dummy tablo +
 // düzyazı açıklama.
 function VisibilityHelpModal({ onClose }: Readonly<{ onClose: () => void }>) {

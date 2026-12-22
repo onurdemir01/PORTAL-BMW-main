@@ -1,4 +1,4 @@
-// server/inventory/__tests__/visible-tables.test.js — actions.md #12 (Bolum K) kullanici
+// server/inventory/__tests__/visible-tables.test.js — kullanici
 // tablo gorunurlugu yeniden tasarimi: eski 2-satirlik CSV modeli yerine her tablo icin bir
 // satir + coklu-satirli rol/kullanici/kolon kurallari. mssql.cjs'in `query`'si module-mock
 // ile taklit edilir (inventory/index.cjs onu DESTRUCTURE ettigi icin t.mock.method degil,
