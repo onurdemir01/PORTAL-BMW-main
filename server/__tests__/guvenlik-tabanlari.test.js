@@ -7,7 +7,7 @@
 // `npm install` ile eski bir alt surumu geri getirirse, bir override silinirse ya da `npm run manifest`
 // unutulup kok kilit (kurumsal taramanin gordugu) eski kalirsa kirmizi doner.
 //   GT1 her paket, her kopya: taban <= surum (ayni ana surum hattinda)
-//   GT2 uri-js (bakimsiz, duzeltmesi yok) gercek paket olarak agacta YOK; ajv@6 icin fast-uri
+//   GT2 agactan cikarilan paketler (bakimsiz uri-js; portalin calistirmadigi MCP sunucu tarafi) geri GELMEZ
 //   GT3 debug 2.x (compression / express-session sabitliyordu) agacta YOK
 //   GT4 package.json overrides yerinde (silinirse bir sonraki `npm install` geri getirir)
 //
@@ -34,6 +34,10 @@
 // dolmadan alindi: guvenlik duzeltmesi istisnasi (kayit defteri imzasi + provenance dogrulandi, kurulum betigi
 // ve yeni alt paket yok). `npm audit` bu 15 kaydin hicbirini gostermiyordu: paketin KAYNAK deposunun guvenlik
 // kayitlarina da bakilir.
+//
+// 2026-12-22 (is #71 devami): MCP icin yalniz ISTEMCI paketi kullanilir (@modelcontextprotocol/client). Eski
+// paket sunucu tarafini da (hono, @hono/node-server) getiriyordu; portal onlari hic calistirmadigi halde her
+// taramada yeni kayit cikiyordu.
 'use strict';
 
 const { test } = require('node:test');
@@ -50,12 +54,12 @@ const PKG = JSON.parse(fs.readFileSync(path.join(TAM, 'package.json'), 'utf8'));
 const KOK_KILIT = JSON.parse(fs.readFileSync(path.join(KOK, 'package-lock.json'), 'utf8')).packages;
 const KOK_PKG = JSON.parse(fs.readFileSync(path.join(KOK, 'package.json'), 'utf8'));
 
-/** Bir paketin iki kilitteki butun kopyalari: [{ yer, surum, kaynak }]. */
+/** Bir paketin iki kilitteki butun kopyalari: [{ yer, surum }]. */
 function kopyalar(ad) {
   return Object.entries({ gelistirme: KILIT, kok: KOK_KILIT }).flatMap(([kilit, paketler]) =>
     Object.entries(paketler)
       .filter(([k]) => k === `node_modules/${ad}` || k.endsWith(`/node_modules/${ad}`))
-      .map(([k, v]) => ({ yer: `${kilit}:${k}`, surum: v.version, kaynak: v.resolved || '' }))
+      .map(([k, v]) => ({ yer: `${kilit}:${k}`, surum: v.version }))
   );
 }
 
@@ -67,17 +71,15 @@ const TABAN = {
   '@azure/msal-node': { 7: '7.1.0' },
   // is #71: XRAY-1207431 / GHSA-wwm4-gmj2-446j.
   tedious: { 20: '20.6.0' },
-  // 4.13.27 is #71'deki kayitlari kapatir, ama kendisi de GHSA-mw99-gmf7-9h45 kapsaminda (2026-12-22).
-  hono: { 4: '4.13.28' },
-  '@hono/node-server': { 2: '2.1.13' },
-  'fast-uri': { 3: '3.1.9' },
+  // 2.3.0: GHSA-6prh-2h8m-c8cw, GHSA-6qxp-vccf-f47h.
+  '@modelcontextprotocol/client': { 2: '2.3.0' },
   // 8.7.5: XRAY-1169476 / GHSA-cppf-2hm6-mrvm (is #52, 2026-11-20; Object.prototype kirlenmesi limiti kapatir).
   'express-rate-limit': { 8: '8.7.5' },
   debug: { 4: '4.0.0' },
   vite: { 8: '8.3.7' },
   semver: { 7: '7.5.2' },
   // 7.1.0: GHSA-ghv9-86vm-4v8m (2026-12-02; kritik, cmd.exe toplu dosya kacisi). Calisma zamaninda
-  // @modelcontextprotocol/sdk uzerinden; 7 gun dolmadan guvenlik istisnasiyla alindi (asagida).
+  // @modelcontextprotocol/client uzerinden; 7 gun dolmadan guvenlik istisnasiyla alindi (asagida).
   'cross-spawn': { 7: '7.1.0' }
 };
 
@@ -96,14 +98,9 @@ test('GT1 guvenlik acisindan duyarli her paketin her kopyasi taban surumun ustun
   assert.deepEqual(ihlal, []);
 });
 
-test('GT2 uri-js gercek paket olarak yok; ajv@6 fast-uri kullaniyor', () => {
-  for (const { yer, kaynak } of kopyalar('uri-js')) {
-    assert.match(
-      kaynak,
-      /\/fast-uri\/-\/fast-uri-/,
-      `${yer}: uri-js gercek paket (bakimsiz, duzeltmesi yok)`
-    );
-  }
+test('GT2 agactan cikarilan paketler geri gelmez', () => {
+  const cikarilan = ['uri-js', '@modelcontextprotocol/sdk', 'hono', '@hono/node-server'];
+  assert.deepEqual(cikarilan.flatMap(kopyalar), []);
 });
 
 test('GT3 debug 2.x agacta yok', () => {
