@@ -3,6 +3,7 @@
 //   PA1 metin parametre olarak LIKE '%...%' ile aranir; bos / bosluk aramaz
 //   PA2 LIKE ozel karakterleri (% _ [ !) duz metin aranir (kacis !), 200 karakter siniri
 //   PA3 uc (GET /api/portal-audit) detailContains'i sorguya iletir
+//   PA4 uc: negatif, kesirli ya da bozuk sayfalama degeri sorguyu bozmaz
 'use strict';
 
 const { test, beforeEach } = require('node:test');
@@ -10,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const db = require('../../db/index.cjs');
-const { createAuditChain } = require('../index.cjs');
+const { createAuditChain, initPortalAudit } = require('../index.cjs');
 
 let sorgular;
 beforeEach((t) => {
@@ -46,4 +47,23 @@ test('PA2 LIKE ozel karakterleri duz metin; 200 karakter siniri', async () => {
 test('PA3 uc detailContains parametresini iletir', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   assert.match(src, /detailContains: req\.query\.detailContains \|\| undefined/);
+});
+
+test('PA4 sayfalama degerleri gecerli araliga cekilir', async () => {
+  const uclar = {};
+  const kaydet = (yol, ...fn) => {
+    uclar[yol] = fn.at(-1);
+  };
+  initPortalAudit({ get: kaydet, post: kaydet, use() {} });
+  const cevap = { json() {}, status: () => cevap };
+  for (const [query, beklenen] of [
+    [{ limit: '-5', offset: '-1' }, [0, 1]],
+    [{ limit: '1.5', offset: '2.5' }, [2, 1]],
+    [{ limit: 'abc', offset: 'x' }, [0, 200]],
+    [{ limit: '99999', offset: '50' }, [50, 1000]]
+  ]) {
+    sorgular.length = 0;
+    await uclar['/api/portal-audit']({ query, session: {} }, cevap);
+    assert.deepEqual(sorgular[0].params, beklenen, JSON.stringify(query));
+  }
 });

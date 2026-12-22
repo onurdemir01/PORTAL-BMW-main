@@ -292,6 +292,45 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
     expect(onOpen).toHaveBeenCalledWith('NGX-PROD-01');
   });
 
+  it('CSV: Instances ve Sertifikalar formül gibi başlayan değeri önekle yazar', async () => {
+    const urlOlustur = vi.fn((_b: Blob | MediaSource) => 'blob:x');
+    Object.assign(URL, { createObjectURL: urlOlustur, revokeObjectURL: vi.fn() });
+    const tikla = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const metin = (i: number) => (urlOlustur.mock.calls[i][0] as Blob).text();
+
+    const { unmount } = render(
+      <InstancesTab
+        hosts={[{ ...SAMPLE_HOSTS[0], services: ['=1+1'] }]}
+        loading={false}
+        onRefreshHosts={vi.fn()}
+        onOpen={vi.fn()}
+        onReload={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    const sunucular = await metin(0);
+    expect(sunucular).toContain('"hostname";"type";"version"');
+    expect(sunucular).toContain('"NGX-PROD-01"');
+    expect(sunucular).toContain(`"'=1+1"`);
+    unmount();
+
+    const sertifikalar = await nginxConsoleApi.certs();
+    vi.mocked(nginxConsoleApi.certs).mockResolvedValue({
+      ...sertifikalar,
+      certs: [{ ...sertifikalar.certs[0], cn: '@ornek' }]
+    });
+    render(
+      <MemoryRouter initialEntries={['/nginx-hub?tab=certs']}>
+        <NginxConsolePage />
+      </MemoryRouter>
+    );
+    await screen.findByText('@ornek');
+    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    expect(await metin(1)).toContain(`"'@ornek";"CorpCA";"2026-12-01";"15"`);
+    expect(tikla).toHaveBeenCalledTimes(2);
+    tikla.mockRestore();
+  });
+
   it('renders NginxConsolePage and switches across Dashboard, Instances, Config, Changes, and Certs tabs', async () => {
     vi.mocked(nginxConsoleApi.tree).mockResolvedValue({
       ok: true,

@@ -4,7 +4,7 @@
 // ayrışmıştı (ayırıcı, BOM biçimi, satır sonu). Bu testler yardımcının
 // SÖZLEŞMESİNİ kilitliyor; en kritik olanları kaçış ve BOM.
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { toCsv, csvCell, csvSeparator, CSV_SEPARATORS, CSV_SEPARATOR_PREF } from '../csv';
 import { prefsApi } from '@/api/prefsApi';
@@ -78,6 +78,40 @@ describe('csv', () => {
 
   it('CV5 satır yoksa yalnızca başlık döner (boş dosya değil)', () => {
     expect(toCsv(['a', 'b'], [])).toBe('"a";"b"');
+  });
+
+  it('CV11 formül gibi başlayan metin önek alır; sayı, tek tire ve diğer metin değişmez', () => {
+    for (const kotu of [
+      '=1+1',
+      '=HYPERLINK("x")',
+      '+cmd',
+      '-2+3',
+      '@SUM(A1)',
+      '\t=1',
+      '\r=1',
+      '\n=1'
+    ]) {
+      expect(csvCell(kotu), JSON.stringify(kotu)).toBe(`"'${kotu.replaceAll('"', '""')}"`);
+    }
+    for (const iyi of ['-5', '+3,2', '-0.5', '-', '10-20', 'a=b', '']) {
+      expect(csvCell(iyi), iyi).toBe(`"${iyi}"`);
+    }
+    expect(csvCell(-5)).toBe('"-5"');
+    expect(toCsv(['=a'], [['+b']])).toBe(`"'=a"\r\n"'+b"`);
+  });
+
+  it('CV12 ekranlar CSV dosyasını kendisi kurmaz (koruma ve ayırıcı tek yerde)', () => {
+    const kok = resolve(process.cwd(), 'src');
+    const kuranlar = (readdirSync(kok, { recursive: true }) as string[])
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
+      .filter((f) => readFileSync(resolve(kok, f), 'utf8').includes('text/csv'))
+      .sort((a, b) => a.localeCompare(b));
+    // Yük Testi raporları sayı ve tarihi Türkçe Excel biçiminde yazar; metni aynı işlevle korur.
+    expect(kuranlar).toEqual([
+      'components/nginx_console/yukTesti/CokluKarsilastir.tsx',
+      'components/nginx_console/yukTesti/TopluRapor.tsx',
+      'utils/csv.ts'
+    ]);
   });
 
   it('CV6 kaynakta GÖRÜNMEZ BOM karakteri taşınmaz', () => {

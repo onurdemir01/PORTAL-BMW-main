@@ -19,6 +19,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { Pill } from '@/components/denetim/ui';
+import { downloadCsv } from '@/utils/csv';
 import { fmtNumber } from '@/utils/datetime';
 import { nginxConsoleApi, type NcOrphansResult, type NcOrphanHost } from '@/api/nginxConsoleApi';
 
@@ -244,13 +245,7 @@ export function OrphansTab({
         ]);
       }
     }
-    const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
-      .join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
-    a.download = `nginx_kullanilmayan_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    downloadCsv('nginx_kullanilmayan', head, body);
   };
 
   return (

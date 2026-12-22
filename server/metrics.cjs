@@ -289,7 +289,7 @@ function initMetrics(app) {
     app.get('/api/metrics-lite', requireAuth, requireAdmin, (req, res) => res.json(snapshot()));
     // Gecmis snapshot'lar (trend) — metrics_snapshots tablosundan.
     app.get('/api/metrics-lite/history', requireAuth, requireAdmin, async (req, res) => {
-      const hours = Math.min(Number(req.query.hours) || 24, 24 * 30);
+      const hours = Math.min(Math.max(Math.trunc(Number(req.query.hours)) || 24, 1), 24 * 30);
       try {
         const db = require('./db/index.cjs');
         const { rows } = await db.query(

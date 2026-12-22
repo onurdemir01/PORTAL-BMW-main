@@ -18,6 +18,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Pill } from '@/components/denetim/ui';
 import { Modal } from '@/components/common/Modal';
+import { downloadCsv } from '@/utils/csv';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import {
@@ -316,13 +317,7 @@ export function CisTab({
       h.tState || '',
       h.scanDate || ''
     ]);
-    const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
-      .join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
-    a.download = `nginx_cis_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    downloadCsv('nginx_cis', head, body);
   };
 
   if (loading && !data) {

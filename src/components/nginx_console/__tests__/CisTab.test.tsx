@@ -485,7 +485,7 @@ describe('CisTab', () => {
 
   it('CSV dosyasi sunucu satirlarini tasir', async () => {
     const urlOlustur = vi.fn((_nesne: Blob | MediaSource) => 'blob:x');
-    Object.assign(URL, { createObjectURL: urlOlustur });
+    Object.assign(URL, { createObjectURL: urlOlustur, revokeObjectURL: vi.fn() });
     const tikla = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     goster();
     await screen.findByText('%82');

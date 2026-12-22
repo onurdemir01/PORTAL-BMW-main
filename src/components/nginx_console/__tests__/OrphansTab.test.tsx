@@ -237,7 +237,7 @@ describe('OrphansTab', () => {
 
   it('CSV disa aktarimi tum turleri tasir; dokum yoksa bos metin', async () => {
     const urlOlustur = vi.fn((_b: Blob | MediaSource) => 'blob:x');
-    Object.assign(URL, { createObjectURL: urlOlustur });
+    Object.assign(URL, { createObjectURL: urlOlustur, revokeObjectURL: vi.fn() });
     const tikla = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     render(<OrphansTab onOpen={vi.fn()} />);
     await screen.findByText('3 sunucu');

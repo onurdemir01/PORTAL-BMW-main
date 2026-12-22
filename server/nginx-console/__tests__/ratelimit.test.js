@@ -108,6 +108,8 @@ test('RL3: rapor sunucu basina satir, Excel uyumlu', () => {
   // Ayrac iceren metin kacisli olmali - yoksa sutunlar kayar.
   const kacisli = rl.toCsv([{ ...hosts[0], farklar: ['a;b'] }], '2026-09-26');
   assert.ok(kacisli.includes('"a;b"'));
+  const formul = rl.toCsv([{ ...hosts[0], farklar: ['=1+1'] }], '2026-09-26');
+  assert.ok(formul.includes(";'=1+1\r\n"), 'formul gibi baslayan metin oneksiz yazildi');
 });
 
 test('RL4: OOM korumasi - ekran SUNUCU listeler, detay sinirli', () => {

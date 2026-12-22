@@ -26,6 +26,7 @@ import {
   type NcCertsResult,
   type NcChange
 } from '@/api/nginxConsoleApi';
+import { downloadCsv } from '@/utils/csv';
 import { fmtRelative, fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -899,36 +900,26 @@ export function InstancesTab({
       'ip',
       'services_auto'
     ];
-    const body = [
-      header,
-      ...rows.map((h) => {
-        const p = parseNginxVersion(h.nginxVersion);
-        return [
-          h.host,
-          p.type,
-          p.version || '',
-          h.env || '',
-          siteOf(h) || '',
-          (h.services || []).join(' '),
-          h.nginxT || '',
-          isOnline(h, now) ? 'Online' : 'Offline',
-          lastSeen(h) || '',
-          h.dumpedAt || '',
-          h.cpu ?? '',
-          h.memoryGb ?? '',
-          h.ip || '',
-          (h.etiket ? h.etiket.oto : h.services || []).join(' ')
-        ];
-      })
-    ]
-      .map((r) => r.map((c) => `"${String(c ?? '').replaceAll('"', '""')}"`).join(','))
-      .join('\n');
-    const url = URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nginx_instances_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const body = rows.map((h) => {
+      const p = parseNginxVersion(h.nginxVersion);
+      return [
+        h.host,
+        p.type,
+        p.version,
+        h.env,
+        siteOf(h),
+        (h.services || []).join(' '),
+        h.nginxT,
+        isOnline(h, now) ? 'Online' : 'Offline',
+        lastSeen(h),
+        h.dumpedAt,
+        h.cpu,
+        h.memoryGb,
+        h.ip,
+        (h.etiket ? h.etiket.oto : h.services || []).join(' ')
+      ];
+    });
+    downloadCsv('nginx_instances', header, body);
   };
   const btn = 'inline-flex items-center gap-1 h-8 px-3 text-[12px] rounded-md border';
   const btnStyle: React.CSSProperties = {

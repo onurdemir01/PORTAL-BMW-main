@@ -17,6 +17,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const rapor = require('../ear-envanter-rapor.cjs');
+const { csvHucre } = require('../../util/csv-hucre.cjs');
 const { zipOlustur } = require('../../util/zip-yazici.cjs');
 const F = require('./fixtures/ear-envanter.cjs');
 
@@ -24,15 +25,15 @@ const PY = spawnSync('python3', ['-c', 'pass']).status === 0 ? 'python3' : null;
 
 test('ER1 CSV hucresi formul enjeksiyonuna kapali', () => {
   for (const kotu of ['=HYPERLINK("x")', '+1', '-2+3', '@SUM(A1)', '\tx', '\rx']) {
-    assert.ok(rapor.csvHucre(kotu).replace(/^"/, '').startsWith("'"), JSON.stringify(kotu));
+    assert.ok(csvHucre(kotu).replace(/^"/, '').startsWith("'"), JSON.stringify(kotu));
   }
-  assert.equal(rapor.csvHucre('a;b'), '"a;b"');
-  assert.equal(rapor.csvHucre('a"b'), '"a""b"');
-  assert.equal(rapor.csvHucre('a\nb'), '"a\nb"');
-  assert.equal(rapor.csvHucre(-1), '-1', 'sayi onek almaz');
-  assert.equal(rapor.csvHucre(null), '');
-  assert.equal(rapor.csvHucre(true), '1');
-  assert.equal(rapor.csvHucre('normal'), 'normal');
+  assert.equal(csvHucre('a;b'), '"a;b"');
+  assert.equal(csvHucre('a"b'), '"a""b"');
+  assert.equal(csvHucre('a\nb'), '"a\nb"');
+  assert.equal(csvHucre(-1), '-1', 'sayi onek almaz');
+  assert.equal(csvHucre(null), '');
+  assert.equal(csvHucre(true), '1');
+  assert.equal(csvHucre('normal'), 'normal');
 });
 
 test('ER2 CSV bicimi', () => {

@@ -28,6 +28,11 @@
 // KAÇIŞ: her hücre tırnaklanır ve içindeki `"` ikilenir (RFC 4180). Böylece
 // ayırıcı, satır sonu ve tırnak içeren değerler bozulmadan geçer — hücreden
 // ayırıcıyı "temizlemek" veriyi sessizce değiştirmek olurdu.
+//
+// FORMÜL KORUMASI: Excel ve LibreOffice `= + - @` ile başlayan hücreyi formül sayar; tırnaklamak
+// bunu engellemez. Dökümdeki adlar ve açıklamalar sunuculardan ve başka kullanıcılardan gelir, bu
+// yüzden böyle METİN başına `'` alır. Sayılar (`-5`) ve boş yerine yazılan tek `-` değişmez.
+// Sunucudaki eşi: server/util/csv-hucre.cjs.
 
 /**
  * Excel'in dosyayi UTF-8 sayabilmesi icin gereken bayt-sirasi isareti.
@@ -76,9 +81,17 @@ export interface CsvOptions {
   withDate?: boolean;
 }
 
+const FORMUL_BASI = /^[=+\-@\t\r\n]/;
+const FORMUL_DEGIL = /^(?:-|[+-]?\d+(?:[.,]\d+)?)$/;
+
+/** Tablo programında formül olarak çalışacak metnin başına `'` koyar. */
+export function formulKorumasi(metin: string): string {
+  return FORMUL_BASI.test(metin) && !FORMUL_DEGIL.test(metin) ? `'${metin}` : metin;
+}
+
 /** Tek bir hücreyi RFC 4180'e göre kaçırır. `null`/`undefined` boş dizgedir. */
 export function csvCell(value: unknown): string {
-  return `"${String(value ?? '').replaceAll('"', '""')}"`;
+  return `"${formulKorumasi(String(value ?? '')).replaceAll('"', '""')}"`;
 }
 
 /** Satırları CSV metnine çevirir (indirme YOK — test edilebilir saf fonksiyon). */

@@ -205,8 +205,16 @@ function normalizeApiBase(value) {
   return withSlash.replace(/(?<![/])[/]+$/, '') || DEFAULT_API_BASE;
 }
 
-/** `/api/v2/...` yolunu sunucunun API tabanina tasir. Diger yollara DOKUNMAZ. */
+const UST_DIZIN = /(?:^|[/\\]|%2f|%5c)(?:\.|%2e){2}(?:[/\\]|%2f|%5c|$)/i;
+
+/**
+ * `/api/v2/...` yolunu sunucunun API tabanina tasir. Diger yollara DOKUNMAZ.
+ * Ust dizine cikan yol reddedilir: `new URL` '..' parcalarini cozer, istek baska bir AWX ucuna giderdi.
+ */
 function mapApiPath(server, pathname) {
+  if (UST_DIZIN.test(String(pathname || '').split('?')[0])) {
+    throw Object.assign(new Error('Geçersiz AWX yolu.'), { status: 400 });
+  }
   const base = server?.apiBase || DEFAULT_API_BASE;
   if (base === DEFAULT_API_BASE) {
     return pathname;
@@ -3645,6 +3653,16 @@ function initAnsibleRunner(app) {
     return r.rowCount;
   }
 
+  // `:templateId` AWX adresinin yoluna ve ayar anahtarina yazilir: yalniz pozitif tam sayi.
+  // Gecersizse 400 yazar ve true doner.
+  function sablonNoGecersiz(req, res) {
+    if (/^[1-9]\d{0,9}$/.test(String(req.params.templateId))) {
+      return false;
+    }
+    res.status(400).json({ ok: false, message: 'Geçersiz template ID.' });
+    return true;
+  }
+
   // Overrides composite (serverId_templateId) anahtariyla saklanir — ayni template ID
   // numarasi birden fazla AWX sunucusunda farkli template'lere denk gelebilir.
   function customKey(serverId, templateId) {
@@ -4989,6 +5007,9 @@ function initAnsibleRunner(app) {
   // (LaunchModal, extra_vars'i zaten boyle gosteriyor) ile self-service arasindaki
   // tutarsizligi giderir.
   app.get('/api/ansible/survey/:serverId/:templateId', requireAuth, requireSelfServicePage, async (req, res) => {
+    if (sablonNoGecersiz(req, res)) {
+      return;
+    }
     const server = getServerById(req.params.serverId);
     if (!server) {
       return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5146,6 +5167,9 @@ function initAnsibleRunner(app) {
     requireAuth,
     requireAnsiblePage,
     async (req, res) => {
+      if (sablonNoGecersiz(req, res)) {
+        return;
+      }
       const server = getServerById(req.params.serverId);
       if (!server) {
         return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5245,6 +5269,9 @@ function initAnsibleRunner(app) {
     requireAuth,
     requireAdmin,
     async (req, res) => {
+      if (sablonNoGecersiz(req, res)) {
+        return;
+      }
       const server = getServerById(req.params.serverId);
       if (!server) {
         return res.status(404).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5313,6 +5340,9 @@ function initAnsibleRunner(app) {
     requireAuth,
     requireAdmin,
     async (req, res) => {
+      if (sablonNoGecersiz(req, res)) {
+        return;
+      }
       const server = getServerById(req.params.serverId);
       if (!server) {
         return res.status(400).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5333,6 +5363,9 @@ function initAnsibleRunner(app) {
     requireAuth,
     requireAdmin,
     async (req, res) => {
+      if (sablonNoGecersiz(req, res)) {
+        return;
+      }
       const server = getServerById(req.params.serverId);
       if (!server) {
         return res.status(400).json({ ok: false, message: 'Sunucu bulunamadı.' });
@@ -5377,6 +5410,9 @@ function initAnsibleRunner(app) {
     requireAuth,
     requireAdmin,
     async (req, res) => {
+      if (sablonNoGecersiz(req, res)) {
+        return;
+      }
       const server = getServerById(req.params.serverId);
       if (!server) {
         return res.status(400).json({ ok: false, message: 'Sunucu bulunamadı.' });

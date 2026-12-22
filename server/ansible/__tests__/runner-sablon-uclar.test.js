@@ -6,6 +6,8 @@
 //   SU4 survey_spec 404: extra_vars varsayilanlarindan alan; sir tasiyan degisken alana donmez
 //   SU5 AWX reddi: detail mesaji ve durumu tasinir
 //   SU6 template-detail: alan eslemesi, gizli degisken adlari, son isler; survey_spec 404 bos, 5xx 502
+//   SU7 pozitif tam sayi olmayan sablon numarasi 400 doner, AWX'e istek gitmez
+//   SU8 ortak AWX yolu ust dizine cikmayi reddeder; sorgu metnindeki '..' serbest
 'use strict';
 
 const { test, before, after } = require('node:test');
@@ -58,7 +60,9 @@ const SABLONLAR = {
   43: sablon(43),
   45: sablon(45)
 };
+const istekler = [];
 const awx = http.createServer((req, res) => {
+  istekler.push(req.url);
   const u = new URL(req.url, 'http://x');
   const json = (kod, govde) => {
     res.writeHead(kod, { 'content-type': 'application/json' });
@@ -341,4 +345,58 @@ test('SU6 template-detail: eslemeler, gizli degiskenler, son isler, survey hatas
   assert.deepEqual(bos.body.template.surveyFields, []);
   const hata = await cagir(uc, { params: { serverId: '1', templateId: '45' }, user: ADMIN });
   assert.equal(hata.status, 502);
+});
+
+const KOTU_NUMARALAR = [
+  '../users/7',
+  '..%2Fusers%2F7',
+  '41/../46',
+  '41?x=1',
+  '41#',
+  ' 41',
+  '41.0',
+  '4e1',
+  '0x29',
+  '0',
+  '-1',
+  '99999999999',
+  ''
+];
+test('SU7 sablon numarasi pozitif tam sayi degilse 400, AWX istegi yok', async () => {
+  const uclarVeKullanici = [
+    ['get /api/ansible/template-detail/:serverId/:templateId', KULLANICI],
+    ['get /api/ansible/survey/:serverId/:templateId', KULLANICI],
+    ['get /api/ansible/survey/:serverId/:templateId', ADMIN],
+    ['post /api/ansible/ss/custom/:serverId/:templateId', ADMIN],
+    ['get /api/ansible/ss/custom/:serverId/:templateId', ADMIN],
+    ['get /api/ansible/ss/custom/:serverId/:templateId/history', ADMIN],
+    ['post /api/ansible/ss/custom/:serverId/:templateId/restore/:historyId', ADMIN]
+  ];
+  istekler.length = 0;
+  for (const [uc, user] of uclarVeKullanici) {
+    for (const templateId of KOTU_NUMARALAR) {
+      const r = await cagir(uc, { params: { serverId: '1', templateId, historyId: '1' }, user });
+      assert.equal(r.status, 400, `${uc} ${JSON.stringify(templateId)}`);
+      assert.equal(r.body.message, 'Geçersiz template ID.');
+    }
+  }
+  assert.deepEqual(istekler, [], 'gecersiz numara AWX adresine yazildi');
+});
+
+test('SU8 ortak AWX yolu ust dizine cikmayi reddeder, sorgu metni serbest', () => {
+  const { _mapApiPath: yolKur } = require('../runner.cjs');
+  for (const yol of [
+    '/api/v2/job_templates/../users/7/',
+    '/api/v2/job_templates/%2e%2e/users/7/',
+    '/api/v2/job_templates/.%2E/users/7/',
+    String.raw`/api/v2/job_templates/..\users/7/`,
+    '/api/v2/job_templates/41%2F..%2Fusers/',
+    '/api/v2/job_templates/..'
+  ]) {
+    assert.throws(() => yolKur({ apiBase: '/api/v2' }, yol), { status: 400 }, yol);
+    assert.throws(() => yolKur({ apiBase: '/api/controller/v2' }, yol), { status: 400 }, yol);
+  }
+  for (const yol of ['/api/v2/job_templates/41/?search=a/../x', '/api/v2/jobs/7/a..b/']) {
+    assert.equal(yolKur({ apiBase: '/api/v2' }, yol), yol);
+  }
 });
