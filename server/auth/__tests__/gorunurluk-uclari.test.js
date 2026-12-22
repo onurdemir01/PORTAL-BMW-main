@@ -1,11 +1,11 @@
 // server/auth/__tests__/gorunurluk-uclari.test.js — /api/visibility HTTP YUZEYI (2026-11-27, kapsam PR-2).
 //
 // Gorunurluk motorunun kendisi (visibility.cjs) ve kural deposu (elements.cjs) ayri testlerde; Admin >
-// Erisim ekranlarinin yazdigi uclar (sayfa haritasi, oge / kural, Denetim / Crypto Hub / Nginx Hub erisimi,
+// Erisim ekranlarinin yazdigi uclar (oge / kural, Denetim / Crypto Hub / Nginx Hub erisimi,
 // /explain simulasyonu) ise hicbir testte HTTP uzerinden kosmuyordu. Gercek router; motor, depo, LDAP ve
 // kimlik modullerinin disari acilan islevleri sahte (modul nesnesi uzerinde yerinde degistirilir).
 //   VR1 erisim: okuma uclari oturum ister, yazma uclari Admin
-//   VR2 sayfa haritasi: dogrulama, kismi kayit 207, motor hatasi 500, surum artar; ETag / 304
+//   VR2 surum: ETag, ayni ETag 304
 //   VR3 menu gruplari, oge listesi, LDAP arama (en az 3 karakter, 502)
 //   VR4 oge / kural / kati / etkin / silme uclari
 //   VR5 /explain: kendi gorunurlugu (kural listesi yalniz Admin'e); Admin baskasini simule eder (LDAP gruplari,
@@ -29,14 +29,7 @@ const denetim = require('../../audit/index.cjs');
 const asilDenetim = denetim.auditMutations;
 
 const ADLAR = {
-  motor: [
-    'readVisibility',
-    'writeVisibility',
-    'bumpVersion',
-    'getVersion',
-    'resolveVisibilitySoft',
-    'explainVisibility'
-  ],
+  motor: ['bumpVersion', 'getVersion', 'resolveVisibilitySoft', 'explainVisibility'],
   depo: [
     'listElements',
     'listRules',
@@ -66,8 +59,6 @@ beforeEach(() => {
     ogeler: [],
     yazilan: [],
     cagri: [],
-    yaz: { ok: true, failed: [] },
-    yazHatasi: null,
     ldapKullanici: null,
     ldapHatasi: null,
     kimlik: null,
@@ -81,14 +72,6 @@ let base;
 let oturum = null;
 
 before(async () => {
-  motor.readVisibility = async () => ({ Dashboard: ['Admin', 'User'] });
-  motor.writeVisibility = async (v) => {
-    s.cagri.push(['writeVisibility', v]);
-    if (s.yazHatasi) {
-      throw s.yazHatasi;
-    }
-    return s.yaz;
-  };
   motor.bumpVersion = () => {
     s.surum += 1;
   };
@@ -204,11 +187,10 @@ function istek(yontem, yol, { kim = ADMIN, govde, basliklar = {} } = /** @type {
 }
 
 test('VR1 erişim: okuma uçları oturum ister, yazma uçları Admin', async () => {
-  for (const yol of ['/pages', '/resolved', '/version', '/nav-groups', '/explain?element=x']) {
+  for (const yol of ['/resolved', '/version', '/nav-groups', '/explain?element=x']) {
     assert.equal((await istek('GET', yol, { kim: null })).status, 401, yol);
   }
   for (const [y, yol] of [
-    ['PUT', '/pages'],
     ['GET', '/elements'],
     ['GET', '/ldap-users?q=abc'],
     ['POST', '/elements'],
@@ -225,43 +207,17 @@ test('VR1 erişim: okuma uçları oturum ister, yazma uçları Admin', async () 
   const r = await istek('GET', '/resolved', { kim: USER });
   assert.deepEqual(r.body, { ok: true, version: 7, visibility: {}, ok_engine: false });
   assert.equal((await istek('GET', '/resolved')).body.ok_engine, true);
-  assert.deepEqual((await istek('GET', '/pages', { kim: USER })).body, {
-    ok: true,
-    visibility: { Dashboard: ['Admin', 'User'] }
-  });
 });
 
-test('VR2 sayfa haritası: doğrulama, kısmi kayıt 207, motor hatası 500, sürüm; ETag / 304', async () => {
-  let r = await istek('PUT', '/pages', { govde: {} });
-  assert.equal(r.status, 400);
-  r = await istek('PUT', '/pages', { govde: { visibility: 'Dashboard' } });
-  assert.equal(r.status, 400);
-  const v = { Dashboard: ['Admin'] };
-  r = await istek('PUT', '/pages', { govde: { visibility: v } });
-  assert.deepEqual(r.body, { ok: true, visibility: v });
-  assert.equal(s.surum, 8);
-  s.yaz = { ok: false, failed: ['Ansible', 'LogX'] };
-  r = await istek('PUT', '/pages', { govde: { visibility: v } });
-  assert.equal(r.status, 207);
-  assert.deepEqual(r.body, {
-    ok: false,
-    error: 'Bazı sayfalar kaydedilemedi: Ansible, LogX',
-    failed: ['Ansible', 'LogX']
-  });
-  assert.equal(s.surum, 8); // kismi kayitta surum artmaz
-  s.yazHatasi = new Error('DB yok');
-  r = await istek('PUT', '/pages', { govde: { visibility: v } });
-  assert.equal(r.status, 500);
-  assert.equal(r.body.error, 'Görünürlük kaydedilemedi: DB yok');
-  // surum: ETag, ayni ETag 304
-  r = await istek('GET', '/version', { kim: USER });
+test('VR2 sürüm: ETag / 304', async () => {
+  let r = await istek('GET', '/version', { kim: USER });
   assert.equal(r.status, 200);
-  assert.equal(r.headers.etag, 'W/"vis-v8"');
+  assert.equal(r.headers.etag, 'W/"vis-v7"');
   assert.equal(r.headers['cache-control'], 'private, no-cache');
-  assert.deepEqual(r.body, { ok: true, version: 8 });
-  r = await istek('GET', '/version', { kim: USER, basliklar: { 'if-none-match': 'W/"vis-v8"' } });
-  assert.equal(r.status, 304);
+  assert.deepEqual(r.body, { ok: true, version: 7 });
   r = await istek('GET', '/version', { kim: USER, basliklar: { 'if-none-match': 'W/"vis-v7"' } });
+  assert.equal(r.status, 304);
+  r = await istek('GET', '/version', { kim: USER, basliklar: { 'if-none-match': 'W/"vis-v6"' } });
   assert.equal(r.status, 200);
 });
 
@@ -321,11 +277,6 @@ test('VR4 öğe / kural / katı / etkin / silme uçları', async () => {
   r = await istek('POST', '/elements', { govde: { key: 'yeni' } });
   assert.equal(r.status, 400);
   assert.equal(r.body.error, 'label zorunlu');
-  // PUT: yoldaki anahtar govdedekini ezer
-  r = await istek('PUT', '/elements/asil', { govde: { key: 'baska', label: 'L' } });
-  assert.deepEqual(s.cagri.at(-1), ['upsert', { key: 'asil', label: 'L' }]);
-  r = await istek('PUT', '/elements/asil', { govde: {} });
-  assert.equal(r.status, 400);
   // etkin: varsayilan acik, yalniz false kapatir
   await istek('PUT', '/elements/x/enabled', { govde: {} });
   await istek('PUT', '/elements/x/enabled', { govde: { enabled: false } });

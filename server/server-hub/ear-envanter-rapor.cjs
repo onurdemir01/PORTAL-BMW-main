@@ -321,8 +321,7 @@ kosularda vardir. inventory.json: uygulamanin tum alanlari (yapay zeka analizi i
 `;
 
 /** Filo ZIP'i: CSV'ler + BENIOKU. eslenik: eslenik motorunun analizi (dort liste). */
-function filoZipGirisleri({ uygulamalar, warlar, kutuphaneler, sunucular, eslenikler, eslenik }) {
-  const e = eslenik || { ortamIci: eslenikler || [], ortamlarArasi: [], nesil: [], ortamYok: [] };
+function filoZipGirisleri({ uygulamalar, warlar, kutuphaneler, sunucular, eslenik: e }) {
   return [
     { ad: 'BENIOKU.txt', veri: BENIOKU },
     { ad: 'uygulamalar.csv', veri: csv(KOLONLAR.uygulamalar, uygulamalar) },

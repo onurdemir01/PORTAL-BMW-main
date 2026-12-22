@@ -24,7 +24,13 @@ beforeEach(() => {
   sahte('logx/v2/admin.cjs', {
     getClusterTree: async () => ({ PROD: { ark: ['orocpprod1', 'orocpprod2'] } })
   });
-  sahte('logx/v2/restrictions.cjs', { isAllowed: async () => izinli });
+  sahte('logx/v2/restrictions.cjs', {
+    assertAllowed: async () => {
+      if (!izinli) {
+        throw Object.assign(new Error('kisitli'), { status: 403 });
+      }
+    }
+  });
 });
 const { _resolveOpenshiftTargets: coz, TUM_PODLAR } = require('../index.cjs');
 

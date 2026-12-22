@@ -4,7 +4,7 @@
 // ozellikleri devreye alabiliriz". Seed yalniz YENI satir yazdigi icin kurulu ortamda AppHub yalniz Admin
 // rol kuraliyla kalirdi; tek seferlik openAppHubToUsers() User rol kuralini ekler.
 //   AA1 seed: AppHub roller Admin + User (yeni kurulum dogrudan acik)
-//   AA2 kurulu ortam: User kurali yoksa eklenir, legacy page_visibility senkronlanir, isaret yazilir
+//   AA2 kurulu ortam: User kurali yoksa eklenir, isaret yazilir
 //   AA3 isaret varsa hicbir sey yapmaz (adminin sonraki daraltmasi ezilmez); User kurali varsa ikinci kez eklenmez
 //   AA4 sunucu: Application Hub router'i Admin degil oturum kapisi kullanir
 'use strict';
@@ -57,10 +57,6 @@ function sahteHavuz({ kurallar = [], isaretler = new Set() } = {}) {
             });
             return { recordset: [] };
           }
-          if (s.startsWith('UPDATE page_visibility')) {
-            yaz.push('legacy');
-            return { recordset: [] };
-          }
           throw new Error(`beklenmeyen SQL: ${s}`);
         }
       };
@@ -74,12 +70,12 @@ test('AA1 seed: AppHub Admin + User', () => {
   assert.deepEqual([...el.roles].sort(), ['Admin', 'User']);
 });
 
-test('AA2 kurulu ortam: User kurali eklenir, legacy senkronlanir, isaret yazilir', async () => {
+test('AA2 kurulu ortam: User kurali eklenir, isaret yazilir', async () => {
   const h = sahteHavuz({
     kurallar: [{ element_key: 'AppHub', principal_type: 'role', principal_id: 'Admin', allow: 1 }]
   });
   await _openAppHubToUsers(h);
-  assert.deepEqual(h.yaz, ['kural', 'legacy']);
+  assert.deepEqual(h.yaz, ['kural']);
   assert.ok(h.kurallar.some((k) => k.principal_id === 'User' && k.allow === 1));
   assert.ok(h.isaretler.has('migration:apphub-herkese-acik-2026-12-16'));
 });
@@ -92,8 +88,9 @@ test('AA3 isaret varsa dokunmaz; User kurali zaten varsa ikinci kez eklenmez', a
     kurallar: [{ element_key: 'AppHub', principal_type: 'role', principal_id: 'User', allow: 1 }]
   });
   await _openAppHubToUsers(varolan);
-  assert.deepEqual(varolan.yaz, ['legacy']);
+  assert.deepEqual(varolan.yaz, []);
   assert.equal(varolan.kurallar.length, 1);
+  assert.equal(varolan.isaretler.size, 1, 'isaret yazilmadi (her acilista yeniden bakilir)');
 });
 
 test('AA4 Application Hub router oturum kapisinda, Admin kapisinda degil', () => {

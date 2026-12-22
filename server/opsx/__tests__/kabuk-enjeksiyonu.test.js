@@ -20,7 +20,7 @@ beforeEach(() => {
   sahte('logx/v2/admin.cjs', {
     getClusterTree: async () => ({ TEST: { ark: ['orocptest1'] } })
   });
-  sahte('logx/v2/restrictions.cjs', { isAllowed: async () => true });
+  sahte('logx/v2/restrictions.cjs', { assertAllowed: async () => {} });
 });
 const { _resolveOpenshiftTargets: coz, _k8sAdGecerli: gecerli } = require('../index.cjs');
 

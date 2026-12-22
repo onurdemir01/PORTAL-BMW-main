@@ -85,7 +85,7 @@ async function buildToolset({
 async function buildSystemPrompt({
   dynatrace = true,
   instana: useInstana = false,
-  user = {}
+  aksiyonVar = false
 } = {}) {
   let prompt = `Sen kıdemli bir gözlemlenebilirlik (observability) analistisin. GÖREVİN: kullanıcının
 Dynatrace/Instana verileri üzerinden performans, hata ve kök neden analizlerini, sana verilen
@@ -120,7 +120,7 @@ PORTAL ARAÇLARI (sunucu loglarına doğrudan erişim):
   gördüysen Dynatrace'te list_events (CONTAINER_RESTART) ve query_metrics_data (memory) ile,
   ilgili servis için Instana araçlarıyla doğrula; zaman aralıklarını eşleştir.`;
 
-  if (user.role === 'Admin') {
+  if (aksiyonVar) {
     prompt += `\n\nAKSİYON ARAÇLARI (yalnızca Admin oturumunda görünür):
 - portal_ansible_run_template: yalnızca allowlist'teki (salt-okunur/onaylı) template'leri çalıştırır;
   allowlist dışı bir template istenirse ÇALIŞTIRMA — bunun yerine kullanıcıyı Self Service sayfasına yönlendir.
@@ -363,7 +363,9 @@ async function orchestrate({ messages, sources, instanaEnv, emit, user = {} }) {
   }
   emit({ type: 'status', text: `${tools.length} araç yüklendi, analiz başlıyor…` });
 
-  const system = await buildSystemPrompt({ ...kaynaklar, user });
+  // Istem, SUNULAN araclara gore yazilir: baslatma araci kapaliysa "calistirabilirsin" denmez.
+  const aksiyonVar = tools.some((t) => t.name === 'portal_ansible_run_template');
+  const system = await buildSystemPrompt({ ...kaynaklar, aksiyonVar });
   const runner = getProvider() === 'openai' ? runOpenAI : runAnthropic;
   await runner({ system, messages, tools, emit, deadline });
 }

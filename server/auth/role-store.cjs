@@ -25,26 +25,6 @@ async function readRoles() {
   }
 }
 
-// Admin ekrani icin TAM satirlar (source_type/ldap_role/is_active/created_by/description/last_applied_at dahil).
-async function readRolesDetailed() {
-  try {
-    const { rows } = await db.query(`SELECT * FROM user_role_overrides ORDER BY username`);
-    return rows.map((r) => ({
-      username: r.username,
-      role: r.role,
-      sourceType: r.source_type || 'manual',
-      ldapRole: r.ldap_role || null,
-      isActive: r.is_active === true || r.is_active === 1,
-      createdBy: r.created_by || null,
-      createdAt: r.created_at || null,
-      description: r.description || '',
-      lastAppliedAt: r.last_applied_at || null
-    }));
-  } catch {
-    return [];
-  }
-}
-
 // UPDATE-once, INSERT-only-if-0-rows deseni (bkz. server/auth/users.cjs recordLogin/setPref) —
 // eski SELECT+kosullu UPDATE/INSERT ikilisi yerine yaygin durumda (satir zaten var) TEK
 // round-trip; ayrica SELECT ile UPDATE arasindaki TOCTOU yarisini ortadan kaldirir.
@@ -114,7 +94,6 @@ async function getRoleOverride(username) {
 
 module.exports = {
   readRoles,
-  readRolesDetailed,
   setRoleOverride,
   removeRoleOverride,
   getRoleOverride

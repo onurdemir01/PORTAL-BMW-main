@@ -181,18 +181,19 @@ test('BR7 yardimci `end` beklemeden REDDEDIYOR (asili promise tuzagi)', () => {
 });
 
 test('BR8 OCP baglanti helperi akan govdeyi sinirsiz biriktirmiyor', () => {
-  const src = oku('ansible/runner.cjs');
-  const start = src.indexOf('function probeClusterApiVersion');
-  const end = src.indexOf('function initAnsibleRunner', start);
+  const src = oku('logx/v2/ocp-health.cjs');
+  const start = src.indexOf('function probeApiUrl');
+  const end = src.indexOf('async function testConnection', start);
   const helper = src.slice(start, end);
 
   assert.ok(start >= 0, 'OCP baglanti helper siniri bulunamadi');
   assert.ok(end > start, 'OCP baglanti helper siniri bulunamadi');
-  assert.match(helper, /readResponseLimited\(httpRes,/, 'helper ortak bayt kapisini kullanmiyor');
-  assert.match(helper, /maxBytes:\s*256 \* 1024/, 'OCP probe bayt tavani yok');
+  assert.match(helper, /readResponseLimited\(response,/, 'helper ortak bayt kapisini kullanmiyor');
+  assert.match(helper, /maxBytes:\s*HEALTH_MAX_BYTES/, 'OCP probe bayt tavani yok');
+  assert.match(src, /const HEALTH_MAX_BYTES = 256 \* 1024;/, 'OCP probe bayt tavani degisti');
   assert.doesNotMatch(
     helper,
-    esnek(/httpRes\.on\('data',[\s\S]{0,160}data \+= c/),
+    esnek(/response\.on\('data',[\s\S]{0,160}data \+= c/),
     'OCP probe govdeyi yeniden sinirsiz biriktiriyor'
   );
 });

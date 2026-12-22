@@ -3,10 +3,6 @@ import { safeJson, okJson } from './http';
 
 const BASE = '/api/ansible';
 
-// Eskiden basarisiz yanitta govdenin HAM METNI firlatiliyordu; ekranda
-// `{"ok":false,"message":"..."}` gorunuyordu. okJson sunucunun mesajini cikarir.
-const json = <T>(r: Response): Promise<T> => okJson<T>(r);
-
 export interface AwxTemplate {
   id: number;
   name: string;
@@ -86,29 +82,6 @@ export interface AwxTemplateDetail {
     choices: string[];
     description: string;
   }[];
-}
-
-export interface OcpCluster {
-  id: string;
-  name: string;
-  display: string;
-  env: 'prod' | 'test' | 'qa' | 'dev';
-  apiUrl: string;
-  consoleUrl?: string;
-  token?: string;
-  description: string;
-  namespace: string;
-  /** AWX inventory'de zaten "oc login" yapılmış bastion/jump host — canlı pod/node
-   *  durumu sorguları (ocp_pod_status.yml) bunun üzerinden çalışır. */
-  jumpHost?: string;
-  /** Katalog birleştirme: LogX/OpsX/Telnet cluster ağacındaki platform (tenant). Boşsa
-   *  kayıt ortak ağaca PASİF olarak aynalanır ve sihirbazlarda görünmez. */
-  tenant?: string;
-  isActive?: boolean;
-  createdAt?: string | null;
-  createdBy?: string | null;
-  lastCheckedAt?: string | null;
-  connectionStatus?: string | null;
 }
 
 export interface JobStatus {
@@ -194,9 +167,6 @@ export const ansibleApi = {
   ): Promise<{ ok: boolean; templates: AwxTemplate[]; message?: string }> =>
     fetch(`${BASE}/templates/${serverId}`).then(safeJson),
 
-  awxTemplates: (): Promise<{ ok: boolean; templates: AwxTemplate[]; message?: string }> =>
-    fetch(`${BASE}/awx/templates`).then(safeJson),
-
   awxTemplatesAll: (): Promise<{
     ok: boolean;
     total: number;
@@ -209,41 +179,10 @@ export const ansibleApi = {
     }[];
   }> => fetch(`${BASE}/awx/templates/all`).then(safeJson),
 
-  clusters: (): Promise<{ ok: boolean; clusters: OcpCluster[] }> =>
-    fetch(`${BASE}/clusters`).then(safeJson),
-
   // Dashboard "Kuyruktaki Ansible İşleri" karti — AWX1/AWX2'de su an
   // kuyrukta/calisan job'lar (pending|waiting|running).
   recentJobs: (): Promise<{ ok: boolean; servers: RecentAwxJobsServer[] }> =>
     fetch(`${BASE}/awx/recent-jobs`).then(okJson),
-
-  addCluster: (
-    data: Omit<OcpCluster, 'id'>
-  ): Promise<{ ok: boolean; cluster: OcpCluster; message?: string }> =>
-    fetch(`${BASE}/clusters`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    }).then(safeJson),
-
-  updateCluster: (
-    id: string,
-    data: Partial<Omit<OcpCluster, 'id'>>
-  ): Promise<{ ok: boolean; cluster: OcpCluster; message?: string }> =>
-    fetch(`${BASE}/clusters/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    }).then(safeJson),
-
-  deleteCluster: (id: string): Promise<{ ok: boolean; clusters: OcpCluster[]; message?: string }> =>
-    fetch(`${BASE}/clusters/${id}`, { method: 'DELETE' }).then(safeJson),
-
-  // Hafif erişilebilirlik testi (jump-host GEREKMEZ, "Pod Durumu"ndan bağımsız).
-  testClusterConnection: (
-    id: string
-  ): Promise<{ ok: boolean; message?: string; responseTimeMs?: number; status?: string }> =>
-    fetch(`${BASE}/clusters/${id}/test-connection`, { method: 'POST' }).then(safeJson),
 
   run: (
     templateId: number,
@@ -444,12 +383,6 @@ export const ansibleApi = {
     id: number
   ): Promise<{ ok: boolean; note?: string; message?: string }> =>
     fetch(`${BASE}/ss/oco/scheduled/${id}/admin-cancel`, { method: 'POST' }).then(safeJson),
-
-  ocoScheduledMine: (): Promise<{ ok: boolean; items?: OcoScheduledItem[]; message?: string }> =>
-    fetch(`${BASE}/ss/oco/scheduled/mine`).then(safeJson),
-
-  ocoScheduledCancel: (id: number): Promise<{ ok: boolean; message?: string }> =>
-    fetch(`${BASE}/ss/oco/scheduled/${id}/cancel`, { method: 'POST' }).then(safeJson),
 
   ssJobStatus: (
     serverId: number,
@@ -676,51 +609,6 @@ export const ansibleApi = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
-    }).then(safeJson),
-
-  // Admin > Test Senaryoları — dry-run: hicbir job/Smart bileti tetiklenmez, yalnizca
-  // survey/custom-survey dogrulamasi + AWX template-preflight kontrolu calisir.
-  ssTestValidate: (
-    serverId: number,
-    templateId: number,
-    extraVars: Record<string, string>,
-    templateName: string
-  ): Promise<{
-    ok: boolean;
-    valid?: boolean;
-    resolvedExtraVars?: Record<string, string>;
-    resolvedLaunchOptions?: unknown;
-    message?: string;
-    field?: string;
-  }> =>
-    fetch(`${BASE}/ss/test/validate/${serverId}/${templateId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraVars, templateName })
-    }).then(safeJson),
-
-  // GERCEK tetikleme — confirm:true zorunlu (bkz. server/ansible/runner.cjs). Admin'in
-  // "Gerçekten Çalıştır" onayından sonra cagrilir.
-  ssTestRun: (
-    serverId: number,
-    templateId: number,
-    extraVars: Record<string, string>,
-    templateName: string,
-    scenarioName: string
-  ): Promise<{
-    ok: boolean;
-    jobId?: number;
-    status?: string;
-    pendingApproval?: boolean;
-    ticketId?: number;
-    externalTicketId?: string;
-    message?: string;
-    field?: string;
-  }> =>
-    fetch(`${BASE}/ss/test/run/${serverId}/${templateId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraVars, templateName, scenarioName, confirm: true })
     }).then(safeJson)
 };
 
@@ -1016,29 +904,6 @@ export interface OcoWindowInfo {
   phase: 'before' | 'inside' | 'expired';
   canRunNow?: boolean;
   canSchedule?: boolean;
-}
-
-export interface OcoScheduledItem {
-  id: number;
-  ocoNumber: string;
-  ocoSubject?: string;
-  runAt: string;
-  windowEnd: string;
-  // LAUNCHING: AWX çağrısı uçuşta. PENDING_APPROVAL: saat geldi ama Smart onayı
-  // bekleniyor — iş HENÜZ tetiklenmedi (2026-08-28; eskiden LAUNCHED yazılıyordu).
-  status:
-    | 'SCHEDULED'
-    | 'LAUNCHING'
-    | 'PENDING_APPROVAL'
-    | 'LAUNCHED'
-    | 'FAILED'
-    | 'CANCELLED'
-    | 'EXPIRED';
-  awxJobId?: number | null;
-  errorMessage?: string | null;
-  templateName?: string;
-  /** Kaydi hangi modul olusturdu — sunucu `(awxServerId, awxTemplateId)`ten cozer. */
-  module?: string | null;
 }
 
 // Admin > Smart Talepleri > "OCO Zamanlamaları" satırı.

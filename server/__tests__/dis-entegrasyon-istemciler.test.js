@@ -39,7 +39,7 @@ async function startTcpEcho() {
   return srv;
 }
 
-test('server/kibana & server/splunk client + Express routes', async (t) => {
+test('server/splunk client + Express routes', async (t) => {
   const backups = new Map();
   const origEnv = { ...process.env };
   const origFetch = globalThis.fetch;
@@ -96,18 +96,13 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
     backups
   );
 
-  delete require.cache[require.resolve('../kibana/client.cjs')];
-  delete require.cache[require.resolve('../kibana/index.cjs')];
   delete require.cache[require.resolve('../splunk/client.cjs')];
   delete require.cache[require.resolve('../splunk/index.cjs')];
 
-  const kibanaClient = require('../kibana/client.cjs');
-  const { initKibana } = require('../kibana/index.cjs');
   const splunkClient = require('../splunk/client.cjs');
   const { initSplunk } = require('../splunk/index.cjs');
 
   const app = express();
-  initKibana(app);
   initSplunk(app);
   const httpSrv = http.createServer(app);
   await new Promise((resolve) => httpSrv.listen(0, '127.0.0.1', resolve));
@@ -119,36 +114,15 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
     globalThis.fetch = origFetch;
     h1.fetch = origH1Fetch;
     process.env = origEnv;
-    restoreModules(backups, [
-      '../kibana/client.cjs',
-      '../kibana/index.cjs',
-      '../splunk/client.cjs',
-      '../splunk/index.cjs'
-    ]);
+    restoreModules(backups, ['../splunk/client.cjs', '../splunk/index.cjs']);
   });
 
   const base = `http://127.0.0.1:${httpSrv.address().port}`;
 
-  // Kibana unconfigured -> unreachable -> reachable
-  delete process.env.KIBANA_BASE_URL;
-  assert.equal(kibanaClient.isConfigured(), false);
-  let r = await fetch(`${base}/api/kibana/health`);
-  assert.equal((await r.json()).configured, false);
-
-  process.env.KIBANA_BASE_URL = `http://127.0.0.1:${port}`;
-  r = await fetch(`${base}/api/kibana/health`);
-  let body = await r.json();
-  assert.equal(body.configured, true);
-  assert.equal(body.reachable, true);
-
-  process.env.KIBANA_BASE_URL = 'not-a-url';
-  r = await fetch(`${base}/api/kibana/health`);
-  assert.equal((await r.json()).reachable, false);
-
   // Splunk client & routes
   delete process.env.SPLUNK_BASE_URL;
   delete process.env.SPLUNK_TOKEN;
-  r = await fetch(`${base}/api/splunk/health`);
+  let r = await fetch(`${base}/api/splunk/health`);
   assert.equal((await r.json()).configured, false);
 
   await assert.rejects(() => splunkClient.search({ product: 'nginx' }), /SPLUNK_BASE_URL/);
@@ -165,7 +139,7 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
   assert.equal(r.status, 400);
 
   r = await fetch(`${base}/api/splunk/search?product=nginx&windowMinutes=10`);
-  body = await r.json();
+  const body = await r.json();
   assert.equal(body.source, 'live');
   assert.equal(body.eventCount, 1);
   assert.deepEqual(body.sample, ['{"_raw":"GET /ok 200","host":"web-01"}']);
@@ -196,12 +170,9 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     '../auth/index.cjs',
     {
       requireAuth: (req, _res, next) => {
-        req.session = { user: { username: 'opsuser', role: req.headers['x-test-role'] || 'User' } };
+        req.session = { user: { username: 'opsuser', role: 'User' } };
         next();
-      },
-      // Onbellek silme yalniz Admin (2026-12-22); rol `x-test-role` basligindan.
-      requireAdmin: (req, res, next) =>
-        req.session?.user?.role === 'Admin' ? next() : res.status(403).json({ ok: false })
+      }
     },
     backups
   );
@@ -225,12 +196,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     '../instana/client.cjs',
     {
       isConfigured: () => instanaConfigured,
-      listTools: async () => {
-        if (instanaFail) {
-          throw new Error('instana tools err');
-        }
-        return [{ name: 'get_open_issues' }];
-      },
       callTool: async (tool) => {
         if (instanaFail) {
           throw new Error('instana err');
@@ -271,12 +236,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
           throw new Error('dt env error');
         }
         return { aliases: ['prod', 'nonprod'], raw: 'prod,nonprod' };
-      },
-      listTools: async () => {
-        if (dtFail) {
-          throw new Error('dt tools error');
-        }
-        return [{ name: 'dynatrace_managed_list_problems' }];
       },
       callTool: async (tool) => {
         if (dtFail) {
@@ -350,10 +309,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   assert.equal((await r.json()).services.length, 1);
   await fetch(`${base}/api/instana/services`); // cached
 
-  assert.equal((await fetch(`${base}/api/instana/cache`, { method: 'DELETE' })).status, 403);
-  const admin = { method: 'DELETE', headers: { 'x-test-role': 'Admin' } };
-  assert.equal((await fetch(`${base}/api/instana/cache`, admin)).status, 200);
-
   instanaFail = true;
   assert.equal((await fetch(`${base}/api/instana/problems?refresh=1`)).status, 502);
   assert.equal((await fetch(`${base}/api/instana/events`)).status, 502);
@@ -400,7 +355,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   body = await r.json();
   assert.equal(body.entities[0].owningTeam.ekibi, 'Platform');
 
-  assert.equal((await (await fetch(`${base}/api/dynatrace/entities/HOST-1`)).json()).ok, true);
   assert.equal((await (await fetch(`${base}/api/dynatrace/metrics?search=cpu`)).json()).ok, true);
   assert.equal(
     (
@@ -422,8 +376,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     ).status,
     200
   );
-  assert.equal((await fetch(`${base}/api/dynatrace/cache`, { method: 'DELETE' })).status, 403);
-  assert.equal((await fetch(`${base}/api/dynatrace/cache`, admin)).status, 200);
 
   dtFail = true;
   assert.equal((await fetch(`${base}/api/dynatrace/problems?refresh=1`)).status, 502);

@@ -5,7 +5,6 @@
 // POST /api/app-hub/ocp/:ad/canli               OCP canli okuma isi (AWX, salt okunur)
 // GET  /api/app-hub/ocp/canli/:serverId/:jobId  isin durumu; bitince sonuc kaydedilir ve doner
 // POST /api/app-hub/jvm-karsilastir             toplu JBoss JVM argumani esitligi (salt okunur; jvm-karsilastir.cjs)
-// GET  /api/app-hub/network-domain              SPA networkDomain ozeti, saatlik filo taramasindan (network-domain.cjs)
 //
 // YETKI (2026-12-16, kullanici: "Application Hub'i genel herkesin kullanimina ac", "sahip oldugu tum
 // ozellikleri devreye alabiliriz"): oturum acan HERKES + AppHub gorunurlugu; tum uclar (JVM parametresi,
@@ -468,13 +467,6 @@ function createRouter() {
     AD_RE: V.AD_RE,
     // jbossDetay tabanla okur (MUSTERI-T -> MUSTERI): ayni tabana inen adlar tek okuma, tek onbellek girdisi.
     tabanAdi: (ad) => require('../retirement/discover.cjs').parseAppName(ad).base
-  });
-
-  // SPA networkDomain (2026-11-28, SALT OKUNUR): saatlik filo tablosundan; ek oc / AWX cagrisi yok.
-  require('./network-domain.cjs').mount(router, {
-    AD_RE: V.AD_RE,
-    clusterIndeksi: V.clusterIndeksi,
-    aralikDk: () => require('./filo-poller.cjs').ayar().aralikDk
   });
 
   return router;

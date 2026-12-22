@@ -273,15 +273,21 @@ function denyMessage(d) {
   return `${d.label} LogX'te kısıtlı. ${izinli} Erişim için: ${d.contact}.`;
 }
 
-// Liste filtreleme icin toplu surum. `isAllowed`'i dongude cagirmak 1000 namespace'lik bir
-// cluster'da 1000 sorgu demekti; burada TEK sorgu ile o tipin TUM kisitlama satirlari
-// okunur ve karar bellekte verilir (varsayilan-acik semantigi birebir korunur).
-async function filterAllowed(resourceType, resourceKeys, user) {
-  const keys = Array.isArray(resourceKeys) ? resourceKeys : [];
-  if (user.role === 'Admin' || keys.length === 0) {
-    return keys;
-  }
+// Anahtar karsilastirmasi HARF DUYARSIZ: `evaluate` esitligi SQL'de kurar ve veritabani harf ayirmaz.
+// Burada ayirmak, dogrudan erisimde kapali olan bir kaynagi listede acik gosterirdi.
+function harfsiz(anahtar) {
+  return String(anahtar ?? '')
+    .trim()
+    .toLowerCase();
+}
 
+// Bir tipin TUM kisitlari ve bu kullaniciya acik olup olmadiklari: harfsiz anahtar -> { anahtar, acik }.
+// Satiri OLMAYAN kaynak haritada gorunmez → acik. TEK sorgu; Admin icin sorgu yok, harita bos.
+async function kisitHaritasi(resourceType, user) {
+  const harita = new Map();
+  if (user.role === 'Admin') {
+    return harita;
+  }
   const { rows } = await queryWithGrants(
     (grants) =>
       `SELECT r.resource_key, x.username, x.group_dn
@@ -292,14 +298,25 @@ async function filterAllowed(resourceType, resourceKeys, user) {
      WHERE r.resource_type = $1`,
     [resourceType]
   );
-  // key → bu kullaniciya acik mi. Satiri OLMAYAN key hic haritada gorunmez → acik.
   const groups = normalizedGroups(user);
-  const grantedByKey = new Map();
   for (const row of rows) {
-    const prev = grantedByKey.get(row.resource_key) || false;
-    grantedByKey.set(row.resource_key, prev || grantMatches(row, user.username, groups));
+    const k = harfsiz(row.resource_key);
+    const acik = harita.get(k)?.acik || grantMatches(row, user.username, groups);
+    harita.set(k, { anahtar: String(row.resource_key), acik });
   }
-  return keys.filter((k) => !grantedByKey.has(k) || grantedByKey.get(k));
+  return harita;
+}
+
+// Liste filtreleme icin toplu surum. `isAllowed`'i dongude cagirmak 1000 namespace'lik bir
+// cluster'da 1000 sorgu demekti; burada tipin tum kisitlari TEK sorguyla okunur ve karar
+// bellekte verilir (varsayilan-acik semantigi birebir korunur).
+async function filterAllowed(resourceType, resourceKeys, user) {
+  const keys = Array.isArray(resourceKeys) ? resourceKeys : [];
+  if (user.role === 'Admin' || keys.length === 0) {
+    return keys;
+  }
+  const kisitlar = await kisitHaritasi(resourceType, user);
+  return keys.filter((k) => kisitlar.get(harfsiz(k))?.acik !== false);
 }
 
 // 403 + `restriction` (yapilandirilmis ayrinti). `code` BILEREK konmaz: LogX'in
@@ -467,6 +484,8 @@ module.exports = {
   isAllowed,
   assertAllowed,
   filterAllowed,
+  kisitHaritasi,
+  harfsiz,
   evaluate,
   denyDetails,
   denyMessage,

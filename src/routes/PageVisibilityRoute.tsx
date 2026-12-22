@@ -2,12 +2,9 @@
 // yalnızca nav linkini gizliyordu, URL'i doğrudan yazan kullanıcı sayfaya erişebiliyordu).
 // AdminRoute deseniyle aynı: login değilse /login, sayfa kapalıysa /403.
 //
-// FAIL-OPEN PENCERESİ KAPATILDI: eskiden `pageVisibilityLoaded` bayrağına bakılıyordu; o
-// bayrak istek BAŞARISIZ olsa bile `.finally()` içinde true oluyordu ve ayrıca ESKİ
-// (legacy) uca aitti — element haritası hiç gelmemişken bile sayfa açılabiliyordu. Artık
-// element motorunun gerçekten yüklendiğini gösteren `visibilityReady` beklenir; harita
-// gelene kadar kısa bir yükleniyor durumu gösterilir (kapalı sayfanın bir an görünmesi
-// yerine). Sunucu tarafı zaten fail-closed'dır; bu yalnızca UI'ın buna uymasını sağlar.
+// FAIL-OPEN PENCERESİ YOK: element motorunun gerçekten yüklendiğini gösteren `visibilityReady`
+// beklenir; harita gelene kadar kısa bir yükleniyor durumu gösterilir (kapalı sayfanın bir an
+// görünmesi yerine). Sunucu tarafı zaten fail-closed'dır; bu yalnızca UI'ın buna uymasını sağlar.
 import React, { useContext } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '@/contexts/AuthContext';

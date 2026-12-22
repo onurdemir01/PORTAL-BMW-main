@@ -4,7 +4,6 @@
 //   - env-overrides beyaz liste zorlamasi
 //   - kullanici tercihi KV yazimi (upsert + null → delete)
 //   - masker DB kural derleme + sira korunumu + fallback
-//   - duty-roster upsert merge anahtari (duty_date + lower(email))
 'use strict';
 
 const test = require('node:test');
@@ -417,53 +416,4 @@ test('reloadMaskRules(): DB bos donerse sabit fallback set aktif kalir (TCKN mas
   await masker.reloadMaskRules();
   const { masked } = masker.maskString('TCKN: 12345678901');
   assert.match(masked, /\[TCKN\]/, 'fallback kurallar calismali');
-});
-
-// ── duty-roster merge anahtari ────────────────────────────────────────────────
-// Kurumsal AI kod incelemesi Finding 22: eskiden her cagri DELETE+INSERT (2 sorgu) yapiyordu;
-// artik UPDATE-once → 0 satir etkilenirse INSERT deseni (bkz. server/auth/users.cjs).
-test('duty-roster upsertItem(): kayit ZATEN VARSA tek UPDATE sorgusu yeterli, INSERT calismaz', async (t) => {
-  const calls = [];
-  t.mock.method(db, 'query', async (sql, params) => {
-    calls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
-    return { rows: [], rowCount: 1 }; // UPDATE 1 satiri etkiledi → kayit zaten var
-  });
-  const { _upsertItem: upsertItem } = require('../../duty-roster/index.cjs');
-  await upsertItem({
-    id: 'x1',
-    date: '2026-07-20',
-    firstName: 'Ali',
-    lastName: 'Veli',
-    phone: '5551112233',
-    email: 'Ali.Veli@Corp.com'
-  });
-
-  assert.equal(calls.length, 1, 'kayit zaten varsa tek sorgu (UPDATE) yeterli olmali');
-  assert.match(calls[0].sql, /^UPDATE duty_roster SET/i);
-  assert.match(calls[0].sql, /WHERE duty_date = \$4 AND LOWER\(email\) = LOWER\(\$5\)/i);
-});
-
-test('duty-roster upsertItem(): kayit YOKSA UPDATE (0 satir) + INSERT sirasiyla calisir', async (t) => {
-  const calls = [];
-  t.mock.method(db, 'query', async (sql, params) => {
-    calls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
-    if (/^UPDATE/i.test(sql.trim())) {
-      return { rows: [], rowCount: 0 };
-    } // hicbir satir eslesmedi
-    return { rows: [], rowCount: 1 };
-  });
-  const { _upsertItem: upsertItem } = require('../../duty-roster/index.cjs');
-  await upsertItem({
-    id: 'x2',
-    date: '2026-07-21',
-    firstName: 'Ayse',
-    lastName: 'Kaya',
-    phone: '5559998877',
-    email: 'ayse@corp.com'
-  });
-
-  assert.equal(calls.length, 2, 'yeni kayit icin UPDATE (0 satir) + INSERT gerekir');
-  assert.match(calls[0].sql, /^UPDATE duty_roster SET/i);
-  assert.match(calls[1].sql, /^INSERT INTO duty_roster/i);
-  assert.equal(calls[1].params[0], 'x2', 'INSERT id parametresini korur');
 });

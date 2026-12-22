@@ -25,35 +25,6 @@ const { scanStamp } = require('./scan-stamp.cjs');
 
 const { varsayilanSira } = require('../util/siralama.cjs');
 
-// Proxy (production) kolonlari DDL ile eklendi mi?
-//
-// NEDEN TESPIT: `kind` kolonu YOKKEN sorguya "AND kind = 'spa'" koymak Denetim
-// sayfasinin TAMAMINI dusururdu. DDL elle calistirildigi icin kodun once, semanin
-// sonra gelmesi NORMAL bir durumdur - bu yuzden filtre KOSULLU kurulur ve sema
-// hazir olmadan da mevcut ekranlar calismaya devam eder.
-let _proxyColsAt = 0;
-let _proxyCols = null;
-const PROXY_COLS_TTL = 60_000;
-
-async function hasProxyColumns() {
-  if (_proxyCols !== null && Date.now() - _proxyColsAt < PROXY_COLS_TTL) {
-    return _proxyCols;
-  }
-  try {
-    const { query } = require('../inventory/mssql.cjs');
-    const r = await query(
-      `SELECT COUNT(*) AS n FROM sys.columns
-        WHERE object_id = OBJECT_ID('dbo.Nginx_Config_Audit')
-          AND name IN ('kind','upstream_name','target_url','upstream_defined')`
-    );
-    _proxyCols = Number(r.recordset?.[0]?.n || 0) === 4;
-  } catch {
-    _proxyCols = false;
-  }
-  _proxyColsAt = Date.now();
-  return _proxyCols;
-}
-
 function initDenetim(app) {
   const { requireAuth } = require('../auth/index.cjs');
   const router = express.Router();
@@ -76,12 +47,12 @@ function initDenetim(app) {
     // birlikte 2026-12-01'de kalkti (SPA > Ortamlar); `tab:nginx:spa` artik Nginx Hub
     // /spa-discovery/* uclarini acar (nginx-console/index.cjs SEKME_YOLLARI).
     const NGINX_PATH =
-      /^\/(nginx-locations|nginx-proxy|nginx-api|nginx-api-locations|nginx-inventory|nginx-audit|nginx-upstreams)(\/|$)/;
+      /^\/(nginx-api|nginx-api-locations|nginx-inventory|nginx-audit|nginx-upstreams)(\/|$)/;
     const NGINX_TAB_OF_PATH = [
       [/^\/(nginx-api|nginx-api-locations)(\/|$)/, 'api'],
       // Upstream Envanteri (2026-11-19) Envanter'in alt sekmesi: ayni sekme anahtari.
       [/^\/(nginx-inventory|nginx-upstreams)(\/|$)/, 'envanter'],
-      [/^\/(nginx-audit|nginx-locations|nginx-proxy)(\/|$)/, 'audit']
+      [/^\/nginx-audit(\/|$)/, 'audit']
     ];
     const TAB_OF_PATH = [
       [/^\/ocp-coverage(\/|$)/, 'ocp'],
@@ -740,107 +711,6 @@ function initDenetim(app) {
         ...summary,
         etiketHatasi: etk.hata,
         eskiGizli: es.bilgi()
-      });
-    } catch (err) {
-      res.status(503).json({ ok: false, message: err.message });
-    }
-  });
-
-  // -- PROXY (PRODUCTION) TANIMLARI ---------------------------------------------------
-  // Production nginx SPA include deseni KULLANMAZ; tanimlar proxy_pass/upstream
-  // seklindedir. Denetim uzun sure yalniz include desenini kaydettigi icin PROD ortami
-  // BOS gorunuyordu (sunucular taraniyordu - tarayici deseni tanimiyordu).
-  //
-  // SPA'ya ozgu alanlar (include, deploy_mode, app_deployed) burada NULL'dur; sahte
-  // deger yazmak toplamlara sizip metrikleri yanlis gosterirdi.
-  router.get('/nginx-proxy', async (req, res) => {
-    try {
-      const { query, sql } = require('../inventory/mssql.cjs');
-
-      if (!(await hasProxyColumns())) {
-        // Sema hazir degil: BOS liste degil, NEDENINI soyleyen bir yanit doner -
-        // "hic tanim yok" ile "henuz olculemiyor" karistirilmamalidir.
-        return res.json({
-          ok: true,
-          schemaReady: false,
-          scanDate: null,
-          envs: [],
-          services: [],
-          totals: { rows: 0, vhosts: 0, hosts: 0, nonProdTarget: 0, undefinedUpstream: 0 },
-          rows: []
-        });
-      }
-
-      const scanDate = String(req.query.scanDate || '').trim();
-      const dateRes = await query(
-        scanDate
-          ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
-          : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d
-               FROM dbo.Nginx_Config_Audit WHERE kind = 'proxy'`,
-        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
-      );
-      const effectiveDate = dateRes.recordset?.[0]?.d || null;
-      if (!effectiveDate) {
-        return res.json({
-          ok: true,
-          schemaReady: true,
-          scanDate: null,
-          envs: [],
-          services: [],
-          totals: { rows: 0, vhosts: 0, hosts: 0, nonProdTarget: 0, undefinedUpstream: 0 },
-          rows: []
-        });
-      }
-
-      const r = await query(
-        `SELECT service, env, host, vhost, location_path, upstream_name, target_url,
-                upstream_defined, in_ocp_inventory, status
-           FROM dbo.Nginx_Config_Audit
-          WHERE scan_date = @d AND kind = 'proxy'
-          ORDER BY env, service, vhost, location_path, host`,
-        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
-      );
-
-      // Ayni tanim prod'da 4-8 sunucuda AYNADIR; location bazinda tekillestirilir,
-      // hangi sunucularda goruldugu ayrica tasinir ki eksik sunucu farkedilebilsin.
-      const map = new Map();
-      for (const x of r.recordset || []) {
-        const key = `${x.vhost}||${x.location_path}||${x.target_url || ''}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            service: x.service,
-            env: String(x.env || '')
-              .trim()
-              .toUpperCase(),
-            vhost: x.vhost,
-            locationPath: x.location_path,
-            upstreamName: x.upstream_name,
-            targetUrl: x.target_url,
-            upstreamDefined: x.upstream_defined === 1 || x.upstream_defined === true,
-            inOcpInventory: x.in_ocp_inventory === 1 || x.in_ocp_inventory === true,
-            status: x.status,
-            hosts: []
-          });
-        }
-        map.get(key).hosts.push(x.host);
-      }
-      const rows = [...map.values()].map((v) => ({ ...v, hosts: v.hosts.sort() }));
-
-      res.json({
-        ok: true,
-        schemaReady: true,
-        scanDate: effectiveDate,
-        scannedAt: await scanStamp(query, 'dbo.NginxRateLimitInventory'),
-        envs: [...new Set(rows.map((x) => x.env))].sort(varsayilanSira),
-        services: [...new Set(rows.map((x) => x.service))].filter(Boolean).sort(varsayilanSira),
-        totals: {
-          rows: rows.length,
-          vhosts: new Set(rows.map((x) => x.vhost)).size,
-          hosts: new Set((r.recordset || []).map((x) => x.host)).size,
-          nonProdTarget: rows.filter((x) => x.status === 'NON_PROD_TARGET').length,
-          undefinedUpstream: rows.filter((x) => !x.upstreamDefined).length
-        },
-        rows
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -2217,18 +2087,11 @@ function initDenetim(app) {
   // ── 6) WEB-APP ILISKISI (uygulama <-> onundeki web sunucusu/vhost) ────────────────
   require('./web-app.cjs').registerWebApp(router);
 
-  // ── 7) NGINX LOCATION DETAYI (servis/ortam bazinda location + namespace/app) ──────
-  require('./nginx-locations.cjs').registerNginxLocations(router);
-
-  // ── 8) VERI KATALOGU (tablo -> yazan/okuyan/amac + canli satir/boyut + sapma) ────────
+  // ── 7) VERI KATALOGU (tablo -> yazan/okuyan/amac + canli satir/boyut + sapma) ────────
   require('./veri-katalogu.cjs').registerVeriKatalogu(router);
 
   app.use('/api/denetim', router);
   console.log('[Denetim] module mounted at /api/denetim');
 }
 
-// hasProxyColumns 2026-09-26'da disari veriliyordu: "Tasima Plani" ekrani ayni tasima
-// verisini kuruyordu ve kolon kontrolunun ikinci bir kopyasi iki ekranin sessizce farkli
-// veri gostermesine yol acardi. O ekran 2026-09-27'de kaldirildi; tek tuketicisi oydu,
-// ihrac da kaldirildi. (loadMigration'in tek cagirani /nginx-migration ucu 2026-12-01'de kalkti.)
 module.exports = { initDenetim };

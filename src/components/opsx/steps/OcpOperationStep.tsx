@@ -48,7 +48,7 @@ const OcpOperationStep: React.FC<{
   useEffect(() => {
     opsxApi
       .getOcpOperations(env, tenant)
-      .then((r) => setOps(r.operations))
+      .then((r) => setOps(r.operations ?? []))
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false));
   }, [env, tenant]);

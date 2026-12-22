@@ -9,7 +9,7 @@
 // yerlerde) ve onlar da yorumlari ELEYEREK bakiyor.
 'use strict';
 
-const { esnek, iceriyor, konum } = require('../../__tests__/fixtures/kod-deseni.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -401,9 +401,8 @@ test('LIMIT: /history NVARCHAR(MAX) alanlarini cekmez', () => {
 
 test('GORUNURLUK: seed ELEMENT BAZINDA idempotent (yeni sayfa mevcut kurulumda gorunmez kalmasin)', () => {
   const SETUP = codeOnly(read('server/db/mssql-setup.cjs'));
-  // YALNIZCA gorunurluk seed'i incelenir: dosyadaki diger "tablo bossa doldur" seed'leri
-  // (splunk_products, selfservice_groups) tek seferlik LISTE seed'i ve sonrasi admin
-  // yonetiminde — ayni hata sinifinda degiller.
+  // YALNIZCA gorunurluk seed'i incelenir: dosyadaki "tablo bossa doldur" seed'i (selfservice_groups)
+  // tek seferlik LISTE seed'i — ayni hata sinifinda degil.
   // BEKCININ KORLUGU (2026-09-26): blok, ilk "INSERT INTO portal_element_visibility"
   // etrafindaki sabit pencereden aliniyordu. 2026-09-23'te nginx sekme migration'i seed'in
   // USTUNE eklenince pencere yanlis bloga kaydi ve bekci, korudugu kodu hic gormeden
@@ -423,9 +422,11 @@ test('GORUNURLUK: seed ELEMENT BAZINDA idempotent (yeni sayfa mevcut kurulumda g
 });
 
 test('GORUNURLUK: ScaleX varsayilan gorunurlukte ve OpsX/LogX ile AYNI rollerde', () => {
-  const { DEFAULT_VISIBILITY } = require('../../auth/visibility.cjs');
-  assert.deepEqual(DEFAULT_VISIBILITY.ScaleX, ['Admin', 'User']);
-  assert.deepEqual(DEFAULT_VISIBILITY.ScaleX, DEFAULT_VISIBILITY.OpsX, 'OpsX ile ayni varsayilan');
+  const { _ELEMENT_SEED } = require('../../db/mssql-setup.cjs');
+  const roller = (anahtar) => _ELEMENT_SEED.find((e) => e.element_key === anahtar)?.roles;
+  assert.deepEqual(roller('ScaleX'), ['Admin', 'User']);
+  assert.deepEqual(roller('ScaleX'), roller('OpsX'), 'OpsX ile ayni varsayilan');
+  assert.deepEqual(roller('ScaleX'), roller('LogX'), 'LogX ile ayni varsayilan');
 });
 
 test('GORUNURLUK: elle calistirilabilir deploy betigi var ve idempotent', () => {

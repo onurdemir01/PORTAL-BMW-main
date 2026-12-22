@@ -36,11 +36,6 @@ function initRolesRoutes(app, { requireAdmin }) {
     res.json({ ok: true, roles: await roleStore.readRoles() });
   });
 
-  // Admin ekrani icin TAM satirlar (kaynak/aciklama/olusturan/son-uygulanma dahil).
-  router.get('/detail', requireAdmin, async (req, res) => {
-    res.json({ ok: true, roles: await roleStore.readRolesDetailed() });
-  });
-
   router.put('/:username', requireAdmin, async (req, res) => {
     const target = req.params.username.toLowerCase();
     const { role, description } = req.body || {};

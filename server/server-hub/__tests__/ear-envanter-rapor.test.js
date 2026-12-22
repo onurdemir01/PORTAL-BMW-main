@@ -118,18 +118,22 @@ test('ER5 ZIP gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, ()
       warlar: [],
       kutuphaneler: [{ ad: 'spring-core', surum: '7.0.9', host_sayisi: 2 }],
       sunucular: [],
-      eslenikler: [
-        {
-          uygulama: 'A.ear',
-          ortam: 'PROD',
-          jboss: '8',
-          karar: 'AYNI',
-          host_sayisi: 2,
-          hostlar: ['H1', 'H2'],
-          gruplar: [],
-          eksik: []
-        }
-      ]
+      eslenik: {
+        ortamIci: [
+          {
+            uygulama: 'A.ear',
+            ortam: 'PROD',
+            jboss: '8',
+            karar: 'AYNI',
+            host_sayisi: 2,
+            hostlar: ['H1', 'H2'],
+            eksik: []
+          }
+        ],
+        ortamlarArasi: [],
+        nesil: [],
+        ortamYok: []
+      }
     })
   );
   const host = zipOlustur(

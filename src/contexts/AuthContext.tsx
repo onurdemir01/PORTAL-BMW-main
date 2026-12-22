@@ -9,7 +9,7 @@ import React, {
   useMemo
 } from 'react';
 import { User } from '@/types';
-import { pageVisibilityApi, visibilityApi } from '@/api/adminApi';
+import { visibilityApi } from '@/api/adminApi';
 import { fetchSessionWithRetry } from './sessionRestore';
 import {
   kullaniciEtkinligiBildir,
@@ -46,12 +46,9 @@ interface AuthContextType {
   /** Giristen sonra BIR KEZ gosterilecek not (or. esanli oturum siniri eski oturumu kapatti). */
   girisNotu: string | null;
   girisNotunuTemizle: () => void;
-  // Sayfa görünürlüğü: tek yerden fetch edilip hem Sidebar (nav gizleme) hem
-  // route guard'ları (gerçek erişim engeli) tarafından paylaşılır — bkz.
-  // src/routes/PageVisibilityRoute.tsx. "Admin" sayfası bilinçli olarak bu
-  // sistemin DIŞINDA tutulur (her zaman yalnızca Admin, ayrı hardcoded kural).
-  pageVisibility: Record<string, string[]>;
-  pageVisibilityLoaded: boolean;
+  // Sayfa görünürlüğü: hem sol menü (gizleme) hem route guard'ları (gerçek erişim engeli)
+  // aynı kararı kullanır — bkz. src/routes/PageVisibilityRoute.tsx. "Admin" sayfası bilinçli
+  // olarak bu sistemin DIŞINDA tutulur (her zaman yalnızca Admin, ayrı hardcoded kural).
   canViewPage: (pageId: string) => boolean;
   // Dinamik görünürlük motoru: her element (page/tab/button/...) için per-user çözülmüş
   // görünürlük. `canSee` sayfa+tab+buton her seviyede kullanılır (bkz. useCanSee).
@@ -137,8 +134,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Acilista sunucuya ulasilamiyorsa (release penceresi) kacinci denemede oldugumuz:
   // 0 = sorun yok. >0 iken bos ekran yerine "Portal guncelleniyor" mesaji gosterilir.
   const [restoreAttempt, setRestoreAttempt] = useState(0);
-  const [pageVisibility, setPageVisibility] = useState<Record<string, string[]>>({});
-  const [pageVisibilityLoaded, setPageVisibilityLoaded] = useState(false);
   // Element bazlı çözülmüş görünürlük haritası (key → görünür mü) + izlenen versiyon.
   const [visibilityMap, setVisibilityMap] = useState<Record<string, boolean>>({});
   const [visibilityReady, setVisibilityReady] = useState(false);
@@ -257,13 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     })();
 
-    pageVisibilityApi
-      .get()
-      .then(setPageVisibility)
-      .catch(() => {})
-      .finally(() => setPageVisibilityLoaded(true));
-
-    // Yeni element-bazlı çözülmüş görünürlük — canViewPage/canSee bunun üzerine kurulu.
+    // Element bazlı çözülmüş görünürlük — canViewPage/canSee bunun üzerine kurulu.
     void refreshVisibility();
 
     // Unmount sonrasi setState'i onler (StrictMode cift-mount dahil).
@@ -623,8 +612,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         extendFailed,
         girisNotu,
         girisNotunuTemizle,
-        pageVisibility,
-        pageVisibilityLoaded,
         canViewPage,
         canSee,
         visibilityReady,

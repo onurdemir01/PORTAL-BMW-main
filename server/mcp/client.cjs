@@ -209,7 +209,7 @@ function describeError(err) {
 }
 
 // ── Factory ───────────────────────────────────────────────────────────────────
-// createMcpClient({ name, url, headers }) → { callTool, listTools, disconnect, getStatus }
+// createMcpClient({ name, url, headers }) → { callTool, listToolsFull, getStatus, … }
 // `_backoffBaseMs` / `_backoffMaxMs`: YALNIZCA TEST DIKISI. Uretim yolunda
 // verilmez; varsayilanlar asagida. Gerekcesi: geri cekilme DENEMELERI kestigi
 // icin kademeli log davranisi ancak GERCEK birden fazla deneme ile olculebilir
@@ -467,11 +467,6 @@ function createMcpClient({
     }
   }
 
-  async function listTools() {
-    const { tools } = await istek((c) => c.listTools());
-    return tools.map((t) => ({ name: t.name, description: t.description }));
-  }
-
   // AI orkestrasyonu icin: inputSchema dahil tam tool tanimlari
   // (LLM tool-use API'sine dogrudan verilebilir formatta)
   async function listToolsFull() {
@@ -528,7 +523,6 @@ function createMcpClient({
 
   return {
     callTool,
-    listTools,
     listToolsFull,
     getServerInstructions,
     disconnect,

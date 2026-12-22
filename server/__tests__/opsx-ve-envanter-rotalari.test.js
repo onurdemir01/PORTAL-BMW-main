@@ -207,7 +207,9 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     '../logx/v2/restrictions.cjs',
     {
       filterAllowed: async (_kind, keys) => keys,
-      isAllowed: async () => true
+      assertAllowed: async () => {},
+      kisitHaritasi: async () => new Map(),
+      harfsiz: (ad) => String(ad).toUpperCase()
     },
     backups
   );
@@ -236,7 +238,11 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
         failed: false,
         playbook: 'opsx_legacy.yml',
         artifacts: {
-          opsx_jvm_result: { hosts: { APP01: [{ pid: 1234, jbossMajor: '8' }] } },
+          opsx_jvm_result: {
+            results: [
+              { host: 'APP01', pid: '1234', cmd: 'java -D[Server:orders-api]', jbossMajor: '8' }
+            ]
+          },
           // Gercek sekil (`results`) ve uretimde gorulen kirli ad (2026-12-10): `result => AD`, ayni host iki kez.
           opsx_serverconfig_result: {
             results: [
@@ -282,7 +288,8 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     {
       query: async (_sql, params) => {
         if (params && [7701, 7702].includes(params[0])) {
-          return { rows: [{ username: 'alice', params: '{}' }] };
+          const params = { platform: 'legacy-jvm-discover', application: 'orders-api' };
+          return { rows: [{ username: 'alice', params: JSON.stringify(params) }] };
         }
         return { rows: [] };
       }
@@ -301,7 +308,11 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
   t.after(() => {
     srv.closeAllConnections?.();
     srv.close();
-    restoreModules(backups, ['../opsx/index.cjs']);
+    restoreModules(backups, [
+      '../opsx/index.cjs',
+      '../opsx/jvm-kapisi.cjs',
+      '../logx/v2/legacy-kisit.cjs'
+    ]);
   });
   const base = `http://127.0.0.1:${srv.address().port}`;
 
@@ -438,7 +449,12 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     ).status,
     200
   );
-  assert.equal((await fetch(`${base}/api/opsx/legacy/jvm/0/7701/status`)).status, 200);
+  r = await fetch(`${base}/api/opsx/legacy/jvm/0/7701/status`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    (await r.json()).jvms.map((j) => j.pid),
+    ['1234']
+  );
   assert.equal(
     (
       await fetch(`${base}/api/opsx/legacy/serverconfig/discover`, {
@@ -482,7 +498,8 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
           application: 'orders-api',
           hosts: ['APP01'],
           dumpType: 'threaddump',
-          pidMap: { APP01: [{ pid: 1234, jbossMajor: '8' }] }
+          pidMap: { APP01: [{ pid: 1234, jbossMajor: '8' }] },
+          kesif: { serverId: 0, jobId: 7701 }
         })
       })
     ).status,

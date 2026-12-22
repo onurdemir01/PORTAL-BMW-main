@@ -11,6 +11,7 @@ const jobsMod = require('./jobs.cjs');
 const downloads = require('./downloads.cjs');
 const ingest = require('./ingest.cjs');
 const restrictions = require('./restrictions.cjs');
+const legacyKisit = require('./legacy-kisit.cjs');
 const owners = require('./owners.cjs');
 const adminData = require('./admin.cjs');
 const cleanup = require('./cleanup.cjs');
@@ -111,6 +112,21 @@ async function ortamReddi(req, envLabel) {
   const d = await restrictions.redAyrintisi('env', k, karar.rows);
   redKaydet(req, d);
   return d;
+}
+
+// Kesif isinin HAM listesi (dosyalar, namespace'ler) istemciye gitmez: suzulmus hali istegin
+// `discoveryResult` alanindadir. Ayni cevapta ham listeyi de vermek, gizlenen adlari gosterirdi.
+// Sunucu / cluster durumu ve hata sebebi kalir; ekran onlari okur.
+const HAM_LISTE = {
+  legacy_discovery: ['hosts', 'files'],
+  ocp_namespace_discovery: ['clusters', 'namespaces']
+};
+function istemciSonucu({ jobType, artifacts }) {
+  const [dizi, liste] = HAM_LISTE[jobType] || [];
+  if (!Array.isArray(artifacts?.[dizi])) {
+    return artifacts;
+  }
+  return { ...artifacts, [dizi]: artifacts[dizi].map((oge) => ({ ...oge, [liste]: undefined })) };
 }
 
 async function loadOwnedRequest(req) {
@@ -341,8 +357,8 @@ function initLogXv2(app) {
   // OCP namespace kesfi degilse (legacy, uygulama kesfi vb.) OLDUGU GIBI doner.
   async function filterDiscoveryResult(request, user) {
     const result = request.discoveryResult;
-    // LEGACY: ortam etiketi DOSYA basina (EAR son-eki). Kapali ortamin dosyalari
-    // gizlenir, SAYISI soylenir (`hiddenFiles`).
+    // LEGACY: ortam (EAR son-eki) ve uygulama (EAR klasoru, legacy-kisit.cjs) DOSYA basina. Kapali
+    // olanlar gizlenir, SAYILARI ayri ayri soylenir (`hiddenFiles`, `hiddenAppFiles`).
     if (request.platform === 'legacy' && Array.isArray(result?.hosts)) {
       const etiketler = new Set();
       for (const h of result.hosts) {
@@ -357,18 +373,21 @@ function initLogXv2(app) {
           kapali.add(e);
         }
       }
-      if (!kapali.size) {
-        return result;
-      }
       let gizli = 0;
-      const hosts = result.hosts.map((h) => {
+      const ortamiAcik = result.hosts.map((h) => {
         const files = (h.files || []).filter(
           (f) => !kapali.has(restrictions.envKey(f.environment))
         );
         gizli += (h.files || []).length - files.length;
         return { ...h, files };
       });
-      return { ...result, hosts, hiddenFiles: gizli, hiddenEnvs: [...kapali] };
+      const uygulama = await legacyKisit.kapaliDosyalariAyikla(ortamiAcik, user);
+      return {
+        ...result,
+        hosts: uygulama.hosts,
+        ...(gizli ? { hiddenFiles: gizli, hiddenEnvs: [...kapali] } : {}),
+        ...(uygulama.gizli ? { hiddenAppFiles: uygulama.gizli } : {})
+      };
     }
     if (request.platform !== 'openshift' || !Array.isArray(result?.clusters)) {
       return result;
@@ -431,7 +450,13 @@ function initLogXv2(app) {
       // discovery_result_json paylasimli degil kullaniciya ozeldir ve rol bilgisi
       // ancak burada mevcuttur.
       request.discoveryResult = await filterDiscoveryResult(request, currentUser(req));
-      res.json({ ok: true, request, jobs, download, downloads: downloadList });
+      res.json({
+        ok: true,
+        request,
+        jobs: jobs.map((j) => ({ ...j, artifacts: istemciSonucu(j) })),
+        download,
+        downloads: downloadList
+      });
     })
   );
 
@@ -484,7 +509,8 @@ function initLogXv2(app) {
     '/legacy/:requestId/discover',
     asyncRoute(async (req, res) => {
       const row = await loadOwnedRequest(req);
-      const { app, hosts } = req.body || {};
+      const hosts = req.body?.hosts;
+      const app = String(req.body?.app || '').trim();
       if (app) {
         // ELLE GIRILEN UYGULAMA ADI DA BU KAPIDAN GECER. Kisitlama modeli
         // VARSAYILAN-ACIK oldugu icin (satiri olmayan kaynak herkese acik) bilinmeyen
@@ -551,6 +577,12 @@ function initLogXv2(app) {
       ortamlar.delete('');
       for (const e of ortamlar) {
         await restrictions.assertEnvAllowed(e, currentUser(req));
+      }
+      // UYGULAMA KAPISI da dosya basina (kesif baska bir uygulamanin klasorunu getirmis olabilir).
+      const yollar = (req.body?.selected || []).map((x) => x?.path);
+      const kapaliUygulama = await legacyKisit.kapaliUygulamaBulucu(yollar, currentUser(req));
+      for (const uygulama of new Set(yollar.map(kapaliUygulama).filter(Boolean))) {
+        await restrictions.assertAllowed('legacy_app', uygulama, currentUser(req));
       }
       const job = await legacy.transfer(row, req.body?.selected || [], {
         tetikleyen: currentUser(req)
@@ -892,7 +924,7 @@ function initLogXv2(app) {
         status: after.status,
         jobType: after.jobType,
         elapsedSec,
-        artifacts: after.artifacts,
+        artifacts: istemciSonucu(after),
         errorMessage: after.errorMessage,
         ...(isAdmin && after.technicalDetail ? { technicalDetail: after.technicalDetail } : {})
       });
@@ -1026,9 +1058,6 @@ function initLogXv2(app) {
   );
 
   // ── Admin: cluster satirinin CANLI kontrolu ─────────────────────────────────
-  // Bu iki aksiyon eskiden Admin > Ansible Yapilandirma'daki AYRI OCP katalogundaydi
-  // (ansible_ocp_clusters). Iki katalog paralel yasadigi icin o ekran uretimde BOS
-  // gorunuyordu. Tek katalog: ocp_cluster_index — aksiyonlar da onunla birlikte.
   router.post(
     '/admin/ocp-cluster-index/:id/test-connection',
     requireAdmin,

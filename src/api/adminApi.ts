@@ -21,39 +21,6 @@ function hataMetni(d: unknown, res: Response): string {
   return g.message || g.error || `Sunucu hatası (HTTP ${res.status}).`;
 }
 
-// ── Page Visibility ───────────────────────────────────────────────────────────
-
-let _pvCache: Record<string, string[]> | null = null;
-let _pvCacheAt = 0;
-const PV_TTL = 5 * 60_000;
-
-export const pageVisibilityApi = {
-  async get(): Promise<Record<string, string[]>> {
-    if (_pvCache && Date.now() - _pvCacheAt < PV_TTL) {
-      return _pvCache;
-    }
-    const res = await fetch('/api/visibility/pages');
-    const d: { ok: boolean; visibility: Record<string, string[]> } = await safeJson(res);
-    _pvCache = d.visibility ?? {};
-    _pvCacheAt = Date.now();
-    return _pvCache;
-  },
-
-  async update(visibility: Record<string, string[]>): Promise<void> {
-    const res = await fetch('/api/visibility/pages', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ visibility })
-    });
-    if (!res.ok) {
-      const d = await safeJson(res).catch(() => ({}));
-      throw new Error(hataMetni(d, res));
-    }
-    // invalidate after update
-    _pvCache = null;
-  }
-};
-
 // ── Dinamik görünürlük motoru (element bazlı, per-user çözülmüş) ───────────────
 // Kullanıcıya özel çözülmüş element→boolean haritası + versiyon. AuthContext bunu çeker;
 // `version`'ı poll'leyip değişince haritayı reload'suz tazeler (bkz. server/auth/visibility.cjs).
@@ -280,15 +247,6 @@ export const elementsApi = {
       })
     );
   },
-  async update(key: string, el: Partial<PortalElement>): Promise<void> {
-    await okJson(
-      await fetch(`/api/visibility/elements/${encodeURIComponent(key)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(el)
-      })
-    );
-  },
   /** Sıkı öge: admin muafiyetini kaldırır — açık kural olmadan kimse göremez. */
   async setStrict(key: string, strict: boolean): Promise<void> {
     await okJson(
@@ -334,31 +292,12 @@ export const elementsApi = {
 
 // ── Role Overrides ────────────────────────────────────────────────────────────
 
-export interface RoleOverrideDetail {
-  username: string;
-  role: string;
-  sourceType: string;
-  ldapRole: string | null;
-  isActive: boolean;
-  createdBy: string | null;
-  createdAt: string | null;
-  description: string;
-  lastAppliedAt: string | null;
-}
-
 export const roleApi = {
   async list(): Promise<Record<string, string>> {
     const res = await fetch('/api/roles');
     // KATI: okunamayan liste bos nesne donup "atama yok" diye gosterilmesin.
     const d: { ok: boolean; roles: Record<string, string> } = await katiJson(res);
     return d.roles ?? {};
-  },
-
-  // kaynak/aciklama/olusturan/son-uygulanma dahil tam satirlar.
-  async detail(): Promise<RoleOverrideDetail[]> {
-    const res = await fetch('/api/roles/detail');
-    const d: { ok: boolean; roles: RoleOverrideDetail[] } = await katiJson(res);
-    return d.roles ?? [];
   },
 
   // sessionsRevoked: bu degisiklik sonrasi zorla sonlandirilan aktif oturum sayisi.

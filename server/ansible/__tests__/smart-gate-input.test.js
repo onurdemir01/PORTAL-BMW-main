@@ -92,7 +92,7 @@ test('smart-gate yalnizca change-gates uzerinden cagriliyor (tek kapi)', () => {
 // metinde birlestiriliyordu. Kod change-gates.cjs'e tasininca O DOSYA TEK BASINA
 // 4 eslesme uretmeye basladi (bildirim + delegasyon + iki gercek cagri) — yani
 // runner.cjs'teki IKI GERCEK KAPI CAGRISI DA SILINSE sayac 4'te kalir ve bekci
-// YESIL kalirdi. Somut senaryo: ss/test/run'daki guard silinse her admin "Gercekten
+// YESIL kalirdi. Somut senaryo: deneme kosusundaki guard silinse her admin "Gercekten
 // Calistir" Smart onayini atlayarak is tetikler, test gecerdi. Artik sayim DOSYA
 // BAZINDA ve bildirim/delegasyon haric.
 function realCallSites(src) {
@@ -113,7 +113,7 @@ test('kapi extraVars DEGIL gateVars okur (her cagri yerinde, her dosyada)', () =
   // Iki dosya AYRI AYRI denetlenir; birinin fazlaligi digerinin eksigini ORTEMEZ.
   assert.ok(
     runnerCalls.length >= 2,
-    `runner.cjs'te beklenen 2+ kapi cagrisi (launchOrRequestApproval + ss/test/run), bulunan ${runnerCalls.length}`
+    `runner.cjs'te beklenen 2+ kapi cagrisi (launchOrRequestApproval + deneme kosusu), bulunan ${runnerCalls.length}`
   );
   assert.ok(
     gatesCalls.length >= 2,
@@ -137,9 +137,9 @@ test('bekci KOR DEGIL: gercek bir kapi cagrisi silinirse kirmizi olur', () => {
     'baslangic durumu yanlis: runner.cjs 2 cagri tasimali'
   );
 
-  // ss/test/run'daki guard'i sil (her admin "Gercekten Calistir" Smart onayini
+  // Deneme kosusundaki guard'i sil (her admin "Gercekten Calistir" Smart onayini
   // atlayarak is tetikleyebilir hale gelirdi) — sayac esigin ALTINA dusmeli.
-  // 2026-10-08: ss/test/run karari `const smartGerekli = gates.isSmartRequired(...)` oldu
+  // 2026-10-08: deneme kosusunun karari `const smartGerekli = gates.isSmartRequired(...)` oldu
   // (admin kendi tetiklemesinde Smart onayini atlayabiliyor - admin-smart-atla.cjs).
   const sabotaged = RUNNER.replace(
     /const smartGerekli = gates\.isSmartRequired\(overrides\.smartApproval, gateVars\);/,

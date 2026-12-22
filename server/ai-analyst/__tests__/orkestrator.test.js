@@ -22,6 +22,7 @@ const dt = require('../../dynatrace/client.cjs');
 const instana = require('../../instana/client.cjs');
 const toolCache = require('../../dynatrace/cache.cjs');
 const kayit = require('../../ansible/playbook-registry.cjs');
+const awx = require('../../ansible/runner.cjs');
 const gorunurluk = require('../../auth/visibility.cjs');
 const { orchestrate } = require('../orchestrator.cjs');
 
@@ -272,6 +273,13 @@ test('OR5 sistem promptu: rol bolumu, Dynatrace ortamlari, MCP talimati veri ola
   assert.equal(s.includes('Y'.repeat(2001)), false, 'MCP talimati 2000 karakterle sinirli');
   assert.doesNotMatch(s, /INSTANA:/);
 
+  // Istem sunulan araca gore yazilir: izin listesi bossa Admin'e de "calistirabilirsin" denmez.
+  const izinli = t.mock.method(awx, 'izinliSablonIdleri', () => []);
+  hazirla(t, { ortamlar: [], talimat: '' });
+  await kos({ messages: SORU, sources: { dynatrace: true }, user: ADMIN });
+  assert.match(sistem(), /AKSİYON ÖNERİSİ \(bu oturumda aksiyon aracın YOK/);
+
+  izinli.mock.mockImplementation(() => [12]);
   hazirla(t, { ortamlar: [], talimat: '' });
   await kos({ messages: SORU, sources: { dynatrace: true, instana: true }, user: ADMIN });
   s = sistem();

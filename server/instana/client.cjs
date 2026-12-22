@@ -53,32 +53,12 @@ async function callTool(name, args = {}, env = 'nonprod') {
   return getInstance(env).callTool(name, args);
 }
 
-async function listTools(env = 'nonprod') {
-  return getInstance(env).listTools();
-}
-
 async function listToolsFull(env = 'nonprod') {
   return getInstance(env).listToolsFull();
-}
-
-async function getServerInstructions(env = 'nonprod') {
-  return getInstance(env).getServerInstructions();
-}
-
-function getStatus(env = 'nonprod') {
-  return getInstance(env).getStatus();
-}
-
-async function checkConnect(env = 'nonprod') {
-  return getInstance(env).checkConnect();
 }
 
 module.exports = {
   isConfigured,
   callTool,
-  listTools,
-  listToolsFull,
-  getServerInstructions,
-  getStatus,
-  checkConnect
+  listToolsFull
 };

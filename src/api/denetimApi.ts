@@ -575,39 +575,6 @@ export interface WebAppResult {
   message?: string;
 }
 
-export interface NginxLocationRow {
-  service: string;
-  env: string;
-  locationPath: string;
-  includeName: string;
-  application: string;
-  namespace: string;
-  deployMode: string;
-  includeExists: boolean;
-  appDeployed: boolean;
-  inOcpInventory: boolean;
-  status: string;
-  vhosts: string[];
-  hosts: string[];
-  /** Location yolu uygulama adini iceriyor mu? Damga degil, dikkat cekici isaret. */
-  pathMatchesApp: boolean;
-}
-
-export interface NginxLocationsResult {
-  ok: boolean;
-  scanDate: string | null;
-  services: string[];
-  envs: string[];
-  statusCounts: { status: string; count: number }[];
-  total: number;
-  shown: number;
-  capped: boolean;
-  /** Location blogunun HAM govdesi taraniyor mu (su an hayir). */
-  bodyAvailable: boolean;
-  rows: NginxLocationRow[];
-  message?: string;
-}
-
 /** Nginx API Envanteri (dbo.NginxRateLimitInventory) - ortam SUNUCU ADINDAN turetilir,
  *  konfigurasyon dosya adlari ortamdan bagimsiz olarak AYNIDIR. */
 export interface NginxApiEnvRow {
@@ -685,41 +652,6 @@ export interface NginxApiResult {
   byHost: NginxApiHostRow[];
   byConfig: NginxApiConfigRow[];
   noLimitConfigs: string[];
-  message?: string;
-}
-
-/** Production proxy tanimi (kind='proxy'). SPA'ya ozgu alanlar burada YOKTUR. */
-export interface NginxProxyRow {
-  service: string;
-  env: string;
-  vhost: string;
-  locationPath: string;
-  upstreamName: string | null;
-  targetUrl: string | null;
-  /** proxy_pass hedefi AYNI dosyada upstream olarak tanimli mi (tek basina hata degil). */
-  upstreamDefined: boolean;
-  inOcpInventory: boolean;
-  status: string;
-  /** Ayni tanimin goruldugu sunucular - eksik kalan bir sunucu buradan farkedilir. */
-  hosts: string[];
-}
-
-export interface NginxProxyResult {
-  ok: boolean;
-  /** DDL (kind/upstream_name/target_url/upstream_defined) uygulanmis mi?
-   *  false ise "hic tanim yok" DEGIL, "henuz olculemiyor" demektir. */
-  schemaReady: boolean;
-  scanDate: string | null;
-  envs: string[];
-  services: string[];
-  totals: {
-    rows: number;
-    vhosts: number;
-    hosts: number;
-    nonProdTarget: number;
-    undefinedUpstream: number;
-  };
-  rows: NginxProxyRow[];
   message?: string;
 }
 
@@ -1113,11 +1045,6 @@ export const denetimApi = {
   veriKatalogu: (fresh = false): Promise<VeriKataloguResult> =>
     fetch(`${BASE}/veri-katalogu${fresh ? '?fresh=1' : ''}`).then(safeJson),
 
-  nginxProxy: (scanDate?: string): Promise<NginxProxyResult> =>
-    fetch(`${BASE}/nginx-proxy${scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : ''}`).then(
-      safeJson
-    ),
-
   nginxInventory: (): Promise<NginxInventoryResult> =>
     fetch(`${BASE}/nginx-inventory`).then(safeJson).then(eskiGizliKaydet('envanter')),
 
@@ -1221,28 +1148,6 @@ export const denetimApi = {
   // Deployment Scripts (2026-09-18): /vhosting[8]/HYSUXSCRIPTS/*.sh sha512 sapmasi - Init ile AYNI sekil
   deployScripts: (root: string): Promise<InitScriptsResult> =>
     fetch(`${BASE}/deploy-scripts?root=${encodeURIComponent(root)}`).then(safeJson),
-
-  nginxLocations: (p: {
-    service?: string;
-    env?: string;
-    status?: string;
-    q?: string;
-  }): Promise<NginxLocationsResult> => {
-    const qs = new URLSearchParams();
-    if (p.service) {
-      qs.set('service', p.service);
-    }
-    if (p.env) {
-      qs.set('env', p.env);
-    }
-    if (p.status) {
-      qs.set('status', p.status);
-    }
-    if (p.q) {
-      qs.set('q', p.q);
-    }
-    return fetch(`${BASE}/nginx-locations?${qs.toString()}`).then(safeJson);
-  },
 
   // SUZGECLER SUNUCUYA GIDER: tum kume 20,9 MB ve 70.059 satir (2026-09-30'da olculdu,
   // ekran donuyordu). Sorgu dizesi onbellek anahtarina girer, her suzgec bilesimi

@@ -73,7 +73,7 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
   useEffect(() => {
     logxV2Api
       .legacyHosts(app)
-      .then((r) => setHosts(r.hosts))
+      .then((r) => setHosts(r.hosts ?? []))
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [app]);
 
@@ -329,8 +329,8 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
 
       {error && (
         <div className="bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">
-          Sunucu listesi okunamadı: {error}. Sunucu adlarını biliyorsanız aşağıdan elle ekleyip
-          devam edebilirsiniz.
+          <p>Sunucu listesi okunamadı: {error}</p>
+          <p>Sunucu adlarını biliyorsanız aşağıdan elle ekleyip devam edebilirsiniz.</p>
         </div>
       )}
 

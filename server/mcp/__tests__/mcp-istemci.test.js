@@ -230,7 +230,6 @@ test('MI4 arac listesi: sema aynen gecer, butun sayfalar gelir', async () => {
       tam.map((t) => t.name),
       ['a', 'b', 'c']
     );
-    assert.deepEqual((await istemci.listTools())[0], { name: 'a', description: 'A araci' });
   });
 });
 

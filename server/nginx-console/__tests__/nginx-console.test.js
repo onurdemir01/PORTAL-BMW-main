@@ -157,7 +157,6 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
   assert.match(setup, /key_name: 'nginx_console_fetch'/);
   assert.match(setup, /key_name: 'nginx_console_push'/);
   assert.match(setup, /element_key: 'NginxConsole'[\s\S]{0,400}roles: \['Admin'\]/);
-  assert.match(setup, /page_name: 'NginxConsole', roles: 'Admin'/);
   assert.match(
     read('src/config/elements.ts'),
     /id: 'NginxConsole', label: 'Nginx Hub', route: '\/nginx-console'/

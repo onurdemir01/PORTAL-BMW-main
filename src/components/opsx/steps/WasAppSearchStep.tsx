@@ -46,10 +46,6 @@ const WasHostPicker: React.FC<{
         if (cancelled) {
           return;
         }
-        if (!r.ok) {
-          setError(r.message || 'Sunucu listesi alınamadı.');
-          return;
-        }
         setHosts(r.hosts || []);
         if (r.maxDiscoverHosts) {
           setMax(r.maxDiscoverHosts);
@@ -220,16 +216,12 @@ const WasAppSearchStep: React.FC<{
           if (cancelled) {
             return;
           }
-          if (!r.ok) {
-            setApps([]);
-            setError(r.message || 'Uygulama listesi alınamadı.');
-            return;
-          }
           setApps(r.apps || []);
           setTruncated(!!r.truncated);
         })
         .catch((e: unknown) => {
           if (!cancelled) {
+            setApps([]);
             setError(errText(e));
           }
         })

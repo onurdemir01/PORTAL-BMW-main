@@ -20,7 +20,7 @@ export interface PlaybookRegistryEntry {
   // eskiden yalnizca kod yorumunda belgeleniyordu.
   sourceType: string;
   isReadonly: boolean;
-  // CSV rol listesi — page_visibility.roles ile ayni desen (ör. "User,Admin" | "Admin").
+  // CSV rol listesi (ör. "User,Admin" | "Admin").
   visibility: string;
   sortOrder: number;
   effectiveTemplateId?: number | null;

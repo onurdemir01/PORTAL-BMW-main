@@ -4,10 +4,6 @@
 // "Ansible" sekmesinin etiket/sira/aktiflik metadata'si (selfservice_groups tablosu) kaldi.
 const db = require('../db/index.cjs');
 
-function normalizeStr(x) {
-  return String(x ?? '').trim();
-}
-
 let _groups = null;
 
 async function reloadGroupsCache() {
@@ -39,25 +35,6 @@ function readGroups() {
       ];
 }
 
-async function updateGroup(id, fields) {
-  const existing = readGroups().find((g) => g.id === id);
-  if (!existing) {
-    return null;
-  }
-  const label =
-    fields.label === undefined ? existing.label : normalizeStr(fields.label) || existing.label;
-  const icon = fields.icon === undefined ? existing.icon : normalizeStr(fields.icon);
-  const sortOrder =
-    fields.sortOrder === undefined ? existing.sortOrder : Number(fields.sortOrder) || 0;
-  const isActive = fields.isActive === undefined ? existing.isActive : !!fields.isActive;
-  await db.query(
-    `UPDATE selfservice_groups SET label = $1, icon = $2, sort_order = $3, is_active = $4, updated_at = GETUTCDATE() WHERE id = $5`,
-    [label, icon, sortOrder, isActive, id]
-  );
-  await reloadGroupsCache();
-  return readGroups().find((g) => g.id === id);
-}
-
 async function loadSelfServiceStore() {
   try {
     await reloadGroupsCache();
@@ -68,6 +45,5 @@ async function loadSelfServiceStore() {
 
 module.exports = {
   loadSelfServiceStore,
-  readGroups,
-  updateGroup
+  readGroups
 };

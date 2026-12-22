@@ -425,12 +425,11 @@ async function setSatirlari(izler) {
 
 /**
  * Eslenik listesi (sunucuda suzulur, sayfalanir). tur: ORTAM_ICI | ORTAMLAR_ARASI | NESIL | ORTAM_YOK.
- * Eski cagri (tur yok) { gruplar, ikiNesil } dondurur; ortam suzgeci BIREBIR (normalize).
+ * Ortam suzgeci BIREBIR (normalize).
  */
 async function eslenikler({
   kosu,
   ortam,
-  tumu = false,
   tur,
   q,
   karar,
@@ -458,7 +457,7 @@ async function eslenikler({
   const tfg = Number(tarihFarki);
   const tfm = tarihFarkiMax === '' || tarihFarkiMax == null ? Number.NaN : Number(tarihFarkiMax);
   const uygun = (g) =>
-    (tumu || g.karar !== 'TEK') &&
+    g.karar !== 'TEK' &&
     (!ortamlar.length ||
       (g.ortamlar
         ? g.ortamlar.some((o) => ortamlar.includes(o.ortam))
@@ -472,14 +471,6 @@ async function eslenikler({
     (!qd ||
       String(g.uygulama).toLowerCase().includes(qd) ||
       (g.hostlar || [g.host]).some((h) => String(h).toLowerCase().includes(qd)));
-  if (!tur) {
-    const gruplar = a.ortamIci.filter(uygun).map((g) => ({
-      ...g,
-      // Eski ekran alani: degisken harfi -> hostlar.
-      gruplar: g.degiskenler.map((d) => ({ iz: d.harf, hostlar: d.hostlar }))
-    }));
-    return { gruplar, ikiNesil: a.nesil, ortamYok: a.ortamYok };
-  }
   const tumListe = eslenik().turListesi(a, tur).filter(uygun);
   const sayilar = {};
   for (const g of tumListe) {

@@ -194,14 +194,6 @@ export const dynatraceApi = {
     return fetch(`${BASE}/entities?${qs}`).then(safeJson);
   },
 
-  entityDetails: (
-    id: string,
-    env?: string
-  ): Promise<{ ok: boolean; text?: string; message?: string }> =>
-    fetch(
-      `${BASE}/entities/${encodeURIComponent(id)}${env ? `?env=${encodeURIComponent(env)}` : ''}`
-    ).then(safeJson),
-
   metrics: (
     opts: { search?: string; env?: string } = {}
   ): Promise<{ ok: boolean; text?: string; message?: string }> => {

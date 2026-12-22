@@ -391,8 +391,7 @@ sahte(path.join(SERVER, 'auth', 'visibility.cjs'), {
 sahte(path.join(SERVER, 'audit', 'index.cjs'), { auditMutations: () => (_q, _s, n) => n() });
 sahte(path.join(SERVER, 'selfservice', 'store.cjs'), {
   loadSelfServiceStore: async () => {},
-  readGroups: () => [],
-  updateGroup: async () => null
+  readGroups: () => []
 });
 sahte(path.join(SERVER, 'inventory', 'mssql.cjs'), {
   sql: sahteSql(),

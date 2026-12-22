@@ -530,10 +530,6 @@ export const earApi = {
     al<EarUygulamaDetay>(`${BASE}/uygulama/${yol(kosu)}/${yol(host)}/${yol(uyg)}`),
   agac: (kosu: number, host: string, uyg: number) =>
     al<EarAgac>(`${BASE}/agac/${yol(kosu)}/${yol(host)}/${yol(uyg)}`),
-  eslenikler: (ortam = '', tumu = false) =>
-    al<{ ok: boolean; gruplar: EarEslenik[]; ikiNesil: EarIkiNesil[]; ortamYok: EarOrtamYok[] }>(
-      `${BASE}/eslenikler${sorguDizgisi({ ortam, tumu: tumu ? 1 : '' })}`
-    ),
   eslenik: (
     ad: string,
     ortam: string,

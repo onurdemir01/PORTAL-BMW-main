@@ -10,8 +10,7 @@
 //
 // B5 · Kaynak dosyada HAM U+0000 bayti: git dosyayi BINARY sayiyor, `git diff` ve
 //      `git blame` calismiyordu — denetim modulunde yapilan degisiklik kod
-//      incelemesinde hic gorunmuyordu. Ayni ayirici denetim.cjs'te zaten KACIS
-//      DIZISI olarak yaziliydi; iki dosya arasinda tutarsizlik vardi.
+//      incelemesinde hic gorunmuyordu. Ayirici KACIS DIZISI olarak yazilir.
 'use strict';
 
 const { test } = require('node:test');
@@ -20,26 +19,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DENETIM = path.join(__dirname, '..', 'denetim.cjs');
-const NGINX_LOC = path.join(__dirname, '..', 'nginx-locations.cjs');
-test('B5: denetim kaynak dosyalarinda HAM NUL bayti yok', () => {
-  for (const f of [DENETIM, NGINX_LOC]) {
-    const buf = fs.readFileSync(f);
-    assert.equal(
-      buf.includes(0),
-      false,
-      `${path.basename(f)} ham NUL iceriyor — git dosyayi binary sayar, diff/blame calismaz`
-    );
-  }
-});
 
-test('B5: ayirici hala U+0000 (davranis degismedi, yalnizca yazimi degisti)', () => {
-  const ngx = fs.readFileSync(NGINX_LOC, 'utf8');
-  const m = ngx.match(/\.map\(\(x\) => String\(x \|\| ''\)\)\s*\.join\('(.*?)'\)/);
-  assert.ok(m, 'keyOf ayiricisi bulunamadi');
-  assert.equal(m[1], '\\u0000', 'ayirici kacis dizisiyle yazilmali');
+test('B5: denetim kaynak dosyasinda HAM NUL bayti yok', () => {
   assert.equal(
-    new Function(`return '${m[1]}';`)(),
-    String.fromCharCode(0),
-    'kacis dizisi gercekten NUL uretmeli — ayirici davranisi degismemeli'
+    fs.readFileSync(DENETIM).includes(0),
+    false,
+    'denetim.cjs ham NUL iceriyor — git dosyayi binary sayar, diff/blame calismaz'
   );
 });

@@ -104,7 +104,7 @@ function searchTerm(req) {
 function initInstana(app) {
   // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
   // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
-  const { requireAuth, requireAdmin } = require('../auth/index.cjs');
+  const { requireAuth } = require('../auth/index.cjs');
 
   // Performance sayfasi gizliyse gercek 403 (dynatrace ile ayni desen). /health muaf.
   try {
@@ -217,12 +217,6 @@ function initInstana(app) {
       console.error('[Instana-MCP] get_services hatasi:', err.message);
       res.status(502).json({ ok: false, message: err.message });
     }
-  });
-
-  // ── Cache temizle (admin) ─────────────────────────────────────────────────
-  app.delete('/api/instana/cache', requireAuth, requireAdmin, (req, res) => {
-    _cache.clear();
-    res.json({ ok: true });
   });
 }
 

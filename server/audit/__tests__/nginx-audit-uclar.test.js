@@ -1,11 +1,10 @@
-// server/audit/__tests__/nginx-audit-uclar.test.js - Denetim > Nginx Audit, Proxy, API ve Upstream envanteri
-// uclari gercek express ile (2026-11-24, kapsam PR-2). Sahte olan: dis DB (Nginx_Audit_*, Nginx_Config_Audit,
+// server/audit/__tests__/nginx-audit-uclar.test.js - Denetim > Nginx Audit, API ve Upstream envanteri
+// uclari gercek express ile (2026-11-24, kapsam PR-2). Sahte olan: dis DB (Nginx_Audit_*,
 // NginxRateLimitInventory, nginx_inventory), Portal DB (istisna / kabul edilen deger), kimlik.
 //   NA1 /nginx-audit: tablo yok (sema hazir degil) / tarama yok / dolu; dosya tablosu yoksa filesReady=false
 //   NA2 /nginx-audit/host/:h: gecersiz ad 400; sunucu ayrintisi yalniz o sunucuyu SQL'de suzer
 //   NA3 kabul edilen degerler: liste; Admin disi yazamaz; direktif / deger dogrulamasi; ayni deger tekrar yazilmaz; sil
 //   NA4 sunucu istisnasi: Admin disi 403; ad / not dogrulamasi; ekle / guncelle / sil + denetim kaydi; DB hatasi 503
-//   NA5 /nginx-proxy: sema hazir degil nedeni soyler; tarama yok; dolu yanit aynalanan tanimi tekillestirir
 //   NA6 /nginx-api: tarama yok bos sekil; dolu ozet ve tarih listesi; DB hatasi 503
 //   NA7 /nginx-upstreams: tablo yok / tarama yok; ozet; ?host ayrintisi; ?ara (kisa 400, LIKE kacisi); ?liste=1
 'use strict';
@@ -32,8 +31,6 @@ const D = {
   auditYok: false,
   auditTarih: SCAN,
   dosyaYok: false,
-  proxyKolon: 4,
-  proxyTarih: SCAN,
   apiTarih: SCAN,
   apiHata: null,
   upsServers: true,
@@ -122,45 +119,8 @@ const disDb = async (q, params = []) => {
   if (/MAX\(scanned_at\)|MAX\(id\)/.test(s)) {
     return { recordset: [{}] };
   }
-  // Proxy
-  if (s.includes('FROM sys.columns')) {
-    return { recordset: [{ n: D.proxyKolon }] };
-  }
-  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE kind = 'proxy'")) {
-    return { recordset: [{ d: D.proxyTarih }] };
-  }
   if (s.includes('CAST(@d AS DATE)')) {
     return { recordset: [{ d: p.d }] };
-  }
-  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE scan_date = @d AND kind = 'proxy'")) {
-    return {
-      recordset: ['ORNGXP01', 'ORNGXP02'].flatMap((host) => [
-        {
-          service: 'GLOMO',
-          env: 'prod',
-          host,
-          vhost: 'GLOMO-PROD',
-          location_path: '/kart/',
-          upstream_name: 'kart_ups',
-          target_url: 'https://kart.ornek.invalid',
-          upstream_defined: 1,
-          in_ocp_inventory: 1,
-          status: 'OK'
-        },
-        {
-          service: 'GLOMO',
-          env: 'prod',
-          host,
-          vhost: 'GLOMO-PROD',
-          location_path: '/eski/',
-          upstream_name: 'eski_ups',
-          target_url: 'https://eski-test.ornek.invalid',
-          upstream_defined: 0,
-          in_ocp_inventory: 0,
-          status: 'NON_PROD_TARGET'
-        }
-      ])
-    };
   }
   // API
   if (s.includes('MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory')) {
@@ -481,42 +441,6 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
   );
   P.hata = null;
   P.istisna = [];
-});
-
-test('NA5 /nginx-proxy: sema hazir degil, tarama yok, tekillestirilmis dolu yanit', async (t) => {
-  D.proxyKolon = 2;
-  let r = await istek('/nginx-proxy');
-  assert.equal(r.body.schemaReady, false, 'eksik kolonda "tanim yok" dendi');
-  assert.deepEqual(r.body.rows, []);
-  // Kolon denetimi 60 sn onbellekli: saat ileri alinir, sema hazir.
-  D.proxyKolon = 4;
-  const gercek = Date.now;
-  t.mock.method(Date, 'now', () => gercek() + 61_000);
-  D.proxyTarih = null;
-  r = await istek('/nginx-proxy');
-  assert.equal(r.body.schemaReady, true);
-  assert.equal(r.body.scanDate, null);
-  assert.equal(r.body.totals.rows, 0);
-  D.proxyTarih = SCAN;
-  r = await istek('/nginx-proxy');
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.scanDate, SCAN);
-  assert.equal(r.body.rows.length, 2, 'iki sunucuda aynalanan tanim tekillesmedi');
-  const kart = r.body.rows.find((x) => x.locationPath === '/kart/');
-  assert.deepEqual(kart.hosts, ['ORNGXP01', 'ORNGXP02']);
-  assert.equal(kart.env, 'PROD');
-  assert.equal(kart.upstreamDefined, true);
-  assert.deepEqual(r.body.totals, {
-    rows: 2,
-    vhosts: 1,
-    hosts: 2,
-    nonProdTarget: 1,
-    undefinedUpstream: 1
-  });
-  assert.deepEqual(r.body.envs, ['PROD']);
-  assert.deepEqual(r.body.services, ['GLOMO']);
-  r = await istek('/nginx-proxy?scanDate=2026-11-13');
-  assert.equal(r.body.scanDate, '2026-11-13');
 });
 
 test('NA6 /nginx-api: tarama yok, dolu ozet, hata 503', async () => {

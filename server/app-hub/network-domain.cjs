@@ -10,14 +10,12 @@
 // cluster'larin degeridir (anahtarsiz cluster karsilastirmaya girmez). Deger saatlik filo taramasindan gelir (filo.cjs
 // networkDomainCoz -> app_hub_ocp_filo.sonuc_json.networkDomain); bu modul ek oc / AWX cagrisi YAPMAZ.
 //
-// GET /api/app-hub/network-domain[?namespace=&uygulama=&fresh=1]  (index.cjs router'i: oturum + AppHub gorunurlugu)
-//   { ok, okundu, sonKosu, kesildi, uygulamalar: [{ namespace, uygulama, networkDomain, durum, prodYok,
-//     eksikCluster, okumaZamani, clusterlar: [{ cluster, ortam, prod, deger, etkin, durum, sebep, bicim, kaynak,
-//     okumaZamani, bayat }] }] }
+// oku() -> { sonKosu, kesildi, uygulamalar: [{ namespace, uygulama, networkDomain, durum, prodYok, eksikCluster,
+//     okumaZamani, clusterlar: [{ cluster, ortam, prod, deger, etkin, durum, sebep, bicim, kaynak, okumaZamani,
+//     bayat }] }] }
 // durum: var | yok (hicbir cluster'da anahtar yok, etkin null) | bilinmeyen | belirsiz | farkli (prod cluster'lari
 // arasinda anahtarli etkin deger farkli) | okunamadi | configmap_yok | olculmedi (eski bicim satir / eski betik).
-// oku({ clusters }) yalniz verilen cluster'lari okur (Nginx Hub SPA envanteri: ARK); onbellek anahtari suzgeci
-// icerir, App Hub ucu suzgecsiz (tum platformlar) okur.
+// Tuketici: Nginx Hub SPA envanteri; oku({ clusters }) yalniz verilen cluster'lari (ARK) okur.
 // Karsilastirma prod cluster'lari uzerinden yapilir; prod cluster yoksa tum cluster'lar (prodYok: true).
 // Tam sonuc_json Node'a TASINMAZ: yalniz JSON_VALUE ile networkDomain alanlari okunur.
 'use strict';
@@ -28,7 +26,6 @@ const { ndBilinen } = require('./filo.cjs');
 const ONBELLEK_MS = 60 * 1000;
 const ONBELLEK_TAVANI = 8;
 const SATIR_TAVANI = 50000;
-const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const CLUSTER_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const DURUMLAR = new Set([
   'var',
@@ -51,7 +48,7 @@ const SQL = `SELECT TOP ${SATIR_TAVANI} f.cluster, f.namespace, f.uygulama, f.al
        ${nd('kaynak.configmap')} AS nd_configmap, ${nd('kaynak.anahtar')} AS nd_anahtar
   FROM app_hub_ocp_filo f`;
 
-// Suzgec anahtari ('*' = tum cluster'lar, yoksa sirali cluster listesi) -> { at, deger }.
+// Suzgec anahtari (sirali cluster listesi) -> { at, deger }.
 const _onbellek = new Map();
 
 const isoMu = (d) => (d ? new Date(d).toISOString() : null);
@@ -191,13 +188,10 @@ function ozetle(satirlar, clusterIx, s = {}) {
 }
 
 /**
- * Cluster suzgeci -> sirali kucuk harf liste ya da null (suzgec yok). Bos ya da gecersiz liste HATA firlatir:
- * bos suzgec "hic networkDomain yok" diye sessizce okunmaz (cagiran okunamadi yazar).
+ * Cluster suzgeci -> sirali kucuk harf liste. Bos ya da gecersiz liste HATA firlatir: bos suzgec "hic
+ * networkDomain yok" diye sessizce okunmaz (cagiran okunamadi yazar).
  */
 function clusterSuzgeci(v) {
-  if (v == null) {
-    return null;
-  }
   if (!Array.isArray(v)) {
     throw new TypeError('networkDomain cluster suzgeci liste olmali');
   }
@@ -211,41 +205,21 @@ function clusterSuzgeci(v) {
 }
 
 /**
- * networkDomain ozetini okur. namespace / uygulama yoksa tum liste (suzgec anahtari basina 60 sn onbellek);
- * namespace / uygulama verilirse dogrudan sorgu. clusters: yalniz bu cluster'lar (or. ARK).
- * @param {{namespace?: string, uygulama?: string, fresh?: boolean, clusters?: string[]}} [filtre]
+ * Verilen cluster'larin networkDomain ozetini okur (suzgec basina 60 sn onbellek; fresh atlar).
+ * @param {{clusters?: string[], fresh?: boolean}} [filtre]
  * @param {{clusterIndeksi?: Function, aralikDk?: number}} [bag]
  */
-async function oku(filtre = {}, bag = {}) {
-  const { namespace, uygulama, fresh } = filtre;
-  const clusters = clusterSuzgeci(filtre.clusters);
-  const filtreli = !!(namespace || uygulama);
-  const anahtar = clusters ? clusters.join(',') : '*';
+async function oku({ clusters, fresh } = {}, bag = {}) {
+  const suzgec = clusterSuzgeci(clusters);
+  const anahtar = suzgec.join(',');
   const hazir = _onbellek.get(anahtar);
-  if (!filtreli && !fresh && hazir && Date.now() - hazir.at < ONBELLEK_MS) {
+  if (!fresh && hazir && Date.now() - hazir.at < ONBELLEK_MS) {
     return hazir.deger;
   }
   const db = require('../db/index.cjs');
-  const kosul = [];
-  const p = [];
-  if (clusters) {
-    const yer = clusters.map((c) => {
-      p.push(c);
-      return `$${p.length}`;
-    });
-    kosul.push(`f.cluster IN (${yer.join(', ')})`);
-  }
-  if (namespace) {
-    p.push(namespace);
-    kosul.push(`f.namespace = $${p.length}`);
-  }
-  if (uygulama) {
-    p.push(uygulama);
-    kosul.push(`f.uygulama = $${p.length}`);
-  }
-  const sql = kosul.length ? `${SQL} WHERE ${kosul.join(' AND ')}` : SQL;
+  const yer = suzgec.map((_c, sira) => `$${sira + 1}`).join(', ');
   const [{ rows }, clusterIx, sonKosu] = await Promise.all([
-    db.query(sql, p),
+    db.query(`${SQL} WHERE f.cluster IN (${yer})`, suzgec),
     (bag.clusterIndeksi || require('./veri.cjs').clusterIndeksi)().catch(() => new Map()),
     require('./filo.cjs')
       .sonKosuDurumu()
@@ -257,64 +231,18 @@ async function oku(filtre = {}, bag = {}) {
       ? { kosuId: sonKosu.kosuId, durum: sonKosu.durum, bitis: sonKosu.bitis }
       : null,
     kesildi: rows.length >= SATIR_TAVANI,
-    ...(clusters ? { clusterSuzgeci: clusters } : {}),
+    clusterSuzgeci: suzgec,
     uygulamalar: ozetle(rows, clusterIx, { aralikDk })
   };
-  if (!filtreli) {
-    _onbellek.delete(anahtar);
-    if (_onbellek.size >= ONBELLEK_TAVANI) {
-      _onbellek.delete(_onbellek.keys().next().value);
-    }
-    _onbellek.set(anahtar, { at: Date.now(), deger });
+  _onbellek.delete(anahtar);
+  if (_onbellek.size >= ONBELLEK_TAVANI) {
+    _onbellek.delete(_onbellek.keys().next().value);
   }
+  _onbellek.set(anahtar, { at: Date.now(), deger });
   return deger;
 }
 
-/** Sorgu parametresi: yok -> '', tek metin -> kendisi, dizi / nesne -> null (gecersiz). */
-function param(v) {
-  if (v === undefined) {
-    return '';
-  }
-  return typeof v === 'string' ? v.trim() : null;
-}
-
-/**
- * Ucu mevcut Application Hub router'ina baglar (yetki ve gorunurluk router'da: oturum + AppHub). GET oldugu icin
- * denetim katmanina (auditMutations) girmez.
- * @param {import('express').Router} router
- * @param {{AD_RE: RegExp, clusterIndeksi?: Function, aralikDk?: () => number}} bag
- */
-function mount(router, bag) {
-  router.get('/network-domain', async (req, res) => {
-    const namespace = param(req.query.namespace);
-    const uygulama = param(req.query.uygulama);
-    if (namespace === null || uygulama === null) {
-      return res.status(400).json({ ok: false, error: 'Geçersiz sorgu parametresi.' });
-    }
-    if (namespace && !NS_RE.test(namespace)) {
-      return res.status(400).json({ ok: false, error: 'Geçersiz namespace.' });
-    }
-    if (uygulama && !bag.AD_RE.test(uygulama)) {
-      return res.status(400).json({ ok: false, error: 'Geçersiz uygulama adı.' });
-    }
-    try {
-      const d = await oku(
-        { namespace, uygulama, fresh: req.query.fresh === '1' },
-        {
-          clusterIndeksi: bag.clusterIndeksi,
-          aralikDk: bag.aralikDk ? bag.aralikDk() : undefined
-        }
-      );
-      res.json({ ok: true, okundu: new Date().toISOString(), ...d });
-    } catch (e) {
-      console.warn(`[AppHub] networkDomain okunamadi: ${e?.message}`);
-      res.status(500).json({ ok: false, error: `networkDomain okunamadı: ${e?.message || e}` });
-    }
-  });
-}
-
 module.exports = {
-  mount,
   oku,
   ozetle,
   _ic: {

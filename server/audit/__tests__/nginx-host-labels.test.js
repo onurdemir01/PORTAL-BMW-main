@@ -278,7 +278,7 @@ test('NL9 API Envanteri etikete uyar; tek etiket kurali; denetim kablolamasi', (
   );
   // Denetim SPA matrisi / kapsam ucunun tanim basina etiket kablolamasi (servisAdi, addSvc, trafik
   // anahtari) 2026-12-01'de /nginx-spa ve /nginx-spa-coverage ile kalkti; tanim basina kural
-  // nginx-locations.cjs'te yasiyor (NL10).
+  // spa-rp.cjs'te yasiyor (NL10).
   const d = oku('server/audit/denetim.cjs');
   assert.equal(Buffer.from(d).includes(0), false, 'denetim.cjs ham NUL bayti tasimamali');
   assert.match(

@@ -203,13 +203,12 @@ const eslenikTuru = (v) => {
   return ESLENIK_TURLERI.has(t) ? t : null;
 };
 
-/** Istek -> eslenik listesi suzgeci (degerler kirpilir; bilinmeyen tur eski cagri sayilir). */
+/** Istek -> eslenik listesi suzgeci (degerler kirpilir; tur yok ya da bilinmiyorsa ORTAM_ICI). */
 function eslenikSuzgeci(q) {
   const M = (v, n) => String(v == null ? '' : v).slice(0, n);
   return {
     kosu: q.kosu,
-    tur: eslenikTuru(q.tur),
-    tumu: q.tumu === '1',
+    tur: eslenikTuru(q.tur) || 'ORTAM_ICI',
     q: M(q.q, 100),
     ortam: M(q.ortam, 2000),
     karar: M(q.karar, 300),
@@ -738,11 +737,7 @@ function mount(router, { launch, audit } = {}) {
     if (gorunum === 'sunucular') {
       return sorgu.hostlar({ kosu: q.kosu });
     }
-    const r = await sorgu.eslenikler({
-      ...eslenikSuzgeci(q),
-      tur: eslenikTuru(q.tur) || 'ORTAM_ICI',
-      limit: null
-    });
+    const r = await sorgu.eslenikler({ ...eslenikSuzgeci(q), limit: null });
     return r.satirlar;
   }
 

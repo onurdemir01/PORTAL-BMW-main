@@ -41,8 +41,9 @@ const AppSearchStep: React.FC<{
       opsxApi
         .searchApps(search)
         .then((r) => {
-          setApps(r.apps);
-          setFallbackMode(r.fallbackMode);
+          const liste = r.apps ?? [];
+          setApps(liste);
+          setFallbackMode(!!r.fallbackMode);
           const hedef = otomatikRef.current;
           if (hedef === null) {
             return;
@@ -51,15 +52,15 @@ const AppSearchStep: React.FC<{
           if (search !== hedef) {
             return;
           }
-          const tam = tekTamEslesme(r.apps, hedef);
+          const tam = tekTamEslesme(liste, hedef);
           if (tam) {
             onSelectRef.current(tam);
             return;
           }
           setOnDolumNotu(
-            r.apps.length === 0
+            liste.length === 0
               ? `“${hedef}” envanterde bulunamadı — uygulamayı arayıp seçin.`
-              : `“${hedef}” için ${r.apps.length} eşleşme var — işlem yapılacak uygulamayı seçin.`
+              : `“${hedef}” için ${liste.length} eşleşme var — işlem yapılacak uygulamayı seçin.`
           );
         })
         .catch((err) => setError(err instanceof Error ? err.message : String(err)))

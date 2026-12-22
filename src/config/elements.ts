@@ -1,14 +1,14 @@
 // src/config/elements.ts — Kontrol edilebilir arayüz elemanlarının TEK kaynağı (frontend).
 //
-// Önceden bu bilgi 5 ayrı yerde tekrarlanıyordu (Sidebar ALL_NAV_ITEMS+NAV_GROUPS, App.tsx
-// route'ları, DashboardPage OTHER_TOOLS, admin PageVisibilityTab PAGES, backend
-// DEFAULT_VISIBILITY+seed). Artık nav (Sidebar) ve görünürlük ağacı (admin) buradan türetilir.
+// Önceden bu bilgi birkaç yerde tekrarlanıyordu (Sidebar, App.tsx route'ları, DashboardPage,
+// admin PageVisibilityTab, backend seed). Artık nav (Sidebar) ve görünürlük ağacı (admin)
+// buradan türetilir.
 // Element anahtarları backend `portal_elements.element_key` ile BİREBİR aynıdır (bkz.
 // server/db/mssql-setup.cjs ELEMENT_SEED) — böylece canSee/canViewPage ve sunucu-tarafı
 // requireVisible aynı anahtarı paylaşır.
 
 export interface PageElement {
-  // element_key (aynı zamanda page-visibility anahtarı)
+  // element_key (portal_elements anahtarı)
   id: string;
   label: string;
   route: string;

@@ -163,11 +163,6 @@ const KAPALI_TASARIM = [
     dosya: 'server/logx/v2/index.cjs',
     satir: /explainVisibility/,
     neden: 'yalniz tani metni uretir (izin vermez); hata adim olarak yazilir'
-  },
-  {
-    dosya: 'server/opsx/index.cjs',
-    satir: /requireVisiblePrefix/,
-    neden: "OpsX baska ekibin alani (yalniz incelenir); ayni duzeltme PR'da oneri olarak yazili"
   }
 ];
 
@@ -211,7 +206,7 @@ test('GY4 bekci: visibility.cjs yukleyen catch fail-open degil', () => {
     });
   }
   assert.deepEqual(acik, [], 'gorunurluk motoru yuklenemezse acik kalan uclar');
-  assert.ok(KAPALI_TASARIM.length <= 5, 'kapali-tasarim listesi buyudu');
+  assert.ok(KAPALI_TASARIM.length <= 4, 'kapali-tasarim listesi buyudu');
   for (const k of KAPALI_TASARIM) {
     assert.ok(k.neden.length > 20, `${k.dosya}: gerekce yok`);
   }

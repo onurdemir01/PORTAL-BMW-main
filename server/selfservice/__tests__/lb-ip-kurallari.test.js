@@ -191,8 +191,7 @@ test('LB8 GERCEK selfservice ucu', async (t) => {
   stub('audit/index.cjs', { auditMutations: () => (_q, _s, n) => n() });
   stub('selfservice/store.cjs', {
     loadSelfServiceStore: async () => {},
-    readGroups: () => [],
-    updateGroup: async () => null
+    readGroups: () => []
   });
   stub('inventory/mssql.cjs', {
     sql: { NVarChar: () => 'nv' },

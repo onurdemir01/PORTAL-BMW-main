@@ -31,7 +31,6 @@
     "kurumsal:derle": "node scripts/kurumsal-derle.cjs",
     "preflight": "node scripts/preflight.cjs",
     "migrate": "node server/db/migrate.cjs",
-    "db:seed": "node server/db/seed.cjs",
     "playbook:rev": "node scripts/playbook-rev.cjs",
     "tls:dene": "node scripts/test-tls.cjs"
   },

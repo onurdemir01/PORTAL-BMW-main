@@ -21,7 +21,7 @@ const KULLANIM = Object.freeze({
   system_health_overview: AI,
   web_server_status: AI,
   service_status_check: AI,
-  ocp_pod_status: 'LogX > OpenShift Pod Durumu ve AI Analist',
+  ocp_pod_status: 'Admin > OCP Yapılandırma (Pod Durumu) ve AI Analist',
   logx_legacy_discovery: 'LogX (Legacy log keşfi)',
   logx_legacy_transfer: 'LogX (Legacy log aktarımı)',
   logx_ocp_namespace_discovery: 'LogX ve ScaleX (OpenShift namespace keşfi)',

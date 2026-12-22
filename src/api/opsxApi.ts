@@ -3,7 +3,7 @@
 // LogX log İNDİRİR; OpsX uygulama üzerinde İŞLEM yapar (restart/stop/start).
 // Uygulama listesi ve cluster kataloğu LogX ile AYNI kaynaktan gelir (backend
 // server/opsx/index.cjs bunları yeniden kullanır) — burada ayrı bir gerçek yok.
-import { safeJson } from './http';
+import { okJson, safeJson } from './http';
 
 const BASE = '/api/opsx';
 
@@ -230,6 +230,14 @@ export interface OpsxJvmDiscoveryStatus {
   status: string;
   message?: string;
   jvms?: OpsxJvm[];
+  /** Listelenmeyen JVM'ler (size kapalı uygulama): sayı, ad değil. */
+  uyarilar?: string[];
+}
+
+/** Dump'ın dayandığı JVM keşfi işi: sunucu PID'leri bu işin sonucuyla doğrular. */
+export interface OpsxJvmKesfi {
+  serverId: number;
+  jobId: number;
 }
 
 // dumpLegacy'nin pidMap'inde host başına gönderilen her JVM seçimi — OpsxJvm'in
@@ -430,16 +438,12 @@ export interface WasRunStatus {
 const WAS = `${BASE}/was`;
 
 export const opsxWasApi = {
-  // NOAPP satırları ve (Admin değilseniz) kısıtlı uygulamalar listelenmez.
-  searchApps: (
-    search: string
-  ): Promise<{ ok: boolean; apps?: string[]; truncated?: boolean; message?: string }> =>
-    fetch(`${WAS}/apps?search=${encodeURIComponent(search)}`).then(safeJson),
+  // NOAPP satırları ve (Admin değilseniz) kısıtlı uygulamalar listelenmez. İki liste de KATI (okJson).
+  searchApps: (search: string): Promise<{ ok: boolean; apps?: string[]; truncated?: boolean }> =>
+    fetch(`${WAS}/apps?search=${encodeURIComponent(search)}`).then(okJson),
 
-  getHosts: (
-    app: string
-  ): Promise<{ ok: boolean; hosts?: WasHost[]; maxDiscoverHosts?: number; message?: string }> =>
-    fetch(`${WAS}/hosts?app=${encodeURIComponent(app)}`).then(safeJson),
+  getHosts: (app: string): Promise<{ ok: boolean; hosts?: WasHost[]; maxDiscoverHosts?: number }> =>
+    fetch(`${WAS}/hosts?app=${encodeURIComponent(app)}`).then(okJson),
 
   // Salt okunur keşif. `hosts` verilmezse uygulamanın tüm Linux sunucuları (en çok 10).
   discover: (app: string, hosts?: string[]): Promise<WasDiscoverLaunch> =>
@@ -512,31 +516,34 @@ export const opsxApi = {
       body: JSON.stringify({ smart })
     }).then(safeJson),
 
+  // LİSTE uçları KATI ayrıştırılır (okJson; Telnet ve FileX ile aynı): başarısız yanıtta reddeder, adım
+  // sunucunun mesajını gösterir. safeJson gövdeyi döndürürdü, `setHosts(undefined)` sayfayı düşürürdü.
+
   // Uygulama arama — LogX legacy ile aynı kaynak; DB erişilemezse fallbackMode=true
   // ile son bilinen snapshot döner.
   searchApps: (search: string): Promise<{ ok: boolean; apps: string[]; fallbackMode: boolean }> =>
-    fetch(`${BASE}/apps?search=${encodeURIComponent(search)}`).then(safeJson),
+    fetch(`${BASE}/apps?search=${encodeURIComponent(search)}`).then(okJson),
 
-  // Seçilen uygulamanın bulunduğu sunucular (host + ortam).
+  // Seçilen uygulamanın bulunduğu sunucular (host + ortam). Kısıtlı uygulamada ret: kimin izinli olduğu yazar.
   getHosts: (app: string): Promise<{ ok: boolean; hosts: OpsxHost[] }> =>
-    fetch(`${BASE}/hosts?app=${encodeURIComponent(app)}`).then(safeJson),
+    fetch(`${BASE}/hosts?app=${encodeURIComponent(app)}`).then(okJson),
 
   // OpenShift ortam/cluster ağacı — LogX'in kataloğunun aynısı. tree[env][tenant] = [cluster_name,...]
   // Openshift bacağında artık yalnız env + tenant (oc_cluster) seçilir, tek tek cluster_name değil —
   // gerçek playbook zaten tenant_env grubundaki TÜM cluster'ları geziyor.
   getClusters: (): Promise<{ ok: boolean; tree: Record<string, Record<string, string[]>> }> =>
-    fetch(`${BASE}/clusters`).then(safeJson),
+    fetch(`${BASE}/clusters`).then(okJson),
 
   // Desteklenen işlemler sunucudan gelir (ön yüz hardcode etmesin).
   getOperations: (): Promise<{ ok: boolean; operations: OpsxOperationDef[] }> =>
-    fetch(`${BASE}/operations`).then(safeJson),
+    fetch(`${BASE}/operations`).then(okJson),
 
   // Openshift_Inventory'den, seçilen env/tenant'a ait cluster'larda görülmüş namespace'ler.
   // Kullanıcı bunlardan seçebilir ya da bilmiyorsa serbest metin girebilir.
   getOcpNamespaces: (env: string, tenant: string): Promise<{ ok: boolean; namespaces: string[] }> =>
     fetch(
       `${BASE}/ocp/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}`
-    ).then(safeJson),
+    ).then(okJson),
 
   // Namespace seçildiğinde otomatik dolan, SADECE listeden seçilebilen uygulama dropdown'u.
   getOcpApps: (
@@ -546,7 +553,7 @@ export const opsxApi = {
   ): Promise<{ ok: boolean; apps: string[] }> =>
     fetch(
       `${BASE}/ocp/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&namespace=${encodeURIComponent(namespace)}`
-    ).then(safeJson),
+    ).then(okJson),
 
   // Openshift bacağındaki işlem butonları (restart/threaddump/heapdump/tcpdump) — hangisi aktif sunucudan gelir.
   // env/tenant verilirse sunucu her işleme `blocked` ekler (geçici production kapısı).
@@ -562,7 +569,7 @@ export const opsxApi = {
       q.set('tenant', tenant);
     }
     const qs = q.toString();
-    return fetch(`${BASE}/ocp/operations${qs ? `?${qs}` : ''}`).then(safeJson);
+    return fetch(`${BASE}/ocp/operations${qs ? `?${qs}` : ''}`).then(okJson);
   },
 
   // İşlemi tetikler. AWX job template'i tanımlı değilse sunucu 501 + açıklayıcı
@@ -648,18 +655,20 @@ export const opsxApi = {
   // template tanımlı değilse 501 döner. pidMap: kullanıcının JVM keşfinde seçtiği
   // {HOST: [{pid,jbossMajor}, ...]} eşlemesi — bir host'ta birden fazla JVM seçilmişse o
   // host için birden fazla dump üretilir; jbossMajor playbook'un hangi SABİT JDK yolunu
-  // (/usr/jboss/ | /usr/jboss8/) kullanacağını belirler.
+  // (/usr/jboss/ | /usr/jboss8/) kullanacağını belirler. kesif: PID'lerin geldiği keşif işi;
+  // sunucu, o işin sonucunda olmayan PID'i reddeder.
   dumpLegacy: (
     application: string,
     hosts: string[],
     dumpType: OpsxDumpType,
     pidMap: Record<string, OpsxPidSelection[]>,
+    kesif: OpsxJvmKesfi,
     hostMajors?: string[]
   ): Promise<OpsxDumpLaunchResult> =>
     fetch(`${BASE}/dump/legacy`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ application, hosts, dumpType, pidMap, hostMajors })
+      body: JSON.stringify({ application, hosts, dumpType, pidMap, kesif, hostMajors })
     }).then(safeJson),
 
   // Seçili namespace'lerdeki (birden fazla olabilir) pod'ları listelemek için anlık bir

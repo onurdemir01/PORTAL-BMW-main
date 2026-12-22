@@ -10,8 +10,8 @@
 # degisimi (mv, anlik) → start. Kesinti = stop + node acilisi (saniyeler).
 #
 # Kullanim: source "$(dirname "$0")/stage-lib.sh"  (release*.sh icinden)
-#   stage_carry_persistent  <eski_agac> <yeni_agac>   .env.*, server/data, ocp-clusters.json,
-#                                                      sertifikalar, logs (PID/kilit) tasinir
+#   stage_carry_persistent  <eski_agac> <yeni_agac>   .env.*, server/data, sertifikalar,
+#                                                      logs (PID/kilit) tasinir
 #   stage_bagimlilik_ve_build <agac>                  bagimliliklar + build; sonunda agacta
 #                                                      GELISTIRME PAKETI KALMAZ (asagida)
 #   stage_swap_and_start    <env> <eski_agac> <yeni_agac> <deploy_dir> <keep_prev>
@@ -30,7 +30,6 @@ stage_carry_persistent() {
     cp -a "$f" "$dst/" 2>/dev/null || true
   done
   shopt -u nullglob dotglob
-  [[ -f "$src/server/ansible/ocp-clusters.json" ]] && { mkdir -p "$dst/server/ansible"; cp -a "$src/server/ansible/ocp-clusters.json" "$dst/server/ansible/"; }
   [[ -d "$src/server/data" ]] && { mkdir -p "$dst/server"; cp -a "$src/server/data" "$dst/server/"; }
   # sertifika/anahtar dosyalari (nerede olursa olsun; node_modules/dist/.git haric)
   while IFS= read -r f; do

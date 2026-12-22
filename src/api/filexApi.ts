@@ -36,6 +36,8 @@ export interface FilexHostResult {
 export interface FilexResult {
   overall_status: 'success' | 'partial' | 'failed';
   hosts: FilexHostResult[];
+  /** Kısıtlı bir uygulamanın klasöründe olduğu için gizlenen dosya sayısı (ad gönderilmez). */
+  hiddenAppFiles?: number;
 }
 
 export interface FilexRunResult {

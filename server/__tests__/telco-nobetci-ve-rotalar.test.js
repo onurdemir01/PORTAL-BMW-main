@@ -3,7 +3,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const fs = require('node:fs');
 const express = require('express');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
@@ -35,7 +34,6 @@ function restoreModules(backups, targetRels = []) {
 test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift + legacy), job-status, cancel', async (t) => {
   const backups = new Map();
   let templateOk = true;
-  let restrictAllowed = true;
   const inserts = [];
 
   setMockModule(
@@ -78,14 +76,7 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
   setMockModule(
     '../logx/v2/restrictions.cjs',
     {
-      assertAllowed: async () => {
-        if (!restrictAllowed) {
-          throw Object.assign(new Error('kisitli'), { status: 403 });
-        }
-      },
-      evaluate: async () => ({ allowed: restrictAllowed, rows: [{ rule: 'deny' }] }),
-      redAyrintisi: async () => ({ reason: 'restricted' }),
-      denyMessage: () => 'Namespace kisitli.'
+      assertAllowed: async () => {}
     },
     backups
   );
@@ -457,20 +448,6 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
     backups
   );
   setMockModule(
-    '../duty-roster/index.cjs',
-    {
-      readDutyRoster: () => [
-        {
-          date: new Date().toISOString().slice(0, 10),
-          firstName: 'Fallback',
-          lastName: 'User',
-          phone: '111'
-        }
-      ]
-    },
-    backups
-  );
-  setMockModule(
     '../ansible/runner.cjs',
     {
       clearTokenCache: () => {}
@@ -616,10 +593,6 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
   r = await fetch(`${base}/api/nobetci/list?month=${curMonth}`);
   assert.equal((await r.json()).records.length, 1);
 
-  assert.equal((await fetch(`${base}/api/admin/nobetci/source-status`)).status, 403);
-  r = await fetch(`${base}/api/admin/nobetci/source-status`, { headers: { 'x-role': 'Admin' } });
-  assert.equal((await r.json()).currentSource, 'api_live');
-
   assert.equal(
     (
       await fetch(`${base}/api/admin/cache/nobetci`, {
@@ -665,8 +638,6 @@ test('server/auth/visibility-routes HTTP routes and helpers', async (t) => {
   setMockModule(
     '../auth/visibility.cjs',
     {
-      readVisibility: async () => ({ Denetim: ['Admin'] }),
-      writeVisibility: async () => ({ ok: true, failed: [] }),
       bumpVersion: () => {
         version++;
       },
@@ -786,16 +757,6 @@ test('server/auth/visibility-routes HTTP routes and helpers', async (t) => {
     'Denetim'
   );
 
-  assert.equal(
-    (
-      await fetch(`${base}/api/visibility/pages`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ visibility: { Denetim: ['Admin'] } })
-      })
-    ).status,
-    200
-  );
   assert.equal(
     (
       await fetch(`${base}/api/visibility/denetim-access`, {

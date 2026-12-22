@@ -4,8 +4,7 @@
 // kilitler yalnız kullanıcıya yol gösterir.
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
-import { ansibleApi } from '@/api/ansibleApi';
-import { generateScenarios } from '@/utils/ssTestScenarios';
+import { ansibleApi, type SurveyField } from '@/api/ansibleApi';
 import {
   ssTasimaApi,
   type AlanFarki,
@@ -19,6 +18,14 @@ const GEREKCE_EN_AZ = 10;
 const IZLEME_ARALIK_MS = 5000;
 const IZLEME_SURE_MS = 10 * 60 * 1000;
 const BITTI = ['successful', 'failed', 'error', 'canceled'];
+
+/** Deneme koşusunun başlangıç girdisi: her alan kendi varsayılanıyla, yoksa ilk seçenekle.
+ *  Gizli alanları sunucu doldurur (resolveLaunchExtraVars), buraya yazılmaz. */
+function varsayilanGirdi(alanlar: SurveyField[]): Record<string, string> {
+  return Object.fromEntries(
+    alanlar.filter((f) => !f.hidden).map((f) => [f.name, f.defaultValue || f.choices?.[0] || ''])
+  );
+}
 
 function deger(v: unknown): string {
   if (v === null || v === undefined) {
@@ -274,17 +281,14 @@ export function DenemePenceresi({
 
   useEffect(() => {
     let canli = true;
-    // Başlangıç değeri hedef survey'den (mekanik varsayılan senaryo); okunamazsa {} kalır.
+    // Başlangıç değeri hedef survey'in varsayılanlarından; okunamazsa {} kalır.
     ansibleApi
       .surveySpecAdmin(to, toT)
       .then((r) => {
         if (!canli || !r || !r.ok || !Array.isArray(r.fields)) {
           return;
         }
-        const s = generateScenarios(r.fields, r.surveyEnabled !== false)[0];
-        if (s) {
-          setMetin(JSON.stringify(s.extraVars, null, 2));
-        }
+        setMetin(JSON.stringify(varsayilanGirdi(r.fields), null, 2));
       })
       .catch(() => {});
     return () => {

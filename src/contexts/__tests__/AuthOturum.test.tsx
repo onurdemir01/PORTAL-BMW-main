@@ -165,9 +165,6 @@ async function sahteAg(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   if (url === '/api/visibility/version') {
     return json({ ok: true, version: 1 });
   }
-  if (url === '/api/visibility/pages') {
-    return json({ ok: true, visibility: {} });
-  }
   return json({ ok: true });
 }
 

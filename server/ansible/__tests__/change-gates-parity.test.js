@@ -554,7 +554,7 @@ test('openSmartTicket: auditAction verilmezse denetim kaydi YAZILMAZ', async () 
     assert.equal(
       calls.filter((c) => c[0] === 'audit').length,
       0,
-      'ss/test/run ve poller yolu bu denetimi yazMAZ — eski davranis'
+      'deneme kosusu ve poller yolu bu denetimi yazMAZ — eski davranis'
     );
   });
 });

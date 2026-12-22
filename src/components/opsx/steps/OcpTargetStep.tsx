@@ -78,6 +78,9 @@ const OcpTargetStep: React.FC<{
 
   const [appOptions, setAppOptions] = useState<string[]>([]);
   const [appsLoading, setAppsLoading] = useState(false);
+  // Okunamayan ya da kısıtlı liste "kayıt yok" diye görünmesin: sunucunun sebebi yazılır.
+  const [namespaceHatasi, setNamespaceHatasi] = useState<string | null>(null);
+  const [appHatasi, setAppHatasi] = useState<string | null>(null);
   // Son eklenen çift: kullanıcı tıklamasının bir şey yaptığını GÖRSÜN (kısa süre vurgulanır).
   const [sonEklenen, setSonEklenen] = useState<string | null>(null);
 
@@ -87,7 +90,7 @@ const OcpTargetStep: React.FC<{
     opsxApi
       .getClusters()
       .then((r) => {
-        setTree(r.tree);
+        setTree(r.tree ?? {});
         const os = onSecimRef.current;
         if (!os || os.asama !== 'env') {
           return;
@@ -126,6 +129,7 @@ const OcpTargetStep: React.FC<{
       setSettledNamespace('');
       setNamespaceLocked(false);
       setNamespaceOptions([]);
+      setNamespaceHatasi(null);
       setAppOptions([]);
       if (!env || !tenant) {
         return;
@@ -164,11 +168,12 @@ const OcpTargetStep: React.FC<{
         }
         setNamespaceOptions(r.namespaces || []);
         onSecimNamespace(r.namespaces || []);
-      } catch {
+      } catch (err) {
         if (!alive()) {
           return;
         }
         setNamespaceOptions([]);
+        setNamespaceHatasi(err instanceof Error ? err.message : String(err));
         onSecimNamespace([]);
       }
     },
@@ -186,6 +191,7 @@ const OcpTargetStep: React.FC<{
   useAsyncEffect(
     async (alive) => {
       setAppOptions([]);
+      setAppHatasi(null);
       if (!env || !tenant || !settledNamespace) {
         return;
       }
@@ -224,11 +230,12 @@ const OcpTargetStep: React.FC<{
         }
         setAppOptions(r.apps || []);
         onSecimUygulama(r.apps || []);
-      } catch {
+      } catch (err) {
         if (!alive()) {
           return;
         }
         setAppOptions([]);
+        setAppHatasi(err instanceof Error ? err.message : String(err));
         onSecimUygulama([]);
       } finally {
         if (alive()) {
@@ -284,8 +291,7 @@ const OcpTargetStep: React.FC<{
   if (envs.length === 0) {
     return (
       <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-800">
-        Henüz hiç cluster tanımlanmamış — admin panelinden "LogX v2 Yapılandırma" sekmesinden
-        eklenmeli.
+        Henüz hiç cluster tanımlanmamış — Admin &gt; OCP Yapılandırma ekranından eklenmeli.
       </div>
     );
   }
@@ -426,11 +432,20 @@ const OcpTargetStep: React.FC<{
                 className="w-full px-3 py-2 text-sm font-mono border border-[var(--border)] rounded-xl outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition"
               />
             )}
-            {namespaceOptions.length === 0 && (
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Bu cluster için envanterde henüz namespace kaydı yok — bildiğiniz namespace'i
-                yazabilirsiniz.
+            {namespaceHatasi ? (
+              <p
+                data-testid="opsx-namespace-hatasi"
+                className="mt-1 text-[11px] text-[var(--status-danger-text)]"
+              >
+                Namespace listesi okunamadı: {namespaceHatasi}
               </p>
+            ) : (
+              namespaceOptions.length === 0 && (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Bu cluster için envanterde henüz namespace kaydı yok — bildiğiniz namespace'i
+                  yazabilirsiniz.
+                </p>
+              )
             )}
           </div>
 
@@ -459,6 +474,13 @@ const OcpTargetStep: React.FC<{
               </button>
               {appsLoading ? (
                 <div className="text-xs text-[var(--text-muted)] py-2">Uygulamalar yükleniyor…</div>
+              ) : appHatasi ? (
+                <p
+                  data-testid="opsx-uygulama-hatasi"
+                  className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2"
+                >
+                  {appHatasi}
+                </p>
               ) : appOptions.length === 0 ? (
                 <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
                   Bu namespace için envanterde uygulama bulunamadı (yalnız batch / job çalışıyor

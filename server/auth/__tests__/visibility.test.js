@@ -9,10 +9,7 @@ const db = require('../../db/index.cjs');
 const {
   _decide: decide,
   _buildRuleIndex: buildRuleIndex,
-  requireVisiblePrefix,
-  writeVisibility,
-  readVisibility,
-  DEFAULT_VISIBILITY
+  requireVisiblePrefix
 } = require('../visibility.cjs');
 
 function mockRes() {
@@ -149,49 +146,6 @@ test('requireVisiblePrefix: exempt olmayan yol, session/secret yoksa 401 (auth z
   // Bu yol da OTURUM 401'idir: imzasiz kalirsa istemci kapisi burada ateslenmez
   // ve sayfa-onekli uclar 401 firtinasina katki vermeye devam ederdi.
   assert.equal(res.headers['x-portal-session'], 'expired');
-});
-
-// ── Legacy sayfa-gorunurlugu: writeVisibility per-row hata izolasyonu (review.md #15) ──
-// auth/index.cjs'ten buraya tasindiktan sonra, bir sayfanin DB yazimi basarisiz olsa bile
-// digerleri etkilenmemeli VE hangi sayfalarin basarisiz oldugu caller'a raporlanmali
-// (eskiden ilk hata donguyu sessizce kesip kismi/tutarsiz durum birakiyordu).
-test('writeVisibility(): bir sayfanin yazimi basarisiz olsa da digerleri yazilir, failed listesi doner', async (t) => {
-  const written = [];
-  t.mock.method(db, 'query', async (sql, params) => {
-    if (/^UPDATE/.test(sql)) {
-      if (params[1] === 'Ansible') {
-        throw new Error('simüle DB hatası');
-      }
-      written.push(params[1]);
-      return { rowCount: 1 };
-    }
-    return { rows: [] };
-  });
-  const result = await writeVisibility({
-    Dashboard: ['Admin', 'User'],
-    Ansible: ['Admin'],
-    LogX: ['Admin', 'User']
-  });
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.failed, ['Ansible']);
-  assert.deepEqual(
-    written,
-    ['Dashboard', 'LogX'],
-    'basarisiz sayfa disindaki yazimlar etkilenmemeli'
-  );
-});
-
-test('writeVisibility(): hicbir hata yoksa ok=true, failed=[]', async (t) => {
-  t.mock.method(db, 'query', async (sql) => (/^UPDATE/.test(sql) ? { rowCount: 1 } : { rows: [] }));
-  const result = await writeVisibility({ Dashboard: ['Admin', 'User'] });
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.failed, []);
-});
-
-test('readVisibility(): DB bossa DEFAULT_VISIBILITY doner', async (t) => {
-  t.mock.method(db, 'query', async () => ({ rows: [] }));
-  const v = await readVisibility();
-  assert.deepEqual(v, DEFAULT_VISIBILITY);
 });
 
 // canSeeKayitli (2026-12-10, Crypto Hub prod goruntuleme incelemesi): kayitsiz oge canSee'de ACIK,

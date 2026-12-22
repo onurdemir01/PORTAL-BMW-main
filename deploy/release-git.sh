@@ -16,8 +16,8 @@
 #   ./deploy/release-git.sh <dev|test|qa|prod> [branch]
 #   (branch verilmezse "main" varsayilir)
 #
-# NOT: .env.<env>, server/ansible/ocp-clusters.json, server/data/ ve sertifikalar git'te
-# yoktur; stage_carry_persistent bunlari eski agactan yeni agaca kopyalar.
+# NOT: .env.<env>, server/data/ ve sertifikalar git'te yoktur; stage_carry_persistent
+# bunlari eski agactan yeni agaca kopyalar.
 set -euo pipefail
 
 # PORTAL_BASE_DIR ile ikinci bir ornek (DEV) ayri agacta kurulur: PORTAL_BASE_DIR=/vhosting8/bmw_portal_dev

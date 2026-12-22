@@ -51,32 +51,9 @@ const OCO_EK_BILGI_DDL = `
       )`;
 
 const TABLES = [
-  {
-    name: 'inventory_hosts',
-    sql: `
-      CREATE TABLE inventory_hosts (
-        id                 INT IDENTITY(1,1) PRIMARY KEY,
-        hostname           NVARCHAR(255) NOT NULL,
-        fqdn               NVARCHAR(255),
-        ip                 NVARCHAR(45) NOT NULL,
-        environment        NVARCHAR(50),
-        product_type       NVARCHAR(100),
-        middleware_type    NVARCHAR(100),
-        middleware_version NVARCHAR(50),
-        port               INT NOT NULL DEFAULT 1111,
-        is_active          BIT NOT NULL DEFAULT 1,
-        notes              NVARCHAR(MAX),
-        server_type        NVARCHAR(50) DEFAULT 'generic',
-        created_at         DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        updated_at         DATETIME2 NOT NULL DEFAULT GETUTCDATE()
-      )`
-  },
-  // logx_permissions ve logx_sessions (eski port-1111 proxy'nin fail-closed per-host ACL'i
-  // ve proxy oturumlari) Faz 7 kesiminde KALDIRILDI — LogX v2 varsayilan-acik
-  // logx_v2_restrictions modelini ve request-tabanli job takibini kullaniyor. Mevcut
-  // production DB'de bu tablolar varsa dokunulmadi (yalnizca bundan boyle
-  // olusturulmuyor/yonetilmiyor) — canli veri kaybi riski tasiyan bir DROP TABLE hicbir
-  // zaman burada calistirilmaz.
+  // logx_permissions ve logx_sessions (eski port-1111 proxy'nin host basina izin listesi ve
+  // oturumlari) burada olusturulmaz; eski kurulumda kaldilarsa asagidaki "olu tablolar"
+  // adimi onlari dusurur.
   {
     name: 'logx_audit_logs',
     sql: `
@@ -707,19 +684,6 @@ const TABLES = [
   },
   // ── Genel yapilandirma tablolari (eskiden server/data/*.json dosyalariydi) ──────
   {
-    // Eskiden server/data/page-visibility.json — hangi sayfanin hangi rollere
-    // gorunecegi (bkz. server/auth/index.cjs readVisibility/writeVisibility).
-    name: 'page_visibility',
-    sql: `
-      CREATE TABLE page_visibility (
-        id         INT IDENTITY(1,1) PRIMARY KEY,
-        page_name  NVARCHAR(100) NOT NULL,
-        roles      NVARCHAR(200) NOT NULL,
-        updated_at DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        UNIQUE(page_name)
-      )`
-  },
-  {
     // Eskiden server/data/user-roles.json — LDAP grup uyeliginin uzerine yazan
     // per-kullanici manuel rol atamasi (bkz. server/auth/index.cjs).
     name: 'user_role_overrides',
@@ -870,7 +834,7 @@ const TABLES = [
       )`
   },
   {
-    // JSON-dosya config depolarinin DB yansimasi (links/selfservice/duty-roster/ocp-clusters).
+    // JSON-dosya config depolarinin DB yansimasi (links / selfservice).
     // Her store'un TUM icerigi tek bir JSON blob satiri olarak tutulur; eski mirror yazicisi
     // kaldirildi, mevcut store'lar artik dogrudan bu tabloyu kullanir.
     name: 'portal_config_blobs',
@@ -1831,18 +1795,6 @@ const TABLES = [
       )`
   },
   {
-    // Self-service agacinin kok seviyesi (eskiden server/data/selfservice.json).
-    name: 'selfservice_tabs',
-    sql: `
-      CREATE TABLE selfservice_tabs (
-        id         NVARCHAR(64) NOT NULL PRIMARY KEY,
-        name       NVARCHAR(255) NOT NULL,
-        section    NVARCHAR(20) NOT NULL DEFAULT 'smart',
-        sort_order INT NOT NULL DEFAULT 0,
-        updated_at DATETIME2 NOT NULL DEFAULT GETUTCDATE()
-      )`
-  },
-  {
     // eskiden Smart/Ansible/Digerleri src/components/SelfServicePage.tsx
     // icinde HARDCODED bir TOP_TABS sabitiydi (acikca yasaklanan durum).
     // Artik ust-seviye grup KATALOGU burada — seed migration mevcut 3 degeri ekler
@@ -1862,54 +1814,6 @@ const TABLES = [
       )`
   },
   {
-    name: 'selfservice_subtabs',
-    sql: `
-      CREATE TABLE selfservice_subtabs (
-        id         NVARCHAR(64) NOT NULL PRIMARY KEY,
-        tab_id     NVARCHAR(64) NOT NULL,
-        name       NVARCHAR(255) NOT NULL,
-        sort_order INT NOT NULL DEFAULT 0,
-        updated_at DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        FOREIGN KEY (tab_id) REFERENCES selfservice_tabs(id) ON DELETE CASCADE
-      )`
-  },
-  {
-    name: 'selfservice_items',
-    sql: `
-      CREATE TABLE selfservice_items (
-        id              NVARCHAR(64) NOT NULL PRIMARY KEY,
-        subtab_id       NVARCHAR(64) NOT NULL,
-        tab_id          NVARCHAR(64) NOT NULL,
-        title           NVARCHAR(255) NOT NULL,
-        sort_order      INT NOT NULL DEFAULT 0,
-        info            NVARCHAR(MAX),
-        go_url          NVARCHAR(1000),
-        request_example NVARCHAR(MAX),
-        details         NVARCHAR(MAX),
-        sample_type     NVARCHAR(10) NOT NULL DEFAULT 'text',
-        sample_value    NVARCHAR(MAX),
-        extra           NVARCHAR(MAX),
-        updated_at      DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        FOREIGN KEY (subtab_id) REFERENCES selfservice_subtabs(id) ON DELETE CASCADE
-      )`
-  },
-  {
-    // Eskiden server/data/duty-roster.json — merge anahtari (duty_date, email) dosyadaki
-    // date::lower(email) stableKey semantigiyle birebir ayni.
-    name: 'duty_roster',
-    sql: `
-      CREATE TABLE duty_roster (
-        id         NVARCHAR(64) NOT NULL PRIMARY KEY,
-        duty_date  DATE NOT NULL,
-        first_name NVARCHAR(100) NOT NULL DEFAULT '',
-        last_name  NVARCHAR(100) NOT NULL DEFAULT '',
-        phone      NVARCHAR(50) NOT NULL DEFAULT '',
-        email      NVARCHAR(255) NOT NULL DEFAULT '',
-        updated_at DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        UNIQUE(duty_date, email)
-      )`
-  },
-  {
     // nobetci/index.cjs'in bellek-ici cache'inin (NOBETCI_LIST_CACHE)
     // YANINDA (yerine degil) DB-yazma katmani: restart sonrasi harici gbnys API'si henuz
     // cevap vermemisse, en son basarili sonuc buradan okunur (bkz. server/nobetci/index.cjs).
@@ -1923,24 +1827,6 @@ const TABLES = [
         fetched_at  DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         expires_at  DATETIME2 NULL,
         UNIQUE(cache_key)
-      )`
-  },
-  {
-    // Eskiden server/ansible/ocp-clusters.json + 'ocp-clusters' blob'u (bkz. ocp-store.cjs).
-    name: 'ansible_ocp_clusters',
-    sql: `
-      CREATE TABLE ansible_ocp_clusters (
-        id          NVARCHAR(64) NOT NULL PRIMARY KEY,
-        name        NVARCHAR(150) NOT NULL,
-        display     NVARCHAR(150),
-        env         NVARCHAR(10) NOT NULL DEFAULT 'prod',
-        api_url     NVARCHAR(500),
-        console_url NVARCHAR(500),
-        token       NVARCHAR(MAX),
-        description NVARCHAR(MAX),
-        namespace   NVARCHAR(150),
-        jump_host   NVARCHAR(255),
-        updated_at  DATETIME2 NOT NULL DEFAULT GETUTCDATE()
       )`
   },
   {
@@ -2242,19 +2128,6 @@ const TABLES = [
         enabled       BIT NOT NULL DEFAULT 1,
         updated_at    DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         UNIQUE(server_no)
-      )`
-  },
-  {
-    // Splunk urun listesi (eskiden SPLUNK_PRODUCTS env virgullu listesi).
-    name: 'splunk_products',
-    sql: `
-      CREATE TABLE splunk_products (
-        id         INT IDENTITY(1,1) PRIMARY KEY,
-        product    NVARCHAR(100) NOT NULL,
-        sort_order INT NOT NULL DEFAULT 0,
-        enabled    BIT NOT NULL DEFAULT 1,
-        updated_at DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-        UNIQUE(product)
       )`
   },
   // ── Portal geneli audit + telemetri ───────────────────────────────────────────
@@ -2787,52 +2660,6 @@ async function seedEnvSuffixMap(pool) {
   }
 }
 
-// page_visibility varsayilan seed'i — server/auth/index.cjs'teki DEFAULT_VISIBILITY ile
-// AYNI degerler (o dosya DB bosken/erisilemezken fallback olarak kendi kopyasini kullanir;
-// burada yalnizca ilk kurulumda tabloyu doldurmak icin).
-const PAGE_VISIBILITY_SEED = [
-  { page_name: 'Dashboard', roles: 'Admin,User' },
-  { page_name: 'Envanter', roles: 'Admin' },
-  { page_name: 'Denetim', roles: 'Admin' },
-  { page_name: 'NginxConsole', roles: 'Admin' },
-  { page_name: 'ServerHub', roles: 'Admin' },
-  { page_name: 'CryptoHub', roles: 'Admin' },
-  { page_name: 'BmwHub', roles: 'Admin' },
-  { page_name: 'AppHub', roles: 'Admin,User' },
-  { page_name: 'LogX', roles: 'Admin,User' },
-  { page_name: 'OpsX', roles: 'Admin,User' },
-  { page_name: 'FileX', roles: 'Admin,User' },
-  { page_name: 'Telnet', roles: 'Admin,User' },
-  { page_name: 'Self Service', roles: 'Admin,User' },
-  { page_name: 'Ansible', roles: 'Admin' },
-  { page_name: 'Performance', roles: 'Admin,User' },
-  { page_name: 'AI Analist', roles: 'Admin,User' },
-  { page_name: 'Nöbet', roles: 'Admin,User' },
-  { page_name: 'Admin', roles: 'Admin' }
-];
-
-async function seedPageVisibility(pool) {
-  for (const row of PAGE_VISIBILITY_SEED) {
-    try {
-      const exists = await pool
-        .request()
-        .input('page_name', row.page_name)
-        .query(`SELECT 1 FROM page_visibility WHERE page_name = @page_name`);
-      if (exists.recordset.length) {
-        continue;
-      }
-      await pool
-        .request()
-        .input('page_name', row.page_name)
-        .input('roles', row.roles)
-        .query(`INSERT INTO page_visibility (page_name, roles) VALUES (@page_name, @roles)`);
-      console.log(`[DB] Sayfa gorunurlugu eklendi: ${row.page_name} -> ${row.roles}`);
-    } catch (err) {
-      console.warn(`[DB] Sayfa gorunurlugu eklenemedi (${row.page_name}):`, err.message);
-    }
-  }
-}
-
 // ── Dinamik gorunurluk element katalogu seed'i ────────────────────────────────
 // Sayfalar mevcut anahtar isimleriyle (frontend canViewPage ile birebir uyumlu) tutulur —
 // boylece Faz 1'de frontend bozulmaz. Tab anahtarlari da mevcut "Perf:*" ile ayni. Admin
@@ -2899,7 +2726,7 @@ const ELEMENT_SEED = [
   },
   { element_key: 'navgroup:ai', element_type: 'nav_group', label: 'AI Analist', sort_order: 7 },
   { element_key: 'navgroup:admin', element_type: 'nav_group', label: 'Admin', sort_order: 9 },
-  // Sayfalar (mevcut PAGE_VISIBILITY_SEED ile ayni roller)
+  // Sayfalar
   {
     element_key: 'Dashboard',
     element_type: 'page',
@@ -3736,8 +3563,8 @@ const NGINX_TAB_KEYS_SEED = [
 
 // Application Hub herkese acik (2026-12-16, kullanici karari). Seed yalniz YENI satir yazar; kurulu
 // ortamlarda AppHub yalniz Admin rol kuraliyla kalirdi. Tek seferlik, isaretli: User rol kurali eklenir
-// (zaten varsa dokunulmaz) ve legacy page_visibility satiri senkronlanir. Sonradan Admin ekranindan
-// yapilan daraltma, isaret yazildigi icin bir daha ezilmez.
+// (zaten varsa dokunulmaz). Sonradan Admin ekranindan yapilan daraltma, isaret yazildigi icin bir
+// daha ezilmez.
 async function openAppHubToUsers(pool) {
   const MARK = 'migration:apphub-herkese-acik-2026-12-16';
   try {
@@ -3760,9 +3587,6 @@ async function openAppHubToUsers(pool) {
           `INSERT INTO portal_element_visibility (element_key, principal_type, principal_id, allow) VALUES ('AppHub', 'role', 'User', 1)`
         );
     }
-    await pool
-      .request()
-      .query(`UPDATE page_visibility SET roles = 'Admin,User' WHERE page_name = 'AppHub'`);
     await pool
       .request()
       .input('n', MARK)
@@ -3957,14 +3781,6 @@ async function seedPortalElements(pool) {
       .request()
       .query(`SELECT DISTINCT element_key FROM portal_element_visibility`);
     const hasRules = new Set(existing.recordset.map((r) => r.element_key));
-    const pv = await pool.request().query(`SELECT page_name, roles FROM page_visibility`);
-    const pvMap = {};
-    for (const r of pv.recordset) {
-      pvMap[r.page_name] = String(r.roles)
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
     const seeded = [];
     for (const el of ELEMENT_SEED) {
       if (!Array.isArray(el.roles)) {
@@ -3975,8 +3791,7 @@ async function seedPortalElements(pool) {
         continue;
         // admin duzenlemesi olabilir — DOKUNMA
       }
-      const roles = pvMap[el.element_key] || el.roles;
-      for (const role of roles) {
+      for (const role of el.roles) {
         await pool
           .request()
           .input('k', el.element_key)
@@ -4814,7 +4629,6 @@ async function seedAwxServersFromEnv(pool) {
   }
 }
 
-// Splunk urun listesini env'den seed et (tablo bossa) — sonrasi admin/DB yonetiminde.
 // Envanter gecmisi kapsami: kod tarafindaki VARSAYILAN tablolari (bes tanesi, anahtarlari
 // bmw_inventory yukleyicilerinin kendi DELETE/INSERT ifadelerinden dogrulanmis) tabloya
 // ACIK olarak yazar. Zaten satiri olan tabloya DOKUNULMAZ — admin bir tabloyu kapattiysa
@@ -4854,32 +4668,6 @@ async function seedInventoryHistoryConfig(pool) {
   }
 }
 
-async function seedSplunkProducts(pool) {
-  try {
-    const any = await pool.request().query(`SELECT TOP 1 1 AS x FROM splunk_products`);
-    if (any.recordset.length) {
-      return;
-    }
-    const products = String(process.env.SPLUNK_PRODUCTS || 'httpd,nginx,tomcat,jboss')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let order = 1;
-    for (const product of products) {
-      await pool
-        .request()
-        .input('product', product)
-        .input('sort_order', order++)
-        .query(`INSERT INTO splunk_products (product, sort_order) VALUES (@product, @sort_order)`);
-    }
-    if (products.length) {
-      console.log(`[DB] Splunk urunleri seed edildi (${products.length})`);
-    }
-  } catch (err) {
-    console.warn('[DB] Splunk urunleri seed hata:', err.message);
-  }
-}
-
 // Smart/Ansible/Digerleri artik veri, seed migration mevcut
 // 3 degeri (eskiden SelfServicePage.tsx TOP_TABS sabitindeki) ekler.
 async function seedSelfServiceGroups(pool) {
@@ -4914,29 +4702,6 @@ async function seedSelfServiceGroups(pool) {
     console.log('[DB] selfservice_groups seed edildi (3 varsayilan grup).');
   } catch (err) {
     console.warn('[DB] selfservice_groups seed hata:', err.message);
-  }
-}
-
-// group_id sutunu ALTER ile eklendikten SONRA calisir (setupTables sonunda cagrilir) —
-// mevcut selfservice_tabs satirlarinin section='smart'|'others' degerini ilgili
-// selfservice_groups satirina baglar. Idempotent: yalniz group_id IS NULL satirlari etkiler.
-async function migrateSelfServiceSectionsToGroups(pool) {
-  try {
-    const pending = await pool
-      .request()
-      .query(`SELECT COUNT(*) AS n FROM selfservice_tabs WHERE group_id IS NULL`);
-    if (!Number(pending.recordset[0]?.n || 0)) {
-      return;
-    }
-    await pool.request().query(
-      `UPDATE t SET t.group_id = g.id
-         FROM selfservice_tabs t
-         JOIN selfservice_groups g ON g.group_key = t.section
-        WHERE t.group_id IS NULL`
-    );
-    console.log('[DB] selfservice_tabs.section -> group_id gocuruldu.');
-  } catch (err) {
-    console.warn('[DB] selfservice_tabs group_id gocurulemedi:', err.message);
   }
 }
 
@@ -5148,11 +4913,6 @@ async function moveToBmwHub(pool) {
       .request()
       .query(
         `DELETE FROM portal_element_visibility WHERE element_key = 'Envanter' AND principal_type = 'role' AND principal_id = 'User'`
-      );
-    await pool
-      .request()
-      .query(
-        `UPDATE page_visibility SET roles = 'Admin' WHERE page_name IN ('Envanter', 'Denetim')`
       );
     for (const g of ['navgroup:envanter', 'navgroup:operasyon']) {
       const kalan = await pool
@@ -5379,7 +5139,6 @@ async function setupTables() {
 
   await seedPlaybookRegistry(pool);
   await seedEnvSuffixMap(pool);
-  await seedPageVisibility(pool);
   await seedPortalElements(pool);
   await openAppHubToUsers(pool);
   await migratePageParentKeysToNavGroups(pool);
@@ -5398,7 +5157,6 @@ async function setupTables() {
   // kaldirilmak istenirse tek satirla geri acilir.
   await seedMaskRules(pool);
   await seedAwxServersFromEnv(pool);
-  await seedSplunkProducts(pool);
   await seedInventoryHistoryConfig(pool);
   await seedSelfServiceGroups(pool);
 
@@ -5743,11 +5501,6 @@ async function setupTables() {
       sql: `ALTER TABLE portal_links ADD how_to_use NVARCHAR(MAX) NULL`
     },
     {
-      table: 'inventory_hosts',
-      col: 'server_type',
-      sql: `ALTER TABLE inventory_hosts ADD server_type NVARCHAR(50) DEFAULT 'generic'`
-    },
-    {
       // Job-tipi basina hangi AWX sunucusunun (1..9 yapilandirilmis) kullanilacagini
       // belirler — NULL ise mevcut tek-legacy-AWX davranisi korunur (geriye uyumlu).
       table: 'ansible_playbook_registry',
@@ -5785,8 +5538,8 @@ async function setupTables() {
       sql: `ALTER TABLE ansible_playbook_registry ADD is_readonly BIT NOT NULL DEFAULT 1`
     },
     {
-      // page_visibility.roles ile ayni CSV-rol deseni ('User,Admin' | 'Admin') — ayri bir
-      // tabloya cikarmayi gerektirmeyecek kadar basit bir gorunurluk ihtiyaci.
+      // CSV rol listesi ('User,Admin' | 'Admin') — ayri bir tabloya cikarmayi gerektirmeyecek
+      // kadar basit bir gorunurluk ihtiyaci.
       table: 'ansible_playbook_registry',
       col: 'visibility',
       sql: `ALTER TABLE ansible_playbook_registry ADD visibility NVARCHAR(200) NOT NULL DEFAULT 'User,Admin'`
@@ -5814,32 +5567,6 @@ async function setupTables() {
       sql: `ALTER TABLE ansible_awx_servers ADD last_response_ms INT NULL`
     },
     {
-      // soft-delete + kim/ne zaman olusturdu + gercek baglanti testi sonucu.
-      table: 'ansible_ocp_clusters',
-      col: 'is_active',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD is_active BIT NOT NULL DEFAULT 1`
-    },
-    {
-      table: 'ansible_ocp_clusters',
-      col: 'created_at',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD created_at DATETIME2 NOT NULL DEFAULT GETUTCDATE()`
-    },
-    {
-      table: 'ansible_ocp_clusters',
-      col: 'created_by',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD created_by NVARCHAR(255) NULL`
-    },
-    {
-      table: 'ansible_ocp_clusters',
-      col: 'last_checked_at',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD last_checked_at DATETIME2 NULL`
-    },
-    {
-      table: 'ansible_ocp_clusters',
-      col: 'connection_status',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD connection_status NVARCHAR(20) NULL`
-    },
-    {
       // OCP dinamik yapi: bastion artik CLUSTER seviyesinde tanimlanabilir. NULL ise
       // ocp_terminal_host_map(tenant,env) fallback'i gecerlidir (bkz. logx/v2/admin.cjs
       // resolveTerminalHosts) — mevcut kurulumlar hicbir davranis degisikligi gormez.
@@ -5847,12 +5574,8 @@ async function setupTables() {
       col: 'terminal_host',
       sql: `ALTER TABLE ocp_cluster_index ADD terminal_host NVARCHAR(255) NULL`
     },
-    // ── Katalog birlestirme: ansible_ocp_clusters alanlari ocp_cluster_index'e tasinir ──
-    // Portalda IKI ayri OCP katalogu vardi: ocp_cluster_index (env/tenant/cluster_name —
-    // LogX/OpsX/Telnet sihirbazlari) ve ansible_ocp_clusters (URL/token/jump_host — Ansible
-    // Info ekrani + AI pod-status). Ortak anahtarlari yoktu. Asagidaki kolonlar ikinciyi
-    // birincinin icinde temsil edebilmek icindir; hepsi NULL'lanabilir, mevcut satirlar
-    // etkilenmez. `legacy_id` goc idempotentligini saglar (ayni satir iki kez tasinmaz).
+    // Cluster kaydinin ayrintilari (URL, konsol, token, varsayilan namespace): eskiden ayri bir katalogdaydi
+    // (ansible_ocp_clusters). Hepsi NULL'lanabilir. `legacy_id` o katalogdan tasinan satirlarda doludur.
     {
       table: 'ocp_cluster_index',
       col: 'display',
@@ -5902,13 +5625,6 @@ async function setupTables() {
       table: 'ocp_cluster_index',
       col: 'legacy_id',
       sql: `ALTER TABLE ocp_cluster_index ADD legacy_id NVARCHAR(64) NULL`
-    },
-    // Ansible katalogunda tenant (platform) kavrami yoktu; ortak agacta yerini bulabilmesi
-    // icin eklendi. Bos birakilirsa kayit '_atanmadi' tenant'i ile PASIF aynalanir.
-    {
-      table: 'ansible_ocp_clusters',
-      col: 'tenant',
-      sql: `ALTER TABLE ansible_ocp_clusters ADD tenant NVARCHAR(100) NULL`
     },
     {
       table: 'ocp_cluster_index',
@@ -6023,90 +5739,6 @@ async function setupTables() {
       table: 'portal_elements',
       col: 'created_at',
       sql: `ALTER TABLE portal_elements ADD created_at DATETIME2 NOT NULL DEFAULT GETUTCDATE()`
-    },
-    // Nobet: dinamik kaynak + restart-hayatta-kalan kalici cache.
-    {
-      table: 'duty_roster',
-      col: 'duty_group',
-      sql: `ALTER TABLE duty_roster ADD duty_group NVARCHAR(100) NULL`
-    },
-    {
-      table: 'duty_roster',
-      col: 'team',
-      sql: `ALTER TABLE duty_roster ADD team NVARCHAR(100) NULL`
-    },
-    {
-      table: 'duty_roster',
-      col: 'service',
-      sql: `ALTER TABLE duty_roster ADD service NVARCHAR(100) NULL`
-    },
-    {
-      table: 'duty_roster',
-      col: 'is_active',
-      sql: `ALTER TABLE duty_roster ADD is_active BIT NOT NULL DEFAULT 1`
-    },
-    {
-      table: 'duty_roster',
-      col: 'data_source',
-      sql: `ALTER TABLE duty_roster ADD data_source NVARCHAR(20) NOT NULL DEFAULT 'manual'`
-    },
-    // selfservice_tabs artik sabit 'section' string'i yerine
-    // gercek bir selfservice_groups satirina baglanir (bkz. server/selfservice/store.cjs
-    // migrateSectionsToGroupsIfNeeded). 'section' kolonu SILINMEZ (geriye-donuk okuma icin).
-    {
-      table: 'selfservice_tabs',
-      col: 'group_id',
-      sql: `ALTER TABLE selfservice_tabs ADD group_id NVARCHAR(64) NULL`
-    },
-    {
-      table: 'selfservice_tabs',
-      col: 'is_active',
-      sql: `ALTER TABLE selfservice_tabs ADD is_active BIT NOT NULL DEFAULT 1`
-    },
-    {
-      table: 'selfservice_tabs',
-      col: 'icon',
-      sql: `ALTER TABLE selfservice_tabs ADD icon NVARCHAR(50) NULL`
-    },
-    {
-      table: 'selfservice_subtabs',
-      col: 'is_active',
-      sql: `ALTER TABLE selfservice_subtabs ADD is_active BIT NOT NULL DEFAULT 1`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'service_type',
-      sql: `ALTER TABLE selfservice_items ADD service_type NVARCHAR(50) NULL`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'visibility',
-      sql: `ALTER TABLE selfservice_items ADD visibility NVARCHAR(200) NOT NULL DEFAULT 'User,Admin'`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'is_active',
-      sql: `ALTER TABLE selfservice_items ADD is_active BIT NOT NULL DEFAULT 1`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'awx_template_ref',
-      sql: `ALTER TABLE selfservice_items ADD awx_template_ref INT NULL`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'awx_server_ref',
-      sql: `ALTER TABLE selfservice_items ADD awx_server_ref INT NULL`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'form_schema_ref',
-      sql: `ALTER TABLE selfservice_items ADD form_schema_ref NVARCHAR(255) NULL`
-    },
-    {
-      table: 'selfservice_items',
-      col: 'permission_info',
-      sql: `ALTER TABLE selfservice_items ADD permission_info NVARCHAR(500) NULL`
     },
     // Admin, onay bekleyen bir Smart talebini iptal ederken GEREKCE yazabilir
     // (2026-08-20, kullanici talebi). error_message'a yazilmadi: o alan SISTEM
@@ -6446,7 +6078,6 @@ async function setupTables() {
   }
 
   // group_id sutunu yukaridaki alters dongusunde eklendikten SONRA calismali.
-  await migrateSelfServiceSectionsToGroups(pool);
 
   // Column widening: audit hash sutunlari 'v2:' oneki + 64 hex = 67 karakter gerektirir
   // (v2 hash semasi — bkz. server/logx/audit.cjs)
@@ -6516,7 +6147,6 @@ async function setupTables() {
     { name: 'IX_aiconv_user', table: 'ai_conversations', cols: 'username, updated_at DESC' },
     { name: 'IX_aiusage_created', table: 'ai_usage_log', cols: 'created_at DESC' },
     { name: 'IX_prefs_user', table: 'portal_user_preferences', cols: 'username' },
-    { name: 'IX_duty_date', table: 'duty_roster', cols: 'duty_date' },
     { name: 'IX_metrics_captured', table: 'metrics_snapshots', cols: 'captured_at DESC' },
     // Envanter gecmisi: "su an acik satirlar" (snapshot her gece) ve "T anindaki hal"
     // (her ekran acilisinda) sorgularinin ikisi de bu iki indeksten yararlanir.

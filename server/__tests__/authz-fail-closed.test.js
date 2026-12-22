@@ -7,11 +7,8 @@
 // Ortak kok: yetki sorusu yanitlanamadiginda ERISIM VERMEK. Bilinmezlik, izin
 // anlamina GELMEZ — kapinin var olma sebebi tam olarak bu durumdur.
 //
-// Bugun dogru desen dort yerde tutarli:
-//     await restrictions.isAllowed(...).catch(() => false)
-//     if (!allowed) -> reddet
-// Bu bekci o deseni DONDURUR: `.catch(() => true)` gibi bir degisiklik sessizce
-// gecemez.
+// Dogru desen: karar ortak kapidan alinir (`uygulamaKapisi`, `namespaceKapisi`; okunamazsa 503)
+// ya da hata reddedilir. `.catch(() => true)` gibi bir degisiklik sessizce gecemez.
 'use strict';
 
 const { test } = require('node:test');
@@ -41,57 +38,62 @@ function serverFiles() {
 
 // Yetki KARARI veren cagrilar — "bu kullanici bunu yapabilir mi" sorusunu yanitlayanlar.
 const DECISION =
-  /\b(isAllowed|evaluate|assertAllowed|filterAllowed|denyIfNotOwner|assertOwnership|assertNamespaceAllowed|assertAppsAllowed)\s*\(/;
+  /\b(isAllowed|evaluate|assertAllowed|filterAllowed|kisitHaritasi|denyIfNotOwner|assertOwnership|assertNamespaceAllowed|assertAppsAllowed|kisitSorgusu|uygulamaKapisi|namespaceKapisi|gorunenNamespaceler|jvmAdiKapisi|dumpPidKapisi|gorunenJvmler|kapaliAdBulucu|kapaliUygulamaBulucu|kapaliDosyalariAyikla|isErisimi)\s*\(/;
 
-test('AZ1 yetki karari hatasi IZIN olarak yorumlanmiyor', () => {
-  const offenders = [];
-  let chains = 0;
-  for (const f of serverFiles()) {
-    const src = fs.readFileSync(f, 'utf8');
-    // `.catch(...)` ARGUMANI PARANTEZ ESLESTIRILEREK okunur.
-    //
-    // ILK HALIM KORDU: `\.catch\(([^)]*)\)` deseni kullaniyordum ve `[^)]*`
-    // `() => false` ifadesinin ILK parantezinde duruyordu — yakalanan sey `(`
-    // oluyordu, handler'in kendisi HIC okunmuyordu. `.catch(() => true)` yapan
-    // mutasyon bu yuzden YESIL kaldi. (Isaret ilk taramanin ciktisinda zaten
-    // vardi: dort satirin dordu de `.catch((` diye yazdiriliyordu.)
-    const re = /(\w[\w.\s]*\([^;]{0,400}?)\.catch\(/g;
-    let m;
-    while ((m = re.exec(src))) {
-      if (!DECISION.test(m[1])) {
-        continue;
-      }
-      chains++;
-      let depth = 1;
-      let end = re.lastIndex;
-      for (; end < src.length && depth > 0; end++) {
-        if (src[end] === '(') {
-          depth++;
-        } else if (src[end] === ')') {
-          depth--;
-        }
-      }
-      const handler = src.slice(re.lastIndex, end - 1).replace(/\s+/g, ' ');
-      // TEHLIKELI: hata durumunda "izin var" anlamina gelen bir deger donmek.
-      // `evaluate` karar NESNESI doner: hata halinde `{ allowed: true }` donmek de izin.
-      if (/=>\s*(true|\[\s*\]|\{\s*\})|allowed\s*:\s*true/.test(handler)) {
-        const line = src.slice(0, m.index).split('\n').length;
-        offenders.push(`${path.relative(SERVER, f)}:${line}  .catch(${handler})`);
+/**
+ * Karar cagrisina zincirlenmis ve hata halinde IZIN donduren `.catch(...)`lerin yerleri.
+ * Argumani parantez ESLESTIREREK okur: `[^)]*` deseni `() => true` icinde ilk parantezde
+ * duruyor, handler'in kendisi hic okunmuyordu.
+ */
+function izinVerenCatchler(src) {
+  const yerler = [];
+  const re = /(\w[\w.\s]*\([^;]{0,400}?)\.catch\(/g;
+  let m;
+  while ((m = re.exec(src))) {
+    if (!DECISION.test(m[1])) {
+      continue;
+    }
+    let depth = 1;
+    let end = re.lastIndex;
+    for (; end < src.length && depth > 0; end++) {
+      if (src[end] === '(') {
+        depth++;
+      } else if (src[end] === ')') {
+        depth--;
       }
     }
+    const handler = src.slice(re.lastIndex, end - 1).replace(/\s+/g, ' ');
+    // `evaluate` karar NESNESI doner: hata halinde `{ allowed: true }` de izindir.
+    if (/=>\s*(true|\[\s*\]|\{\s*\})|allowed\s*:\s*true/.test(handler)) {
+      yerler.push(`${src.slice(0, m.index).split('\n').length}  .catch(${handler})`);
+    }
   }
-  // Bekci yanlis yere bakiyorsa sessizce yesil kalmasin.
-  assert.ok(
-    chains >= 3,
-    `yalnizca ${chains} yetki-karari zinciri bulundu — desen degismis olabilir`
+  return yerler;
+}
+
+test('AZ1 yetki karari hatasi IZIN olarak yorumlanmiyor', () => {
+  // Bekci once kendini sinar: ortak kapilar (`uygulamaKapisi`, `namespaceKapisi`) hatayi
+  // kendileri 503'e cevirdigi icin kaynakta zincir neredeyse kalmadi; bos tarama yesil sayilmaz.
+  const ornek = (govde) => `const x = await restrictions.${govde};\n`;
+  for (const kotu of [
+    "isAllowed('env', k, u).catch(() => true)",
+    "evaluate('env', k, u).catch(() => ({ allowed: true }))",
+    "filterAllowed('env', ks, u)\n  .catch(() => [])"
+  ]) {
+    assert.equal(izinVerenCatchler(ornek(kotu)).length, 1, kotu);
+  }
+  assert.deepEqual(izinVerenCatchler(ornek("isAllowed('env', k, u).catch(() => false)")), []);
+
+  const offenders = serverFiles().flatMap((f) =>
+    izinVerenCatchler(fs.readFileSync(f, 'utf8')).map((y) => `${path.relative(SERVER, f)}:${y}`)
   );
   assert.deepEqual(
     offenders,
     [],
     'Yetki karari HATA ALDIGINDA IZIN VERILIYOR:\n' +
       offenders.join('\n') +
-      '\n\nBilinmezlik izin anlamina gelmez. `.catch(() => false)` kullanip\n' +
-      'ardindan REDDEDIN (bkz. logx/v2, opsx, telnet — dordu de boyle).'
+      '\n\nBilinmezlik izin anlamina gelmez: ortak kapiyi kullanin (server/opsx/katalog-uclari.cjs)\n' +
+      'ya da hatada REDDEDIN.'
   );
 });
 
@@ -127,9 +129,9 @@ test('AZ2 sahiplik sorgusu DB hatasinda REDDEDIYOR (her modulde)', () => {
 });
 
 test('AZ3 kimlik / gorunurluk kapisi yuklenemezse GECIR islevine dusmuyor', () => {
-  // 2026-12-22: dynatrace, instana, splunk, kibana ve ai-analyst `requireAuth`'u once
+  // 2026-12-22: dynatrace, instana, splunk ve ai-analyst `requireAuth`'u once
   // `(req, res, next) => next()` yapip auth modulu yuklenemezse oyle birakiyordu. /health
-  // uclari gorunurlukten muaf, kibana'da gorunurluk hic yok: kapi bilinmezlikte ACILIYORDU.
+  // uclari gorunurlukten muaf: kapi bilinmezlikte ACILIYORDU.
   // Dogru desen: kapi dogrudan yuklenir (yuklenemezse modul acilmaz) ya da catch dalinda
   // KAPALI kapi kurulur (gorunurluk-yok.cjs). Gecir islevi bir kapi degiskenine atanamaz.
   const GECIR =

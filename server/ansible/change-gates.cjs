@@ -6,9 +6,9 @@
 // durdurma) ayni kapilardan gecmek zorunda ve mantigi ikinci kez yazmak, biri duzelince
 // digerinin sessizce eski kalmasi demekti.
 //
-// Ayrica Smart bileti acma blogu `runner.cjs` icinde UC KEZ kopyalanmisti (launch-ss,
-// ss/test/run, launchOrRequestApproval) ve uc kopya birbirinden INCE farklarla ayriliyordu.
-// Burada tek govde var; farklar acik parametreye donusturuldu (bkz. openSmartTicket).
+// Ayrica Smart bileti acma blogu `runner.cjs` icinde UC KEZ kopyalanmisti (launch-ss, Self
+// Servis Tasima deneme kosusu, launchOrRequestApproval) ve uc kopya birbirinden INCE farklarla
+// ayriliyordu. Burada tek govde var; farklar acik parametreye donusturuldu (bkz. openSmartTicket).
 //
 // ── DAVRANIS SOZLESMESI ─────────────────────────────────────────────────────────
 // Bu cikarma bir DAVRANIS DEGISIKLIGI DEGILDIR. Kod satir satir tasindi; tek fark
@@ -78,7 +78,7 @@ function parseSmartSkipRules(raw) {
 // UC CAGIRMA YERININ FARKLARI ACIK PARAMETRE OLARAK TASINDI — bunlar "temizlenecek
 // tutarsizlik" degil, KORUNMASI GEREKEN davranistir:
 //
-//   * `email`            launch-ss ve ss/test/run oturumdan (`user.mail`) verir;
+//   * `email`            launch-ss ve deneme kosusu oturumdan (`user.mail`) verir;
 //                        launchOrRequestApproval (poller yolu) oturum OLMADIGI icin ''.
 //   * `pendingLaunchExtras`
 //                        YALNIZCA launchOrRequestApproval `gateVars`i (ve varsa
@@ -88,12 +88,12 @@ function parseSmartSkipRules(raw) {
 //                        kayit ise launchOrRequestApproval ile oynatilir ve kapi YENIDEN
 //                        calisir — gateVars yoksa bos nesneye duser ve onay gerekli kalir
 //                        (guvenli taraf). Bu asimetriyi "duzeltmek" davranisi degistirirdi.
-//   * `auditAction`      yalnizca launch-ss denetim kaydi yazar. ss/test/run zaten
+//   * `auditAction`      yalnizca launch-ss denetim kaydi yazar. Deneme kosusu zaten
 //                        `selfservice_test_scenario_run` yazmis olur; poller yolunda
 //                        istek (req) yoktur.
 //   * flowKey eksikligi: bu fonksiyon HER ZAMAN `code: 'smart_flow_key_missing'` tasiyan
 //     bir hata FIRLATIR. Cagiran onu yakalayip kendi sozlesmesine cevirir —
-//     launch-ss/ss-test 400 doner, poller yolu hatayi oldugu gibi yukari birakir.
+//     launch-ss / deneme kosusu 400 doner, poller yolu hatayi oldugu gibi yukari birakir.
 //     (Burada `onMissingFlowKey` gibi bir parametre YOKTUR.)
 async function openSmartTicket({
   server,

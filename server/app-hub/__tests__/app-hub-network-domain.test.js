@@ -9,18 +9,13 @@
 //   ND2b okuma aninda buyuk/kucuk harf: 'Internet' (eski satir bilinmeyen) -> var/internet, ham deger korunur
 //   ND2 ozetle: eski satir (JSON_VALUE NULL) -> olculmedi; olculmeyen cluster sayilir (eksikCluster); belirsiz /
 //       okunamadi / configmap_yok onceligi; bayat isareti; bilinmeyen deger oldugu gibi
-//   ND3 oku: SQL yalniz JSON_VALUE ile alan okur (tam sonuc_json tasinmaz), ISJSON korumasi; filtre parametreli;
-//       filtresiz liste 60 sn onbellekli
-//   ND3b cluster suzgeci (ARK): parametreli IN, onbellek anahtari suzgeci icerir (suzgecsiz App Hub listesi
-//       ayri), bos / gecersiz suzgec HATA (sessizce bos liste donmez)
-//   ND4 uc: GET /network-domain 200 sekli; gecersiz namespace / uygulama / dizi parametre 400; index.cjs router'ina
-//       bagli (Admin + AppHub gorunurlugu router'da)
+//   ND3 oku: SQL yalniz JSON_VALUE ile alan okur (tam sonuc_json tasinmaz), ISJSON korumasi; 60 sn onbellek
+//   ND3b cluster suzgeci (ARK): parametreli IN, onbellek anahtari suzgeci icerir; suzgecsiz / bos / gecersiz
+//       cagri HATA (sessizce bos liste ya da tum filo donmez)
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const Module = require('node:module');
 
 function sahte(yol, exp) {
@@ -214,39 +209,33 @@ test('ND2 ozetle: eski satir olculmedi, eksik cluster, oncelikler, bayat, bilinm
   assert.equal(iki.length, 2);
 });
 
-test('ND3 oku: yalniz JSON_VALUE alanlari, ISJSON, parametreli filtre, onbellek', async () => {
+test('ND3 oku: yalniz JSON_VALUE alanlari, ISJSON, onbellek ve fresh', async () => {
   N._ic.bosalt();
   dbDurum.satirlar = [internet('ark-prod-a')];
   dbDurum.sorgular = [];
   const bag = { clusterIndeksi: async () => ix, aralikDk: 60 };
-  const d = await N.oku({}, bag);
+  const clusters = ['ark-prod-a'];
+  const sorgu = () => dbDurum.sorgular.filter((s) => s.sql.includes('FROM app_hub_ocp_filo f'));
+  const d = await N.oku({ clusters }, bag);
   assert.equal(d.uygulamalar.length, 1);
   assert.equal(d.kesildi, false);
-  const q = dbDurum.sorgular.find((s) => s.sql.includes('FROM app_hub_ocp_filo f'));
+  const q = sorgu()[0];
   assert.ok(!/sonuc_json\s*,/.test(q.sql), 'tam sonuc_json seciliyor');
   assert.match(q.sql, /ISJSON\(f\.sonuc_json\) = 1/);
   assert.match(q.sql, /'\$\.networkDomain\.durum'/);
-  await N.oku({}, bag);
-  assert.equal(
-    dbDurum.sorgular.filter((s) => s.sql.includes('FROM app_hub_ocp_filo f')).length,
-    1,
-    'filtresiz liste onbellekten gelmedi'
-  );
-  await N.oku({ fresh: true }, bag);
-  await N.oku({ namespace: 'musteri-web', uygulama: 'musteri-ui' }, bag);
-  const f = dbDurum.sorgular.filter((s) => s.sql.includes('FROM app_hub_ocp_filo f'));
-  assert.equal(f.length, 3);
-  assert.match(f[2].sql, /WHERE f\.namespace = \$1 AND f\.uygulama = \$2$/);
-  assert.deepEqual(f[2].p, ['musteri-web', 'musteri-ui']);
-  // Cluster indeksi okunamazsa uc dusmez (prod tespiti cluster adiyla).
+  await N.oku({ clusters }, bag);
+  assert.equal(sorgu().length, 1, 'ayni liste onbellekten gelmedi');
+  await N.oku({ clusters, fresh: true }, bag);
+  assert.equal(sorgu().length, 2, 'fresh onbellegi atlamadi');
+  // Cluster indeksi okunamazsa okuma dusmez (prod tespiti cluster adiyla).
   const y = await N.oku(
-    { fresh: true },
+    { clusters, fresh: true },
     { clusterIndeksi: async () => Promise.reject(new Error('x')), aralikDk: 60 }
   );
   assert.equal(y.uygulamalar[0].clusterlar[0].prod, true);
 });
 
-test('ND3b oku: cluster suzgeci parametreli; onbellek suzgec basina; bos / gecersiz suzgec hata', async () => {
+test('ND3b oku: cluster suzgeci parametreli; onbellek suzgec basina; suzgecsiz / bos / gecersiz hata', async () => {
   N._ic.bosalt();
   dbDurum.satirlar = [internet('ark-prod-a')];
   dbDurum.sorgular = [];
@@ -256,81 +245,17 @@ test('ND3b oku: cluster suzgeci parametreli; onbellek suzgec basina; bos / gecer
   assert.match(sorgu()[0].sql, /WHERE f\.cluster IN \(\$1, \$2\)$/);
   assert.deepEqual(sorgu()[0].p, ['ark-prod-a', 'ark-prod-b']);
   assert.deepEqual(ark.clusterSuzgeci, ['ark-prod-a', 'ark-prod-b']);
-  // Ayni suzgec (farkli yazim / sira) onbellekten; suzgecsiz liste AYRI anahtar (App Hub tum platformlar).
+  // Ayni suzgec (farkli yazim / sira) onbellekten.
   await N.oku({ clusters: ['ark-prod-b', 'ARK-PROD-A'] }, bag);
   assert.equal(sorgu().length, 1, 'ayni suzgec onbellekten gelmedi');
-  const tum = await N.oku({}, bag);
-  assert.equal(sorgu().length, 2, 'suzgecsiz liste suzgecli onbellekten dondu');
-  assert.ok(!sorgu()[1].sql.includes('f.cluster IN'), 'App Hub listesi suzuldu');
-  assert.equal(tum.clusterSuzgeci, undefined);
   await N.oku({ clusters: ['ark-prod-a'] }, bag);
-  assert.equal(sorgu().length, 3, 'farkli suzgec ayni onbellekten dondu');
-  // Suzgec + namespace birlikte: parametre sirasi korunur.
-  await N.oku({ clusters: ['ark-prod-a'], namespace: 'musteri-web' }, bag);
-  assert.match(sorgu()[3].sql, /WHERE f\.cluster IN \(\$1\) AND f\.namespace = \$2$/);
-  assert.deepEqual(sorgu()[3].p, ['ark-prod-a', 'musteri-web']);
-  // Bos suzgec sessizce "hic networkDomain yok" demez.
+  assert.equal(sorgu().length, 2, 'farkli suzgec ayni onbellekten dondu');
+  assert.deepEqual(sorgu()[1].p, ['ark-prod-a']);
+  // Bos suzgec sessizce "hic networkDomain yok" demez; suzgec unutulursa tum filo okunmaz.
   await assert.rejects(() => N.oku({ clusters: [] }, bag), /suzgeci bos/);
   await assert.rejects(() => N.oku({ clusters: ['$$$'] }, bag), /suzgeci bos/);
   await assert.rejects(() => N.oku({ clusters: 'ark-prod-a' }, bag), /liste olmali/);
-});
-
-test('ND4 uc: 200 sekli, 400 girdileri, index.cjs router baglantisi', async () => {
-  const express = require('express');
-  const app = express();
-  const router = express.Router();
-  N.mount(router, {
-    AD_RE: /^[A-Za-z0-9._-]{1,128}$/,
-    clusterIndeksi: async () => ix,
-    aralikDk: () => 60
-  });
-  app.use('/api/app-hub', router);
-  const srv = app.listen(0, '127.0.0.1');
-  await new Promise((r) => srv.once('listening', r));
-  const kok = `http://127.0.0.1:${srv.address().port}/api/app-hub/network-domain`;
-  try {
-    N._ic.bosalt();
-    dbDurum.satirlar = [internet('ark-prod-a'), internet('ark-prod-b')];
-    const r = await fetch(`${kok}?namespace=musteri-web&uygulama=musteri-ui`);
-    assert.equal(r.status, 200);
-    const j = await r.json();
-    assert.equal(j.ok, true);
-    assert.ok(j.okundu);
-    const u = j.uygulamalar[0];
-    assert.deepEqual(
-      [u.namespace, u.uygulama, u.networkDomain, u.durum, u.clusterlar.length],
-      ['musteri-web', 'musteri-ui', 'internet', 'var', 2]
-    );
-    for (const k of [
-      'cluster',
-      'ortam',
-      'prod',
-      'deger',
-      'etkin',
-      'durum',
-      'kaynak',
-      'okumaZamani',
-      'bayat'
-    ]) {
-      assert.ok(k in u.clusterlar[0], `alan yok: ${k}`);
-    }
-    for (const kotu of [
-      '?namespace=Musteri_Web',
-      '?namespace=a&namespace=b',
-      '?uygulama=a%20b',
-      `?uygulama=${'a'.repeat(129)}`,
-      '?uygulama=a&uygulama=b'
-    ]) {
-      const k = await fetch(`${kok}${kotu}`);
-      assert.equal(k.status, 400, kotu);
-    }
-    assert.equal((await fetch(kok)).status, 200);
-  } finally {
-    srv.close();
-  }
-  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
-  const iMount = idx.indexOf("require('./network-domain.cjs').mount(router");
-  assert.ok(iMount > 0, "uc index.cjs router'ina bagli degil");
-  const iYetki = idx.indexOf('router.use(requireAuth)');
-  assert.ok(iYetki > 0 && iYetki < iMount, 'uc yetki katmanindan once bagli');
+  await assert.rejects(() => N.oku({}, bag), /liste olmali/);
+  await assert.rejects(() => N.oku(undefined, bag), /liste olmali/);
+  assert.equal(sorgu().length, 2);
 });

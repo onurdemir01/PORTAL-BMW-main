@@ -21,6 +21,7 @@
 const inventoryDb = require('../inventory/mssql.cjs');
 const { getAppsTable } = require('../config/apps-table.cjs');
 const katalog = require('./katalog-uclari.cjs');
+const jvmKapisi = require('./jvm-kapisi.cjs');
 
 // Kullanicidan gelen "operation" degeri ASLA dogrudan job'a gecmez — yalniz bu
 // beyaz listedeki degerlerden biri kabul edilir. Aksi halde extra_vars uzerinden
@@ -262,13 +263,17 @@ function deriveJbossVersion(appHosts, requestedHosts, claimedMajors) {
 //
 // COZUM: ekran kullanicinin ISARETLEDIGI majorleri (`hostMajors`) ayrica gonderiyor.
 // Gonderilmediginde (eski istemci) envanterden turetme davranisi AYNEN korunur.
-async function resolveLegacyTargets(application, hosts, hostMajors) {
+//
+// `user`: uygulama kisidi HER legacy hedefte aranir (resolveOpenshiftTargets'taki namespace kapisinin
+// karsiligi); istemci sunucu listesini hic cagirmadan govdeye ad yazabilir.
+async function resolveLegacyTargets(application, hosts, hostMajors, user) {
   if (!String(application || '').trim()) {
     throw Object.assign(new Error('Uygulama adı gerekli.'), { status: 400 });
   }
   if (!Array.isArray(hosts) || hosts.length === 0) {
     throw Object.assign(new Error('En az bir sunucu seçilmeli.'), { status: 400 });
   }
+  await katalog.uygulamaKapisi(application, user);
   const appHosts = await hostsForApp(application);
   const allowed = new Set(appHosts.map((h) => h.host.toUpperCase()));
   const requested = hosts
@@ -352,7 +357,6 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
     });
   }
   const cleanPairs = [];
-  const restrictions = require('../logx/v2/restrictions.cjs');
   for (const p of pairs) {
     const ns = String(p?.namespace || '').trim();
     const appN = String(p?.application || '').trim();
@@ -383,26 +387,19 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
         { status: 400 }
       );
     }
-    // YETKI KONTROLU: bu tenant/env grubundaki HERHANGI bir gercek cluster icin bu
-    // namespace acikca kisitlanmissa (LogX v2 > Erisim Kisitlamalari) tum istek
-    // reddedilir — restart/dump tetikleyen bir modulde bunu atlamak LogX'ten (salt log
-    // indirme) bile daha riskli olurdu. fail-safe: tek bir kisitlama tum grubu kapatir.
-    for (const clusterName of clusterNames) {
-      const resourceKey = `${tenantKey}/${envKey}/${clusterName}/${ns}`;
-      const allowed = await restrictions
-        .isAllowed('ocp_namespace', resourceKey, user)
-        .catch(() => false);
-      if (!allowed) {
-        throw Object.assign(
-          new Error(
-            `"${ns}" namespace'i için erişim yetkiniz yok — ekibiniz bu kaynağı kısıtlamış olabilir.`
-          ),
-          { status: 403 }
-        );
-      }
-    }
     cleanPairs.push({ namespace: ns, application: appN, joined: `${ns},${appN}` });
   }
+  // YETKI KONTROLU: restart/dump tetikleyen bir modulde bunu atlamak LogX'ten (salt log
+  // indirme) bile daha riskli olurdu.
+  await katalog.namespaceKapisi(
+    {
+      env: envKey,
+      tenant: tenantKey,
+      clusters: clusterNames,
+      namespaces: [...new Set(cleanPairs.map((p) => p.namespace))]
+    },
+    user
+  );
   return { envKey, tenantKey, cleanPairs, clusterNames };
 }
 
@@ -421,7 +418,7 @@ async function resolveOcpClusterFanout(envKey, tenantKey, clusterNames) {
     throw Object.assign(
       new Error(
         `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${missing.join(', ')} — ` +
-          `Admin > LogX Yapılandırma ekranından cluster satırına Jump Server girin.`
+          `Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin.`
       ),
       { status: 400 }
     );
@@ -500,21 +497,9 @@ async function namespacesForCluster(env, tenant, user) {
     return [];
   }
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
-  const restrictions = require('../logx/v2/restrictions.cjs');
   const out = await ocpInventory.getNamespaces({ clusterNames }).catch(() => ({ items: [] }));
-  const all = [...new Set(out.items || [])].sort((a, b) => Number(a > b) - Number(a < b));
-  // filterAllowed birebir anahtar eslesmesi bekler; namespace cluster-bagimsiz secildigi
-  // icin her namespace'i HER gercek cluster adiyla ayrica kontrol ederiz — bir tanesinde
-  // bile acikca kisitlanmissa o namespace listeden dusurulur (fail-safe).
-  const finalAllowed = [];
-  for (const ns of all) {
-    const keys = clusterNames.map((c) => `${tenant}/${env}/${c}/${ns}`);
-    const ok = await restrictions.filterAllowed('ocp_namespace', keys, user);
-    if (ok.length === keys.length) {
-      finalAllowed.push(ns);
-    }
-  }
-  return finalAllowed;
+  const namespaces = [...new Set(out.items || [])].sort((a, b) => Number(a > b) - Number(a < b));
+  return katalog.gorunenNamespaceler({ env, tenant, clusters: clusterNames, namespaces }, user);
 }
 
 async function appsForNamespace(env, tenant, namespace, user) {
@@ -526,19 +511,9 @@ async function appsForNamespace(env, tenant, namespace, user) {
   if (!clusterNames.length) {
     return [];
   }
+  // Elle yazilan kisitli namespace: bos liste "uygulama yok" sanilirdi, sebep soylenir.
+  await katalog.namespaceKapisi({ env, tenant, clusters: clusterNames, namespaces: [ns] }, user);
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
-  const restrictions = require('../logx/v2/restrictions.cjs');
-  // Bu namespace HERHANGI bir cluster'da kisitlanmissa TUM uygulama listesi gizlenir
-  // (fail-safe — ayni gerekce yukarida).
-  for (const clusterName of clusterNames) {
-    const resourceKey = `${tenant}/${env}/${clusterName}/${ns}`;
-    const allowed = await restrictions
-      .isAllowed('ocp_namespace', resourceKey, user)
-      .catch(() => false);
-    if (!allowed) {
-      return [];
-    }
-  }
   const out = await ocpInventory
     .getApps({ clusterNames, namespace: ns })
     .catch(() => ({ items: [] }));
@@ -666,7 +641,7 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
 }
 
 async function legacyIstegiHazirla(
-  { application, hosts, hostMajors, operation, serverConfigMap },
+  { application, hosts, hostMajors, operation, serverConfigMap, user },
   cfg,
   staticVars
 ) {
@@ -678,7 +653,8 @@ async function legacyIstegiHazirla(
   const { requested, seciliEnvler, jbossVersion } = await resolveLegacyTargets(
     application,
     hosts,
-    hostMajors
+    hostMajors,
+    user
   );
 
   // AWX'in --limit alani PLAYBOOK GENELINDE gecerlidir — sadece ana islem play'ini
@@ -749,6 +725,8 @@ async function legacyIstegiHazirla(
     if (Object.keys(cleanServerConfigMap).length === 0) {
       throw hataVer(400, 'En az bir JVM (host + server-config) seçilmeli.');
     }
+    const jvmAdlari = Object.values(cleanServerConfigMap).flatMap((l) => l.map((j) => j.name));
+    await jvmKapisi.jvmAdiKapisi(jvmAdlari, user);
   }
 
   // limit BURADA extra_vars'a KONMAZ — sartname onu ust seviyede istiyor.
@@ -1023,7 +1001,8 @@ async function tekJvmLegacyBaslat({
       hosts: [H],
       hostMajors: [g],
       operation,
-      serverConfigMap: { [H]: [{ name: String(jvm || ''), jbossMajor: g }] }
+      serverConfigMap: { [H]: [{ name: String(jvm || ''), jbossMajor: g }] },
+      user: req.session?.user
     },
     cfg,
     staticVars
@@ -1095,8 +1074,9 @@ function initOpsX(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/opsx', requireVisiblePrefix('OpsX'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (server/auth/gorunurluk-yok.cjs).
+    app.use('/api/opsx', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('OpsX', e));
   }
 
   // WAS (WebSphere) restart/stop/start - AYRI dosya (server/opsx/was.cjs). Sayfa kapisindan
@@ -1400,7 +1380,7 @@ function initOpsX(app) {
       // AYNI fonksiyonu kullanir (kapilar birebir ayni kalsin diye tek yerde).
       try {
         ({ requested, seciliEnvler, limitValue, extraVars, logSummary } = await legacyIstegiHazirla(
-          { application, hosts, hostMajors, operation, serverConfigMap },
+          { application, hosts, hostMajors, operation, serverConfigMap, user: req.session?.user },
           cfg,
           staticVars
         ));
@@ -1676,7 +1656,12 @@ function initOpsX(app) {
 
       let requested, jbossVersion;
       try {
-        ({ requested, jbossVersion } = await resolveLegacyTargets(application, hosts, hostMajors));
+        ({ requested, jbossVersion } = await resolveLegacyTargets(
+          application,
+          hosts,
+          hostMajors,
+          req.session?.user
+        ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
@@ -1721,7 +1706,7 @@ function initOpsX(app) {
     anahtar: 'legacyJvmDiscover',
     ad: 'Legacy JVM keşfi',
     ekVars: (jbossVersion) => ({ jboss_majors: jbossMajorsFor(jbossVersion) }),
-    platform: 'legacy-jvm-discover',
+    platform: jvmKapisi.KESIF_PLATFORMU,
     uyari: 'JVM kesfi',
     log: 'jvm kesfi'
   });
@@ -1732,7 +1717,10 @@ function initOpsX(app) {
     bosBasarili:
       "İş tamamlandı ancak JVM listesi alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'JVM listesi alınamadı (iş başarısız oldu).',
-    govde: (raw) => ({ jvms: raw.results || [] })
+    govde: async (raw, { reqUser }) => {
+      const { gorunen, uyarilar } = await jvmKapisi.surecler(raw.results || [], reqUser);
+      return { jvms: gorunen, uyarilar };
+    }
   });
 
   // ── Legacy SERVER-CONFIG KESFI ────────────────────────────────────────────────
@@ -1760,16 +1748,24 @@ function initOpsX(app) {
       "İş tamamlandı ancak Server-Config listesi alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'Server-Config listesi alınamadı (iş başarısız oldu).',
     // Ad temizlenir ve tekillestirilir (bkz. serverconfig-adi.cjs, 2026-12-10 `result => AD`).
-    govde: (raw) => require('./serverconfig-adi.cjs').serverConfigTemizle(raw.results)
+    govde: async (raw, { reqUser }) => {
+      const temiz = require('./serverconfig-adi.cjs').serverConfigTemizle(raw.results);
+      const { gorunen, uyarilar } = await jvmKapisi.gorunenJvmler(
+        temiz.serverConfigs,
+        (c) => c.serverConfig,
+        reqUser
+      );
+      return { serverConfigs: gorunen, uyarilar: [...temiz.uyarilar, ...uyarilar] };
+    }
   });
 
-  // POST /api/opsx/dump/legacy — { application, hosts, dumpType, pidMap }
+  // POST /api/opsx/dump/legacy — { application, hosts, dumpType, pidMap, kesif: { serverId, jobId } }
   app.post(
     '/api/opsx/dump/legacy',
     requireAuth,
     express.json({ limit: '64kb' }),
     async (req, res) => {
-      const { application, hosts, hostMajors, dumpType, pidMap } = req.body || {};
+      const { application, hosts, hostMajors, dumpType, pidMap, kesif } = req.body || {};
       if (!DUMP_TYPES.has(dumpType)) {
         return res.status(400).json({ ok: false, message: 'Geçersiz dump tipi.' });
       }
@@ -1780,7 +1776,12 @@ function initOpsX(app) {
 
       let requested, jbossVersion;
       try {
-        ({ requested, jbossVersion } = await resolveLegacyTargets(application, hosts, hostMajors));
+        ({ requested, jbossVersion } = await resolveLegacyTargets(
+          application,
+          hosts,
+          hostMajors,
+          req.session?.user
+        ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
@@ -1843,6 +1844,17 @@ function initOpsX(app) {
         return res
           .status(400)
           .json({ ok: false, message: 'En az bir JVM (host + PID) seçilmeli.' });
+      }
+      try {
+        await jvmKapisi.dumpPidKapisi({
+          kesif,
+          application,
+          pidMap: cleanPidMap,
+          user: req.session?.user,
+          sonucOku: extractOpsxJvmResult
+        });
+      } catch (err) {
+        return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
 
       const opsxDownloads = require('./downloads.cjs');
