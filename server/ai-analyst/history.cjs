@@ -55,6 +55,15 @@ async function getConversation(username, id) {
   return { conversation: conv.rows[0], messages: msgs.rows };
 }
 
+/** Sohbet bu kullanicinin mi? Yazmadan once sorulur (baskasinin sohbetine mesaj eklenemez). */
+async function ownsConversation(username, id) {
+  const { rows } = await db.query(
+    `SELECT id FROM ai_conversations WHERE id = $1 AND username = $2`,
+    [Number(id), uname(username)]
+  );
+  return rows.length > 0;
+}
+
 async function deleteConversation(username, id) {
   const { rowCount } = await db.query(
     `DELETE FROM ai_conversations WHERE id = $1 AND username = $2`,
@@ -134,6 +143,7 @@ module.exports = {
   listConversations,
   createConversation,
   getConversation,
+  ownsConversation,
   deleteConversation,
   appendMessage,
   logUsage,

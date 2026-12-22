@@ -370,7 +370,8 @@ const makeFetchLogTool = (user) => ({
         hostname,
         logFilePath,
         grepPattern,
-        safeLines: result.safeLines
+        safeLines: result.safeLines,
+        username: user?.username
       });
       return pendingMessage(result.jobId);
     }
@@ -561,9 +562,9 @@ function makeAnsibleJobStatusTool() {
 // portal_logx_fetch_log / portal_logx_analyze_log / portal_playbook_* araclari "henuz
 // tamamlanmadi, jobId=N" dondugunde LLM bu araci AYNI jobId ile tekrar cagirir. Launch
 // yetkisi kapisindan (portal_ansible_run_template/portal_ansible_job_status — Admin-only)
-// BAGIMSIZ, tum kullanicilara acik: zaten sahip olunan bir jobId'nin durumunu sormak yeni
-// bir yetki degildir, asil yetki kapisi joBU BASLATMAK'ta (review.md #23).
-function makeJobResultTool() {
+// BAGIMSIZ, tum kullanicilara acik; ama yalniz KENDI baslattigi isin sonucunu alir. Baskasinin
+// isi "kayit bulunamadi" gibi davranir.
+function makeJobResultTool(username) {
   return {
     name: 'portal_logx_job_result',
     description:
@@ -577,7 +578,7 @@ function makeJobResultTool() {
     async exec({ jobId } = {}) {
       const id = Number(jobId);
       const pending = _pendingJobs.get(id);
-      if (!pending) {
+      if (!pending || pending.username !== username) {
         return {
           text: `jobId=${id} için bekleyen bir kayıt bulunamadı (süresi dolmuş ya da hatalı jobId olabilir).`
         };
@@ -705,7 +706,11 @@ function makeHostTargetTool(row, templateId, user) {
         kullanici: user
       });
       if (result.pending) {
-        rememberPendingJob(result.jobId, { mode: 'raw-template', label });
+        rememberPendingJob(result.jobId, {
+          mode: 'raw-template',
+          label,
+          username: user?.username
+        });
         return { text: pendingMessage(result.jobId) };
       }
       return { text: formatRawTemplateResult(label, result.output) };
@@ -775,7 +780,11 @@ function makeOcpPodStatusTool(row, templateId, user) {
         kullanici: user
       });
       if (result.pending) {
-        rememberPendingJob(result.jobId, { mode: 'raw-template', label });
+        rememberPendingJob(result.jobId, {
+          mode: 'raw-template',
+          label,
+          username: user?.username
+        });
         return { text: pendingMessage(result.jobId) };
       }
       return { text: formatRawTemplateResult(label, result.output) };
@@ -841,14 +850,16 @@ async function buildRegistryTools(user) {
 // rol-bazli erisim kisiti icin araclara baglanir.
 async function getPortalTools(user = {}) {
   const username = user.username || 'anonymous';
+  // Arac, verisini gosteren sayfanin yetkisine baglidir: sayfa kapaliysa ayni veri buradan da alinmaz.
+  const [logx, envanter, performans] = await Promise.all(
+    ['LogX', 'Envanter', 'Performance'].map((sayfa) => canUseTool(user, sayfa))
+  );
   const tools = [
-    listHostsTool,
-    inventoryLookupTool,
-    makeFetchLogTool(user),
-    makeAnalyzeLogTool(username),
-    makeJobResultTool(),
-    splunkSearchTool,
-    ...(await buildRegistryTools(user))
+    ...(logx || envanter ? [listHostsTool, inventoryLookupTool] : []),
+    ...(logx ? [makeFetchLogTool({ ...user, username }), makeAnalyzeLogTool(username)] : []),
+    makeJobResultTool(username),
+    ...(performans ? [splunkSearchTool] : []),
+    ...(await buildRegistryTools({ ...user, username }))
   ];
   // AI-tetiklemeli Ansible LAUNCH araci: Admin rolu + `feature:ai_infra_launch` kill-switch.
   // Element varsayilan acik; admin bunu kapatarak AI'nin altyapi job'i baslatmasini tamamen
@@ -861,6 +872,7 @@ async function getPortalTools(user = {}) {
 
 module.exports = {
   getPortalTools,
+  canUseTool,
   // test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" pending senaryosunu hizli
   // dogrulamak icin (review.md #23 testleri).
   _setQuickCheckDelayMs: (ms) => {

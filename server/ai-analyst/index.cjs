@@ -142,7 +142,14 @@ function initAiAnalyst(app) {
     // Sohbet kaliciligi: conversationId geldiyse o sohbete eklenir; gelmediyse yeni
     // sohbet acilir (baslik = ilk kullanici mesaji). DB yoksa sohbet yine akar
     // (best-effort) — yalnizca gecmis saklanmaz.
+    // Numara istekten gelir: sahibi degilse (ya da sohbet silinmisse) yeni sohbet acilir.
     let conversationId = Number(req.body?.conversationId) || null;
+    if (
+      conversationId &&
+      !(await history.ownsConversation(username, conversationId).catch(() => false))
+    ) {
+      conversationId = null;
+    }
     const lastUserMsg = cleanMessages.at(-1).content;
     if (!conversationId) {
       conversationId = await history
