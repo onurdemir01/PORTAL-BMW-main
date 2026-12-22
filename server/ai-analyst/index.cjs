@@ -18,15 +18,9 @@ const { orchestrate } = require('./orchestrator.cjs');
 const history = require('./history.cjs');
 
 function initAiAnalyst(app) {
-  let requireAuth = (req, res, next) => next();
-  try {
-    const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') {
-      requireAuth = ra;
-    }
-  } catch {
-    /* auth modulu yoksa passthrough */
-  }
+  // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
+  // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
+  const { requireAuth } = require('../auth/index.cjs');
 
   const router = express.Router();
   router.use(express.json({ limit: '1mb' }));

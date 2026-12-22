@@ -4457,7 +4457,7 @@
       },
       {
         "ad": "Dynatrace varlık keşfi ekranı - owningTeam zenginleştirme",
-        "dosya": "server/dynatrace/index.cjs:370",
+        "dosya": "server/dynatrace/index.cjs:364",
         "uzerinden": "server/inventory/index.cjs"
       },
       {

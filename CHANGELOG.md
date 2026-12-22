@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (Uç–yetki matrisi ve fail-closed kimlik kapısı, 2026-12-22)
+
+- **Yeni bekçi `uc-yetki-matrisi.test.js`:** sunucu DB'siz, tüm modülleriyle gerçek bir alt süreçte açılır. Express yığınındaki her uç (bugün 655) oturumsuz çağrılır.
+  - Ret dışında yanıt veren her uç gerekçeli izin listesinde olmalı (bugün 11: yoklama, giriş/çıkış, giriş ekranı markası).
+  - Bayat izin girdisi, atlanan modül ve boş uç listesi de kırmızı.
+  - `route-auth-order.test.js` kaynak metnine bakıyordu; bu bekçi davranışı ölçer.
+- **Fail-open kimlik kapısı kapandı:** dynatrace, instana, splunk, kibana ve ai-analyst, auth modülü yüklenemezse `requireAuth`'u geçir işlevine düşürüyordu.
+  - `/health` uçları görünürlükten muaf, kibana'da görünürlük kapısı yok; bu uçlar o durumda oturumsuz açılırdı.
+  - Kapı artık doğrudan yükleniyor; yüklenemezse modül açılmaz. Bugün auth zorunlu modül olduğu için durum tetiklenmiyordu.
+  - Yeni AZ3 (`authz-fail-closed.test.js`) bir kapı değişkenine geçir işlevi atanmasını yasaklar.
+
 ### Added (Admin › Ansible: AWX sunucusu için şifreli token, 2026-12-21)
 
 - Her AWX sunucusuna token alanı: token AWX'te doğrulanır (sahibi, yazma izni), `ansible_awx_servers` tablosuna şifreli yazılır. Şifreleme anahtarı yoksa kayıt reddedilir.

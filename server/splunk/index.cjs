@@ -13,15 +13,9 @@ const cache = require('../dynatrace/cache.cjs');
 const SEARCH_TTL = 5 * 60 * 1000;
 
 function initSplunk(app) {
-  let requireAuth = (req, res, next) => next();
-  try {
-    const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') {
-      requireAuth = ra;
-    }
-  } catch {
-    /* auth modulu yoksa passthrough */
-  }
+  // Kimlik kapisi dogrudan yuklenir: yuklenemezse modul acilmaz, uclari hic baglanmaz
+  // (fail-closed). Eskiden passthrough'a dusuyordu (authz-fail-closed AZ3).
+  const { requireAuth } = require('../auth/index.cjs');
 
   // Splunk, Performance sayfasinin bir alt-tab'idir — Performance gizliyse gercek 403. /health muaf.
   try {
