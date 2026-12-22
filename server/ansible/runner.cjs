@@ -4790,10 +4790,17 @@ function initAnsibleRunner(app) {
     res.json({ ok: true, sources: choiceSources.listSources() });
   });
 
+  // Kaynagi yalniz onu formunda kullanan bir servise erisebilen okur (ss-kaynak-erisimi.cjs).
+  const kaynakKapisi = require('./ss-kaynak-erisimi.cjs').kaynakKapisiKur({
+    readSsItems,
+    readCustom,
+    sablonOku: getTemplateDetailOnServer
+  });
+
   // GET /api/ansible/ss/choices/:source?env=... — bir kaynagin secenekleri. Formdaki
   // bagimli alan (or. env) degisince istemci yeniden cagirir. Asil dogrulama launch'ta
   // (assertChoiceSources) yeniden yapilir; burasi yalnizca liste sunar.
-  app.get('/api/ansible/ss/choices/:source', requireAuth, async (req, res) => {
+  app.get('/api/ansible/ss/choices/:source', requireAuth, kaynakKapisi, async (req, res) => {
     try {
       const params = {};
       for (const [k, v] of Object.entries(req.query || {})) {
@@ -4808,9 +4815,9 @@ function initAnsibleRunner(app) {
 
   // GET /api/ansible/ss/choices/:source/details?value=...&env=... — secilen degerin ayrintisi
   // (API Generator: secilen konfigurasyonla AYNI zone'u paylasan, limit degisikliginden birlikte
-  // etkilenecek API uclari). Ayni koruma (requireAuth); deger listede yoksa ayrinti verilmez.
+  // etkilenecek API uclari). Ayni koruma (requireAuth + kaynakKapisi); deger listede yoksa ayrinti verilmez.
   // Deger yolda degil sorguda: konum turu degerler "/" tasir.
-  app.get('/api/ansible/ss/choices/:source/details', requireAuth, async (req, res) => {
+  app.get('/api/ansible/ss/choices/:source/details', requireAuth, kaynakKapisi, async (req, res) => {
     try {
       const params = {};
       for (const [k, v] of Object.entries(req.query || {})) {

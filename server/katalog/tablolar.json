@@ -200,7 +200,7 @@
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6643"
+        "dosya": "server/ansible/runner.cjs:6650"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -233,7 +233,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6983",
+        "dosya": "server/ansible/runner.cjs:6990",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -411,11 +411,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:5132"
+        "dosya": "server/ansible/runner.cjs:5139"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:5173"
+        "dosya": "server/ansible/runner.cjs:5180"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -3013,7 +3013,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6440"
+        "dosya": "server/ansible/runner.cjs:6447"
       },
       {
         "ad": "AWX sunucu bagimlilik",
