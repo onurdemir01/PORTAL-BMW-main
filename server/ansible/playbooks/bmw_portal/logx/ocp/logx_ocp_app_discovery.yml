@@ -56,7 +56,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "0846125c0e"
+    logx_playbook_revision: "cf092593da"
     logx_bastions: >-
       {{
         (terminal_hosts | default([]) | union([terminal_host | default('')]))
@@ -537,10 +537,11 @@
             }
             trap cleanup EXIT
 
+            parola={{ target.password | quote }}
             if ! login_err="$("{{ oc_bin }}" login \
               --server={{ target.url | quote }} \
               --username={{ target.username | quote }} \
-              --password={{ target.password | quote }} \
+              --password="${parola}" \
               --insecure-skip-tls-verify=true \
               2>&1 >/dev/null)"; then
               echo "LOGIN_FAILED: ${login_err}" >&2
@@ -553,17 +554,18 @@
             #
             # Cok tipli oc get TEK bir tip icin bile hata verse (kapatilmis
             # DeploymentConfig API kaynagi, route uzerinde RBAC reddi) rc=1 doner ve
-            # BASARIYLA listelenmis tiplerin ciktisi da atilirdi. stderr ayri tutulup rc
-            # yutuluyor; asagida "satir geldi mi" olcutune bakilir. Kismi sonuc KAYBOLMAZ.
+            # BASARIYLA listelenmis tiplerin ciktisi da atilirdi. Betik bu yuzden 0 ile biter,
+            # hata isaretli yazilir; asagida "satir geldi mi" olcutune bakilir. Kismi sonuc KAYBOLMAZ.
+            # rc=0 ise liste eksiksizdir: stderr yalniz uyari tasir, satir yoksa namespace bostur.
+            oc_rc=0
             "{{ oc_bin }}" get {{ oc_object_kinds }} \
               -n {{ target.namespace | quote }} \
               --allow-missing-template-keys=true \
               -o jsonpath='{range .items[*]}{.kind}{"|"}{.metadata.name}{"|"}{.spec.replicas}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.spec.containers[0].image}{"|"}{.metadata.labels.app}{"|"}{.metadata.creationTimestamp}{"\n"}{end}' \
-              2>"${session_dir}/err" || true
+              2>"${session_dir}/err" || oc_rc=$?
 
-            if [ -s "${session_dir}/err" ]; then
-              echo "LOGX_STDERR_BEGIN" >&2
-              cat "${session_dir}/err" >&2
+            if [ "${oc_rc}" -ne 0 ]; then
+              echo "GET_FAILED oc get rc=${oc_rc}: $(cat "${session_dir}/err")" >&2
             fi
           args:
             executable: /bin/bash
@@ -600,8 +602,8 @@
                 cluster_app_results + [{
                   'cluster_name': item.item.target.cluster_name,
                   'namespace': item.item.target.namespace,
-                  'status': ('ok' if has_lines else 'error'),
-                  'error': ((item.stderr | default(item.msg | default('Bilinmeyen OpenShift hatasi'), true)) if failed_now else ''),
+                  'status': ('ok' if (has_lines or (okuma_hatasi | length) == 0) else 'error'),
+                  'error': okuma_hatasi,
                   'lines': (item.stdout_lines | default([]))
                 }]
               }}
@@ -611,8 +613,14 @@
             # attribute target' ile TUM block'u dusururdu.
             failed_now: "{{ (item.failed | default(false)) or ((item.rc | default(0) | int) != 0) }}"
             # Olcut "rc" degil "satir geldi mi": cok tipli `oc get`te bir tip patlasa bile
-            # digerlerinin ciktisi gecerlidir. Hic satir yoksa gercekten basarisiziz.
+            # digerlerinin ciktisi gecerlidir. Satir da hata da yoksa namespace GERCEKTEN bostur:
+            # "ok" + bos liste doner, portal bunu "tarandi, bos" diye kaydeder.
             has_lines: "{{ (item.stdout_lines | default([]) | length) > 0 }}"
+            okuma_hatasi: >-
+              {{
+                (item.stderr | default(item.msg | default('Bilinmeyen OpenShift hatasi'), true)) if failed_now
+                else ((item.stderr | default('')).split('GET_FAILED ')[1:] | join(' ') | trim)
+              }}
           loop: "{{ app_wait.results | default([]) }}"
           loop_control:
             label: "{{ item.item.target.cluster_name }}/{{ item.item.target.namespace }}"

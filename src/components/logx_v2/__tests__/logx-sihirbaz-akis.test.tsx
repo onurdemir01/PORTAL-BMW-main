@@ -619,10 +619,13 @@ describe('LogX sihirbazı yönetimi', () => {
     await waitFor(() => expect(api.discoverApps).toHaveBeenCalledWith('r2', ['ns-a']));
     expect((await adim('is')).textContent).toContain('Namespace içindeki uygulamalar taranıyor…');
     ilerlet({ state: 'apps_discovered' });
+    const hata = { cluster_name: 'c1', namespace: 'ns-a', status: 'error', error: 'x' };
+    Object.assign(sv.jobs.at(-1)!, { artifacts: { results: [hata] } });
     tikla('is:bitti');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({
       namespace: 'ns-a',
-      reloadToken: 1
+      reloadToken: 1,
+      taramaHatalari: [{ cluster: 'c1', error: 'x' }]
     });
     // sunucuda taranan namespace kayitli olsa da sepete ekleme namespace ekranina doner
     tikla('ocp:iki');

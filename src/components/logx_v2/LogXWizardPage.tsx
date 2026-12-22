@@ -26,6 +26,7 @@ import SelectedTargetsBar from './steps/ocp/SelectedTargetsBar';
 import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
 import { PodYedekNotu, podYedekleri } from './shared/podYedek';
+import { uygulamaTaramaHatalari } from './shared/KumeHatalari';
 import FailedStep from './shared/FailedStep';
 import LegacySorunlar from './shared/LegacySorunlar';
 import { aktarimSorunlari, kesifSorunlari, sorunVar, eksikOzeti } from './shared/legacySonuc';
@@ -1067,6 +1068,10 @@ const LogXWizardPage: React.FC = () => {
             // AppNameStep'i her adım değişiminde remount ettiği için bileşen içindeki
             // bir ref sonsuz döngüyü engelleyemiyordu (bkz. autoScanMemoRef başlığı).
             autoScanMemo={autoScanMemo}
+            taramaHatalari={uygulamaTaramaHatalari(
+              jobOfType(jobs, 'ocp_app_discovery')?.artifacts,
+              activeNamespace
+            )}
             initialSearch={
               ocpOnArama && ocpOnArama.namespace === activeNamespace ? ocpOnArama.app : undefined
             }

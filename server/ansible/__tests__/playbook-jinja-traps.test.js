@@ -128,6 +128,12 @@ test('TUZAK 2: parola tasiyan gorevde `no_log` var', () => {
   assert.deepEqual(offenders, [], 'parola AWX ciktisina sizabilir:\n' + offenders.join('\n'));
 });
 
+test('TUZAK 2a: parola komut satirina kabuk degiskeninden verilir', () => {
+  // Deger, komutun metninde ve kabugun hata iletilerinde gecmez; yalniz degiskenin adi gorunur.
+  const sablonlu = FILES.filter((f) => /--password=["']?\{\{/.test(codeOnly(read(f))));
+  assert.deepEqual(sablonlu, []);
+});
+
 test('TUZAK 2b: `no_log` gorevi mumkun oldugunca DAR — sonuc ayri gorevde okunuyor', () => {
   // Uretimde iki kez yasandi: tek bir buyuk `no_log` gorevi hem parolayi hem HATA
   // SEBEBINI gizledi. Kural: parola tasiyan playbook, `rc`/`stderr`'i AYRI bir gorevde

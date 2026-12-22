@@ -11,7 +11,7 @@ import {
   ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import CacheBadge from '../../shared/CacheBadge';
-import { humanizeOcpError } from '@/utils/ocpError';
+import { KumeHatalari, type KumeHatasi } from '../../shared/KumeHatalari';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
   failedClusters?: string[];
   /** Cluster başına HAM hata metni. Sadece ad göstermek yetmiyordu: üretimde gerçek sebep
    *  ("'username' is undefined") hiçbir ekranda görünmedi, kullanıcı boş liste gördü. */
-  failedDetails?: { cluster: string; error: string }[];
+  failedDetails?: KumeHatasi[];
   /** Liste önbellekten geldiyse tazelik bilgisi; canlı sonuçta null. */
   cache?: { fetchedAt: string | null; stale: boolean; source?: string | null } | null;
   /** Ad → kaynak. Envanterde olmayan (kullanıcı taramasıyla gelen) adlar rozetlenir. */
@@ -65,7 +65,6 @@ const NamespacePickerStep: React.FC<Props> = ({
   onSelect
 }) => {
   const [search, setSearch] = useState('');
-  const [showErrors, setShowErrors] = useState(false);
   // "Yalnızca uygulaması olanlar": boş namespace'ler listeyi şişiriyor ve kullanıcı
   // bunu ancak seçip ~1 dk tarama bekledikten sonra anlıyordu.
   const [onlyWithApps, setOnlyWithApps] = useState(false);
@@ -126,45 +125,7 @@ const NamespacePickerStep: React.FC<Props> = ({
   const emptyCount = counts ? allNamespaces.filter((ns) => counts[ns] === 0).length : 0;
 
   // Ayrıntı paneli hem kısmi hem tam başarısızlıkta aynı: tek yerde kurulur.
-  const errorDetails = failedDetails.length > 0 && (
-    <>
-      <button
-        onClick={() => setShowErrors((v) => !v)}
-        aria-expanded={showErrors}
-        className="underline underline-offset-2 hover:no-underline"
-      >
-        {showErrors ? 'Ayrıntıyı gizle' : 'Neden? Ayrıntıyı göster'}
-      </button>
-      {showErrors && (
-        <ul className="mt-2 space-y-1.5">
-          {failedDetails.map((d) => (
-            <li key={d.cluster}>
-              <span className="font-mono font-medium">{d.cluster}</span>
-              {/* ONCE INSAN DILI, SONRA HAM METIN. Uretimde kullaniciya
-                  "Missing or incomplete configuration info ... ~/.kube/config"
-                  duvari gosteriliyordu; o mesaj gercek hatanin IKI ADIM
-                  SONRASININ belirtisiydi ve kullaniciyi yapacak hicbir seyin
-                  olmadigi bir yere yonlendiriyordu. Ham metin SILINMEDI —
-                  operasyon ekibi onu okuyabilmeli. */}
-              {(() => {
-                const h = humanizeOcpError(d.error);
-                return (
-                  <>
-                    <p className="mt-0.5 text-[12px]">{h.text}</p>
-                    {h.translated && (
-                      <pre className="mt-0.5 whitespace-pre-wrap font-mono text-[11px] opacity-60">
-                        {h.raw}
-                      </pre>
-                    )}
-                  </>
-                );
-              })()}
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
+  const errorDetails = failedDetails.length > 0 && <KumeHatalari hatalar={failedDetails} />;
 
   // HİÇBİR cluster liste döndüremediyse arama kutusu + boş liste göstermek anlamsız:
   // kullanıcı "boş ekran" görüyor ve neden olduğunu bilmiyordu (üretimde tam olarak bu

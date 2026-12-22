@@ -202,11 +202,12 @@
             echo "Cluster için API URL/kimlik bilgisi çözülemedi." >&2
             exit 1
           fi
+          parola={{ item.0.password | quote }}
           "{{ oc_bin }}" login \
             --server={{ item.0.url | quote }} \
             --username={{ item.0.username | quote }} \
-            --password={{ item.0.password | quote }} \
-            --insecure-skip-tls-verify=true >/dev/null
+            --password="${parola}" \
+            --insecure-skip-tls-verify=true >/dev/null || exit 1
           "{{ oc_bin }}" get pods -n {{ item.1 | quote }} --no-headers
         args:
           executable: /bin/bash

@@ -12,8 +12,10 @@ import HostSelectStep from '@/components/logx_v2/steps/legacy/HostSelectStep';
 import AppSearchStep from '@/components/logx_v2/steps/legacy/AppSearchStep';
 import FileSelectionStep from '@/components/logx_v2/steps/legacy/FileSelectionStep';
 import AppNameStep from '@/components/logx_v2/steps/ocp/AppNameStep';
+import NamespacePickerStep from '@/components/logx_v2/steps/ocp/NamespacePickerStep';
 import ClusterSelectStep from '@/components/logx_v2/steps/ocp/ClusterSelectStep';
 import JobProgress from '@/components/logx_v2/shared/JobProgress';
+import { uygulamaTaramaHatalari } from '@/components/logx_v2/shared/KumeHatalari';
 
 const m = vi.hoisted(() => ({
   legacyHosts: vi.fn(),
@@ -300,6 +302,70 @@ describe('AppNameStep: servis, pod adları ve bayat tarama', () => {
     adim({ onDiscover: taze });
     await screen.findAllByText('fx-api');
     expect(taze).not.toHaveBeenCalled();
+  });
+});
+
+describe('okunamayan cluster ve sebebi', () => {
+  const YETKISIZ = 'oc get rc=1: Error from server (Forbidden): pods is forbidden';
+  const sonuc = (o: Record<string, unknown>) => ({
+    cluster_name: 'c1',
+    namespace: 'ns',
+    status: 'error',
+    error: YETKISIZ,
+    lines: [],
+    ...o
+  });
+
+  it('T1 yalnız bu namespace ve bastion düzeyi hatalar alınır; boş ve kısmi okuma hata değildir', () => {
+    const results = [
+      sonuc({}),
+      sonuc({ cluster_name: 'c2', namespace: 'baska' }),
+      sonuc({ cluster_name: 'c3', namespace: '', error: ' Failed to connect ' }),
+      sonuc({ cluster_name: 'c4', status: 'ok' }),
+      sonuc({ cluster_name: 'c5', error: '' }),
+      null
+    ];
+    expect(uygulamaTaramaHatalari({ results }, 'ns')).toEqual([
+      { cluster: 'c1', error: YETKISIZ },
+      { cluster: 'c3', error: 'Failed to connect' }
+    ]);
+    for (const bos of [undefined, null, {}, { results: {} }]) {
+      expect(uygulamaTaramaHatalari(bos, 'ns')).toEqual([]);
+    }
+  });
+
+  it('T2 uygulama adımı: okunamayan cluster adıyla, sebep açılınca önce Türkçe sonra ham metin', async () => {
+    m.inventoryApps.mockResolvedValue({ ok: true, items: [], cached: false, scannedEmpty: false });
+    const ortak = { env: 'test', tenant: 'hosting', clusters: ['c1'], namespace: 'ns' };
+    const { rerender } = render(<AppNameStep {...ortak} onSubmit={() => {}} />);
+    expect(screen.queryByTestId('logx-tarama-hatalari')).toBeNull();
+    rerender(
+      <AppNameStep
+        {...ortak}
+        onSubmit={() => {}}
+        taramaHatalari={[{ cluster: 'c1', error: YETKISIZ }]}
+      />
+    );
+    const kutu = screen.getByTestId('logx-tarama-hatalari');
+    expect(kutu.textContent).toContain('Son taramada okunamayan cluster: c1');
+    expect(kutu.textContent).not.toContain('Forbidden');
+    fireEvent.click(screen.getByRole('button', { name: /Neden\?/ }));
+    expect(kutu.textContent).toMatch(/yetkiniz yok.*oc get rc=1: Error from server/);
+    fireEvent.click(screen.getByRole('button', { name: 'Ayrıntıyı gizle' }));
+    expect(kutu.textContent).not.toContain('Forbidden');
+  });
+
+  it('T3 namespace adımı aynı sebep listesini kullanır; çevrilmeyen metin bir kez yazılır', () => {
+    render(
+      <NamespacePickerStep
+        namespaces={['ns']}
+        failedClusters={['c2']}
+        failedDetails={[{ cluster: 'c2', error: 'beklenmeyen durum' }]}
+        onSelect={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Neden\?/ }));
+    expect(screen.getAllByText('beklenmeyen durum')).toHaveLength(1);
   });
 });
 

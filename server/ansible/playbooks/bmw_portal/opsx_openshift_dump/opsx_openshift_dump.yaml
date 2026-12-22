@@ -250,10 +250,11 @@
             echo "Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }} >&2
             exit 1
           fi
+          parola={{ item.password | quote }}
           "{{ oc_bin }}" login \
             --server={{ item.url | quote }} \
             --username={{ item.username | quote }} \
-            --password={{ item.password | quote }} \
+            --password="${parola}" \
             --insecure-skip-tls-verify=true >/dev/null
 
           POD={{ item.pod | quote }}

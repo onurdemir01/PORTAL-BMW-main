@@ -61,7 +61,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "aee980b08a"
+    logx_playbook_revision: "fe6acece4d"
     # `namespace` BIR JINJA GLOBAL'IDIR — degiskeniniz degil.
     #
     # Burada eskiden `namespace | default('')` yaziyordu. `namespace` extra_var olarak
@@ -687,10 +687,11 @@
             }
             trap cleanup EXIT
 
+            parola={{ baglanti.password | quote }}
             if ! login_err="$("{{ oc_bin }}" login \
               --server={{ baglanti.url | quote }} \
               --username={{ baglanti.username | quote }} \
-              --password={{ baglanti.password | quote }} \
+              --password="${parola}" \
               --insecure-skip-tls-verify=true \
               2>&1 >/dev/null)"; then
               echo "LOGIN_FAILED: ${login_err}" >&2
@@ -816,10 +817,11 @@
             }
             trap cleanup EXIT
 
+            parola={{ baglanti.password | quote }}
             if ! login_err="$("{{ oc_bin }}" login \
               --server={{ baglanti.url | quote }} \
               --username={{ baglanti.username | quote }} \
-              --password={{ baglanti.password | quote }} \
+              --password="${parola}" \
               --insecure-skip-tls-verify=true \
               2>&1 >/dev/null)"; then
               echo "LOGIN_FAILED: ${login_err}" >&2
