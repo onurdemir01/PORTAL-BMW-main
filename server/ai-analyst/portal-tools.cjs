@@ -6,6 +6,7 @@
 'use strict';
 
 const { maskLines } = require('../logx/masker.cjs');
+const { ocpGirdisi } = require('../util/ocp-girdi.cjs');
 const hedefKurali = require('./hedef-kurali.cjs');
 
 const LOG_RESULT_MAX = 8_000;
@@ -752,7 +753,7 @@ function makeOcpPodStatusTool(row, templateId, user) {
       if (!clusterName) {
         throw new Error('clusterName zorunlu.');
       }
-      hedefKurali.ocpGirdisi({ namespace, labelSelector });
+      ocpGirdisi({ namespace, labelSelector });
       const runnerMod = require('../ansible/runner.cjs');
       const clusters = runnerMod.getOcpClusters();
       const q = String(clusterName).toLowerCase().trim();

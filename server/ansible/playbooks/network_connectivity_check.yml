@@ -59,7 +59,7 @@
 
     - name: Hedefe DNS çözümleme (dest_host verildiyse)
       ansible.builtin.shell:
-        cmd: "getent hosts '{{ check_dest_host }}' 2>/dev/null || echo 'çözümlenemedi'"
+        cmd: "getent hosts {{ check_dest_host | quote }} 2>/dev/null || echo 'çözümlenemedi'"
       register: dest_dns
       when: check_dest_host != ''
       changed_when: false
@@ -72,9 +72,10 @@
     - name: Hedef porta bağlantı testi (dest_host + dest_port verildiyse)
       ansible.builtin.shell:
         cmd: >
-          timeout 5 bash -c "cat < /dev/null > /dev/tcp/{{ check_dest_host }}/{{ check_dest_port }}" 2>&1 &&
-          echo "BAŞARILI: {{ check_dest_host }}:{{ check_dest_port }} açık" ||
-          echo "BAŞARISIZ: {{ check_dest_host }}:{{ check_dest_port }} kapalı/ulaşılamıyor"
+          timeout 5 bash -c 'cat < /dev/null > "/dev/tcp/$1/$2"' _
+          {{ check_dest_host | quote }} {{ check_dest_port | quote }} 2>&1 &&
+          echo BAŞARILI: {{ (check_dest_host ~ ':' ~ check_dest_port) | quote }} açık ||
+          echo BAŞARISIZ: {{ (check_dest_host ~ ':' ~ check_dest_port) | quote }} kapalı/ulaşılamıyor
       register: port_check
       when: check_dest_host != '' and check_dest_port != ''
       changed_when: false

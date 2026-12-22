@@ -2,7 +2,6 @@
 //   HK1 envanterde birebir olmayan ad (all, grup, desen, liste) is baslatmaz; envanter hatasinda da baslamaz
 //   HK2 log yolu ve filtre: log dizini disi, ".." ve kabuk karakterleri reddedilir
 //   HK3 LogX uygulama / ortam kisiti AI aracinda da gecerli; izinli grup ve Admin gecer
-//   HK4 OpenShift namespace / etiket bicimi
 //   HK5 getServerForAiTools: ad parametre olarak gider; uygulama + sunucu envanteri birlesir
 'use strict';
 
@@ -126,13 +125,6 @@ test('HK3 LogX erisim kurallari AI aracinda da gecerli', async (t) => {
     await cek({ username: 'yonetici', role: 'Admin' });
     assert.equal(launch.mock.callCount(), 2);
   }
-});
-
-test('HK4 OpenShift girdisi', () => {
-  kural.ocpGirdisi({});
-  kural.ocpGirdisi({ namespace: 'odeme-prod', labelSelector: 'app=x,tier in (a, b)' });
-  assert.throws(() => kural.ocpGirdisi({ namespace: 'a; id' }), /Geçersiz namespace/);
-  assert.throws(() => kural.ocpGirdisi({ labelSelector: 'app=$(id)' }), /Geçersiz label/);
 });
 
 test('HK5 sunucu sorgusu parametreli; iki envanter birlesir', async () => {

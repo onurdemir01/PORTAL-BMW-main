@@ -44,7 +44,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "7897208054"
+    logx_playbook_revision: "25cb0cae9e"
     # Effective bastion list: explicit list wins, else the legacy scalar, else per-cluster values.
     logx_bastions: >-
       {{
@@ -175,7 +175,6 @@
     oc_async_timeout: 120
     oc_async_retries: 120
     oc_async_delay: 1
-    logx_job_id: "{{ tower_job_id | default(awx_job_id | default('manual')) }}"
     # Denenecek yollar: override (varsa) HER ZAMAN ilk sirada — gecerliyse dogal olarak kazanir.
     oc_probe_paths: >-
       {{
@@ -511,10 +510,11 @@
             set -o pipefail
             umask 077
 
-            export KUBECONFIG="/tmp/logx-ns-{{ logx_job_id }}-{{ cluster.cluster_name }}.kubeconfig"
+            session_dir="$(mktemp -d /tmp/logx-ns.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
 
             cleanup() {
-              rm -f "${KUBECONFIG}"
+              rm -rf "${session_dir}"
             }
             trap cleanup EXIT
 
@@ -575,6 +575,8 @@
           loop: "{{ ns_wait.results | default([]) }}"
           loop_control:
             label: "{{ item.item.cluster.cluster_name }}"
+          # Dongu ogesi baglanti kaydini da tasir.
+          no_log: true
           changed_when: false
 
         - name: "Append validation errors"

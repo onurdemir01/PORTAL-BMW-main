@@ -15,6 +15,7 @@ const https = require('node:https');
 const db = require('../../db/index.cjs');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../../util/tls-guven.cjs');
 const { readResponseLimited } = require('../../util/bounded-read.cjs');
+const { ocpGirdisi } = require('../../util/ocp-girdi.cjs');
 
 /** Saglik yoklamasi yanit tavani. Yanittan yalnizca 150 karakter kullaniliyor. */
 const HEALTH_MAX_BYTES = 256 * 1024;
@@ -177,6 +178,7 @@ async function podStatus(id, { namespace = '', labelSelector = '', kullanici } =
     namespace: String(namespace || row.default_namespace || ''),
     label_selector: String(labelSelector || '')
   };
+  ocpGirdisi({ namespace: extraVars.namespace, labelSelector: extraVars.label_selector });
   // AWX "Prompt on launch" kapaliysa bu degiskenler sessizce yutulur ve playbook
   // --all-namespaces ile calisir (yanlis sonuc) — once uyar.
   await require('../../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(

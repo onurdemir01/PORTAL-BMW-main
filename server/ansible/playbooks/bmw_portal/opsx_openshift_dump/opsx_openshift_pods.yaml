@@ -195,8 +195,9 @@
         ansible.builtin.shell: |
           set -o pipefail
           umask 077
-          export KUBECONFIG="/tmp/opsx-pods-{{ tower_job_id | default(awx_job_id | default('manual')) }}-{{ item.0.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.1 | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
-          trap 'rm -f "${KUBECONFIG}"' EXIT
+          session_dir="$(mktemp -d /tmp/opsx-pods.XXXXXXXXXX)" || exit 1
+          export KUBECONFIG="${session_dir}/config"
+          trap 'rm -rf "${session_dir}"' EXIT
           if [ -z {{ item.0.url | quote }} ]; then
             echo "Cluster için API URL/kimlik bilgisi çözülemedi." >&2
             exit 1
@@ -233,6 +234,8 @@
         loop: "{{ pod_list_jobs.results | default([]) }}"
         loop_control:
           label: "{{ item.item.0.cluster_name }}/{{ item.item.1 }}"
+        # Dongu ogesi baglanti kaydini da tasir.
+        no_log: true
         when: my_ocp_clusters | length > 0
         changed_when: false
 

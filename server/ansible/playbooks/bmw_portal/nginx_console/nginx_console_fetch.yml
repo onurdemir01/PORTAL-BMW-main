@@ -126,7 +126,7 @@
           ansible.builtin.shell: |
             T=""; command -v timeout >/dev/null 2>&1 && T="timeout -k 5 {{ nginx_console_fp_find_sn | default(240) | int }}"
             cur="$( ( { $T find -L /usr/nginx/conf.d /usr/nginx/conf /usr/nginx/applications -printf '%Y %s %T@ %C@ %p\n' 2>/dev/null | head -n 2000001 | awk '$1 == "f" { print substr($0, 3) }'; $T find /usr/nginx/conf.d /usr/nginx/conf /usr/nginx/applications -type l -printf 'L %p %l\n' 2>/dev/null; } | sort | sha256sum | cut -c1-64) )"
-            last="$(cat /var/tmp/.nginx_console_fp 2>/dev/null)"
+            last=""; [ -O /var/tmp/.nginx_console_fp ] && last="$(cat /var/tmp/.nginx_console_fp 2>/dev/null)"
             echo "FP|${cur}|${last}"
           register: fp_out
           changed_when: false
@@ -141,10 +141,27 @@
           ansible.builtin.set_fact:
             need_dump: "{{ (force_full | default(false) | bool) or (fp_cur | length) == 0 or fp_cur != fp_last }}"
 
+        # Betik baska bir kullaniciyla (www) kosar: adi her kosuda rastgeledir.
+        - name: --- [Task] Kosuya ozel betik adi ---
+          ansible.builtin.tempfile:
+            state: file
+            path: /tmp
+            prefix: nginx_console_dump.
+            suffix: .sh
+          register: dokum_betigi
+          changed_when: false
+          when: need_dump | bool
+
+        # ignore_unreachable: ulasilamayan sunucuda kosu surer; sebep burada kayda gecer, yeniden denenmez.
+        - name: --- [Task] Sunucuya ulasilamadiysa dur ---
+          ansible.builtin.fail:
+            msg: "{{ dokum_betigi.msg | default('gecici betik adi alinamadi', true) }}"
+          when: (need_dump | bool) and dokum_betigi.path is not defined
+
         - name: --- [Task] Dokum betigini kopyala ---
           ansible.builtin.copy:
             src: files/nginx_console_dump.sh
-            dest: /tmp/nginx_console_dump.sh
+            dest: "{{ dokum_betigi.path }}"
             mode: '0755'
           when: need_dump | bool
 
@@ -153,7 +170,7 @@
           become: true
           become_method: dzdo
           become_user: www
-          ansible.builtin.command: /bin/bash /tmp/nginx_console_dump.sh
+          ansible.builtin.command: "/bin/bash {{ dokum_betigi.path }}"
           register: dump_out
           changed_when: false
           timeout: "{{ nginx_console_dump_timeout | default(1800) | int }}"
@@ -194,9 +211,10 @@
       always:
         - name: --- [Task] Betigi temizle ---
           ansible.builtin.file:
-            path: /tmp/nginx_console_dump.sh
+            path: "{{ dokum_betigi.path }}"
             state: absent
           failed_when: false
+          when: dokum_betigi.path is defined
 
 - name: --- [Play] Toplayici ---
   hosts: localhost

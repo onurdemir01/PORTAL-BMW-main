@@ -61,7 +61,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "a4247b1ded"
+    logx_playbook_revision: "aee980b08a"
     # `namespace` BIR JINJA GLOBAL'IDIR — degiskeniniz degil.
     #
     # Burada eskiden `namespace | default('')` yaziyordu. `namespace` extra_var olarak
@@ -235,11 +235,9 @@
         (([oc_binary] if (oc_binary | default('') | trim | length > 0) else [])
          + (oc_binary_candidates | default([]))) | unique | list
       }}
-    logx_job_id: "{{ tower_job_id | default(awx_job_id | default('manual')) }}"
-    # inventory_hostname DAHIL: iki farkli bastion adi ayni makineye cozulurse (or.
-    # ORAOCP01 ve oraocp01.bmw.com) ayni dizini paylasip birbirinin arsivini silerlerdi.
-    remote_host_slug: "{{ inventory_hostname | lower | regex_replace('[^a-z0-9._-]', '-') }}"
-    remote_work_dir: "/tmp/logx_v2_ocp_fetch_{{ logx_job_id }}_{{ remote_host_slug }}"
+    # Her bastion kendi dizinini acar (tempfile, 0700): iki bastion adi ayni makineye cozulse de
+    # dizin paylasilmaz.
+    remote_work_dir: "{{ logx_calisma.path | default('') }}"
     # Arsivler calisma dizininin YANINA yazilir: `archive` modulu kaynak dizinin ICINE
     # yazarsa kendi ciktisini arsivlemeye calisirdi.
     # Arsiv DOGRUDAN staging'e (ya da fallback'e) yazilir — ara bir "zips" dizini yok.
@@ -624,6 +622,14 @@
               PATH aramasi (command -v oc) da sonucsuz kaldi.
           when: oc_bin | length == 0
 
+        - name: "Create a private working directory"
+          ansible.builtin.tempfile:
+            state: directory
+            path: /tmp
+            prefix: logx_v2_ocp_fetch_
+          register: logx_calisma
+          changed_when: false
+
         # IS BIRIMI = (cluster x hedef). Her birim KENDI dizinine toplanir ve KENDI
         # arsivini uretir; boylece indirilen zip'in hangi cluster/namespace/uygulamaya
         # ait oldugu ADINDAN bellidir (eskiden ad yalnizca bastion + rastgele hash'ti).
@@ -658,12 +664,6 @@
           no_log: true
           changed_when: false
 
-        - name: "Reset remote working directory"
-          ansible.builtin.file:
-            path: "{{ remote_work_dir }}"
-            state: absent
-          changed_when: false
-
         - name: "Create per-unit working directories"
           ansible.builtin.file:
             path: "{{ item.work_dir }}"
@@ -679,10 +679,11 @@
             set -o pipefail
             umask 077
 
-            export KUBECONFIG="/tmp/logx-pods-{{ logx_job_id }}-{{ unit.slug }}.kubeconfig"
+            session_dir="$(mktemp -d /tmp/logx-pods.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
 
             cleanup() {
-              rm -f "${KUBECONFIG}"
+              rm -rf "${session_dir}"
             }
             trap cleanup EXIT
 
@@ -806,11 +807,12 @@
             set -o pipefail
             umask 077
 
-            export KUBECONFIG="/tmp/logx-logs-{{ logx_job_id }}-{{ target.slug }}-{{ target.pod }}.kubeconfig"
+            session_dir="$(mktemp -d /tmp/logx-logs.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
             output_file={{ (target.work_dir ~ '/' ~ target.pod ~ '.log') | quote }}
 
             cleanup() {
-              rm -f "${KUBECONFIG}"
+              rm -rf "${session_dir}"
             }
             trap cleanup EXIT
 
@@ -1093,6 +1095,7 @@
               (mevcut={{ staging_dir_stat.stat.isdir | default(false) }}),
               fallback_dir={{ fallback_dir }}. Ayrinti: {{ staging_error | default('', true)
               or 'arsiv gorevi hata bildirmedi ama arsiv dosyasi bulunamadi' }}.
+              Ham loglar bastion'da: {{ remote_work_dir }}.
               {% for s in staging_stats.results | default([]) %}{{ s.item.archive_name }}:
               staging {{ s.item.staging_archive_path }} var={{ s.stat.exists | default(false) }}
               boyut={{ s.stat.size | default(0) }}; {% endfor %}
@@ -1120,10 +1123,10 @@
           ansible.builtin.file:
             path: "{{ remote_work_dir }}"
             state: absent
-          # Yalnizca EN AZ BIR arsiv uretildiyse temizle; uretilemediyse ham loglar
-          # bastion'da kalsin ki operator elle alabilsin. Arsivlerin KENDISI staging
-          # (ya da fallback) dizininde durur, burada silinmez.
-          when: staged_unit_files | length > 0
+          # Log toplandi ama HICBIR arsiv uretilemediyse ham loglar bastion'da kalir ki operator
+          # elle alabilsin; diger her durumda dizin silinir. Arsivlerin KENDISI staging (ya da
+          # fallback) dizininde durur, burada silinmez.
+          when: staged_unit_files | length > 0 or archivable_units | length == 0
           changed_when: false
 
       rescue:

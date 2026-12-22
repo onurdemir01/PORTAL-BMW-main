@@ -100,7 +100,7 @@
          + (oc_binary_candidates | default([]))) | unique | list
       }}
     job_id: "{{ tower_job_id | default(awx_job_id | default('manual')) }}"
-    work_dir: "/tmp/opsx-ocp-dump-{{ job_id }}"
+    work_dir: "{{ dump_calisma.path | default('') }}"
 
   tasks:
     - block:
@@ -219,12 +219,21 @@
         changed_when: false
         no_log: true
 
+      # Dump uygulamanın belleğini taşır: adı tahmin edilemeyen, 0700 bir dizinde durur.
       - name: "Yerel çalışma dizinini oluştur"
-        ansible.builtin.file:
-          path: "{{ work_dir }}"
+        ansible.builtin.tempfile:
           state: directory
-          mode: "0700"
+          path: /tmp
+          prefix: opsx-ocp-dump-
+        register: dump_calisma
+        changed_when: false
         when: (pod_dump_units | default([]) | length) > 0
+
+      # `ignore_unreachable` koşuyu sürdürür: dizin yoksa dump alınmaz, sebep sonuca yazılır.
+      - name: "Çalışma dizini yoksa dur"
+        ansible.builtin.fail:
+          msg: "{{ dump_calisma.msg | default('Geçici çalışma dizini açılamadı', true) }}"
+        when: (pod_dump_units | default([]) | length) > 0 and work_dir | length == 0
 
       # Her pod için: KENDİ cluster'ına login ol (KUBECONFIG izole), konteyner adını
       # KESIN olarak oku, dump'ı al, work_dir'e çek. failed_when:false — bir pod patlarsa
@@ -233,8 +242,9 @@
         ansible.builtin.shell: |
           set -eu
 
-          export KUBECONFIG="/tmp/opsx-dump-{{ job_id }}-{{ item.cluster_name | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.pod | regex_replace('[^A-Za-z0-9._-]', '-') }}.kubeconfig"
-          trap 'rm -f "${KUBECONFIG}"' EXIT
+          session_dir="$(mktemp -d /tmp/opsx-dump.XXXXXXXXXX)" || exit 1
+          export KUBECONFIG="${session_dir}/config"
+          trap 'rm -rf "${session_dir}"' EXIT
 
           if [ -z {{ item.url | quote }} ]; then
             echo "Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }} >&2
@@ -314,6 +324,8 @@
         loop: "{{ pod_dump_results.results | default([]) }}"
         loop_control:
           label: "{{ item.item.cluster_name }}/{{ item.item.pod }}"
+        # Dongu ogesi baglanti kaydini da tasir.
+        no_log: true
         when: (item.rc | default(1)) != 0
         changed_when: false
 
@@ -322,7 +334,7 @@
       - name: "Dump'ları tek arşivde topla"
         ansible.builtin.shell: |
           set -eu
-          cd "{{ work_dir }}"
+          cd {{ work_dir | quote }}
           if [ -z "$(ls -A . 2>/dev/null)" ]; then
             echo "ARSIVLENECEK_DOSYA_YOK" >&2
             exit 1
@@ -378,14 +390,6 @@
         when: (pod_dump_units | default([]) | length) > 0
         changed_when: false
 
-      - name: "Yerel çalışma dizinini temizle (best-effort)"
-        ansible.builtin.file:
-          path: "{{ work_dir }}"
-          state: absent
-        when: (pod_dump_units | default([]) | length) > 0
-        failed_when: false
-        changed_when: false
-
       # RESCUE (2026-08-28): bir gorev duserse host OLMEZ; sebep kaydedilir.
       # Neden sart: bu play'deki TUM host'lar duserse Ansible "NO MORE HOSTS
       # LEFT" ile SONRAKI PLAY'LERI ATLAR ve `set_stats`'in TEK yazari olan
@@ -397,6 +401,15 @@
           ansible.builtin.set_fact:
             host_blocked_reason: >-
               {{ ansible_failed_result.msg | default('Bu host uzerinde is tamamlanamadi.') }}
+
+      always:
+        - name: "Yerel çalışma dizinini temizle (best-effort)"
+          ansible.builtin.file:
+            path: "{{ work_dir }}"
+            state: absent
+          when: work_dir | length > 0
+          failed_when: false
+          changed_when: false
 
 - name: "Aggregate per-bastion results and publish opsx_dump_result"
   hosts: localhost
@@ -416,6 +429,29 @@
             | map('extract', hostvars, 'bastion_dump_result')
             | select('defined') | list | sum(start=[])
           }}
+      changed_when: false
+
+    # Bastion erişilemediyse ya da cluster çözülemediyse pod sonuçtan sessizce düşmesin.
+    - name: "Sonucu olmayan hedefleri işaretle"
+      ansible.builtin.set_fact:
+        flat_results: >-
+          {{ flat_results + [{
+               'cluster': item.cluster_name, 'pod': item.pod, 'ok': false,
+               'error': hostvars[sahip].host_blocked_reason
+                        | default('Bastion sonuç bildirmedi (cluster çözülemedi ya da bastion erişilemez).', true)
+             }] }}
+      vars:
+        sahip: >-
+          {{ (ocp_clusters | selectattr('cluster_name', 'equalto', item.cluster_name)
+                           | map(attribute='terminal_host', default='') | first | default('', true))
+             or (groups['opsx_terminal'] | sort | first) }}
+        kayitlar: "{{ flat_results | selectattr('cluster', 'search', '(^|,)' ~ (item.cluster_name | regex_escape) ~ '(,|$)') | list }}"
+      loop: "{{ ocp_pod_targets }}"
+      loop_control:
+        label: "{{ item.cluster_name }}/{{ item.pod }}"
+      when: >-
+        (kayitlar | selectattr('pod', 'defined') | selectattr('pod', 'equalto', item.pod) | list | length) == 0
+        and (kayitlar | selectattr('pods', 'defined') | selectattr('pods', 'contains', item.pod) | list | length) == 0
       changed_when: false
 
     - name: "Publish opsx_dump_result"

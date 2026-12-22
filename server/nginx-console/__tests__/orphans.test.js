@@ -174,12 +174,18 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   fs.mkdirSync(`${pfx}/conf.d`);
   fs.mkdirSync(`${pfx}/conf`);
   fs.mkdirSync(`${pfx}/ssl`);
+  fs.mkdirSync(`${pfx}/certs`);
   fs.mkdirSync(`${tmp}/bin`);
   fs.writeFileSync(`${pfx}/nginx.conf`, 'include conf.d/*.conf;\n');
   fs.writeFileSync(
     `${pfx}/conf.d/A.conf`,
     `server {\n  server_name a.test;\n  ssl_certificate ${pp}/ssl/a.crt;\n  ssl_certificate_key ${pp}/ssl/a.key;\n}\n`
   );
+  fs.writeFileSync(
+    `${pfx}/conf.d/D.conf`,
+    `server {\n  server_name d.test;\n  ssl_certificate ${pp}/certs/d.crt;\n}\n`
+  );
+  fs.writeFileSync(`${pfx}/certs/d.crt`, 'Z');
   fs.writeFileSync(`${pfx}/conf.d/B.conf_77`, 'server { server_name old; }\n');
   fs.writeFileSync(`${pfx}/ssl/a.crt`, 'X');
   fs.writeFileSync(`${pfx}/ssl/a.key`, 'K');
@@ -187,7 +193,7 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   // sahte nginx: -t -> ok; -T -> "# configuration file" satirlari; -e ve dzdo zorunlu
   fs.writeFileSync(
     `${pfx}/sbin/nginx`,
-    `#!/bin/bash\ncase " $* " in *" -e "*) ;; *) echo "-e yok" >&2; exit 1;; esac\ncase " $* " in *" -T "*) echo "# configuration file ${pp}/nginx.conf:"; echo "x"; echo "# configuration file ${pp}/conf.d/A.conf:"; exit 0;; esac\necho "syntax is ok"; exit 0\n`
+    `#!/bin/bash\ncase " $* " in *" -e "*) ;; *) echo "-e yok" >&2; exit 1;; esac\ncase " $* " in *" -T "*) echo "# configuration file ${pp}/nginx.conf:"; echo "x"; echo "# configuration file ${pp}/conf.d/A.conf:"; echo "# configuration file ${pp}/conf.d/D.conf:"; exit 0;; esac\necho "syntax is ok"; exit 0\n`
   );
   fs.writeFileSync(
     `${tmp}/bin/dzdo`,
@@ -228,7 +234,7 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   const p = parseDump(out);
   assert.deepEqual(
     p.loaded,
-    [`${pp}/conf.d/A.conf`, `${pp}/nginx.conf`],
+    [`${pp}/conf.d/A.conf`, `${pp}/conf.d/D.conf`, `${pp}/nginx.conf`],
     'yuklenen liste nginx -T ciktisindan'
   );
   assert.deepEqual(
@@ -243,6 +249,10 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   assert.ok(
     p.certs.has(`${pp}/ssl/orphan.crt`),
     'ssl/ altindaki referanssiz sertifika da @@CERT ile gelmeli'
+  );
+  assert.ok(
+    p.certs.has(`${pp}/certs/d.crt`),
+    'conf icinde gecen, ssl/ disindaki sertifika da @@CERT ile gelmeli'
   );
   assert.ok(!p.certs.has(`${pp}/ssl/a.key`), 'anahtar asla sertifika gibi okunmaz');
   const o = orphansOf({

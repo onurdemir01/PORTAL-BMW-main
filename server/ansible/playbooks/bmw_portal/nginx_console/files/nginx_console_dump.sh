@@ -248,23 +248,27 @@ echo "@@SPAPKG"
 echo "@@END"
 
 #### Sertifika kullanimlari (conf dosyasi -> server_name -> cert/key) ve sertifika ayrintilari
-for d in "$PREFIX/conf.d" "$PREFIX/conf"; do
-  [ -d "$d" ] || continue
-  grep -rl --include='*.conf' -E '^[[:space:]]*ssl_certificate[[:space:]]' "$d" 2>/dev/null | sort | while IFS= read -r conf; do
-    sn="$(grep -m1 -E '^[[:space:]]*server_name[[:space:]]' "$conf" 2>/dev/null | sed -E 's/^[[:space:]]*server_name[[:space:]]+//; s/;.*$//' | awk '{print $1}')"
-    crt="$(grep -m1 -E '^[[:space:]]*ssl_certificate[[:space:]]' "$conf" | sed -E 's/^[[:space:]]*ssl_certificate[[:space:]]+//; s/;.*$//' | tr -d "\"'")"
-    key="$(grep -m1 -E '^[[:space:]]*ssl_certificate_key[[:space:]]' "$conf" | sed -E 's/^[[:space:]]*ssl_certificate_key[[:space:]]+//; s/;.*$//' | tr -d "\"'")"
-    case "$crt" in /*) ;; *) crt="$PREFIX/$crt" ;; esac
-    [ -n "$key" ] && case "$key" in /*) ;; *) key="$PREFIX/$key" ;; esac
-    keystate="missing"; [ -n "$key" ] && [ -f "$key" ] && keystate="present"
-    printf '@@CERTUSE %s\t%s\t%s\t%s\t%s\n' "$conf" "${sn:-?}" "$crt" "${key:-?}" "$keystate"
+sertifika_kullanimlari() {
+  for d in "$PREFIX/conf.d" "$PREFIX/conf"; do
+    [ -d "$d" ] || continue
+    grep -rl --include='*.conf' -E '^[[:space:]]*ssl_certificate[[:space:]]' "$d" 2>/dev/null | sort | while IFS= read -r conf; do
+      sn="$(grep -m1 -E '^[[:space:]]*server_name[[:space:]]' "$conf" 2>/dev/null | sed -E 's/^[[:space:]]*server_name[[:space:]]+//; s/;.*$//' | awk '{print $1}')"
+      crt="$(grep -m1 -E '^[[:space:]]*ssl_certificate[[:space:]]' "$conf" | sed -E 's/^[[:space:]]*ssl_certificate[[:space:]]+//; s/;.*$//' | tr -d "\"'")"
+      key="$(grep -m1 -E '^[[:space:]]*ssl_certificate_key[[:space:]]' "$conf" | sed -E 's/^[[:space:]]*ssl_certificate_key[[:space:]]+//; s/;.*$//' | tr -d "\"'")"
+      case "$crt" in /*) ;; *) crt="$PREFIX/$crt" ;; esac
+      [ -n "$key" ] && case "$key" in /*) ;; *) key="$PREFIX/$key" ;; esac
+      keystate="missing"; [ -n "$key" ] && [ -f "$key" ] && keystate="present"
+      printf '@@CERTUSE %s\t%s\t%s\t%s\t%s\n' "$conf" "${sn:-?}" "$crt" "${key:-?}" "$keystate"
+    done
   done
-done | tee /tmp/.nginx_console_certuse.$$
+}
+CERTUSE="$(sertifika_kullanimlari)"
+[ -n "$CERTUSE" ] && printf '%s\n' "$CERTUSE"
 
 #### Ayrintilar - her sertifika bir kez: conf'larda gecenler + ssl/ altinda HIC gecmeyen sertifika
 #### dosyalari (2026-09-22; Portal "kullanilmayan sertifika" bunlari da gorsun). Anahtarlar haric.
 {
-  cut -f3 /tmp/.nginx_console_certuse.$$ 2>/dev/null | sed 's/^@@CERTUSE //'
+  printf '%s\n' "$CERTUSE" | cut -f3
   if [ -d "$SSLDIR" ]; then
     find "$SSLDIR" -maxdepth 3 -type f \( -iname '*.crt' -o -iname '*.pem' -o -iname '*.cer' \) 2>/dev/null | grep -viE 'key|private' | head -300
   fi
@@ -293,5 +297,4 @@ done | tee /tmp/.nginx_console_certuse.$$
   fi
   echo "@@END"
 done
-rm -f /tmp/.nginx_console_certuse.$$
 exit 0

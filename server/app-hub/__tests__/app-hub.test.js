@@ -123,7 +123,8 @@ function sahteOcKur() {
 
 function betikKos(env, sureSiniri = false) {
   const { dir, oc } = sahteOcKur();
-  const kubeconfig = `/tmp/app-hub-test-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.kubeconfig`;
+  const oturumDizini = fs.mkdtempSync('/tmp/app-hub-test-');
+  const kubeconfig = path.join(oturumDizini, 'c1-musteri.kubeconfig');
   try {
     const betik = BETIK.replace(/\\/g, '/');
     const r = spawnSync(
@@ -144,10 +145,10 @@ function betikKos(env, sureSiniri = false) {
         }
       }
     );
-    assert.equal(fs.existsSync(kubeconfig), false, 'betik kendi kubeconfig dosyasini temizlemedi');
+    assert.deepEqual(fs.readdirSync(oturumDizini), [], 'betik oturum dizininde dosya birakti');
     return { ...r, calls: fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8') };
   } finally {
-    fs.rmSync(kubeconfig, { force: true });
+    fs.rmSync(oturumDizini, { recursive: true, force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -214,6 +215,7 @@ test(
       { NS: 'Kotu NS' },
       { APP: 'a;rm -rf /' },
       { KUBECONFIG: '/etc/passwd' },
+      { KUBECONFIG: '/tmp/app-hub-1-c1-musteri.kubeconfig' },
       { OCP_URL: '' }
     ]) {
       const r = betikKos(env);
@@ -300,28 +302,28 @@ test('AH5b playbook: gecici kimlik ve betik normal/rescue yolunda temizlenir, ka
   const normal = always[0];
   const temizlik = always[1];
   assert.ok(
-    !normal.includes('Gecici kubeconfig dosyalari silinir'),
-    'kubeconfig temizligi normal block icinde kaldi'
+    !normal.includes('Oturum dizini silinir'),
+    'oturum dizini temizligi normal block icinde kaldi'
   );
-  assert.match(temizlik, /Gecici kubeconfig dosyalari silinir/);
+  assert.match(temizlik, /Oturum dizini silinir/);
   assert.match(temizlik, /Betik silinir/);
   assert.match(
-    temizlik,
-    /my_targets \| default\(\[\]\)/,
-    'erken hata yolunda tanimsiz my_targets korunmuyor'
+    s,
+    /app_hub_oturum_dizini: "\{\{ app_hub_oturum\.path \| default\(''\) \}\}"/,
+    'erken hata yolunda tanimsiz dizin korunmuyor'
   );
-  assert.match(temizlik, /Gecici kubeconfig temizligi dogrulanir/);
+  assert.match(temizlik, /Oturum dizini temizligi dogrulanir/);
   assert.match(temizlik, /Gecici betik temizligi dogrulanir/);
   assert.match(temizlik, /Gecici dosyalar kaldiysa host basarisiz/);
   assert.match(
     temizlik,
-    /selectattr\('stat\.exists', 'equalto', true\) \| list \| length == 0/,
+    /\(app_hub_oturum_after\.stat\.exists \| default\(true\)\) == false/,
     'kalinti fail-closed exact denetlenmiyor'
   );
 });
 
 test(
-  'AH5c playbook: hedef okumasi sonrasi sentetik hata kubeconfig ve betigi birakmaz',
+  'AH5c playbook: hedef okumasi sonrasi sentetik hata oturum dizinini ve betigi birakmaz',
   { skip: !ansibleVar && 'ansible-playbook yok' },
   () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apphub-cleanup-'));
@@ -330,7 +332,8 @@ test(
     const fixturePlaybook = path.join(appDir, 'app_hub_ocp.yml');
     const fakeOc = path.join(tmp, 'oc');
     const jobId = (process.pid % 100000) * 10000 + (Date.now() % 10000);
-    const kubeconfig = `/tmp/app-hub-${jobId}-c1-demo.kubeconfig`;
+    const oturumOnEki = `app-hub-${jobId}-`;
+    const oturumDizinleri = () => fs.readdirSync('/tmp').filter((x) => x.startsWith(oturumOnEki));
     const scriptPrefix = `.app_hub_ocp.${jobId}.`;
     try {
       fs.mkdirSync(path.join(appDir, 'files'), { recursive: true });
@@ -355,11 +358,12 @@ test(
         fixturePlaybook,
         kaynak
           .replace('            prefix: .app_hub_ocp.', `            prefix: ${scriptPrefix}`)
+          .replace('            prefix: app-hub-', `            prefix: ${oturumOnEki}`)
           .replace(
             marker,
-            '        - name: "Sentetik kubeconfig kalintisi"\n          ansible.builtin.copy:\n            dest: "' +
-              kubeconfig +
-              '"\n            content: "fixture"\n            mode: "0600"\n\n' +
+            '        - name: "Sentetik kubeconfig kalintisi"\n          ansible.builtin.copy:\n' +
+              '            dest: "{{ app_hub_oturum_dizini }}/c1-demo.kubeconfig"\n' +
+              '            content: "fixture"\n            mode: "0600"\n\n' +
               '        - name: "Sentetik okuma sonrasi hata"\n          ansible.builtin.fail:\n            msg: "fixture failure"\n\n' +
               marker
           )
@@ -385,15 +389,15 @@ test(
         { encoding: 'utf8' }
       );
       assert.notEqual(r.status, 0, `sentetik hata job'u dusurmedi:\n${r.stdout}\n${r.stderr}`);
-      assert.match(r.stdout, /TASK \[Gecici kubeconfig dosyalari silinir\]/);
+      assert.match(r.stdout, /TASK \[Oturum dizini silinir\]/);
       assert.match(r.stdout, /TASK \[Betik silinir\]/);
-      assert.equal(fs.existsSync(kubeconfig), false, 'kubeconfig sentetik hata sonrasi kaldi');
+      assert.deepEqual(oturumDizinleri(), [], 'oturum dizini sentetik hata sonrasi kaldi');
       const sonrakiBetikler = fs.readdirSync('/var/tmp').filter((x) => x.startsWith(scriptPrefix));
       assert.deepEqual(sonrakiBetikler, [], 'bu fixture gecici betigi sentetik hata sonrasi kaldi');
 
-      const cleanupMarker = '        - name: "Gecici kubeconfig dosyalari silinir"';
+      const cleanupMarker = '        - name: "Oturum dizini silinir"';
       const cleanupStart = fs.readFileSync(fixturePlaybook, 'utf8').split(cleanupMarker);
-      assert.equal(cleanupStart.length, 2, 'kubeconfig cleanup mutation noktasi tek degil');
+      assert.equal(cleanupStart.length, 2, 'oturum dizini cleanup mutation noktasi tek degil');
       const cleanupMutation = path.join(appDir, 'app_hub_ocp_cleanup_mutation.yml');
       fs.writeFileSync(
         cleanupMutation,
@@ -409,12 +413,14 @@ test(
       assert.notEqual(m.status, 0, 'cleanup no-op mutasyonu job basarisi olmamali');
       assert.match(m.stdout, /Application Hub gecici kimlik veya betik dosyasi temizlenemedi/);
       assert.equal(
-        fs.existsSync(kubeconfig),
-        true,
+        oturumDizinleri().length,
+        1,
         `cleanup mutasyonu gercek kalinti uretmedi:\n${m.stdout}\n${m.stderr}`
       );
     } finally {
-      fs.rmSync(kubeconfig, { force: true });
+      for (const ad of oturumDizinleri()) {
+        fs.rmSync(path.join('/tmp', ad), { recursive: true, force: true });
+      }
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   }

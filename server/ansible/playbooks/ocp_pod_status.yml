@@ -41,13 +41,10 @@
     - name: Pod listesi (namespace bazlı)
       ansible.builtin.shell:
         cmd: >
-          {% if ocp_namespace == '--all-namespaces' %}
-          oc get pods --all-namespaces -o wide 2>/dev/null || echo 'pod listesi alınamadı'
-          {% else %}
-          oc get pods -n {{ ocp_namespace }}
-          {% if ocp_label_selector != '' %} -l {{ ocp_label_selector }}{% endif %}
+          oc get pods
+          {% if ocp_namespace == '--all-namespaces' %} --all-namespaces{% else %} -n {{ ocp_namespace | quote }}{% endif %}
+          {% if ocp_label_selector != '' %} -l {{ ocp_label_selector | quote }}{% endif %}
           -o wide 2>/dev/null || echo 'pod listesi alınamadı'
-          {% endif %}
       register: pod_list
       changed_when: false
       ignore_errors: true
@@ -62,7 +59,7 @@
           {% if ocp_namespace == '--all-namespaces' %}
           oc get pods --all-namespaces 2>/dev/null | grep -E 'CrashLoop|Error|OOMKilled|Evicted' || echo 'Sorunlu pod yok'
           {% else %}
-          oc get pods -n {{ ocp_namespace }} 2>/dev/null | grep -E 'CrashLoop|Error|OOMKilled|Evicted' || echo 'Sorunlu pod yok'
+          oc get pods -n {{ ocp_namespace | quote }} 2>/dev/null | grep -E 'CrashLoop|Error|OOMKilled|Evicted' || echo 'Sorunlu pod yok'
           {% endif %}
       register: problem_pods
       changed_when: false

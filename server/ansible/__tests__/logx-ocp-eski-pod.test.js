@@ -80,7 +80,8 @@ const MESAJ_BOS = {
   staging_dir: '/s',
   fallback_dir: '/f',
   staging_dir_stat: { stat: { isdir: true } },
-  staging_error: ''
+  staging_error: '',
+  remote_work_dir: '/tmp/logx_v2_ocp_fetch_x'
 };
 const OZET_BOS = {
   merged_clusters: [],
@@ -202,6 +203,7 @@ test('EP5 "Hicbir arsiv" mesaji bos ayrinti birakmaz: yol, stat ve arsiv mesaji 
     fallback_dir: '/tmp/logx-v2-fallback',
     staging_dir_stat: { stat: { isdir: true } },
     staging_error: '',
+    remote_work_dir: '/tmp/logx_v2_ocp_fetch_x',
     staging_stats: {
       results: [
         {
@@ -238,6 +240,7 @@ test('EP5 "Hicbir arsiv" mesaji bos ayrinti birakmaz: yol, stat ve arsiv mesaji 
     return;
   }
   assert.match(r.mesaj, /Ayrinti: arsiv gorevi hata bildirmedi ama arsiv dosyasi bulunamadi/);
+  assert.match(r.mesaj, /Ham loglar bastion'da: \/tmp\/logx_v2_ocp_fetch_x\./);
   assert.match(r.mesaj, /staging \/sw\/BMW_PORTAL\/logs\/ocp\/c1__ns1__payment__a1\.zip var=False/);
   assert.match(
     r.mesaj,
