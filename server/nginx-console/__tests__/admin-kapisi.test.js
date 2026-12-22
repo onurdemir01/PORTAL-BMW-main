@@ -48,7 +48,8 @@ const ACIK = [
   '/spa-discovery/envanter/ozet/uygulama',
   '/spa-discovery/envanter/matris',
   '/spa-discovery/route-ozeti',
-  '/spa-discovery/gecis'
+  '/spa-discovery/gecis',
+  '/rvp-alt-aglari'
 ];
 
 function kos(kapi, { rol, method = 'GET', path }) {

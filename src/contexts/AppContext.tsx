@@ -1,6 +1,7 @@
 // src/contexts/AppContext.tsx — uygulama baglami
 import React, { createContext, useState, useCallback, useContext } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useAuth } from '@/contexts/AuthContext';
 import { nobetciApi, type NobetciResult } from '@/api/nobetciApi';
 import { dynatraceApi } from '@/api/dynatraceApi';
 import { ansibleApi } from '@/api/ansibleApi';
@@ -38,6 +39,11 @@ const AppContext = createContext<AppContextType>({
 export const useAppData = () => useContext(AppContext);
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Kart yalniz sayfasi acik kullaniciya cizilir; verisi de yalniz o zaman istenir (uc ayni yetkiyi ister).
+  const { canViewPage, visibilityReady } = useAuth();
+  const nobetGorur = visibilityReady && canViewPage('Nöbet');
+  const servisGorur = visibilityReady && canViewPage('Self Service');
+
   const [nobetci, setNobetci] = useState<NobetciResult | null>(null);
   const [nobetciLoading, setNobetciL] = useState(true);
 
@@ -72,12 +78,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .finally(() => setNobetciL(false));
   }, []);
 
-  useAsyncEffect((alive) => {
-    if (!alive()) {
-      return;
+  useAsyncEffect(() => {
+    if (nobetGorur) {
+      loadNobetci();
     }
-    loadNobetci();
+  }, [nobetGorur, loadNobetci]);
 
+  useAsyncEffect((alive) => {
     dynatraceApi
       .health()
       .then((r) => {
@@ -91,27 +98,35 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setDtHealthL(false);
         }
       });
-
-    ansibleApi
-      .ssItems()
-      .then((r) => {
-        if (alive()) {
-          setSelfSrvCount((r.items || []).length);
-        }
-      })
-      // OKUNAMADI != "0 servis". Eskiden hata yutuluyor, sayi 0 kaliyor ve Dashboard
-      // "Yayinda servis yok" diyordu; oradaki "Katalog okunamadi" dali hic calisamiyordu.
-      .catch(() => {
-        if (alive()) {
-          setSelfSrvCount(null);
-        }
-      })
-      .finally(() => {
-        if (alive()) {
-          setSelfL(false);
-        }
-      });
   }, []);
+
+  useAsyncEffect(
+    (alive) => {
+      if (!servisGorur) {
+        return;
+      }
+      ansibleApi
+        .ssItems()
+        .then((r) => {
+          if (alive()) {
+            setSelfSrvCount((r.items || []).length);
+          }
+        })
+        // OKUNAMADI != "0 servis". Eskiden hata yutuluyor, sayi 0 kaliyor ve Dashboard
+        // "Yayinda servis yok" diyordu; oradaki "Katalog okunamadi" dali hic calisamiyordu.
+        .catch(() => {
+          if (alive()) {
+            setSelfSrvCount(null);
+          }
+        })
+        .finally(() => {
+          if (alive()) {
+            setSelfL(false);
+          }
+        });
+    },
+    [servisGorur]
+  );
 
   return (
     <AppContext.Provider

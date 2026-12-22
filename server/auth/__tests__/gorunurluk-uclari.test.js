@@ -8,7 +8,8 @@
 //   VR2 sayfa haritasi: dogrulama, kismi kayit 207, motor hatasi 500, surum artar; ETag / 304
 //   VR3 menu gruplari, oge listesi, LDAP arama (en az 3 karakter, 502)
 //   VR4 oge / kural / kati / etkin / silme uclari
-//   VR5 /explain: kendi gorunurlugu; Admin baskasini simule eder (LDAP gruplari, okunamadi / bulunamadi uyarisi)
+//   VR5 /explain: kendi gorunurlugu (kural listesi yalniz Admin'e); Admin baskasini simule eder (LDAP gruplari,
+//       okunamadi / bulunamadi uyarisi)
 //   VR6 Denetim erisimi: listeleme (kisi basina sayfa + sekmeler), verme (diger kurallar korunur), geri alma
 //   VR7 Crypto Hub erisimi: e-posta ilkesi, uygulama -> oge eslemesi
 //   VR8 Nginx Hub erisimi
@@ -353,6 +354,9 @@ test('VR4 öğe / kural / katı / etkin / silme uçları', async () => {
 });
 
 test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', async () => {
+  const kurallar = [{ tip: 'user', kim: 'baskakisi', izin: true }];
+  const beklenen = s.aciklama;
+  s.aciklama = { ...beklenen, kurallar };
   let r = await istek('GET', '/explain', { kim: USER });
   assert.equal(r.status, 400);
   r = await istek('GET', '/explain?element=LogX', { kim: USER });
@@ -362,7 +366,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
     kimlikKaynagi: null,
     kimlikUyarisi: null,
     gruplar: 1,
-    ...s.aciklama
+    ...beklenen
   });
   assert.deepEqual(s.cagri.at(-1), ['explain', USER, 'LogX']);
   // Admin olmayan baskasini sorgulayamaz
@@ -371,6 +375,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
   // e-postayla simulasyon
   r = await istek('GET', '/explain?element=LogX&email=v@ornek.invalid');
   assert.equal(r.body.simulasyon, true);
+  assert.deepEqual(r.body.kurallar, kurallar);
   assert.deepEqual(s.cagri.at(-1)[1], {
     username: '',
     mail: 'v@ornek.invalid',
@@ -436,7 +441,7 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
     kural('tab:denetim:webapp', 'group', 'ali') // ayni ad, BASKA tur
   ];
   let r = await istek('GET', '/denetim-access');
-  assert.equal(r.body.tabs.length, 10);
+  assert.equal(r.body.tabs.length, 9);
   // Sira tur, sonra ad (localeCompare). 'ALI' / 'ali' ikilisinin sirasi sunucunun yerel ayarina
   // bagli (tr: buyuk harf once; en ve C: kucuk harf once); beklenen sira ayni kuraldan.
   const ALI = { principalType: 'user', principalId: 'ALI', page: false, tabs: ['katalog'] };
@@ -467,7 +472,7 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
   });
   assert.deepEqual(r.body, { ok: true });
   const yaz = Object.fromEntries(s.yazilan);
-  assert.equal(s.yazilan.length, 11);
+  assert.equal(s.yazilan.length, 10);
   assert.deepEqual(yaz.Denetim, [
     kural('Denetim', 'role', 'Admin'),
     kural('Denetim', 'user', 'baska'),

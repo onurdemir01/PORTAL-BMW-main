@@ -10,11 +10,6 @@ export interface InstanaHealth {
   env: InstanaEnv;
 }
 
-export interface InstanaTool {
-  name: string;
-  description: string;
-}
-
 // Instana tool şemaları repo'da bilinmediği için (canlı MCP sunucusundan gelir)
 // tam bir tip tanımlanamıyor — yalnızca sunucunun eklediği owningTeam garantili.
 export interface InstanaItem {
@@ -47,11 +42,6 @@ export function firstArrayField(resp: InstanaListResponse | null | undefined): I
 export const instanaApi = {
   health: (env: InstanaEnv = 'nonprod'): Promise<InstanaHealth> =>
     fetch(`${BASE}/health?env=${env}`).then(safeJson),
-
-  tools: (
-    env: InstanaEnv = 'nonprod'
-  ): Promise<{ ok: boolean; tools?: InstanaTool[]; message?: string }> =>
-    fetch(`${BASE}/tools?env=${env}`).then(safeJson),
 
   // q: serbest-metin arama — dönen listedeki (issues/events/services) elemanlar
   // üzerinde sunucu tarafında uygulanır (bkz. server/instana/index.cjs filterByFreeText).

@@ -554,15 +554,6 @@ export interface WebAppRow {
   vhostCountOnHost: number;
 }
 
-/**
- * Route Trafigi (2026-09-30'da UYGULAMA BAZLI'ya cevrildi): dbo.BMW_Application_Usage
- * (application_usage job'i, Dynatrace).
- *
- * Eskiden birim ROUTE'du ve kaynak Thanos'tu (dbo.BMW_Openshift_Route_Traffic). O is
- * kosmadigi icin satirlarin tamami "veri yok" gorunuyordu; kullanici "Prometheus'u bos
- * ver, sadece Dynatrace" dedi. Gun kirilimi (req7/req30/req90, perDay) ve 4xx/5xx
- * oranlari KALDIRILDI - Dynatrace o kirilimi vermiyor.
- */
 export interface WebAppResult {
   ok: boolean;
   source: string;

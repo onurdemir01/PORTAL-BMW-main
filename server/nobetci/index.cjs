@@ -259,17 +259,20 @@ function initNobetci(app) {
     /* auth modulu yoksa deny kalir */
   }
 
-  // Tum liste (gecmis + gelecek, kisi bilgisiyle) yalniz Nobet sayfasinindir: duty-roster ile ayni yetki. Bugunun
-  // nobetcisi (/today) ana sayfa kartidir, herkese acik kalir.
-  let nobetSayfasi;
-  try {
-    nobetSayfasi = require('../auth/visibility.cjs').requireVisible('Nöbet');
-  } catch (e) {
-    nobetSayfasi = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Nöbet', e);
-  }
+  // Kisi verisi tasiyan uclar, onlari gosteren ekranlarin yetkisini ister: tum liste (gecmis + gelecek) yalniz
+  // Nobet sayfasinin; bugunun nobetcisi ana sayfadaki Nobet kartinin ve Self Service'te onay bekleyen talebin.
+  const sayfaKapisi = (anahtar) => {
+    try {
+      return require('../auth/visibility.cjs').requireVisible(anahtar);
+    } catch (e) {
+      return require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Nöbet', e);
+    }
+  };
+  const nobetSayfasi = sayfaKapisi('Nöbet');
+  const bugunKapisi = sayfaKapisi(['Nöbet', 'Self Service']);
 
   // /api/nobetci/today — T31: liste+tarih karsilastirmasi
-  app.get('/api/nobetci/today', requireAuth, async (req, res) => {
+  app.get('/api/nobetci/today', requireAuth, bugunKapisi, async (req, res) => {
     if (NOBETCI_TODAY_CACHE.data && Date.now() - NOBETCI_TODAY_CACHE.ts < TODAY_TTL) {
       return res.json(NOBETCI_TODAY_CACHE.data);
     }
@@ -339,7 +342,7 @@ function initNobetci(app) {
   });
 
   // G-02: Nobetci avatar — ayri endpoint, binary JPEG olarak serve eder
-  app.get('/api/nobetci/today/avatar', requireAuth, (req, res) => {
+  app.get('/api/nobetci/today/avatar', requireAuth, bugunKapisi, (req, res) => {
     if (!_nobetciAvatarDataUrl) {
       return res.status(404).end();
     }

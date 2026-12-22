@@ -210,7 +210,7 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
 
   it('renders DashboardTab and navigates via onGo callbacks', async () => {
     const onGo = vi.fn();
-    render(<DashboardTab hosts={SAMPLE_HOSTS} onGo={onGo} />);
+    render(<DashboardTab hosts={SAMPLE_HOSTS} onGo={onGo} acik={() => true} />);
 
     await waitFor(() => expect(screen.getByText('api.example.test')).toBeTruthy());
     expect(screen.getAllByText('NGINX Plus').length).toBeGreaterThan(0);
@@ -221,6 +221,37 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
 
     fireEvent.click(screen.getByText('Tüm sunucular'));
     expect(onGo).toHaveBeenCalledWith('instances');
+  });
+
+  it('kapali sekmenin verisi istenmez, karti ve baglantisi cizilmez', async () => {
+    vi.mocked(nginxConsoleApi.certs).mockClear();
+    vi.mocked(nginxConsoleApi.changes).mockClear();
+    const { unmount } = render(
+      <DashboardTab hosts={SAMPLE_HOSTS} onGo={vi.fn()} acik={() => false} />
+    );
+    expect(screen.getByText('Toplam sunucu')).toBeTruthy();
+    for (const metin of ['Sertifikalar', 'Son değişiklikler', 'Tüm sunucular']) {
+      expect(screen.queryByText(metin)).toBeNull();
+    }
+    expect(nginxConsoleApi.certs).not.toHaveBeenCalled();
+    expect(nginxConsoleApi.changes).not.toHaveBeenCalled();
+    unmount();
+    // Yalniz Degisiklikler acik: sunucu adi Konfigurasyon sekmesine baglanti DEGIL.
+    render(<DashboardTab hosts={SAMPLE_HOSTS} onGo={vi.fn()} acik={(t) => t === 'changes'} />);
+    await waitFor(() => expect(nginxConsoleApi.changes).toHaveBeenCalledTimes(1));
+    expect(nginxConsoleApi.certs).not.toHaveBeenCalled();
+    expect(await screen.findByText('Son değişiklikler')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'ngx-prod-01' })).toBeNull();
+  });
+
+  it('okunamayan sertifika / degisiklik "yok" ya da sonsuz yukleniyor gostermez', async () => {
+    vi.mocked(nginxConsoleApi.certs).mockRejectedValueOnce(new Error('hata'));
+    vi.mocked(nginxConsoleApi.changes).mockResolvedValueOnce({ ok: false } as never);
+    render(<DashboardTab hosts={SAMPLE_HOSTS} onGo={vi.fn()} acik={() => true} />);
+    expect(await screen.findByText('Sertifikalar okunamadı')).toBeTruthy();
+    expect(await screen.findByText('Değişiklikler okunamadı.')).toBeTruthy();
+    expect(screen.queryByText('Sertifika verisi yok.')).toBeNull();
+    expect(screen.queryByText('Değişiklik kaydı yok.')).toBeNull();
   });
 
   it('renders InstancesTab, filters by status/search, selects rows, and opens actions menu', () => {

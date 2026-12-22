@@ -207,7 +207,8 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next()
+      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisible: () => (_req, _res, next) => next()
     },
     backups
   );
@@ -332,9 +333,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   let r = await fetch(`${base}/api/instana/health`);
   assert.deepEqual(await r.json(), { ok: true, configured: true, env: 'nonprod' });
 
-  r = await fetch(`${base}/api/instana/tools`);
-  assert.equal((await r.json()).tools[0].name, 'get_open_issues');
-
   r = await fetch(`${base}/api/instana/problems?q=web-a`);
   let body = await r.json();
   assert.equal(body.source, 'mcp');
@@ -358,7 +356,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   instanaFail = true;
   assert.equal((await fetch(`${base}/api/instana/problems?refresh=1`)).status, 502);
   assert.equal((await fetch(`${base}/api/instana/events`)).status, 502);
-  assert.equal((await fetch(`${base}/api/instana/tools`)).status, 502);
   instanaConfigured = false;
   assert.equal((await (await fetch(`${base}/api/instana/problems`)).json()).ok, false);
 
@@ -370,7 +367,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
     (await (await fetch(`${base}/api/dynatrace/environments`)).json()).defaultAlias,
     'prod'
   );
-  assert.equal((await (await fetch(`${base}/api/dynatrace/tools`)).json()).tools.length, 1);
 
   r = await fetch(`${base}/api/dynatrace/problems?host=web-a`);
   body = await r.json();
@@ -421,16 +417,6 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ metricSelector: 'builtin:host.cpu.usage' })
-      })
-    ).status,
-    200
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/dynatrace/logs`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query: 'ERROR' })
       })
     ).status,
     200

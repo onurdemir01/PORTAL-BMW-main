@@ -24,7 +24,8 @@ const {
   routerKur,
   playbookEslesir,
   kosuOzeti,
-  tazelik
+  tazelik,
+  herkeseAcik
 } = require('../veri-isleri.cjs');
 
 const SAAT = 60 * 60 * 1000;
@@ -351,4 +352,19 @@ test('VS10 zamanlanmis kosu okunamazsa satir dusmez, sebep soylenir', async () =
     (e) => e.status === 409 && e.kod === 'zamanli_okunamadi' && /AWX zaman asimi/.test(e.message)
   );
   assert.equal(s.cagri.relaunch.length, 0);
+});
+
+// VS11 (2026-12-22): ham AWX hatasi Admin olmayana gitmez, ama ekran "kosu yok" da dememeli (SonKosu bu alana bakar).
+test('VS11 Admin olmayana giden satirda ham AWX hatasi yok, "okunamadi" bilgisi var', () => {
+  const satir = { id: 'nginx_audit', kosu: null, tazelik: 'bilinmiyor' };
+  const hazir = { ...satir, sablon: { durum: 'hazir', serverId: 1, templateId: 41 } };
+  assert.deepEqual(
+    herkeseAcik({ ...hazir, kosuOkunamadi: 'ham hata', zamanliOkunamadi: 'ham hata' }),
+    {
+      ...satir,
+      sablon: { durum: 'hazir' },
+      kosuOkunamadi: 'AWX hatası'
+    }
+  );
+  assert.deepEqual(herkeseAcik(hazir), { ...satir, sablon: { durum: 'hazir' } });
 });

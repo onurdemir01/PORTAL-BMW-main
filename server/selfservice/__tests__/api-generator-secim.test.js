@@ -1100,7 +1100,7 @@ test('AG14 rota + istemci: ayrinti ayni korumada, deger sorguda; panel secimin s
   const rota = SRC.slice(konum(SRC, "app.get('/api/ansible/ss/choices/:source/details'"));
   assert.match(
     rota,
-    /^app\.get\('\/api\/ansible\/ss\/choices\/:source\/details', requireAuth, kaynakKapisi, async/
+    /^app\.get\('\/api\/ansible\/ss\/choices\/:source\/details', requireAuth, requireSelfServicePage, kaynakKapisi, async/
   );
   assert.match(
     rota.slice(0, 700),

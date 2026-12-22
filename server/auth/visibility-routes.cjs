@@ -181,8 +181,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   // NEDEN GOREMIYOR? (2026-09-26) Kararin GEREKCESINI doner.
   //   * Herkes KENDI erisimini sorgulayabilir  -> /explain?element=CryptoHub
   //   * Admin baska birini SIMULE edebilir     -> &email=... veya &username=...
-  // Admin olmayan biri baskasini simule EDEMEZ; aksi halde bu uc, kimin neye erisebildigini
-  // sizdiran bir kesif araci olurdu.
+  // Admin olmayan biri baskasini simule EDEMEZ ve ogenin KURAL LISTESINI (baska kisi / grup adlari) almaz;
+  // aksi halde bu uc, kimin neye erisebildigini sizdiran bir kesif araci olurdu.
   // KAPI ELLE YAZILMAZ (2026-09-27): ilk surum `if (!me) res.status(401)` diyordu.
   // Islevsel olarak dogru gorunuyordu ama 401'i `oturumYok` ile IMZALAMIYORDU; istemci
   // oturum-bitti kapisi o basliga bakar, yani suresi dolmus bir oturumda bu uc
@@ -240,6 +240,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       }
     }
     try {
+      const { kurallar, ...aciklama } = await visibilityEngine.explainVisibility(hedef, elementKey);
       res.json({
         ok: true,
         simulasyon: !!simule,
@@ -248,7 +249,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         kimlikKaynagi: hedef.kimlikKaynagi || null,
         kimlikUyarisi: hedef.kimlikUyarisi || null,
         gruplar: Array.isArray(hedef.groups) ? hedef.groups.length : 0,
-        ...(await visibilityEngine.explainVisibility(hedef, elementKey))
+        ...aciklama,
+        ...(me.role === 'Admin' && { kurallar })
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -289,7 +291,6 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
     'ocproute',
     'init',
     'deploy',
-    'routetraffic',
     'envanter',
     'degisim',
     'appenvs',

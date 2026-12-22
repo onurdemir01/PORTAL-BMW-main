@@ -1,7 +1,7 @@
 // server/ansible/__tests__/ss-kaynak-erisimi.test.js - secenek kaynagini yalniz onu kullanan servise erisebilen okur.
 //   KE1 alan ayarindaki kaynak: erisebilen gecer; servisi kapali / baska ekibin / baska kaynak 403; Admin muaf
 //   KE2 kodla bagli API Generator kaynagi: sablon playbook'undan; onbellek; silinmis sablon 403; AWX hatasi 503
-//   KE3 iki rota da kapidan gecer
+//   KE3 iki rota da Self Service sayfasi + kaynak kapisindan gecer
 'use strict';
 
 const { test } = require('node:test');
@@ -91,11 +91,13 @@ test('KE2 API Generator kaynagi sablondan taninir', async (t) => {
   assert.equal(await dene(kapi, KAYNAK), 200, 'hata onbellege yazilmamali');
 });
 
-test('KE3 iki rota da kapidan gecer', () => {
+test('KE3 iki rota da sayfa ve kaynak kapisindan gecer', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
   for (const yol of ['choices/:source', 'choices/:source/details']) {
     assert.ok(
-      src.includes(`app.get('/api/ansible/ss/${yol}', requireAuth, kaynakKapisi, async`),
+      src.includes(
+        `app.get('/api/ansible/ss/${yol}', requireAuth, requireSelfServicePage, kaynakKapisi, async`
+      ),
       yol
     );
   }

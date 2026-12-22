@@ -63,11 +63,12 @@ function initDenetim(app) {
   // Sayfa gizliyse gercek 403 (diger modullerle AYNI desen).
   try {
     const { requireVisiblePrefix, requireVisible } = require('../auth/visibility.cjs');
-    router.use(requireVisiblePrefix('Denetim'));
+    const denetimSayfasi = requireVisiblePrefix('Denetim');
     // SEKME BAZLI kapi (2026-09-17): sayfa acik olsa da yalniz izin verilen sekmenin uclari.
     // Yol -> sekme eslemesi DenetimPage sekme id'leriyle ayni; eslesmeyen yol sayfa kapisiyla kalir.
-    // nginx sekmeleri 2026-09-22'de Nginx Hub'a tasindi: bu yollar artik 'NginxConsole' SAYFA
-    // kapisindan gecer (tab:denetim:nginx* elementleri silindi).
+    // nginx sekmeleri 2026-09-22'de Nginx Hub'a tasindi: bu yollar 'NginxConsole' SAYFA kapisindan gecer,
+    // Denetim sayfasini ISTEMEZ (tab:denetim:nginx* elementleri silindi). Ikisi birden istenince yalniz Nginx
+    // Hub'i olan kullanicida Envanter / Audit / API sekmeleri 403 aliyordu.
     // Nginx yollari Nginx Hub sayfasina + O SEKMEYE baglidir (2026-09-23): "istedigim
     // kullanicilar yalniz istedigim sekmeleri gorsun" (kullanici). Eslesmeyen nginx yolu
     // sayfa kapisinda kalir.
@@ -87,7 +88,6 @@ function initDenetim(app) {
       [/^\/ocp-route-coverage(\/|$)/, 'ocproute'],
       [/^\/init-scripts(\/|$)/, 'init'],
       [/^\/deploy-scripts(\/|$)/, 'deploy'],
-      [/^\/route-traffic(\/|$)/, 'routetraffic'],
       [/^\/envanter(\/|$)/, 'envanter'],
       [/^\/app-envs(\/|$)/, 'appenvs'],
       [/^\/web-app(\/|$)/, 'webapp'],
@@ -103,11 +103,13 @@ function initDenetim(app) {
           return requireVisible('tab:nginx:' + nx[1])(req, res, next);
         });
       }
-      const hit = TAB_OF_PATH.find(([re]) => re.test(req.path));
-      if (!hit) {
-        return next();
-      }
-      return requireVisible('tab:denetim:' + hit[1])(req, res, next);
+      return denetimSayfasi(req, res, () => {
+        const hit = TAB_OF_PATH.find(([re]) => re.test(req.path));
+        if (!hit) {
+          return next();
+        }
+        return requireVisible('tab:denetim:' + hit[1])(req, res, next);
+      });
     });
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).

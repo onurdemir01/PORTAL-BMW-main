@@ -724,7 +724,7 @@ test('server/inventory/index: /tables, /table-visibility, /columns, /data, /quer
   setMockModule(
     '../inventory/history.cjs',
     {
-      recentRuns: async () => [{ id: 1 }],
+      recentRuns: async () => [{ table_name: 'Inventory' }],
       rowsAt: async () => sampleRows,
       diff: async () => ({ added: [], removed: [], changed: [] }),
       rowCountSeries: async () => []

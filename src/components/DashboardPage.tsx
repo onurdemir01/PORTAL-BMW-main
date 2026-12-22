@@ -228,7 +228,8 @@ const DashboardPage: React.FC = () => {
 
   const { nobetci, dtHealth, selfSrvCount, selfSrvLoading } = useAppData();
 
-  const [dtProblems, setDtProblems] = useState<DtProblem[]>([]);
+  // undefined: istenmedi ya da bekleniyor; null: okunamadi ("sorun yok" DENMEZ).
+  const [dtProblems, setDtProblems] = useState<DtProblem[] | null | undefined>();
   const [onlineUsers, setOnlineUsers] = useState<
     { username: string; displayName: string; hasAvatar: boolean }[]
   >([]);
@@ -293,28 +294,47 @@ const DashboardPage: React.FC = () => {
     };
   }, [visibilityReady, canViewPage]);
 
+  // Problems sekmesi kapaliysa sorun listesi istenmez; durum satiri da "sorun yok" DEMEZ, yalniz baglantiyi yazar.
+  const sorunGorur = canViewPage('Performance') && canViewPage('Perf:problems');
   useEffect(() => {
     let alive = true;
-    if (dtHealth?.mcpConnected && canViewPage('Performance')) {
+    if (dtHealth?.mcpConnected && sorunGorur) {
       dynatraceApi
         .problems()
         .then((p) => {
           if (alive) {
-            setDtProblems(p.problems ?? []);
+            setDtProblems(p.ok ? (p.problems ?? []) : null);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (alive) {
+            setDtProblems(null);
+          }
+        });
     } else {
       void Promise.resolve().then(() => {
         if (alive) {
-          setDtProblems([]);
+          setDtProblems(undefined);
         }
       });
     }
     return () => {
       alive = false;
     };
-  }, [dtHealth, canViewPage]);
+  }, [dtHealth, sorunGorur]);
+
+  const dtSorunlar = dtProblems ?? [];
+  let dtDurumu: { state: 'ok' | 'warn' | 'error'; detail: string } = {
+    state: 'ok',
+    detail: 'Bağlı'
+  };
+  if (dtProblems === null) {
+    dtDurumu = { state: 'error', detail: 'Sorun listesi okunamadı' };
+  } else if (dtSorunlar.length > 0) {
+    dtDurumu = { state: 'warn', detail: `${dtSorunlar.length} açık sorun` };
+  } else if (dtProblems) {
+    dtDurumu = { state: 'ok', detail: 'Açık sorun yok' };
+  }
 
   const visibleTools = OTHER_TOOLS.filter((l) => canViewPage(l.pageId));
 
@@ -378,11 +398,8 @@ const DashboardPage: React.FC = () => {
                 <StatusRow state="unknown" label="Dynatrace" detail="Bağlantı kontrol ediliyor" />
               ) : dtHealth.mcpConnected ? (
                 <StatusRow
-                  state={dtProblems.length > 0 ? 'warn' : 'ok'}
+                  {...dtDurumu}
                   label="Dynatrace"
-                  detail={
-                    dtProblems.length > 0 ? `${dtProblems.length} açık sorun` : 'Açık sorun yok'
-                  }
                   onClick={() => navigate('/performance')}
                 />
               ) : (
@@ -522,7 +539,7 @@ const DashboardPage: React.FC = () => {
       </div>
 
       {/* ── Etkinlik: acik Dynatrace sorunlari ───────────────────── */}
-      {canViewPage('Performance') && dtHealth?.mcpConnected && dtProblems.length > 0 && (
+      {canViewPage('Performance') && dtHealth?.mcpConnected && dtSorunlar.length > 0 && (
         <CardShell
           title="Açık performans sorunları"
           action={
@@ -532,7 +549,7 @@ const DashboardPage: React.FC = () => {
                 onClick={() =>
                   seedAiAnalystChat(
                     navigate,
-                    `Açık Dynatrace problemlerini (${dtProblems.map((p) => p.title).join('; ')}) önceliklendir ve kısa bir özet çıkar.`
+                    `Açık Dynatrace problemlerini (${dtSorunlar.map((p) => p.title).join('; ')}) önceliklendir ve kısa bir özet çıkar.`
                   )
                 }
               >
@@ -542,7 +559,7 @@ const DashboardPage: React.FC = () => {
           }
         >
           <ul style={{ borderTop: '1px solid var(--border)' }}>
-            {dtProblems.slice(0, 5).map((p, i) => (
+            {dtSorunlar.slice(0, 5).map((p, i) => (
               <li
                 key={i}
                 className="flex items-start gap-2 py-2"
@@ -562,9 +579,9 @@ const DashboardPage: React.FC = () => {
               </li>
             ))}
           </ul>
-          {dtProblems.length > 5 && (
+          {dtSorunlar.length > 5 && (
             <button className="pf-btn-link mt-2 px-0" onClick={() => navigate('/performance')}>
-              Tümünü görüntüle ({dtProblems.length})
+              Tümünü görüntüle ({dtSorunlar.length})
             </button>
           )}
         </CardShell>

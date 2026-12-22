@@ -24,7 +24,7 @@ const { flatten } = require('../../util/guard-text.cjs');
 const KOK = path.join(__dirname, '..', '..', '..');
 const ANSIBLE =
   process.env.CRYPTO_HUB_ANSIBLE_ROOT ||
-  path.join('C:', 'Users', 'demir', 'Downloads', 'Compressed', 'gar_bmt_ansible_scripts');
+  path.join(require('node:os').homedir(), 'Downloads', 'Compressed', 'gar_bmt_ansible_scripts');
 const CH = path.join(ANSIBLE, 'bmw_automation_folder', 'crypto_hub');
 const oku = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const ansibleVar = () => fs.existsSync(path.join(CH, 'crypto_hub_ops.yml'));

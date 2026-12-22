@@ -13,8 +13,14 @@
 //   UY1 sunucu tum modulleriyle acilir, uc listesi kor degil (taban sayi + farkli baglama bicimleri)
 //   UY2 her uc oturumsuz reddedilir ya da izin listesindedir
 //   UY3 izin listesi bayat degil: her girdi var ve gercekten oturumsuz yanit veriyor
-//   UY4 oturumu olan ama HICBIR sayfa yetkisi olmayan User: yanit veren her uc YETKISIZ_IZINLI'dadir. DB'siz
-//       sunucuda gorunurluk motoru okunamaz ve sayfa kapisi 503 "Görünürlük servisi" doner; o yanit ret sayilir.
+//   UY4 oturumu olan ama HICBIR sayfa yetkisi olmayan User: yanit veren her uc YETKISIZ_IZINLI'dadir
+//   UY5 sekmeli sayfada (Performance, Nginx Hub, Denetim, Server Hub) sekmesi kapali kullanici sekmenin verisini
+//       alamaz; her sekme en az bir uc acar. Yalniz ekranda gizlenen sekme kapi degildir
+//   UY6 kapi fazla siki degil: yalniz ilgili sayfasi / sekmesi acik kullanici, o ekranin cagirdigi uca ulasir
+//   UY7 hicbir okuma ucu iki ayri yetki istemez (verilen sayfa ya da sekme tek basina calisir)
+// UY4-7'de gorunurluk motoru calisir: ogeler gercek kayittan (ELEMENT_SEED), hepsi varsayilan KAPALI, izinler
+// sinama kullanicilarina kural olarak verilir (gorunurluk-on.cjs). Boylece kayitsiz ogeye bagli, hic kapanmayan
+// bir kapi da yakalanir (kayitsiz oge GORUNUR sayilir).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -22,6 +28,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { _ELEMENT_SEED } = require('../db/mssql-setup.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
 const ACILIS_SURESI_MS = 90_000;
@@ -42,39 +49,97 @@ const ANONIM_IZINLI = new Map([
   ['GET /api/branding/meta', 'giris ekrani markasi: hangi slot ozel (icerik yok)']
 ]);
 
-// Sayfa yetkisi olmadan da (yalniz oturumla) yanit verebilen uclar. Yeni bir uc buraya ancak gerekcesiyle girer.
-const SS = 'Self Service: servis erisimi oge bazinda (ss-erisim.cjs), kayitlar sahibine';
-const ORTAK = 'birden cok ekranin ortak verisi; sir ve kisi verisi yok';
+// Hicbir sayfa yetkisi olmadan da (yalniz oturumla) yanit verebilen uclar. Yeni bir uc buraya ancak gerekcesiyle
+// girer; gerekce islevin KODUNDAN ve ucu cagiran ekrandan dogrulanir.
+const SAGLIK = 'yapilandirma durumu; adres ve sir yok';
+const KENDI = 'yalniz kendi kaydi; "Taleplerim" paneli her ekranda acik';
 const YETKISIZ_IZINLI = new Map([
-  ['GET /api/ai-analyst/health', 'yapilandirma durumu'],
-  ['GET /api/dynatrace/health', 'yapilandirma durumu'],
-  ['GET /api/instana/health', 'yapilandirma durumu'],
-  ['GET /api/kibana/health', 'yapilandirma durumu'],
-  ['GET /api/splunk/health', 'yapilandirma durumu'],
-  ['GET /api/ansible/awx/recent-jobs', 'ana sayfa kuyruk karti'],
-  ['GET /api/ansible/history', 'yalniz kendi isleri (username = oturum)'],
-  ['GET /api/ansible/playbooks/available', ORTAK],
-  ['GET /api/ansible/servers', ORTAK],
-  ['GET /api/ansible/ss/items', SS],
+  ['GET /api/ai-analyst/health', SAGLIK],
+  ['GET /api/dynatrace/health', SAGLIK],
+  ['GET /api/instana/health', SAGLIK],
+  ['GET /api/kibana/health', SAGLIK],
+  ['GET /api/splunk/health', SAGLIK],
+  ['GET /api/ansible/history', 'yalniz kendi isleri (kullanici adi sorguda)'],
   ['GET /api/ansible/ss/job-status/:serverId/:jobId', 'yalniz kendi isi (is-sahipligi.cjs)'],
-  ['GET /api/ansible/ss/oco/scheduled/mine', SS],
-  ['GET /api/ansible/ss/smart-ticket/:id/detail', SS],
-  ['GET /api/ansible/ss/smart-ticket/:id/status', SS],
-  ['GET /api/ansible/ss/smart-tickets/mine', SS],
-  ['GET /api/ansible/survey/:serverId/:templateId', SS],
-  ['POST /api/ansible/launch-ss/:serverId/:templateId', SS],
-  ['POST /api/ansible/ss/oco/scheduled/:id/cancel', SS],
-  ['POST /api/ansible/ss/oco/validate', SS],
-  ['POST /api/ansible/ss/smart-ticket/:id/cancel', SS],
-  ['GET /api/nobetci/today', 'ana sayfa nobetci karti'],
-  ['GET /api/nobetci/today/avatar', 'ana sayfa nobetci karti'],
-  ['GET /api/veri-isleri', 'ekranlarin veri tazeligi; Admin olmayana kisaltilmis'],
-  ['GET /api/visibility/explain', 'yalniz kendi erisimi (baskasi icin Admin)'],
-  ['GET /api/visibility/nav-groups', 'menu'],
+  ['GET /api/ansible/ss/oco/scheduled/mine', KENDI],
+  ['POST /api/ansible/ss/oco/scheduled/:id/cancel', KENDI],
+  ['GET /api/ansible/ss/smart-ticket/:id/detail', KENDI],
+  ['GET /api/ansible/ss/smart-ticket/:id/status', KENDI],
+  ['POST /api/ansible/ss/smart-ticket/:id/cancel', KENDI],
+  ['GET /api/ansible/ss/smart-tickets/mine', KENDI],
+  [
+    'GET /api/veri-isleri',
+    'ekranlarin veri tazeligi; Admin olmayana sablon / sunucu / ham hata yok (VS11)'
+  ],
+  ['GET /api/visibility/explain', 'yalniz kendi erisimi; baskasi ve kural listesi Admin (VR5)'],
+  ['GET /api/visibility/nav-groups', 'menu yapisi'],
   ['GET /api/visibility/pages', 'menu: sayfa gorunurlugu'],
   ['GET /api/visibility/resolved', 'yalniz kendi gorunurlugu'],
   ['GET /api/visibility/version', 'menu tazeligi']
 ]);
+
+// Sekmeli bir sayfanin YALNIZ sayfa yetkisiyle (hicbir sekme yokken) yanit veren uclari.
+const SEKMESIZ_IZINLI = new Map([
+  ['GET /api/dynatrace/environments', 'Performance: dort sekmenin ortak ortam listesi'],
+  ['GET /api/nginx-console/hosts', 'Nginx Hub: sekmelerin ortak sunucu listesi']
+]);
+
+// Kendi basina uc acmayan sekmeler. Bunlarin disinda bir sekme hicbir ucu acmiyorsa yalniz ekranda gizleniyordur.
+const SERVER_HUB = 'Server Hub uclari yalniz Admin';
+const UCSUZ_SEKMELER = new Map([
+  ['tab:serverhub:topluautostart', SERVER_HUB],
+  ['tab:serverhub:toplurestart', SERVER_HUB],
+  ['tab:serverhub:eartemizlik', SERVER_HUB],
+  ['tab:serverhub:kopyadurumu', SERVER_HUB],
+  ['tab:nginx:dashboard', 'verisi sayfa duzeyi sunucu listesi (/hosts)'],
+  ['tab:nginx:instances', 'verisi sayfa duzeyi sunucu listesi (/hosts)']
+]);
+
+// Kapi FAZLA siki da olmasin: yalniz bu sayfasi / sekmesi olan kullanici, ekranin cagirdigi uca ulasir.
+const SAYFA_UCLARI = [
+  ['Nöbet', 'GET /api/nobetci/list'],
+  ['Nöbet', 'GET /api/nobetci/today'],
+  ['Nöbet', 'GET /api/links'],
+  ['Self Service', 'GET /api/nobetci/today'],
+  ['Self Service', 'GET /api/ansible/ss/items'],
+  ['Self Service', 'GET /api/ansible/survey/:serverId/:templateId'],
+  ['Self Service', 'POST /api/ansible/launch-ss/:serverId/:templateId'],
+  ['Self Service', 'POST /api/ansible/ss/oco/validate'],
+  ['CryptoHub', 'POST /api/ansible/ss/oco/validate'],
+  ['Ansible', 'GET /api/ansible/servers'],
+  ['Ansible', 'GET /api/ansible/awx/recent-jobs'],
+  ['tab:nginx:envanter', 'GET /api/denetim/nginx-inventory'],
+  ['tab:nginx:audit', 'GET /api/denetim/nginx-audit'],
+  ['tab:nginx:api', 'GET /api/denetim/nginx-api'],
+  ['tab:nginx:rvpsecim', 'GET /api/nginx-console/rvp-alt-aglari'],
+  ['tab:denetim:degisim', 'GET /api/inventory/history/tables']
+];
+
+// Sinama kullanicilari: motorun gercek kurallariyla (kullanici kurali) yalniz bir ogeyi ve onun ust ogelerini gorur.
+const HICBIRI = 'gorur-hicbiri';
+const HEPSI = 'gorur-hepsi';
+const yalnizGoren = (oge) => `gorur-${Buffer.from(oge).toString('hex')}`;
+const OGELER = new Map(_ELEMENT_SEED.map((o) => [o.element_key, o]));
+
+function gorunurlukVerisi() {
+  const kurallar = [];
+  const ver = (kim, oge) =>
+    kurallar.push({ element_key: oge, principal_type: 'user', principal_id: kim, allow: 1 });
+  for (const { element_key: oge } of _ELEMENT_SEED) {
+    ver(HEPSI, oge);
+    for (let k = oge; OGELER.has(k); k = OGELER.get(k).parent_key) {
+      ver(yalnizGoren(oge), k);
+    }
+  }
+  const ogeler = _ELEMENT_SEED.map((o) => ({
+    ...o,
+    enabled: 1,
+    default_visible: 0,
+    metadata: o.metadata ? JSON.stringify(o.metadata) : null
+  }));
+  return { ogeler, kurallar };
+}
+
 // Guvenilir baslik kapisinin (auth/utils.cjs trustedHeaderUser) kosuya ozel anahtari.
 const BASLIK_ANAHTARI = crypto.randomBytes(24).toString('hex');
 
@@ -88,6 +153,8 @@ const durum = { port: null, uclar: [], cikti: '', cocuk: null, bitti: null };
 test.before(async () => {
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'uc-yetki-'));
   const listeDosyasi = path.join(gecici, 'uclar.json');
+  const gorunurlukDosyasi = path.join(gecici, 'gorunurluk.json');
+  fs.writeFileSync(gorunurlukDosyasi, JSON.stringify(gorunurlukVerisi()));
   const ortam = {
     SESSION_STORE: 'memory',
     PORT: '0',
@@ -96,12 +163,13 @@ test.before(async () => {
     API_RATE_LIMIT_PER_MIN: '100000',
     KURUM_AYAR_DOSYASI: path.join(KOK, 'deploy', 'kurum-ayari.ornek.json'),
     UC_LISTESI_DOSYA: listeDosyasi,
+    GORUNURLUK_DOSYA: gorunurlukDosyasi,
     PORTAL_TRUSTED_HEADER_SECRET: BASLIK_ANAHTARI
   };
   for (const ad of GECEN.filter((a) => process.env[a] !== undefined)) {
     ortam[ad] = process.env[ad];
   }
-  const onYukler = ['acilis-on.cjs', 'uc-listesi-on.cjs'].flatMap((f) => [
+  const onYukler = ['acilis-on.cjs', 'gorunurluk-on.cjs', 'uc-listesi-on.cjs'].flatMap((f) => [
     '-r',
     path.join(__dirname, 'fixtures', f)
   ]);
@@ -168,16 +236,29 @@ async function cagir(u, basliklar = {}) {
   } catch {
     ust = null;
   }
-  return { kod: r.status, ust, sayfaKapisi: metin.includes('Görünürlük servisi') };
+  return { kod: r.status, ust, motorYok: metin.includes('Görünürlük servisi') };
 }
 
 const oturumsuzCagir = (u) => cagir(u);
-const yetkisizCagir = (u) =>
+const kisiCagir = (kim, u) =>
   cagir(u, {
     'x-portal-auth-secret': BASLIK_ANAHTARI,
-    'x-portal-user': 'ornek.kisi',
+    'x-portal-user': kim,
     'x-portal-role': 'User'
   });
+
+/** Bu kullaniciya yanit veren uclar. Motor okunamazsa kapali SAYILMAZ, test duser (kapi sinanmamis olur). */
+async function acikUclar(kim, uclar) {
+  const acik = [];
+  for (const u of uclar) {
+    const y = await kisiCagir(kim, u);
+    assert.equal(y.motorYok, false, `${anahtar(u)}: gorunurluk motoru okunamadi, kapi sinanamadi`);
+    if (!reddedildi(y)) {
+      acik.push(anahtar(u));
+    }
+  }
+  return acik;
+}
 
 function reddedildi({ kod, ust }) {
   return kod === 401 || kod === 403 || (kod === 409 && (ust === 401 || ust === 403));
@@ -226,23 +307,13 @@ test('UY3 izin listesi bayat degil: her girdi var ve oturumsuz yanit veriyor', a
   }
 });
 
+const korumali = () => durum.uclar.filter((u) => !ANONIM_IZINLI.has(anahtar(u)));
+
 test('UY4 sayfa yetkisi olmayan oturum: yanit veren uc gerekceli listededir, liste bayat degil', async (t) => {
-  const ben = await yetkisizCagir({ yontem: 'GET', yol: '/api/ansible/ss/items' });
+  const ben = await kisiCagir(HICBIRI, { yontem: 'GET', yol: '/api/visibility/resolved' });
   assert.equal(ben.kod, 200, 'sinama oturumu kurulamadi: test kor');
-  const acik = [];
-  let kapali = 0;
-  for (const u of durum.uclar) {
-    if (ANONIM_IZINLI.has(anahtar(u))) {
-      continue;
-    }
-    const y = await yetkisizCagir(u);
-    if (reddedildi(y) || y.sayfaKapisi) {
-      kapali += 1;
-    } else {
-      acik.push(anahtar(u));
-    }
-  }
-  t.diagnostic(`kapali: ${kapali}, acik: ${acik.length}`);
+  const acik = await acikUclar(HICBIRI, korumali());
+  t.diagnostic(`acik: ${acik.length} / ${korumali().length}`);
   assert.deepEqual(
     acik.filter((a) => !YETKISIZ_IZINLI.has(a)),
     [],
@@ -252,5 +323,78 @@ test('UY4 sayfa yetkisi olmayan oturum: yanit veren uc gerekceli listededir, lis
     [...YETKISIZ_IZINLI.keys()].filter((a) => !acik.includes(a)),
     [],
     'artik kapali ya da yok: listeden cikar'
+  );
+});
+
+test('UY5 sekme sunucuda da kapanir: sekmesi kapali kullaniciya sayfanin sekme verisi acilmaz', async (t) => {
+  const sekmeler = _ELEMENT_SEED.filter((o) => o.element_type === 'tab');
+  const okuyan = korumali().filter((u) => u.yontem === 'GET');
+  const hepsi = new Set(await acikUclar(HEPSI, okuyan));
+  const sekmesiz = [];
+  const ucsuz = [];
+  for (const sayfa of new Set(sekmeler.map((o) => o.parent_key))) {
+    const sayfayla = (await acikUclar(yalnizGoren(sayfa), korumali())).filter(
+      (a) => !YETKISIZ_IZINLI.has(a)
+    );
+    sekmesiz.push(...sayfayla);
+    const sekmeyle = okuyan.filter((u) => hepsi.has(anahtar(u)) && !sayfayla.includes(anahtar(u)));
+    for (const { element_key: sekme } of sekmeler.filter((o) => o.parent_key === sayfa)) {
+      const acilan = (await acikUclar(yalnizGoren(sekme), sekmeyle)).filter(
+        (a) => !YETKISIZ_IZINLI.has(a)
+      );
+      if (acilan.length === 0) {
+        ucsuz.push(sekme);
+      }
+    }
+  }
+  t.diagnostic(`sekme: ${sekmeler.length}, uc acmayan: ${ucsuz.length}`);
+  assert.deepEqual(
+    sekmesiz.toSorted(),
+    [...SEKMESIZ_IZINLI.keys()].toSorted(),
+    'sekme yetkisi istemeyen uclar (sekme kapisi ekle ya da gerekceyle SEKMESIZ_IZINLI listesine yaz)'
+  );
+  assert.deepEqual(
+    ucsuz.toSorted(),
+    [...UCSUZ_SEKMELER.keys()].toSorted(),
+    'hicbir ucu acmayan sekmeler (yalniz ekranda gizleniyor: sunucu kapisi ekle ya da gerekceyle listeye yaz)'
+  );
+});
+
+test('UY6 kapi fazla siki degil: ekrani acik kullanici, ekranin cagirdigi uca ulasir', async () => {
+  const uclar = new Map(durum.uclar.map((u) => [anahtar(u), u]));
+  for (const [oge, ad] of SAYFA_UCLARI) {
+    assert.ok(uclar.has(ad), `${ad} artik yok`);
+    assert.deepEqual(
+      await acikUclar(yalnizGoren(oge), [uclar.get(ad)]),
+      [ad],
+      `${oge} acik ama ${ad} kapali`
+    );
+  }
+  // Baska sayfanin ucunu okuyan sekme, o sayfanin kalanini acmaz. (diff / series de bu sekmenindir ama gorunur bir
+  // tablo ister; burada tablosuz cagrildiklari icin tablo kisiti 403 verir.)
+  assert.deepEqual(
+    (
+      await acikUclar(
+        yalnizGoren('tab:denetim:degisim'),
+        korumali().filter((u) => u.yol.startsWith('/api/inventory/'))
+      )
+    ).sort((a, b) => a.localeCompare(b)),
+    ['GET /api/inventory/history/runs', 'GET /api/inventory/history/tables']
+  );
+});
+
+test('UY7 hicbir okuma ucu iki ayri yetki istemez: verilen sayfa ya da sekme tek basina calisir', async (t) => {
+  let kalan = korumali().filter((u) => u.yontem === 'GET');
+  const hepsi = new Set(await acikUclar(HEPSI, kalan));
+  kalan = kalan.filter((u) => hepsi.has(anahtar(u)));
+  t.diagnostic(`butun yetkilerle acik: ${kalan.length}`);
+  for (const { element_key: oge } of _ELEMENT_SEED) {
+    const acilan = new Set(await acikUclar(yalnizGoren(oge), kalan));
+    kalan = kalan.filter((u) => !acilan.has(anahtar(u)));
+  }
+  assert.deepEqual(
+    kalan.map(anahtar),
+    [],
+    'tek bir oge verilerek ulasilamayan uclar (yetki verilse de ekran 403 alir)'
   );
 });

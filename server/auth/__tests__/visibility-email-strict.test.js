@@ -147,7 +147,7 @@ test('VE6: "neden goremiyor" tanisi - explain ucu', () => {
 });
 
 test('VE6b: simulasyon GERCEK kimlikle yapilir (gruplar bos varsayilmaz)', () => {
-  // Uretim (2026-09-29): "Osman Kozen kullanicisi halen erisemiyor". Teshis icin explain
+  // Uretim (2026-09-29): "bir kullanici halen erisemiyor". Teshis icin explain
   // ucu kullanilir - ama uc, simule edilen kullaniciyi HER ZAMAN `role:'User', groups:[]`
   // ile kuruyordu. Yani grup kuraliyla yetkilendirilmis birine "goremez" diyordu:
   // "neden erisemiyor" sorusunu cevaplamak icin yazilmis arac, tam da o soruda YANLIS

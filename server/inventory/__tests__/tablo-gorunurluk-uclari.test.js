@@ -1,6 +1,6 @@
 // server/inventory/__tests__/tablo-gorunurluk-uclari.test.js - tablo okuyan HER uc ayni gorunurlugu uygular
 // (gercek express; sahte DB). User yalniz Inventory'yi gorur, Inventory.ip kolonu gizlidir.
-//   TG1 kapali tablo: /data /distinct /columns ve gecmis uclari 403 (harf farkiyla da); Admin'e acik
+//   TG1 kapali tablo: /data /distinct /columns ve gecmis uclari 403 (harf farkiyla da), listelerde yok; Admin'e acik
 //   TG2 gizli kolon: yanitta yok; onunla suzme, siralama, arama ve secenek listesi de yok
 //   TG3 gecmis satirlarinda gizli kolon yok; anahtar gizli kolondan kuruluysa anahtar da yok
 'use strict';
@@ -34,6 +34,11 @@ async function mssqlSorgu(q) {
         { role_name: 'User', table_name: 'Inventory' },
         { role_name: 'Admin', table_name: '*' }
       ]
+    };
+  }
+  if (s.includes('FROM inventory_table_aliases')) {
+    return {
+      recordset: ['Inventory', 'MWAppsInventory'].map((t) => ({ table_name: t, alias: `${t} adi` }))
     };
   }
   if (s.includes('SELECT id FROM inventory_table_visibility')) {
@@ -86,7 +91,12 @@ sahte('inventory/history.cjs', {
       { key: 'b', fields: { ip: { before: '1', after: '2' } } }
     ]
   }),
-  rowCountSeries: async () => []
+  rowCountSeries: async () => [],
+  recentRuns: async () =>
+    ['MWAppsInventory', 'Inventory', 'mwappsinventory'].map((table_name) => ({
+      table_name,
+      source_rows: 5
+    }))
 });
 
 let srv;
@@ -130,6 +140,12 @@ test('TG1 kapali tablo hicbir uctan okunamaz, Admin okur', async () => {
   }
   const adlar = json(await al('/history/tables')).tables.map((t) => t.table);
   assert.deepEqual(adlar, ['Inventory']);
+  const kosular = async (rol) => json(await al('/history/runs', rol)).runs.map((r) => r.table_name);
+  assert.deepEqual(await kosular('User'), ['Inventory']);
+  assert.equal((await kosular('Admin')).length, 3);
+  const takma = async (rol) => json(await al('/table-aliases', rol)).aliases;
+  assert.deepEqual(await takma('User'), { Inventory: 'Inventory adi' });
+  assert.equal(Object.keys(await takma('Admin')).length, 2);
 });
 
 test('TG2 gizli kolon ne gorunur ne de suzmede kullanilir', async () => {

@@ -1582,7 +1582,9 @@ const ADMIN_DISI_OKUMA = [
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
-  /^\/spa-discovery(\/rp)?\/?$/
+  /^\/spa-discovery(\/rp)?\/?$/,
+  // RP Secimi'nin kurum verisi (alt aglar, kutularin sunuculari): sekme verilen kullanici da okur (2026-12-22).
+  /^\/rvp-alt-aglari\/?$/
 ];
 
 // SEKME BAZLI kapi (2026-09-23): yol -> Nginx Hub sekmesi (tab:nginx:<id>). compare (dosyanin
@@ -1600,6 +1602,7 @@ const SEKME_YOLLARI = [
   [/^\/orphans(\/|$)/, 'orphans'],
   [/^\/drift(\/|$)/, 'drift'],
   [/^\/ratelimit(\/|\.|$)/, 'ratelimit'],
+  [/^\/rvp-alt-aglari(\/|$)/, 'rvpsecim'],
   [/^\/spa-discovery(\/|$)/, ['spadiscovery', 'spa']]
 ];
 

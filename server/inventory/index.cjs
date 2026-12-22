@@ -1088,8 +1088,18 @@ function initInventory(app) {
   // Envanter sayfasi gizliyse gercek 403. /health muaf (probe). Not: envanter tablolari
   // ayrica rol-bazli ACL (filterTablesByRole) ile korunur — bu, sayfa-seviyesi ek katman.
   try {
-    const { requireVisiblePrefix } = require('../auth/visibility.cjs');
-    router.use(requireVisiblePrefix('Envanter', { exempt: ['/health'] }));
+    const gor = require('../auth/visibility.cjs');
+    // Denetim > Envanter Degisim sekmesi gecmisi buradan okur: o sekme verilen kullanici, Envanter sayfasi olmadan
+    // da YALNIZ bu dort okuma ucuna ulasir (tablo bazli rol kisiti yine uygulanir). Kayitsiz oge yol ACMAZ.
+    router.use(
+      require('../auth/ek-sayfa-kapisi.cjs').ekSayfaKapisi({
+        anahtar: 'tab:denetim:degisim',
+        ana: gor.requireVisiblePrefix('Envanter', { exempt: ['/health'] }),
+        canSee: gor.canSeeKayitli,
+        eslesir: (req) =>
+          req.method === 'GET' && /^\/history\/(tables|series|diff|runs)\/?$/.test(req.path)
+      })
+    );
   } catch (e) {
     // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
     router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Envanter', e));
@@ -1612,8 +1622,15 @@ function initInventory(app) {
   // artik PUT /table-visibility/:id (aliasActive dahil) uzerinden, Admin > Envanter
   // Gorunurlugu ekraninda yapilir. Bu salt-okunur uc (basit ad->alias haritasi) hala
   // QueryHelpPanel.tsx gibi kullanici-yuzlu ekranlarca okunuyor, KALDI.
+  // Yalniz istegi yapanin gorebildigi tablolar: kapali tablonun adi buradan da verilmez.
   router.get('/table-aliases', async (req, res) => {
-    res.json({ ok: true, aliases: await readAliases() });
+    const aliases = await readAliases();
+    const gorunen = await filterTablesByRole(
+      Object.keys(aliases),
+      getRequestRole(req) || 'User',
+      getRequestUser(req)?.username
+    );
+    res.json({ ok: true, aliases: Object.fromEntries(gorunen.map((t) => [t, aliases[t]])) });
   });
 
   // ── Data (pagination + search + advanced filterGroup + sorting) ──────────────
@@ -2314,7 +2331,15 @@ function initInventory(app) {
   // GET /api/inventory/history/runs — "Tarama Sagligi" metriginin kaynagi
   router.get('/history/runs', async (req, res) => {
     try {
-      res.json({ ok: true, runs: await require('./history.cjs').recentRuns(req.query.limit) });
+      const runs = await require('./history.cjs').recentRuns(req.query.limit);
+      // Kapali tablonun adi ve satir sayilari buradan da verilmez (tables / at / diff / series ile ayni kisit).
+      const acik = new Map();
+      for (const { table_name: ad } of runs) {
+        if (!acik.has(ad)) {
+          acik.set(ad, await tabloGorunur(req, await gecmisTabloAdi(String(ad))));
+        }
+      }
+      res.json({ ok: true, runs: runs.filter((r) => acik.get(r.table_name)) });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
     }

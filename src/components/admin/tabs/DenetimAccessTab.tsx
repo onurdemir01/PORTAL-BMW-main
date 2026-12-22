@@ -17,7 +17,6 @@ const TAB_LABELS: Record<string, string> = {
   ocproute: 'OpenShift Route',
   init: 'Init Script',
   deploy: 'Deployment Scripts',
-  routetraffic: 'Route Trafiği',
   envanter: 'Envanter',
   degisim: 'Envanter Değişim',
   appenvs: 'JBoss/WAS',

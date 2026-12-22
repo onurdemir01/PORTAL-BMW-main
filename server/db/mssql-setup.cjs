@@ -3534,15 +3534,6 @@ const ELEMENT_SEED = [
     default_visible: 0
   },
   {
-    // Route Trafigi (2026-09-21): OpenShift route basina istek - yasiyor mu / atil mi / emekli mi
-    element_key: 'tab:denetim:routetraffic',
-    element_type: 'tab',
-    parent_key: 'Denetim',
-    label: 'Route Trafiği',
-    sort_order: 7,
-    default_visible: 0
-  },
-  {
     element_key: 'tab:denetim:envanter',
     element_type: 'tab',
     parent_key: 'Denetim',
@@ -5032,11 +5023,13 @@ async function removeRetiredAdminTabs(pool) {
     let removed = 0;
     // tab:nginx:upstream (2026-11-19): Upstream Envanteri Nginx Hub > Envanter alt sekmesi oldu,
     // tab:nginx:envanter anahtarini kullanir; ayri oge Nginx Hub Erisimi'nde bos sekme gosterirdi.
+    // tab:denetim:routetraffic: sekme ekrandan kalkmisti, ogesi Denetim Erisimi'nde ise yaramayan secenek olarak kaldi.
     for (const key of [
       'admintab:testscenarios',
       'admintab:flowtests',
       'admintab:inventorygaps',
-      'tab:nginx:upstream'
+      'tab:nginx:upstream',
+      'tab:denetim:routetraffic'
     ]) {
       await pool
         .request()

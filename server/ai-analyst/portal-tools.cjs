@@ -855,15 +855,17 @@ async function buildRegistryTools(user) {
 // rol-bazli erisim kisiti icin araclara baglanir.
 async function getPortalTools(user = {}) {
   const username = user.username || 'anonymous';
-  // Arac, verisini gosteren sayfanin yetkisine baglidir: sayfa kapaliysa ayni veri buradan da alinmaz.
-  const [logx, envanter, performans] = await Promise.all(
-    ['LogX', 'Envanter', 'Performance'].map((sayfa) => canUseTool(user, sayfa))
+  // Arac, verisini gosteren sayfanin (Splunk'ta sekmenin de) yetkisine baglidir: kapaliysa ayni veri buradan da alinmaz.
+  const [logx, envanter, performans, splunk] = await Promise.all(
+    ['LogX', 'Envanter', 'Performance', 'Perf:splunk'].map((oge) => canUseTool(user, oge))
   );
   const tools = [
     ...(logx || envanter ? [listHostsTool, inventoryLookupTool] : []),
-    ...(logx ? [makeFetchLogTool({ ...user, username }), makeAnalyzeLogTool({ ...user, username })] : []),
+    ...(logx
+      ? [makeFetchLogTool({ ...user, username }), makeAnalyzeLogTool({ ...user, username })]
+      : []),
     makeJobResultTool(username),
-    ...(performans ? [splunkSearchTool] : []),
+    ...(performans && splunk ? [splunkSearchTool] : []),
     ...(await buildRegistryTools({ ...user, username }))
   ];
   // AI-tetiklemeli Ansible LAUNCH araci: Admin rolu + `feature:ai_infra_launch` kill-switch.
