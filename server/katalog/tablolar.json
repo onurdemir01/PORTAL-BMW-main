@@ -1169,7 +1169,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kolon ayarı",
-        "dosya": "server/inventory/index.cjs:1397",
+        "dosya": "server/inventory/index.cjs:1447",
         "nasil": "UPDATE, yoksa INSERT (:1218)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1226,7 +1226,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü geçmiş ayarı (PUT /history/config)",
-        "dosya": "server/inventory/index.cjs:2450",
+        "dosya": "server/inventory/index.cjs:2515",
         "nasil": "UPDATE, yoksa INSERT",
         "ne_zaman": "Admin işlemi"
       }
@@ -1238,7 +1238,7 @@
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
-        "dosya": "server/inventory/index.cjs:2325"
+        "dosya": "server/inventory/index.cjs:2387"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1321,7 +1321,7 @@
       },
       {
         "ad": "Envanter görünürlük listesi",
-        "dosya": "server/inventory/index.cjs:1126"
+        "dosya": "server/inventory/index.cjs:1176"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1363,7 +1363,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kullanıcı istisnası",
-        "dosya": "server/inventory/index.cjs:1321",
+        "dosya": "server/inventory/index.cjs:1371",
         "nasil": "UPDATE (:1130), yoksa INSERT; DELETE (:1158)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1395,7 +1395,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü düzenle",
-        "dosya": "server/inventory/index.cjs:1234",
+        "dosya": "server/inventory/index.cjs:1284",
         "nasil": "UPDATE",
         "ne_zaman": "Admin işlemi"
       }
@@ -1403,7 +1403,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter görünürlük ekranı",
-        "dosya": "server/inventory/index.cjs:1125"
+        "dosya": "server/inventory/index.cjs:1175"
       },
       {
         "ad": "Erişim filtreleri",
@@ -1680,7 +1680,7 @@
       }
     ],
     "saklama": "yok",
-    "notlar": "LEGACY: src/ altinda bu uclari cagiran ekran yok. AI Analist host araclari artik inventory_hosts yerine apps tablosunu (varsayilan dbo.MWAppsInventory, server/inventory/index.cjs:2449 getHostsForAiTools) okuyor; portal-tools.cjs yorumlarindaki 'EnvanterApps' adi bayat. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
+    "notlar": "LEGACY: src/ altinda bu uclari cagiran ekran yok. AI Analist host araclari artik inventory_hosts yerine apps tablosunu (varsayilan dbo.MWAppsInventory, server/inventory/index.cjs:2514 getHostsForAiTools) okuyor; portal-tools.cjs yorumlarindaki 'EnvanterApps' adi bayat. Envanter API'sinde gizli tablolar listesinde (server/inventory/engelli-tablolar.cjs:41).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },
@@ -4449,7 +4449,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter katmanı getTeamOwnership (kolonları ad kalıbıyla keşfeder: host/sunucu + ekip/team)",
-        "dosya": "server/inventory/index.cjs:928-861"
+        "dosya": "server/inventory/index.cjs:978-861"
       },
       {
         "ad": "Dynatrace varlık keşfi ekranı - owningTeam zenginleştirme",
@@ -4710,7 +4710,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2505"
+        "dosya": "server/inventory/index.cjs:2570"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",
@@ -4973,7 +4973,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2451). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
+    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2516). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },

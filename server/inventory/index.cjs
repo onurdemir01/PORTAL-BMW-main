@@ -886,6 +886,56 @@ async function getHiddenColumnsForTable(tableName) {
   }
 }
 
+/** Istegi yapan bu tabloyu gorebilir mi? (rol + kullanici kurali; tablo okuyan HER uc bunu sorar) */
+async function tabloGorunur(req, table) {
+  const gorunen = await filterTablesByRole(
+    [table],
+    getRequestRole(req) || 'User',
+    getRequestUser(req)?.username
+  );
+  return gorunen.length > 0;
+}
+
+/** Istegi yapana gizli kolonlar (Admin: bos). Gizli kolonla suzme / siralama da YAPILMAZ. */
+async function gizliKolonlar(req, table) {
+  return isAdmin(req) ? new Set() : getHiddenColumnsForTable(table);
+}
+
+/** Gecmis tablosunun canli listedeki adi: gorunurluk kurallari o adla tutulur (harf farki olabilir). */
+async function gecmisTabloAdi(ad) {
+  const kucuk = ad.toLowerCase();
+  return (await fetchTableList()).find((t) => t.toLowerCase() === kucuk) || ad;
+}
+
+/** Gecmis ucu kapisi: { ad, gizli } ya da null (yanit 403 olarak yazilmistir). */
+async function gecmisKapisi(req, res) {
+  const ad = await gecmisTabloAdi(String(req.query.table || ''));
+  if (!(await tabloGorunur(req, ad))) {
+    res.status(403).json({ ok: false, message: 'Bu tabloya erişim izniniz yok.' });
+    return null;
+  }
+  return { ad, gizli: await gizliKolonlar(req, ad) };
+}
+
+const kolonlariAt = (nesne, gizli) =>
+  Object.fromEntries(Object.entries(nesne || {}).filter(([k]) => !gizli.has(k)));
+
+/** Gecmis satirlarindan gizli kolonlari cikarir; anahtar gizli kolondan kuruluysa o da gosterilmez. */
+async function gecmisSatirlari(satirlar, tablo, gizli) {
+  if (!gizli.size) {
+    return satirlar;
+  }
+  const def = await require('./history-config.cjs').getEffectiveTable(tablo);
+  const anahtarGizli = (def?.key || []).some((k) => gizli.has(k));
+  return satirlar
+    .map((r, i) => ({
+      key: anahtarGizli ? `#${i + 1}` : r.key,
+      ...(r.data ? { data: kolonlariAt(r.data, gizli) } : {}),
+      ...(r.fields ? { fields: kolonlariAt(r.fields, gizli) } : {})
+    }))
+    .filter((r) => !r.fields || Object.keys(r.fields).length > 0);
+}
+
 const TEXT_COLUMN_TYPES = new Set(['char', 'varchar', 'nchar', 'nvarchar', 'text', 'ntext']);
 
 // ── Kolon ifadesi: GEREKSIZ CAST'i kaldirir (arama performansi) ────────────────
@@ -1428,7 +1478,11 @@ function initInventory(app) {
     if (!(await isAllowedTable(table))) {
       return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
     }
-    const allCols = await getColumns(table);
+    if (!(await tabloGorunur(req, table))) {
+      return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+    }
+    const gizli = await gizliKolonlar(req, table);
+    const allCols = (await getColumns(table)).filter((c) => !gizli.has(c));
     if (!allCols.includes(col)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz kolon adı.' });
     }
@@ -1514,6 +1568,9 @@ function initInventory(app) {
     if (!(await isAllowedTable(table))) {
       return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
     }
+    if (!(await tabloGorunur(req, table))) {
+      return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+    }
     try {
       const result = await query(
         `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, CHARACTER_MAXIMUM_LENGTH
@@ -1570,13 +1627,7 @@ function initInventory(app) {
     // kapali birakilmis bir tabloyu koruyordu — kesif bulgusu (ai_review_3 planinda "ek
     // gozlem"). filterTablesByRole artik cache'li oldugu icin (bkz. readVisibleTables)
     // bu kontrolun maliyeti dusuk.
-    const requesterRole = getRequestRole(req) || 'User';
-    const visibleForRole = await filterTablesByRole(
-      [table],
-      requesterRole,
-      getRequestUser(req)?.username
-    );
-    if (visibleForRole.length === 0) {
+    if (!(await tabloGorunur(req, table))) {
       return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
     }
 
@@ -1637,12 +1688,16 @@ function initInventory(app) {
     }
 
     try {
-      const allCols = await getColumns(table);
+      const gizli = await gizliKolonlar(req, table);
+      const allCols = (await getColumns(table)).filter((c) => !gizli.has(c));
       const colTypes = await getColTypes(table);
       // search yalniz metin-tipi kolonlara uygulanir + minimum 3 karakter zorunlu —
       // kucuk aramalar (1-2 karakter) her satirda TUM kolonlarda CAST+LIKE tetikleyip
       // indexsiz full-scan yaratiyordu (kurumsal AI kod incelemesi, review.md #5).
-      const searchCols = search.length >= 3 ? await getSearchableColumns(table) : [];
+      const searchCols =
+        search.length >= 3
+          ? (await getSearchableColumns(table)).filter((c) => !gizli.has(c))
+          : [];
 
       const orderBy = orderByRaw && allCols.includes(orderByRaw) ? orderByRaw : null;
       const orderClause = orderBy
@@ -1785,26 +1840,12 @@ function initInventory(app) {
       // kolon-seviyesi gorunurluk; Admin BYPASS eder. Hem donen kolon
       // listesinden HEM her satirdan hedeflenen alanlar cikarilir (yalniz UI'da gizleme
       // degil, gercek veri sizintisini de onler).
-      let responseCols = allCols;
-      let responseRows = rows;
-      if (!admin) {
-        const hidden = await getHiddenColumnsForTable(table);
-        if (hidden.size) {
-          responseCols = allCols.filter((c) => !hidden.has(c));
-          responseRows = rows.map((row) => {
-            const out = {};
-            for (const c of responseCols) {
-              out[c] = row[c];
-            }
-            return out;
-          });
-        }
-      }
+      const responseRows = gizli.size ? rows.map((row) => kolonlariAt(row, gizli)) : rows;
 
       res.json({
         ok: true,
         table,
-        columns: responseCols,
+        columns: allCols,
         rows: responseRows,
         // CALISAN KOSUL: kullanici kendi kurallarini goruyor ama arama kutusu / kolon
         // suzgecleriyle AND'lendigini GORMUYORDU. Artik ne kostuysa o yaziyor.
@@ -2262,7 +2303,13 @@ function initInventory(app) {
   router.get('/history/tables', async (req, res) => {
     try {
       const { effectiveTables } = require('./history-config.cjs');
-      const tables = (await effectiveTables()).map((t) => ({
+      const gorunen = [];
+      for (const t of await effectiveTables()) {
+        if (await tabloGorunur(req, await gecmisTabloAdi(t.table))) {
+          gorunen.push(t);
+        }
+      }
+      const tables = gorunen.map((t) => ({
         table: t.table,
         label: t.label,
         mode: t.mode,
@@ -2286,6 +2333,10 @@ function initInventory(app) {
   // GET /api/inventory/history/at?table=Inventory&date=2026-09-01
   router.get('/history/at', async (req, res) => {
     try {
+      const kapi = await gecmisKapisi(req, res);
+      if (!kapi) {
+        return;
+      }
       const at = new Date(String(req.query.date || ''));
       if (Number.isNaN(at.getTime())) {
         return res.status(400).json({ ok: false, message: 'Gecerli bir tarih verin (date).' });
@@ -2295,7 +2346,12 @@ function initInventory(app) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date))) {
         at.setUTCHours(23, 59, 59, 999);
       }
-      const rows = await require('./history.cjs').rowsAt(String(req.query.table || ''), at);
+      const tablo = String(req.query.table || '');
+      const rows = await gecmisSatirlari(
+        await require('./history.cjs').rowsAt(tablo, at),
+        tablo,
+        kapi.gizli
+      );
       res.json({ ok: true, at: at.toISOString(), count: rows.length, rows });
     } catch (err) {
       res.status(400).json({ ok: false, message: err.message });
@@ -2305,6 +2361,10 @@ function initInventory(app) {
   // GET /api/inventory/history/diff?table=Inventory&from=2026-08-20&to=2026-09-07
   router.get('/history/diff', async (req, res) => {
     try {
+      const kapi = await gecmisKapisi(req, res);
+      if (!kapi) {
+        return;
+      }
       const mk = (v) => {
         const d = new Date(String(v || ''));
         if (Number.isNaN(d.getTime())) {
@@ -2315,12 +2375,14 @@ function initInventory(app) {
         }
         return d;
       };
-      const out = await require('./history.cjs').diff(
-        String(req.query.table || ''),
-        mk(req.query.from),
-        mk(req.query.to)
-      );
-      res.json({ ok: true, ...out });
+      const tablo = String(req.query.table || '');
+      const out = await require('./history.cjs').diff(tablo, mk(req.query.from), mk(req.query.to));
+      res.json({
+        ok: true,
+        added: await gecmisSatirlari(out.added, tablo, kapi.gizli),
+        removed: await gecmisSatirlari(out.removed, tablo, kapi.gizli),
+        changed: await gecmisSatirlari(out.changed, tablo, kapi.gizli)
+      });
     } catch (err) {
       res.status(400).json({ ok: false, message: err.message });
     }
@@ -2329,6 +2391,9 @@ function initInventory(app) {
   // GET /api/inventory/history/series?table=Inventory&days=30
   router.get('/history/series', async (req, res) => {
     try {
+      if (!(await gecmisKapisi(req, res))) {
+        return;
+      }
       const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
       const series = await require('./history.cjs').rowCountSeries(
         String(req.query.table || ''),
