@@ -154,6 +154,11 @@ test('SK3 temizlikte sunucu koparsa sonuc yine yayinlanir, is sonra FAILED', ATL
       r.stats.cleanup_errors[0],
       /^NGXA: gecici betik silinemedi ya da dogrulanamadi \(sunucuya erisilemedi\): /
     );
+    // Mesajdaki yol gercek kalinti; baglantiyi test kopardigi icin onu da test toplar.
+    const kalan = r.stats.cleanup_errors[0].split('): ')[1];
+    assert.match(kalan, /^\/var\/tmp\/\.spa_package_host\.\w+\.sh$/);
+    assert.ok(fs.existsSync(kalan), kalan);
+    fs.rmSync(kalan);
   } finally {
     fs.rmSync(o.kok, { recursive: true, force: true });
   }
