@@ -30,7 +30,7 @@ const {
 } = require('../search.cjs');
 
 const ORNEK = {
-  OcoWfInstanceId: 23191882,
+  OcoWfInstanceId: 23190002,
   Subject: 'Provenir Sunucularında IBMIHS Bulgu Upgrade Set 2',
   Explanation: 'ORPRVAP16\r\nORPRVP07',
   OcoStatus: 5,
@@ -127,7 +127,7 @@ test('OC3: sayfalama - toplam kadar ceker, bos sayfada durur, sinirda TRUNCATED 
 
 test('OC4: donusum - ekranin kullandigi alanlar; servisin gereksiz alanlari TASINMAZ', () => {
   const n = normalizeOrder(ORNEK);
-  assert.equal(n.oco, 23191882);
+  assert.equal(n.oco, 23190002);
   assert.equal(n.subject, 'Provenir Sunucularında IBMIHS Bulgu Upgrade Set 2');
   assert.equal(n.statusText, 'Değişiklik Yönetimi Kontrol Onayı');
   assert.equal(n.impactText, 'Minör');

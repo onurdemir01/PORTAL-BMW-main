@@ -5,7 +5,7 @@
 // IKI is baslatiyordu (biri blogu yorumluyor, digeri "zaten yorumlu" diyordu) ve onizleme ayni
 // blogu iki kez gosteriyordu. Anahtar: HOST (buyuk harf) | conf yolu | ServerName (kucuk harf).
 //
-// AYNI DOSYA, IKI YAZIM (2026-10-23, Retirement #27 GBCEPPOSDASHBOARD: her hedefte ayni vhost 4 satir,
+// AYNI DOSYA, IKI YAZIM (2026-10-23, Retirement #27 ORNEKPANO: her hedefte ayni vhost 4 satir,
 // web adimi ayni dosyaya iki is). Sertifika envanteri (ihs.sh) conf_file'a yalniz DOSYA ADINI yazar
 // ('mod-jk.conf'); Server Hub DUMP_VHOSTS'un MUTLAK yolunu ('/usr/IBMIHS/conf/mod-jk.conf').
 // Esdegerlik BELIRLENIMCI, aday sayimi YOK: ihs.sh yalniz /usr/IBMIHS/conf/<ad> dosyalarini okur

@@ -13,7 +13,7 @@ const db = require('../../db/index.cjs');
 //   (logx_env_suffix_map). Kaynak kuraliyla BIRLIKTE (AND) uygulanir; o da
 //   varsayilan-acik. Anahtar burada normalize edilir — cagiran "prod" de
 //   "PROD" de gecse ayni satira eslesir.
-// resourceKey: Legacy icin app adi (orn. "GBCEPPOSDASHBOARD"), OCP namespace icin
+// resourceKey: Legacy icin app adi (orn. "ORNEKPANO"), OCP namespace icin
 //   "<tenant>/<env>/<cluster>/<namespace>", OCP uygulamasi icin
 //   "<tenant>/<env>/<cluster>/<namespace>/<app>" birlesik anahtari.
 //

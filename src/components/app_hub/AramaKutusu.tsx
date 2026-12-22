@@ -103,7 +103,7 @@ export default function AramaKutusu({
             setAcik(false);
           }
         }}
-        placeholder="Uygulama adını yazın (ör. GFYINTERNETBRANCH, musteri-api)"
+        placeholder="Uygulama adını yazın (ör. ORNINTERNETBRANCH, musteri-api)"
         className={`w-full rounded-full border outline-none transition-shadow focus:ring-2 ${buyuk ? 'pl-14 pr-5 py-4 text-[17px]' : 'pl-11 pr-4 py-2.5 text-[14px]'}`}
         style={{
           background: 'var(--bg-surface)',

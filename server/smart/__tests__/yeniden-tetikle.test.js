@@ -19,10 +19,10 @@ const rt = require('../yeniden-tetikle.cjs');
 const ocoTalep = (o = {}) => ({
   id: 329,
   status: 'TIMEOUT',
-  externalTicketId: '23817089',
+  externalTicketId: '23800002',
   pendingLaunch: {
     detail: { id: 876 },
-    extraVars: { action: 'create', oco_number: '23737284', env: 'prod' },
+    extraVars: { action: 'create', oco_number: '23700001', env: 'prod' },
     ocoWindowStartIso: '2026-11-10T20:00:00.000Z',
     ocoWindowEndIso: '2026-11-10T23:00:00.000Z'
   },
@@ -117,7 +117,7 @@ test('YT3 istek dogrulama', () => {
   assert.equal(rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '' }, t).ok, false);
   assert.equal(rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '12a45' }, t).ok, false);
   assert.equal(
-    rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '23737284' }, t).ok,
+    rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '23700001' }, t).ok,
     false,
     'eski OCO'
   );

@@ -76,11 +76,11 @@ async function getir() {
 
 test('WH1 3-tier OPJBAB03: sertifikada yok, Server Hub OPJBWP03 vhostu bulunur ve eslesmis sayilir', async () => {
   veri = {
-    apps: [{ app: 'gfysvc-d', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid' }],
+    apps: [{ app: 'ornsvc-d', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid' }],
     vhosts: [
       {
         host: 'OPJBWP03',
-        server_name: 'gfysvc-d.odmz.invalid',
+        server_name: 'ornsvc-d.odmz.invalid',
         aliases: '',
         listen: '*:443',
         conf_file: '/x/a.conf',

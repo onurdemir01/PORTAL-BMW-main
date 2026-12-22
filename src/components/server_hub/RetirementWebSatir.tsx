@@ -1,6 +1,6 @@
 // src/components/server_hub/RetirementWebSatir.tsx — retirement web (vhost) satirinin ayirt edici bilgisi.
 //
-// 2026-10-23, Retirement #27 (GBCEPPOSDASHBOARD): "Web sunucusu kolonundaki duplike satirlar niye
+// 2026-10-23, Retirement #27 (ORNEKPANO): "Web sunucusu kolonundaki duplike satirlar niye
 // duplike?" Ayni host + ServerName birden cok satir olabilir (:80 / :443 bloklari, farkli conf dosyasi);
 // ekran yalniz "host · ServerName" bastigi icin dordu ayni gorunuyordu.
 //

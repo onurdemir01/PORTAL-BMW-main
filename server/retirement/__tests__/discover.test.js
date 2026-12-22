@@ -259,19 +259,19 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
 // (5. harf A->W) var olmayan OPJBWB03'u uretiyordu; web katmani sessizce "eslenemedi" kaliyordu.
 test('T3W1 OPJBAB03 -> web OPJBWP03 (Server Hub vhost) bulunur', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
+    { app: 'ORNSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
   const vh = [
     {
       host: 'OPJBWP03',
-      server_name: 'gfysvc-d.odmz.invalid',
+      server_name: 'ornsvc-d.odmz.invalid',
       aliases: '',
       listen: '*:443',
       conf_file: '/x/a.conf',
       product: 'IHS'
     }
   ];
-  const t = buildTargets('GFYSVC', inv, [], [], vh).targets[0];
+  const t = buildTargets('ORNSVC', inv, [], [], vh).targets[0];
   assert.equal(t.web.length, 1, t.webHow);
   assert.equal(t.web[0].host, 'OPJBWP03');
   assert.equal(t.webUyari, null);
@@ -279,26 +279,26 @@ test('T3W1 OPJBAB03 -> web OPJBWP03 (Server Hub vhost) bulunur', () => {
 
 test('T3W2 sertifika envanterinde OPJBWP03 de bulunur', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
+    { app: 'ORNSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
   const certs = [
     {
       host: 'OPJBWP03',
-      server_name: 'gfysvc-d.odmz.invalid',
+      server_name: 'ornsvc-d.odmz.invalid',
       port: '443',
       conf_file: '/x/a.conf',
       product: 'IHS'
     }
   ];
-  const t = buildTargets('GFYSVC', inv, certs, [], []).targets[0];
+  const t = buildTargets('ORNSVC', inv, certs, [], []).targets[0];
   assert.equal(t.web[0]?.host, 'OPJBWP03', t.webHow);
 });
 
 test('T3W3 web bulunamazsa SESSIZ KALINMAZ: 3-tier uyarisi denenen adaylarla', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
+    { app: 'ORNSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
-  const r = buildTargets('GFYSVC', inv, [], [], []);
+  const r = buildTargets('ORNSVC', inv, [], [], []);
   const t = r.targets[0];
   assert.equal(t.web.length, 0);
   assert.match(t.webUyari, /^3-tier: web vhost'u BULUNAMADI/);

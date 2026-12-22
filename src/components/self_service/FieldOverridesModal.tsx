@@ -1577,7 +1577,7 @@ export default function FieldOverridesModal({
                         value={f.description}
                         onChange={(e) => updateCustomField(i, { description: e.target.value })}
                         placeholder={
-                          'Kullanıcıya gösterilecek ipucu. Alt alta örnek yazabilirsiniz:\nörn. /contract-management/lifecycle/v0\nörn. GFY.CST.REST.CONTRACT-MANAGEMENT_LIFECYCLE_V0'
+                          'Kullanıcıya gösterilecek ipucu. Alt alta örnek yazabilirsiniz:\nörn. /siparis/durum/v0\nörn. ORN.ABC.REST.SIPARIS_DURUM_V0'
                         }
                       />
                     </div>

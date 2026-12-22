@@ -3,7 +3,7 @@ import type { RtRecordRow } from '@/api/retirementApi';
 
 // KOLON FILTRELERI (2026-10-13, kullanici: "kolonlari filtreleyebilmek istiyorum, ornegin uygulama adina
 // veya acan kisi ismine gore"). Metin filtreleri buyuk/kucuk harf ve '_' / '-' / bosluk farkina
-// duyarsiz (GFY_INTERNET_SERVICES 'gfy internet' ya da 'gfy-int' ile de bulunur).
+// duyarsiz (ORN_INTERNET_SERVICES 'orn internet' ya da 'orn-int' ile de bulunur).
 export type KayitFiltre = {
   app: string;
   smart: string;

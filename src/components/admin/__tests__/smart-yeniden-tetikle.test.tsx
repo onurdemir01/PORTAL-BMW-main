@@ -28,7 +28,7 @@ vi.mock('../tabs/OcoSchedulesPanel', () => ({ default: () => <div>OCO paneli</di
 import SmartTicketsTab from '../tabs/SmartTicketsTab';
 
 const satir = (o: Record<string, unknown>) => ({
-  externalTicketId: '23817089',
+  externalTicketId: '23800002',
   username: 'halilir',
   smartStateName: 'Çalışıyor',
   module: 'Self Service',
@@ -63,7 +63,7 @@ const kontrol = (smart: Record<string, unknown>) => ({
   smart: { engel: false, stateName: 'Çalışıyor', message: 'Smart onayı hâlâ yok', ...smart },
   oco: {
     kapsamli: true,
-    ocoNumber: '23737284',
+    ocoNumber: '23700001',
     windowStartIso: '2026-11-10T20:00:00.000Z',
     windowEndIso: '2026-11-10T23:00:00.000Z'
   }

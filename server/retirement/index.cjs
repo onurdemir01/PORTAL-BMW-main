@@ -428,7 +428,7 @@ async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) 
   const runner = require('../ansible/runner.cjs');
   // ZAMANLAYICI istek nesnesi VERMEZ (launch(null, ...)): DELETE ve zamanlanmis STOP. Eskiden oturum
   // null istekten okunuyordu; zamanlayicinin baslattigi HER is "Cannot read properties of null
-  // (reading 'session')" ile dusuyordu (uretim 2026-10-08, GBSVCVOICEORDER @ ORJBOQ04 DELETE).
+  // (reading 'session')" ile dusuyordu (uretim 2026-10-08, ORNEKSIPARIS @ ORJBOQ04 DELETE).
   // YANLIS SABLON: Playbook Kayitlari'nda baska bir isin sablonu eslenmisse baslatilmaz (2026-10-08).
   await require('../ansible/template-preflight.cjs').assertRegistryPlaybook(
     serverId,
@@ -646,7 +646,7 @@ function initRetirement(app) {
         FROM retirement_records r ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'stopped' THEN 1 ELSE 2 END, r.created_at DESC`);
       // ORTAM KIRILIMI (kullanici, 2026-10-08): "uygulama ismi -t, -d, -q gibi soneksiz
       // listelendigi icin insanlar hangi ortamin silindigini tiklamadan anlayamayacak."
-      // Kayit TABAN adla tutuluyor (GBSVCVOICEORDER); ortam hedeflerden gelir. TEK sorgu,
+      // Kayit TABAN adla tutuluyor (ORNEKSIPARIS); ortam hedeflerden gelir. TEK sorgu,
       // kayit basina sorgu (N+1) DEGIL.
       const tr = await db().query(
         `SELECT record_id, env, app_name, host, status FROM retirement_targets`
@@ -1890,7 +1890,7 @@ function initRetirement(app) {
     }
   });
 
-  // ── WEB KESFINI YENILE (2026-10-13, kullanici: GFY_INTERNET_SERVICES kaydinda tum hedefler "web
+  // ── WEB KESFINI YENILE (2026-10-13, kullanici: ORN_INTERNET_SERVICES kaydinda tum hedefler "web
   // bulunamadi"). Web listesi kayit ACILIRKEN dondurulur; sonradan duzelen kesif (3-tier aday,
   // Server Hub, AJP, alt cizgi) eski kayda ULASMAZ - PROD hedefi OCO penceresinde vhost'u kapatmadan
   // durur. Bu uc kesfi BUGUNKU kurallarla yeniden kosturur:

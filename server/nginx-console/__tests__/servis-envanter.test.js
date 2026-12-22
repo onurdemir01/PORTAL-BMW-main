@@ -224,7 +224,7 @@ test('SE1b servis adi normalize: ORNEKDIGITAL-ARK-PROD ve ORNEKDIGITAL-PROD ayni
 
 test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin cok_servis', () => {
   const f = standartDosyalar();
-  f[`${P}/conf.d/OTOKREDIM-PROD.conf`] = servisConf([['/ortak/', 'webforms-wf-a-ns-prod.conf']]);
+  f[`${P}/conf.d/ORNEKKREDIM-PROD.conf`] = servisConf([['/ortak/', 'webforms-wf-a-ns-prod.conf']]);
   const pk = [...standartPkgs(), pkg('ns-prod', 'yetim')];
   const fl = hesapla('nonglomo', { ORNGXP44: veri(f, pk), ORNGXP45: veri(f, pk) });
   const yetim = servisOf(fl, '?');
@@ -241,9 +241,9 @@ test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin c
   );
   assert.equal(yetim.uygulamalar[0].noCache.durum, 'olculemedi');
   assert.deepEqual(fl.uyarilar, [
-    { kod: 'cok_servis', key: 'ns-prod/wf-a', servisler: ['OTOKREDIM', 'WEBFORMS'] }
+    { kod: 'cok_servis', key: 'ns-prod/wf-a', servisler: ['ORNEKKREDIM', 'WEBFORMS'] }
   ]);
-  assert.ok(satirOf(fl, 'OTOKREDIM', 'ns-prod/wf-a'));
+  assert.ok(satirOf(fl, 'ORNEKKREDIM', 'ns-prod/wf-a'));
   assert.ok(satirOf(fl, 'WEBFORMS', 'ns-prod/wf-a'));
 });
 
@@ -1057,7 +1057,7 @@ test('SE24 I38 eski filoda olup yeni sunucularda eksik location: olculemedi != y
     harita: SE.servisHaritasi(
       ozetOf({
         [`${P}/conf.d/WEBFORMS-PROD.conf`]: eskiConf(locs),
-        [`${P}/conf.d/OTOKREDIM-PROD.conf`]: eskiConf(['/ok/'])
+        [`${P}/conf.d/ORNEKKREDIM-PROD.conf`]: eskiConf(['/ok/'])
       })
     )
   });
@@ -1083,7 +1083,7 @@ test('SE24 I38 eski filoda olup yeni sunucularda eksik location: olculemedi != y
   assert.equal(k.servisler.WEBFORMS.eskiLocation, 3);
   assert.deepEqual(k.servisler.WEBFORMS.eksik[1].hedefler, ['yalniz-eski.ornek.invalid']);
   // Yeni filoda hic olmayan servis: tum location'lari eksik.
-  assert.deepEqual(k.servisler.OTOKREDIM.eksik[0].eksikHostlar, yeniHost);
+  assert.deepEqual(k.servisler.ORNEKKREDIM.eksik[0].eksikHostlar, yeniHost);
 
   // Eski sunucunun biri dokumsuz: kismi, olculemeyen listesi; hicbiri olculemedi: olculemedi (bos liste "yok" degil).
   const kismi = SE.eskiFiloKarsilastir(['ORRVPP01', 'ORRVPP09'], yeniHost, veriler, NOW, 24);

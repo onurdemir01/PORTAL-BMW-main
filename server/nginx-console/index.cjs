@@ -1087,7 +1087,7 @@ async function spaKesfiHesapla() {
   // sunucuda uretir) ve nginx_audit TUM bilinen nginx sunucularini tarar; yalniz eski PROD'u
   // okumak non-prod takma adlarini hic cozulemez birakirdi.
   const upsIn = inList('u', [...RP.all]);
-  // TRAFIK TUM INTERNET RP'LERDEN (2026-10-02): yeni PROD (GBNGXP4x/AP3x) artik olculur -
+  // TRAFIK TUM INTERNET RP'LERDEN (2026-10-02): yeni PROD (ORNGXP4x/AP3x) artik olculur -
   // servis vhost'lari location kipinde ('/' satirlari), uygulama basina vhost'lar host
   // kipinde ('@' satirlari; nginx_spa_traffic.sh SPA_HOST_MODE). Eskiden yalniz non-prod +
   // eski PROD okunuyor, yeni PROD tanimlari 'kaynak-yok' kaliyordu.
@@ -1191,7 +1191,7 @@ async function spaKesfiHesapla() {
         }
         return Promise.resolve(null);
       })(),
-      // (2) YENI PROD DIZIN KURULUMU (GBNGXP4x/AP3x): conf_exists = tanim.
+      // (2) YENI PROD DIZIN KURULUMU (ORNGXP4x/AP3x): conf_exists = tanim.
       s.dir
         ? yoksaNull(
             query(
