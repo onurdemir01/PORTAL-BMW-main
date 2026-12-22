@@ -101,7 +101,8 @@ describe('urunSorgu yardımcıları', () => {
       ...SONUC,
       sonuclar: [
         ...SONUC.sonuclar,
-        { girdi: 'x\ty', tip: 'sunucu', bulundu: false, eslesmeler: [] }
+        { girdi: 'x\ty', tip: 'sunucu', bulundu: false, eslesmeler: [] },
+        { girdi: '=1+1', tip: 'sunucu', bulundu: false, eslesmeler: [] }
       ]
     }).split('\n');
     expect(tsv).toEqual([
@@ -109,7 +110,9 @@ describe('urunSorgu yardımcıları', () => {
       'gxxxxt01\tGXXXXT01\tTEST\tRHEL 8.10\t1.24.0\t\tEAP 7.4\t\t',
       '10.0.0.2\tGYYYYT02\tPROD\t\t\t\t\t\t',
       'GQQQQT09\t\t\t\t\t\t\t\tSunucu ürün envanterinde yok.',
-      'x y\t\t\t\t\t\t\t\tBulunamadı'
+      'x y\t\t\t\t\t\t\t\tBulunamadı',
+      // Tabloya yapıştırılınca formül çalışmasın.
+      "'=1+1\t\t\t\t\t\t\t\tBulunamadı"
     ]);
   });
 });

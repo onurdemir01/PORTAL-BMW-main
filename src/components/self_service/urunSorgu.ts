@@ -2,6 +2,7 @@
 // yapıştırılan listeyi ayıklama (sayaç için) ve sonucu Excel'e yapıştırılabilir TSV'ye çevirme.
 // Asıl ayıklama ve eşleştirme sunucuda (server/selfservice/urun-sorgu.cjs); burası yalnız ekran.
 import type { UrunCheckResult } from '@/api/selfServiceApi';
+import { formulKorumasi } from '@/utils/csv';
 
 const IP_RE = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 // Sunucudaki sınıflandırmanın aynısı (server/selfservice/urun-sorgu.cjs siniflandir): sayaç sonuçla tutsun.
@@ -49,7 +50,8 @@ export function urunListesi(sonuc: Pick<UrunCheckResult, 'urunSayilari'>): strin
   return Object.keys(sonuc.urunSayilari || {});
 }
 
-const hucre = (v: string | null | undefined) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+const hucre = (v: string | null | undefined) =>
+  formulKorumasi(String(v ?? '').replace(/[\t\r\n]+/g, ' '));
 
 /** Girdi, Sunucu, Ortam, OS, <ürünler...>, Not — her eşleşme bir satır, bulunamayan girdi de bir satır. */
 export function tsvUret(sonuc: UrunCheckResult): string {

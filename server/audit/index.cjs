@@ -378,8 +378,8 @@ function initPortalAudit(app) {
   app.get('/api/portal-audit', requireAuth, requireAdmin, async (req, res) => {
     try {
       const rows = await portalChain.getLogs({
-        limit: Math.min(Number(req.query.limit) || 200, 1000),
-        offset: Number(req.query.offset) || 0,
+        limit: Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 200, 1), 1000),
+        offset: Math.max(Math.trunc(Number(req.query.offset)) || 0, 0),
         username: req.query.username || undefined,
         // `targetHost` uc tarafinda HIC OKUNMUYORDU: ekranda kutu vardi, yazilan deger
         // sorguya girmiyordu — olu bir filtre.

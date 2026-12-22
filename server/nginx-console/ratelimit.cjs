@@ -16,6 +16,8 @@
 // "hangi sunucuda hangi limit var", location basina dokum degil.
 'use strict';
 
+const { csvHucre } = require('../util/csv-hucre.cjs');
+
 const TABLE = 'dbo.Nginx_Audit_Settings';
 const LIMIT_FILE = '/usr/nginx/conf/rate_limits.conf';
 
@@ -554,11 +556,6 @@ function summarize(hosts) {
   return s;
 }
 
-function csvField(v) {
-  const t = v == null ? '' : String(v);
-  return /[";\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
-}
-
 /** Rapor: sunucu basina tek satir (TR Excel: noktali virgul + UTF-8 BOM). */
 function toCsv(hosts, scanDate) {
   const head = [
@@ -608,7 +605,7 @@ function toCsv(hosts, scanDate) {
         h.eksikler.join(' | '),
         h.farklar.join(' | ')
       ]
-        .map(csvField)
+        .map(csvHucre)
         .join(';')
     );
   }
@@ -621,7 +618,6 @@ module.exports = {
   loadRateLimits,
   summarize,
   toCsv,
-  csvField,
   envOfHost,
   hostStatus,
   ENV_HARF,

@@ -22,6 +22,7 @@ import type {
   NlKarar
 } from '@/api/nginxLoadtestApi';
 import type { Ton } from '@/components/server_hub/retirementStil';
+import { formulKorumasi } from '@/utils/csv';
 import { fmtNumber } from '@/utils/datetime';
 import { bantMetni, cpuMsMetni, kararBilgisi, mbMetni, ondalik, yuzde } from './yukTestiOrtak';
 
@@ -304,10 +305,7 @@ const BOM = String.fromCodePoint(0xfeff);
 const SATIR = String.fromCodePoint(13, 10);
 /** Metin hucresi: formul enjeksiyonuna karsi koruma + tirnaklama. */
 export function csvMetinHucre(s: string | null | undefined): string {
-  let v = s ?? '';
-  if (/^[=+\-@\t\r]/.test(v)) {
-    v = `'${v}`;
-  }
+  const v = formulKorumasi(s ?? '');
   return /[;"\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 }
 /** Sayi hucresi: ondalik virgul, binlik ayiricisiz; olculmedi bos. */

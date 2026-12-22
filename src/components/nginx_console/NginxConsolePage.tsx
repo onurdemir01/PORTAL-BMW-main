@@ -39,6 +39,7 @@ import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Pill, Panel, Code } from '@/components/denetim/ui';
+import { downloadCsv } from '@/utils/csv';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { DashboardTab, InstancesTab } from './NimTabs';
 import { OrphansTab } from './OrphansTab';
@@ -2300,13 +2301,7 @@ function CertsTab() {
       c.hosts.map((h) => h.host).join(' '),
       (c.san || []).join(' ')
     ]);
-    const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
-      .join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
-    a.download = `nginx_sertifikalar_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    downloadCsv('nginx_sertifikalar', head, body);
   };
 
   return (

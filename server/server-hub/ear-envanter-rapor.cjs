@@ -2,36 +2,16 @@
 //
 // Kullanici: "human readable olmali bir excel olarak cikti bir zip olarak cikti verebilmeli excel
 // cikti .csv olabilir". Uc bicim:
-//   CSV  ';' ayracli, UTF-8 BOM'lu (Turkce Excel dogrudan acar). FORMUL ENJEKSIYONU: = + - @ sekme
-//        ya da CR ile baslayan metin hucresi "'" onekiyle yazilir (uygulama / dosya adlari uzaktan gelir).
+//   CSV  ';' ayracli, UTF-8 BOM'lu (Turkce Excel dogrudan acar). Hucre kurali: util/csv-hucre.cjs.
 //   tree.txt  ls -lrtiR benzeri: dizin basliklari, dizin icinde mtime artan; inode mod uid gid boyut
 //        tarih ad [-> bag]. Arsiv (paketli WAR / EAR) icindeki girisler "ARSIV.war!/yol" bicimindedir.
 //   inventory.json  uygulamanin tum alanlari (agac satirlari haric), yapay zeka analizi icin.
 // ZIP yeni bagimlilik olmadan server/util/zip-yazici.cjs ile; tum arsiv bellekte, sinirli.
 'use strict';
+const { csvHucre } = require('../util/csv-hucre.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 const BOM = '\uFEFF';
-
-function csvHucre(v) {
-  if (v == null) {
-    return '';
-  }
-  if (typeof v === 'number') {
-    return Number.isFinite(v) ? String(v) : '';
-  }
-  if (typeof v === 'boolean') {
-    return v ? '1' : '0';
-  }
-  if (v instanceof Date) {
-    return Number.isFinite(v.getTime()) ? v.toISOString() : '';
-  }
-  let s = String(v);
-  if (/^[=+\-@\t\r]/.test(s)) {
-    s = `'${s}`;
-  }
-  return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-}
 
 /** kolonlar: [[baslik, (satir) => deger], ...] */
 function csv(kolonlar, satirlar) {
@@ -400,7 +380,6 @@ module.exports = {
   BOM,
   KOLONLAR,
   BENIOKU,
-  csvHucre,
   csv,
   csvAkisi,
   agacMetni,
