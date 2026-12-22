@@ -1,5 +1,5 @@
 // src/components/server_hub/KarsilastirmaRaporu.tsx — Retirement etiketleri ile Analiz kararı nerede ayrışıyor
-// (Faz 4, 2026-11-11; docs/RETIREMENT-MOTOR-BIRLESTIRME.md). Salt okunur gözlem raporu: etiket motoru
+// (Faz 4, 2026-11-11). Salt okunur gözlem raporu: etiket motoru
 // kaldırılmadan önce "kritik" ve "Analiz aday, etiket engelli" satırları sıfıra inmeli.
 import React, { useCallback, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';

@@ -746,7 +746,7 @@ const TABLES = [
   },
   {
     // ESKI sema — server/data/inventory-visible-tables.json'dan gocmustu, 2 satirlik (role→CSV)
-    // bir model. actions.md #12 (Bolum K) bunu "her tablo icin bir kayit" modeline zorluyor —
+    // bir model. Yerini "her tablo icin bir kayit" modeli aldi —
     // ARTIK KAYNAK DEGIL, yalniz bir kerelik goc kaynagi olarak DB'de tutulur (bkz.
     // server/inventory/index.cjs migrateLegacyVisibleTablesIfNeeded). Silinmez (geri-donus emniyeti).
     name: 'inventory_visible_tables',
@@ -760,7 +760,7 @@ const TABLES = [
       )`
   },
   {
-    // actions.md #12 (Bolum K) — YENI sema: HER fiziksel tablo icin BIR satir (eskiden yalniz
+    // YENI sema: HER fiziksel tablo icin BIR satir (eskiden yalniz
     // 2 satirlik CSV-blob modeliydi). table_name='*' ozel bir SENTINEL satirdir (gercek bir
     // tablo degildir, INFORMATION_SCHEMA uzlastirmasi tarafindan asla dokunulmaz/pasife
     // alinmaz) — bir rolun bu sentinel'e can_view=1 kaydi olmasi "o rol TUM tablolari gorur"
@@ -799,8 +799,8 @@ const TABLES = [
   },
   {
     // Kullanici-bazli override — rol kuralinin USTUNE yazar (allow rol kuralini gecersiz
-    // kilip gorunur yapar, deny rol kuralini gecersiz kilip gizler). actions.md #12'nin
-    // ornek dummy tablosuyla birebir eslesir.
+    // kilip gorunur yapar, deny rol kuralini gecersiz kilip gizler). Ornek dummy
+    // tabloyla birebir eslesir.
     name: 'inventory_table_user_override',
     sql: `
       CREATE TABLE inventory_table_user_override (
@@ -1843,8 +1843,8 @@ const TABLES = [
       )`
   },
   {
-    // actions.md #5 (Bolum D) — eskiden Smart/Ansible/Digerleri src/components/SelfServicePage.tsx
-    // icinde HARDCODED bir TOP_TABS sabitiydi (actions.md'nin acikca yasakladigi durum).
+    // eskiden Smart/Ansible/Digerleri src/components/SelfServicePage.tsx
+    // icinde HARDCODED bir TOP_TABS sabitiydi (acikca yasaklanan durum).
     // Artik ust-seviye grup KATALOGU burada — seed migration mevcut 3 degeri ekler
     // (geriye donuk uyumluluk, sifir veri kaybi).
     name: 'selfservice_groups',
@@ -1910,7 +1910,7 @@ const TABLES = [
       )`
   },
   {
-    // actions.md #6 (Bolum E) — nobetci/index.cjs'in bellek-ici cache'inin (NOBETCI_LIST_CACHE)
+    // nobetci/index.cjs'in bellek-ici cache'inin (NOBETCI_LIST_CACHE)
     // YANINDA (yerine degil) DB-yazma katmani: restart sonrasi harici gbnys API'si henuz
     // cevap vermemisse, en son basarili sonuc buradan okunur (bkz. server/nobetci/index.cjs).
     name: 'nobetci_cache',
@@ -2437,7 +2437,7 @@ const TABLES = [
   },
   {
     // Crypto Hub > Indexer / Node degisikligi talepleri (2026-11-02, Portal DB - TBMWANS DEGIL).
-    // Bkz. server/crypto-hub/node.cjs ve docs/CRYPTO-HUB.md. Satir SILINMEZ (iz); kapanis
+    // Bkz. server/crypto-hub/node.cjs. Satir SILINMEZ (iz); kapanis
     // kapandi_at dolarak tek kez (CAS). "Kiraci + kilit basina tek acik talep" kurali asagidaki
     // filtreli tekil indeks UX_chnc_acik ile zorlanir. plan_sha = sha256(plan + expect + new_sha
     // base64'leri). es_talep_id: Ankara talebinde Istanbul satirinin id'si.
@@ -2479,7 +2479,7 @@ const TABLES = [
   {
     // Nginx Hub > Yuk Testi (2026-10-27) - senaryo: YALNIZ yol satirlari (HAR tarayicidan cikmaz).
     // tsv kanonik (basliksiz, LF), sha256 onun ozeti; playbook ayni ozeti dogrular. Yumusak silme:
-    // gecmis kosular (durdurma dahil) govdeye erismeye devam eder. Bkz. docs/NGINX-YUK-TESTI.md.
+    // gecmis kosular (durdurma dahil) govdeye erismeye devam eder.
     name: 'nginx_loadtest_senaryolar',
     sql: `
       CREATE TABLE nginx_loadtest_senaryolar (
@@ -2839,7 +2839,7 @@ async function seedPageVisibility(pool) {
 // sekmeleri ve butonlar yeni semada ("admintab:*", "btn:*"). `roles` verilmisse element
 // kisitlidir (default_visible=0 + o roller icin allow); verilmemisse default-open.
 const ELEMENT_SEED = [
-  // actions.md #19 (Bolum O.2) — ana menu ust-seviye grup basliklari artik burada, DB
+  // ana menu ust-seviye grup basliklari artik burada, DB
   // kaydi olarak. Asagidaki PAGE satirlarinin parent_key'i bu grup anahtarlarina isaret
   // eder (mevcut kurulumlarda parent_key UPDATE'i icin bkz. migratePageParentKeysToNavGroups —
   // idempotent seed INSERT deseni VAR OLAN satirlari GUNCELLEMEZ, bu yuzden ayri bir migration
@@ -4889,7 +4889,7 @@ async function seedSplunkProducts(pool) {
   }
 }
 
-// actions.md #5 (Bolum D) — Smart/Ansible/Digerleri artik veri, seed migration mevcut
+// Smart/Ansible/Digerleri artik veri, seed migration mevcut
 // 3 degeri (eskiden SelfServicePage.tsx TOP_TABS sabitindeki) ekler.
 async function seedSelfServiceGroups(pool) {
   try {
@@ -4949,7 +4949,7 @@ async function migrateSelfServiceSectionsToGroups(pool) {
   }
 }
 
-// actions.md #19 (Bolum O.2) — seedPortalElements idempotent INSERT deseni VAR OLAN satirlari
+// seedPortalElements idempotent INSERT deseni VAR OLAN satirlari
 // gormezden gelir (element_key zaten varsa atlar), bu yuzden mevcut kurulumlarda sayfa
 // elementlerinin parent_key'ini navgroup:*'a baglamak icin AYRI bir migration adimi gerekir.
 // Yalniz parent_key IS NULL olan (henuz baglanmamis) satirlari etkiler — idempotent.
@@ -5357,7 +5357,7 @@ async function setupTables() {
       const exists = await pool
         .request()
         // TABLE_SCHEMA IN ('dbo', SCHEMA_NAME()): DEV ortami ayni TBMWANS icinde ayri SEMADA (dev)
-        // calisir (bkz. docs/DEV-PROD.md); filtre olmasa dev, prod'un dbo tablosunu gorup
+        // calisir; filtre olmasa dev, prod'un dbo tablosunu gorup
         // kendi semasinda CREATE'i atlar ve ilk sorguda "Invalid object name" alirdi.
         .query(
           `SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = '${name}' AND TABLE_SCHEMA IN ('dbo', SCHEMA_NAME())`
@@ -5772,13 +5772,13 @@ async function setupTables() {
       sql: `ALTER TABLE logx_audit_logs ADD entry_hash NVARCHAR(64)`
     },
     {
-      // actions.md #3 (Bolum C) — soft-delete/aktiflik icin, DELETE yerine toggle.
+      // soft-delete/aktiflik icin, DELETE yerine toggle.
       table: 'logx_env_suffix_map',
       col: 'is_active',
       sql: `ALTER TABLE logx_env_suffix_map ADD is_active BIT NOT NULL DEFAULT 1`
     },
     {
-      // actions.md #11 (Bolum J) — kaynak tipi (playbook nereden geliyor: AWX template'i /
+      // kaynak tipi (playbook nereden geliyor: AWX template'i /
       // repo dosyasi / harici script). Serbest metin, admin ekraninda bir Select ile sunulur.
       table: 'ansible_playbook_registry',
       col: 'source_type',
@@ -5804,7 +5804,7 @@ async function setupTables() {
       sql: `ALTER TABLE ansible_playbook_registry ADD sort_order INT NOT NULL DEFAULT 0`
     },
     {
-      // actions.md #8 (Bolum G) — gercek /api/v2/ping/ sonucu kalici hale getirilir, boylece
+      // gercek /api/v2/ping/ sonucu kalici hale getirilir, boylece
       // "son kontrol zamani" restart sonrasi da (bir sonraki canli kontrole kadar) gosterilebilir.
       table: 'ansible_awx_servers',
       col: 'last_checked_at',
@@ -5821,7 +5821,7 @@ async function setupTables() {
       sql: `ALTER TABLE ansible_awx_servers ADD last_response_ms INT NULL`
     },
     {
-      // actions.md #9 (Bolum H) — soft-delete + kim/ne zaman olusturdu + gercek baglanti testi sonucu.
+      // soft-delete + kim/ne zaman olusturdu + gercek baglanti testi sonucu.
       table: 'ansible_ocp_clusters',
       col: 'is_active',
       sql: `ALTER TABLE ansible_ocp_clusters ADD is_active BIT NOT NULL DEFAULT 1`
@@ -5958,7 +5958,7 @@ async function setupTables() {
       col: 'sync_error',
       sql: `ALTER TABLE ocp_cluster_index ADD sync_error NVARCHAR(1000) NULL`
     },
-    // actions.md #13 (Bolum L) — Tablo Takma Adlari eksik alanlar.
+    // Tablo Takma Adlari eksik alanlar.
     {
       table: 'inventory_table_aliases',
       col: 'schema_name',
@@ -5984,7 +5984,7 @@ async function setupTables() {
       col: 'sort_order',
       sql: `ALTER TABLE inventory_table_aliases ADD sort_order INT NOT NULL DEFAULT 0`
     },
-    // actions.md #14 (Bolum M) — rol override kaynagi/aciklamasi + soft-delete + denetim izi.
+    // rol override kaynagi/aciklamasi + soft-delete + denetim izi.
     {
       table: 'user_role_overrides',
       col: 'source_type',
@@ -6020,7 +6020,7 @@ async function setupTables() {
       col: 'last_applied_at',
       sql: `ALTER TABLE user_role_overrides ADD last_applied_at DATETIME2 NULL`
     },
-    // actions.md #15 (Bolum N) — kullanilmayan metadata JSON blob'u yerine gercek alanlar.
+    // kullanilmayan metadata JSON blob'u yerine gercek alanlar.
     {
       table: 'portal_elements',
       col: 'description',
@@ -6031,7 +6031,7 @@ async function setupTables() {
       col: 'created_at',
       sql: `ALTER TABLE portal_elements ADD created_at DATETIME2 NOT NULL DEFAULT GETUTCDATE()`
     },
-    // actions.md #6 (Bolum E) — Nobet: dinamik kaynak + restart-hayatta-kalan kalici cache.
+    // Nobet: dinamik kaynak + restart-hayatta-kalan kalici cache.
     {
       table: 'duty_roster',
       col: 'duty_group',
@@ -6057,7 +6057,7 @@ async function setupTables() {
       col: 'data_source',
       sql: `ALTER TABLE duty_roster ADD data_source NVARCHAR(20) NOT NULL DEFAULT 'manual'`
     },
-    // actions.md #5 (Bolum D) — selfservice_tabs artik sabit 'section' string'i yerine
+    // selfservice_tabs artik sabit 'section' string'i yerine
     // gercek bir selfservice_groups satirina baglanir (bkz. server/selfservice/store.cjs
     // migrateSectionsToGroupsIfNeeded). 'section' kolonu SILINMEZ (geriye-donuk okuma icin).
     {

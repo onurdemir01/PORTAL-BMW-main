@@ -17,7 +17,7 @@ export interface PlaybookRegistryEntry {
   awxServerId: number | null;
   envVarName: string;
   enabled: boolean;
-  // actions.md #11 (Bolum J) — eskiden yalnizca kod yorumunda belgeleniyordu.
+  // eskiden yalnizca kod yorumunda belgeleniyordu.
   sourceType: string;
   isReadonly: boolean;
   // CSV rol listesi — page_visibility.roles ile ayni desen (ör. "User,Admin" | "Admin").

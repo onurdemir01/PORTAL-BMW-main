@@ -67,10 +67,10 @@ const KEY_A = 'c'.repeat(64);
 const KEY_B = 'd'.repeat(64);
 process.env.ENV_OVERRIDES_ENCRYPTION_KEY = KEY_A;
 
-const SVC = 'SVC-TOKEN-4b1d77aa90';
-const KISISEL = 'KISISEL-deniz-9e8d7c6b5a41';
-const YENI = 'KISISEL-YENI-1a2b3c4d5e6f';
-const YANLIS = 'YANLIS-TOKEN-0f9e8d7c';
+const SVC = sahteSir('SVC-TOKEN-');
+const KISISEL = sahteSir('KISISEL-');
+const YENI = sahteSir('KISISEL-YENI-');
+const YANLIS = sahteSir('YANLIS-TOKEN-');
 const SIRLAR = [KISISEL, YENI, YANLIS];
 
 const ACTIVE = ['new', 'pending', 'waiting', 'running'];
@@ -93,7 +93,7 @@ const awx = {
 };
 
 // Ikinci AWX sunucusu (coklu sunucu / adres degisimi bekcileri): ayni sahte, ayri durum.
-const SVC2 = 'SVC2-TOKEN-77ab01cd99';
+const SVC2 = sahteSir('SVC2-TOKEN-');
 const awx2 = {
   srv: null,
   port: 0,

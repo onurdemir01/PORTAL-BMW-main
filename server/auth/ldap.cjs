@@ -726,7 +726,7 @@ function authenticateLocal(username, password) {
 
   // GUVENLIK (2026-08-20, kullanici talebi: "ben aykiri bir sey soyleyene kadar
   // admin:admin girisini engeller misin"): sifrenin KULLANICI ADIYLA AYNI olmasi
-  // (admin/admin, user/user) - dokumanlarin (docs/SETUP-SIMPLE.md, README) uzun sure
+  // (admin/admin, user/user) - eski kurulum belgelerinin uzun sure
   // onerdigi ve bircok kurulumda oldugu gibi kalmis olma ihtimali yuksek olan desen -
   // artik env'de boyle ayarlanmis OLSA BILE reddedilir. Bilincli olarak tekrar acmak
   // gerekirse ALLOW_WEAK_LOCAL_PASS=true yeterli; varsayilan KAPALI.

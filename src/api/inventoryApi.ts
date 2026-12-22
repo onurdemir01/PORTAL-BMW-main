@@ -296,7 +296,7 @@ export const inventoryApi = {
   tableAliases: (): Promise<{ ok: boolean; aliases: Record<string, string> }> =>
     fetch(`${BASE}/table-aliases`).then(safeJson),
 
-  // actions.md #12 (Bolum K) — her tablo icin bir satir (eski 2-satirlik CSV modeli yerine).
+  // her tablo icin bir satir (eski 2-satirlik CSV modeli yerine).
   // Rol-bazli gorunurluk (Admin > Sistem'deki eski "Kullanici Tablo Gorunurlugu" ekraninin
   // yerini alir) artik BURADA, tablo satirinin bir parcasi olarak gelir/duzenlenir.
   tableVisibilityList: (): Promise<{

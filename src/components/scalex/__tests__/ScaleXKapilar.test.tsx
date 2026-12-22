@@ -1072,7 +1072,7 @@ describe('admin kartının kural kutusu sunucunun kararından (sabit metin yok)'
 
 // ══ F. GELİŞTİRME KİPİ (React.StrictMode) ═══════════════════════════════════
 //
-// Gerçek tarayıcı taraması (scripts/ui-tarama/scalex-akis.mjs) buldu: `npm run dev`de
+// Gerçek tarayıcı taraması buldu: `npm run dev`de
 // sihirbaz Namespace adımında sonsuza dek "yükleniyor" gösteriyordu. StrictMode efektleri
 // bağla → sök → bağla diye iki kez koşturur; adımlar "söküldüm" işaretini temizlikte
 // `false` yapıp ikinci bağlamada geri AÇMIYORDU ve gelen yanıtı hiç işlemiyordu. jsdom

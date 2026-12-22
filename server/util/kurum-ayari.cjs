@@ -1,7 +1,7 @@
 // server/util/kurum-ayari.cjs — kurumun altyapi envanteri KOD DISINDA (2026-11-20).
 //
-// Repo public: sunucu adlari, kurum alan adlari ve kisi bilgisi koda yazilmaz (kalite kapisi K17,
-// scripts/ic-ad-bekcisi.cjs). Kodun calismak icin bildigi kurum listeleri (nginx filosu, OCP kumeleri,
+// Repo public: sunucu adlari, kurum alan adlari ve kisi bilgisi koda yazilmaz
+// (AGENTS.md). Kodun calismak icin bildigi kurum listeleri (nginx filosu, OCP kumeleri,
 // varsayilan hedefler) tek bir JSON dosyasindadir:
 //   KURUM_AYAR_DOSYASI=/yol/kurum-ayari.json
 // Uretimde dosya repo DISINDADIR; bicimi ve kurgusal degerleri deploy/kurum-ayari.ornek.json'da

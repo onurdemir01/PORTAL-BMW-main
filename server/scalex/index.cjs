@@ -1711,7 +1711,7 @@ function initScaleX(app) {
   // PAYLASILAN `ocp_namespace_cache`e yazilir (bkz. ocp.cacheNamespaceDiscovery).
   // Yani ScaleX'ten yapilan tarama LogX'i de besler, tersi de gecerli. Mimari
   // DEGISMEDI: `dbo.Openshift_Inventory` birincil kaynak olmaya devam ediyor ve
-  // portal ona YAZMIYOR (bkz. docs/OCP-NAMESPACE-KATALOGU-KARARI.md).
+  // portal ona YAZMIYOR.
   router.post(
     '/namespaces/discover',
     eylemRoute(async (req, res) => {

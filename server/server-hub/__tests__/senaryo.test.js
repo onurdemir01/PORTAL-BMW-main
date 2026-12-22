@@ -616,7 +616,7 @@ test('SN5 tazelik her kanitin kendi sunucusundan: bayat sifir "olculemedi", aday
   assert.equal(kopya(e).karar, 'KULLANIMDA');
 });
 
-// FAZ 1 (2026-11-11, docs/RETIREMENT-MOTOR-BIRLESTIRME.md): Analiz aciklari.
+// FAZ 1 (2026-11-11): Analiz aciklari.
 //   SN6a ZAYIF (yalniz ada dayanan) eslemeli vhost'un gercek trafigi KULLANIMDA (G6)
 //   SN6b Server Hub retire engeli (STALE / WEB_TIER / MAPPING ...) varken RETIRE_ADAYI yok (G7)
 //   SN6c JBoss nesli bilinmeyen kopya RETIRE_ADAYI olamaz (G7)

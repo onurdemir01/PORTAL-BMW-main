@@ -2294,7 +2294,7 @@ test("R1 uygulama listesi paylasilan katalogdan geliyor (AWX job'i ACMADAN)", ()
   const cat = codeOnly(CATALOG);
   assert.match(cat, /async function listApps/, 'anlik uygulama listesi yok');
   assert.match(cat, /ocpCatalog\.getApps/, 'katalog okunmuyor — liste yine canli kesfi bekler');
-  // `docs/OCP-NAMESPACE-KATALOGU-KARARI.md`: mimari PROJE SAHIBININ karari. Bu degisiklik
+  // Mimari PROJE SAHIBININ karari. Bu degisiklik
   // onu DEGISTIRMIYOR, ScaleX'i ona BAGLIYOR — yani ScaleX kendi AWX kesfini
   // katalogun yerine koymuyor.
   const idx = codeOnly(INDEX);

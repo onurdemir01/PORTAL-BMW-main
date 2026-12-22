@@ -621,7 +621,7 @@ function sablonListesi(allResults, allowedIds) {
     labels: (t.summary_fields?.labels?.results || []).map((l) => l.name),
     isReadOnly: allowedIds.length === 0 || allowedIds.includes(t.id),
     lastLaunch: t.summary_fields?.recent_jobs?.[0]?.finished || null,
-    // actions.md #8 — asagidaki 6 alan AYNI AWX yanitindan (ek cagri GEREKMEZ) okunur,
+    // asagidaki 6 alan AYNI AWX yanitindan (ek cagri GEREKMEZ) okunur,
     // eskiden cikartilmiyorlardi (admin ekrani bunlari gostermeye calisiyordu ama hep bostu):
     jobType: t.job_type || 'run',
     project: t.summary_fields?.project?.name || '',
@@ -2759,7 +2759,7 @@ function initAnsibleRunner(app) {
     requireAnsiblePage = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Ansible', e);
   }
 
-  // GET /api/ansible/awx/health — GERCEK AWX baglanti kontrolu (actions.md #8).
+  // GET /api/ansible/awx/health — GERCEK AWX baglanti kontrolu.
   // Onceden bu ucu yalniz env/DB'de yapilandirma VAR MI kontrol ediyordu, AWX'e hic
   // baglanmiyordu — frontend'in gostermeye calistigi url/version alanlari hep boyle
   // olu kalmisti. Artik her yapilandirilmis sunucuya gercek bir /api/v2/ping/ atilir,
@@ -3258,7 +3258,7 @@ function initAnsibleRunner(app) {
   });
 
   // POST /api/ansible/clusters/:id/test-connection — admin, HAFIF erisilebilirlik testi
-  // (actions.md #9). "Pod Durumu" ozelliginden (AWX playbook + jump-host GEREKTIRIR) KASITLI
+  // "Pod Durumu" ozelliginden (AWX playbook + jump-host GEREKTIRIR) KASITLI
   // olarak AYRI ve daha basit: cluster'in kendi api_url'ine, kendi token'iyla dogrudan bir
   // OCP/Kubernetes API cagrisi (GET /version) atar — jump-host tanimli olmasa bile calisir.
   app.post(

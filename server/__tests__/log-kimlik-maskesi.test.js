@@ -67,16 +67,17 @@ test('LM3 Bearer, Basic ve JWT belirtecleri maskelenir', () => {
 });
 
 test('LM4 Cookie, Set-Cookie ve oturum cerezi degerleri maskelenir', () => {
-  const c1 = kimlikMaskele('Cookie: __Host-portal.sid=s%3Asecret123; theme=dark');
-  assert.doesNotMatch(c1, /secret123/);
+  const cerez = sahteSir('cerez');
+  const c1 = kimlikMaskele(`Cookie: __Host-portal.sid=s%3A${cerez}; theme=dark`);
+  assert.ok(!c1.includes(cerez));
   assert.equal(c1, 'Cookie: [MASKED]');
 
   const c2 = kimlikMaskele('Set-Cookie: connect.sid=s%3Aabc; Path=/; HttpOnly');
   assert.doesNotMatch(c2, /s%3Aabc/);
   assert.equal(c2, 'Set-Cookie: [MASKED]');
 
-  const c3 = kimlikMaskele('oturum __Host-portal.sid=gizliOturum123&x=1');
-  assert.doesNotMatch(c3, /gizliOturum123/);
+  const c3 = kimlikMaskele(`oturum __Host-portal.sid=${cerez}&x=1`);
+  assert.ok(!c3.includes(cerez));
   assert.match(c3, /__Host-portal\.sid=\[MASKED\]/);
 });
 

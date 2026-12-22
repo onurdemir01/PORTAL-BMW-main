@@ -6,7 +6,7 @@ const { getPool, isAvailable, query, sql, poolStats } = require('./mssql.cjs');
 const { getRequestUser, getRequestRole } = require('../auth/index.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
-// actions.md #20 (Bolum P) — salt-okunur havuz tanimli degilse bu uyariyi SADECE BIR KEZ logla.
+// salt-okunur havuz tanimli degilse bu uyariyi SADECE BIR KEZ logla.
 let _warnedSharedPoolFallback = false;
 
 // ── Blocklist — system tables + internal portal tables (never exposed via API) ──
@@ -78,7 +78,7 @@ function colCacheSet(table, cols, colTypes) {
 //    server/data/inventory-table-aliases.json) ─────────────────────────────────
 async function readAliases() {
   try {
-    // is_active=0 olan bir alias artik gorunmez (raw tablo adina duser) — actions.md #13.
+    // is_active=0 olan bir alias artik gorunmez (raw tablo adina duser).
     const result = await query(
       `SELECT table_name, alias FROM inventory_table_aliases WHERE is_active = 1`
     );
@@ -134,7 +134,7 @@ async function removeAlias(tableName) {
   ]);
 }
 
-// ── Tablo gorunurlugu — YENI sema (actions.md #12, Bolum K) ───────────────────
+// ── Tablo gorunurlugu — YENI sema ───────────────────
 // Eskiden inventory_visible_tables (2 satir: role_name→CSV) tek kaynakti. Artik HER
 // fiziksel tablo icin inventory_table_visibility'de bir satir var; rol-bazli kural
 // inventory_table_role_visibility'de cok-satirli tutulur. table_name='*' bir SENTINEL
@@ -348,7 +348,7 @@ async function writeVisibleTablesForRole(role, tables) {
   _visibleTablesCache = null;
 }
 
-// Kullanici-bazli override haritasi (actions.md #12) — allow rol kuralinin USTUNE gecer
+// Kullanici-bazli override haritasi — allow rol kuralinin USTUNE gecer
 // (gormedigi bir tabloyu ACAR), deny rol kuralinin USTUNE gecer (gordugu bir tabloyu KAPAR).
 async function getUserOverridesForUser(username) {
   const { recordset } = await query(
@@ -865,7 +865,7 @@ async function getColumns(table) {
   return cols;
 }
 
-// Kolon-seviyesi gorunurluk (actions.md #12) — tablo_adi → gizli kolon isimleri Set'i.
+// Kolon-seviyesi gorunurluk — tablo_adi → gizli kolon isimleri Set'i.
 // Admin bu kontrolu BYPASS eder (yonetim ekrani tum kolonlari gorebilmeli); User icin
 // hem /columns hem /data yanitlarindan bu kolonlar tamamen cikarilir.
 // table_visibility_id → { cols: Set, at: number }
@@ -1099,7 +1099,7 @@ function initInventory(app) {
     }
   });
 
-  // ── Tablo gorunurlugu admin ekrani (actions.md #12) ──────────────────────────
+  // ── Tablo gorunurlugu admin ekrani ──────────────────────────
   // Her tablonun tam satiri (aktif/pasif, sira, aciklama) + o tabloya bagli rol/kullanici
   // override sayilari — sentinel ('*') satiri listeye dahil edilmez (gercek bir tablo degil).
   router.get('/table-visibility', async (req, res) => {
@@ -1269,7 +1269,7 @@ function initInventory(app) {
     }
   });
 
-  // ── Kullanici-bazli tablo override (actions.md #12) ──────────────────────────
+  // ── Kullanici-bazli tablo override ──────────────────────────
   router.get('/table-visibility/:id/user-overrides', async (req, res) => {
     if (!isAdmin(req)) {
       return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
@@ -1342,7 +1342,7 @@ function initInventory(app) {
     }
   });
 
-  // ── Kolon-seviyesi gorunurluk (actions.md #12 — tamamen yeni) ────────────────
+  // ── Kolon-seviyesi gorunurluk (tamamen yeni) ────────────────
   // role_name='ALL' — su an tum roller icin tek bir kural seti yonetiliyor (per-rol
   // kolon-gorunurlugu gelecekte bu tabloya role_name ekleyerek genisletilebilir).
   router.get('/table-visibility/:id/columns', async (req, res) => {
@@ -1547,7 +1547,7 @@ function initInventory(app) {
       const colTypes = new Map(result.recordset.map((r) => [r.COLUMN_NAME, r.DATA_TYPE]));
       colCacheSet(table, cols, colTypes);
 
-      // actions.md #12 — kolon-seviyesi gorunurluk; Admin yonetim ekrani icin BYPASS eder.
+      // kolon-seviyesi gorunurluk; Admin yonetim ekrani icin BYPASS eder.
       if (!isAdmin(req)) {
         const hidden = await getHiddenColumnsForTable(table);
         if (hidden.size) {
@@ -1793,7 +1793,7 @@ function initInventory(app) {
         exact = true;
       }
 
-      // actions.md #12 — kolon-seviyesi gorunurluk; Admin BYPASS eder. Hem donen kolon
+      // kolon-seviyesi gorunurluk; Admin BYPASS eder. Hem donen kolon
       // listesinden HEM her satirdan hedeflenen alanlar cikarilir (yalniz UI'da gizleme
       // degil, gercek veri sizintisini de onler).
       let responseCols = allCols;
@@ -1845,7 +1845,7 @@ function initInventory(app) {
   router.post('/query', async (req, res) => {
     const startedAt = Date.now();
     const username = getRequestUser(req)?.username || 'system';
-    // actions.md #20 — TAM audit: genel auditMutations middleware'i (dosya basi) yalniz
+    // TAM audit: genel auditMutations middleware'i (dosya basi) yalniz
     // 2xx yanitlarda ve yalniz URL+redakte-body yakalar; sorgu suresi/satir-sayisi/basarili-
     // basarisiz/hata-mesaji/kullanilan-tablolari YAKALAMAZ. Bu route kendi ozel audit girisini
     // (hem basarili hem basarisiz durumlarda) auditQuery() ile ayrica atar.
@@ -1919,7 +1919,7 @@ function initInventory(app) {
     );
 
     try {
-      // actions.md #20.1 — AYRI salt-okunur havuz tercih edilir; tanimli degilse (DBA henuz
+      // AYRI salt-okunur havuz tercih edilir; tanimli degilse (DBA henuz
       // GRANT SELECT-only kullanicisini olusturmadiysa) PAYLASILAN havuza duser — davranis
       // KIRILMAZ, sadece bir kez guvenlik onerisi loglanir.
       const readOnlyDb = require('./mssql-readonly.cjs');

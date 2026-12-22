@@ -149,7 +149,7 @@ function fetchNobetList() {
   });
 }
 
-// DB-yazma katmani (actions.md #6) — bellek-ici Map'lerin YANINDA, restart-hayatta-kalan
+// DB-yazma katmani — bellek-ici Map'lerin YANINDA, restart-hayatta-kalan
 // fallback icin. Yazma/okuma best-effort'tur: DB erisilemezse mevcut bellek-ici davranis
 // (fetchNobetList basarisiz olursa nobetciFallback'e dus) AYNEN korunur.
 async function dbCacheWrite(key, payload) {
@@ -393,7 +393,7 @@ function initNobetci(app) {
   // K-08: Admin cache-clear endpoints — eskiden manuel req.session?.user?.role kontrolu
   // yapiyordu (Finding 15); artik paylasilan requireAdmin middleware'i kullanir (secret-kapili
   // trusted-header auth yolunu da destekler, diger moduller ile tutarli).
-  // actions.md #6 — admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi: su an bellek-ici
+  // admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi: su an bellek-ici
   // cache canli mi (API'den geldi), yoksa DB'deki en son basarili sonuca mi dusuldu, ve DB'ye
   // en son ne zaman basariyla yazildi (restart sonrasi da anlamli — DB satiri kalicidir).
   app.get('/api/admin/nobetci/source-status', requireAdmin, async (req, res) => {

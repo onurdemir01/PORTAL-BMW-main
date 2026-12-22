@@ -14,7 +14,7 @@
 //   KD2 nginx_console_fetch: kesif play'i atlanir, set_stats discovery_error "tanimli degil" der, is duser;
 //       envanterde olmayan ad "envanterde yok" der (yanlis teshis "Sonuclar: []" degil).
 //   KD3 nginx_console_push: girdi kapisi durur; hedefe hicbir gorev gitmez (null 'None' olup gecmez).
-// Belge: docs/AWX-KOPYALAMA-HARITASI.md "Kurum degerleri".
+// Kurum degerleri: README.md "AWX playbook'lari".
 'use strict';
 
 const { test } = require('node:test');

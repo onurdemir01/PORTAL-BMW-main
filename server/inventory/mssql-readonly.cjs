@@ -1,4 +1,4 @@
-// server/inventory/mssql-readonly.cjs — actions.md #20 (Bolum P) Custom SQL icin AYRI,
+// server/inventory/mssql-readonly.cjs — Custom SQL icin AYRI,
 // salt-okunur MSSQL kimlik bilgisiyle kurulan bir havuz. mssql.cjs'teki paylasilan
 // (yazma-yetkili) havuzdan KASITLI olarak ayridir — /query route'u yalniz bunu kullanir.
 //

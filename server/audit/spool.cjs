@@ -5,8 +5,8 @@
 //     [ERROR] [audit:portal_audit_logs] write failed:
 //             The transaction log for database '...' is full due to 'LOG_BACKUP'
 // `writeEntry` hatayi yakalayip LOGLUYOR ve yutuyordu; kuyruk yok, yeniden deneme
-// yok. Oysa `docs/DEPLOYMENT.md` acikca "kayit, ayar, oturum, tercih, sohbet,
-// AUDIT hicbir sey kaybolmaz" diyor.
+// yok. Oysa kural: "kayit, ayar, oturum, tercih, sohbet,
+// AUDIT hicbir sey kaybolmaz".
 //
 // Denetim kaydi icin `log.cjs`in felsefesi TERSINE cevrilir: orada "log kaybi
 // hizmet kaybindan iyidir"; burada kayip KABUL EDILEMEZ. Hash zinciri kurcalamaya

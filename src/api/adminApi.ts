@@ -112,7 +112,7 @@ export const visibilityApi = {
     return _versionInflight;
   },
 
-  // actions.md #19 (Bolum O.2) — ana menu grup YAPISI (DB-tabanli, eskiden Sidebar.tsx'te
+  // ana menu grup YAPISI (DB-tabanli, eskiden Sidebar.tsx'te
   // sabit NAV_GROUPS idi). Admin-gated degil — herkes menuyu gormeli.
   async getNavGroups(): Promise<NavGroup[]> {
     const res = await fetch('/api/visibility/nav-groups');
@@ -141,7 +141,7 @@ export interface PortalElement {
   metadata: string | null;
   /** true = SIKI öge: normal kullanıcı için açık kural şart (default_visible yok sayılır); yöneticiler muaf */
   strict?: boolean;
-  // actions.md #15 — eskiden yalniz kullanilmayan metadata JSON blob'unda gizliydi.
+  // eskiden yalniz kullanilmayan metadata JSON blob'unda gizliydi.
   description: string | null;
   createdAt: string | null;
 }
@@ -354,7 +354,7 @@ export const roleApi = {
     return d.roles ?? {};
   },
 
-  // actions.md #14 — kaynak/aciklama/olusturan/son-uygulanma dahil tam satirlar.
+  // kaynak/aciklama/olusturan/son-uygulanma dahil tam satirlar.
   async detail(): Promise<RoleOverrideDetail[]> {
     const res = await fetch('/api/roles/detail');
     const d: { ok: boolean; roles: RoleOverrideDetail[] } = await katiJson(res);

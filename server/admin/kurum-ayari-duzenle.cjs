@@ -23,7 +23,7 @@
 //   * GET disi 5xx yaniti 424 + upstreamStatus + nginxRed (util/nginx-red.cjs): kurumsal nginx 5xx
 //     govdesini HTML ile degistirir, izin hatasi ekrana ulasmazdi.
 // Dosya ya da dizin OLUSTURULMAZ (yalniz yedek alt dizini). Icerik loglanmaz, yanita ve denetime
-// degerler yazilmaz: denetimde yalniz degisen anahtar yollari durur. Belge: docs/KURUM-AYARI.md.
+// degerler yazilmaz: denetimde yalniz degisen anahtar yollari durur.
 'use strict';
 
 const crypto = require('node:crypto');

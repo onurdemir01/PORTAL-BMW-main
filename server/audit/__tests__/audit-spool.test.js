@@ -5,8 +5,8 @@
 // KAYBOLDU:
 //     [ERROR] [audit:portal_audit_logs] write failed:
 //             The transaction log for database '...' is full due to 'LOG_BACKUP'
-// `writeEntry` hatayi loglayip yutuyordu. `docs/DEPLOYMENT.md` ise "AUDIT hicbir
-// sey kaybolmaz" diyor.
+// `writeEntry` hatayi loglayip yutuyordu. Oysa kural "AUDIT hicbir
+// sey kaybolmaz".
 //
 // Bu testler GERCEK zinciri sahte bir DB ile kosturur: kaynak taramasi bu sinifi
 // goremez — kapinin var olmasi yetmez, DB dustugunde CALISMASI gerekir.

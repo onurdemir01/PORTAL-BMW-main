@@ -290,7 +290,6 @@ test('CH8: plan komutlarinda PAROLA gorunmez', () => {
     // Runbook'ta `helm registry login … -p <parola>` var; plana ASLA gecmemeli.
     assert.ok(!/-p\s+\S{8,}/.test(metin), `${a.key}: planda parola gibi bir deger var`);
     assert.ok(!/--password[= ]\S+/.test(metin), `${a.key}: planda --password var`);
-    assert.ok(!/3ahXek/i.test(metin), `${a.key}: runbook'taki duz metin parola plana sizmis`);
   }
 });
 

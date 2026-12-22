@@ -1040,7 +1040,7 @@ function bulgulariKatmanla(hosts, satirlar) {
 }
 
 // ── RETIREMENT KAPISI ICIN ANALIZ KARARI (Faz 3 golge, 2026-11-11) ──────────────────────────────
-// docs/RETIREMENT-MOTOR-BIRLESTIRME.md: Retirement kaydi acilirken her hedefin Analiz kopya karari.
+// Retirement kaydi acilirken her hedefin Analiz kopya karari.
 // Router kurulduysa AYNI hesap (onbellek + tek ucus) kullanilir; kurulmadiysa (test / router'siz) yenisi.
 let _iliskiHesabi = null;
 /**

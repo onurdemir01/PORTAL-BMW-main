@@ -69,7 +69,7 @@ function buildCsp(atalar) {
 // yapilmisti; geri alindi: HSTS makine adinin TUM portlarini (includeSubDomains ile alt adlarini da)
 // tarayicida bir yil boyunca HTTPS'e zorlar ve geri alinmasi zordur. Ayni adda duz HTTP calisan
 // bir servis (baska port / ortam) varsa kirilir. Bunu ancak o makine adini bilen acabilir:
-// PORTAL_HSTS_MAX_AGE (Admin > Sistem). Belge: docs/OTURUM-YONETIMI.md.
+// PORTAL_HSTS_MAX_AGE (Admin > Sistem).
 function hstsSuresi() {
   const n = Number(String(process.env.PORTAL_HSTS_MAX_AGE ?? '').trim() || 0);
   return Number.isInteger(n) && n > 0 && n <= 63072000 ? n : 0;

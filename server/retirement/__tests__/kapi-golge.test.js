@@ -1,6 +1,6 @@
 // server/retirement/__tests__/kapi-golge.test.js - KG1..KG3 (2026-11-11, Faz 3 golge kapi).
 //
-// docs/RETIREMENT-MOTOR-BIRLESTIRME.md: Retirement kaydi acilirken her hedefin Retirement Analizi karari
+// Retirement kaydi acilirken her hedefin Retirement Analizi karari
 // kayda (olay 'kapi_golge') ve denetime yazilir; GOLGE kipte HICBIR SEY ENGELLENMEZ.
 //   KG1 KULLANIMDA hedef: kayit ACILIR, olay "Zorunlu kipte bu kayit ACILMAZDI ... KULLANIMDA" der
 //   KG2 hedef secilmeden (butun ortamlar) acilan kayit da "acilmazdi" diye isaretlenir; hepsi aday ve

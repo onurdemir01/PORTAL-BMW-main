@@ -10,6 +10,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../../../db/index.cjs');
 const adminData = require('../admin.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 function withQuery(handler, fn) {
   const orig = db.query;
@@ -23,7 +24,7 @@ function withQuery(handler, fn) {
 
 test('createVaultKey(): Ansible degisken adi olmayan girdi 400 ile reddedilir', async () => {
   const bad = [
-    'Parola123!', // parola gibi — ozel karakter
+    `${sahteSir('P')}!`, // parola gibi — ozel karakter
     '1tayid', // rakamla baslayamaz
     'svcac gar', // bosluk
     'svcac-gar', // tire Ansible degisken adinda gecersiz

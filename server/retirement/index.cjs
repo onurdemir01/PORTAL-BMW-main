@@ -948,7 +948,7 @@ function initRetirement(app) {
       }
       // OCO KAYITTA ISTEGE BAGLI (2026-12-16): yalniz "OCO penceresine zamanla" kullanir; OCO'suz PROD kaydinin
       // STOP'u yalniz "Simdi calistir" ile baslar (stopBaslat). Kayit acarken OCO sorulmaz.
-      // GOLGE KAPI (Faz 3, 2026-11-11; docs/RETIREMENT-MOTOR-BIRLESTIRME.md): her hedefin Retirement Analizi
+      // GOLGE KAPI (Faz 3, 2026-11-11): her hedefin Retirement Analizi
       // karari kayda ve denetime yazilir, HICBIR SEY ENGELLENMEZ. Zorunlu kipte KULLANIMDA hedefi olan ya da
       // hedef secilmeden ("butun ortamlar") acilan kayit reddedilecek; golge kayitlar o gecisin olcusudur.
       const golge = await golgeKapi(targets, Array.isArray(b.targets) && b.targets.length > 0);

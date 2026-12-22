@@ -1,4 +1,4 @@
-// src/components/envanter/QueryHelpPanel.tsx — actions.md #20 (Bölüm P): Custom SQL için
+// src/components/envanter/QueryHelpPanel.tsx — Custom SQL için
 // tablo/şema yardım paneli. Backend değişikliği GEREKMEZ — zaten var olan
 // GET /api/inventory/tables, /columns/:table, /table-aliases uçlarını birleştirip
 // kullanıcıya schema/tablo/alias/kolon/tip listesini, örnek sorguları ve salt-okunur

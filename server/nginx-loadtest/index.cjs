@@ -28,7 +28,7 @@
 // AKIS: senaryo (yalniz yol satirlari) -> on kontrol isi (yuk uretmez) -> kosu (on kontrol <= 15 dk,
 // ayni kullanici, DONE/OK, onay metni = hedef host ya da serbestte hedef IP, uyarilar - plan
 // uyarilari dahil - acikca onaylanmis, sinif ve plan uyarilari degismemis) -> poller sonuclandirir
-// (bkz. poller.cjs). Ayrintilar: docs/NGINX-YUK-TESTI.md.
+// (bkz. poller.cjs).
 //
 // DURDUR: AWX iptali uzaktaki async kos.sh/k6'yi ve ayrik kaydediciyi DURDURMAZ. Kosu icin durdur
 // kipindeki is baslatilamazsa 424 durdur_baslatilamadi (iptal basarili olsa da); baslarsa kosunun
@@ -189,7 +189,7 @@ const ayniKullanici = (a, b) =>
 
 // Denetime yazilan RET kodlari: 409 / 424 (islem denendi, durum engelledi / okunamadi). 400 (girdi / onay metni; DB'ye
 // gidilmez) ve 404 (kayit yok) YAZILMAZ; Admin olmayanin yazan uca 403'u adminOkumaKapisi'nda (isleyiciye gelinmez)
-// yazilmaz. Kosu silmenin sahiplik 403'u isleyicide ACIKCA yazilir (kosulariSil). Belge: NGINX-YUK-TESTI.md "Denetim".
+// yazilmaz. Kosu silmenin sahiplik 403'u isleyicide ACIKCA yazilir (kosulariSil).
 const DENETLENEN_RET = new Set([409, 424]);
 
 /** Tek hata yaniti. Beklenmeyen hata da 424: 500 govdesi kurumsal gecitte HTML'e doner. */

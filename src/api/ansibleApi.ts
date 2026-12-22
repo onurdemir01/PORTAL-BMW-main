@@ -21,7 +21,7 @@ export interface AwxTemplate {
   labels: string[];
   isReadOnly: boolean;
   lastLaunch?: string | null;
-  // actions.md #8 — AWX'in kendi yanitindan cikarilan ek alanlar (ayni cagri, ek istek yok).
+  // AWX'in kendi yanitindan cikarilan ek alanlar (ayni cagri, ek istek yok).
   jobType?: string;
   project?: string;
   credentials?: string[];
@@ -172,7 +172,7 @@ export interface RecentAwxJobsServer {
 }
 
 export const ansibleApi = {
-  // Gercek AWX /api/v2/ping/ sonucu (actions.md #8) — her yapilandirilmis sunucu icin.
+  // Gercek AWX /api/v2/ping/ sonucu — her yapilandirilmis sunucu icin.
   health: (): Promise<{
     ok: boolean;
     configured: boolean;
@@ -239,7 +239,7 @@ export const ansibleApi = {
   deleteCluster: (id: string): Promise<{ ok: boolean; clusters: OcpCluster[]; message?: string }> =>
     fetch(`${BASE}/clusters/${id}`, { method: 'DELETE' }).then(safeJson),
 
-  // Hafif erişilebilirlik testi (jump-host GEREKMEZ, "Pod Durumu"ndan bağımsız) — bkz. actions.md #9
+  // Hafif erişilebilirlik testi (jump-host GEREKMEZ, "Pod Durumu"ndan bağımsız).
   testClusterConnection: (
     id: string
   ): Promise<{ ok: boolean; message?: string; responseTimeMs?: number; status?: string }> =>

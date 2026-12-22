@@ -4,7 +4,7 @@
 // güncellememiz gerekecek?" KURUM_AYAR_DOSYASI'nın gösterdiği JSON dosyası burada okunur,
 // bölüm bölüm ya da tümüyle düzenlenir, kaydetmeden önce fark gösterilir, eski hale dönülür.
 // Sunucu (server/admin/kurum-ayari-duzenle.cjs) yedek alır, atomik yazar, 409 ile çakışmayı keser;
-// okuyan modüller yeniden başlatma olmadan yeni dosyayı görür. Belge: docs/KURUM-AYARI.md.
+// okuyan modüller yeniden başlatma olmadan yeni dosyayı görür.
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowPathIcon, EyeIcon } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';

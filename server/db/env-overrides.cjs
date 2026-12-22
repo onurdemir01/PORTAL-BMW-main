@@ -98,7 +98,7 @@ function decryptSecretValue(stored) {
 // okunarak belirliyor — DB'den hot-swap edilebilir olsaydi, DB'ye yazma erisimi olan biri
 // (veya calinmis bir Admin oturumu) restart'a gerek KALMADAN NODE_ENV=development yazip
 // production'da secure cookie'yi devre disi birakabilirdi. NODE_ENV zaten deploy/run.sh +
-// .env.<ortam> tarafindan yonetiliyor (bkz. docs/DEPLOYMENT.md) — DB'den degistirilebilir
+// .env.<ortam> tarafindan yonetiliyor — DB'den degistirilebilir
 // olmasinin hicbir operasyonel faydasi yok, yalniz risk var.
 //
 // ANTHROPIC_API_KEY/OPENAI_API_KEY/DT_MANAGED_MCP_URL/INSTANA_MCP_URL/AWX_URL/LDAP_URL

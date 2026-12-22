@@ -11,4 +11,4 @@ without prior written authorization from corporate Information Security and
 Platform Governance.
 
 Third-party open-source dependencies remain subject to their respective
-licenses, tracked in the CycloneDX SBOM (`npm run sbom`).
+licenses.

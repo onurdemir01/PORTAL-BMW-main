@@ -152,7 +152,7 @@ export const nobetciApi = {
     _linksData = null;
   },
 
-  // actions.md #6 — admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi (admin-only).
+  // admin ekraninda ACIKCA gosterilecek veri-kaynagi bilgisi (admin-only).
   sourceStatus: (): Promise<{
     ok: boolean;
     currentSource: 'api_live' | 'db_fallback' | 'none';
