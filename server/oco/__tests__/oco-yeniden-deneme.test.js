@@ -10,6 +10,7 @@
 //   YD4 varsayilan zaman asimi 45 sn; ayar verilirse ayar gecerli
 //   YD5 onbellek: ayni numara 30 sn tek istek; eszamanli cagrilar birlesir; sure dolunca yeniden
 //   YD6 zaman asimi hatasi 30 sn hatirlanir (dongu 90 sn x N beklemez); 404 hatirlanmaz
+//   YD7-YD9 servis yolu, zaman asimi, adres ya da vekil ayari degisince eski ayarla alinan sonuc kullanilmaz
 'use strict';
 
 const { test } = require('node:test');
@@ -25,7 +26,7 @@ async function sunucuIle(davranis, fn) {
   const askida = [];
   const sunucu = http.createServer((req, res) => {
     sayac += 1;
-    const d = davranis(sayac);
+    const d = davranis(sayac, req.url);
     if (d === 'asili') {
       askida.push(res);
       return;
@@ -166,4 +167,67 @@ test('YD6 zaman asimi hatirlanir (tekrar beklenmez); 404 hatirlanmaz', async () 
       assert.equal(sayac(), 2, '404 onbellege alindi - numara duzeltilse de eski hata doner');
     }
   );
+});
+
+test('YD7 ayni OCO numarasi yeni servis yolu icin ucustaki sonucu kullanmaz', (t) => {
+  const onceki = process.env.OCO_CHANGE_ORDER_PATH;
+  t.after(() => {
+    if (onceki === undefined) {
+      delete process.env.OCO_CHANGE_ORDER_PATH;
+    } else {
+      process.env.OCO_CHANGE_ORDER_PATH = onceki;
+    }
+  });
+  const cevap = (_, yol) => {
+    const veri = JSON.parse(ORNEK);
+    veri.GetChangeOrderByWfInstanceIdResult.Result.Subject = yol;
+    return { status: 200, govde: JSON.stringify(veri) };
+  };
+  return sunucuIle(cevap, async (sayac) => {
+    process.env.OCO_CHANGE_ORDER_PATH = '/ilk';
+    const ilk = getChangeOrder('123');
+    process.env.OCO_CHANGE_ORDER_PATH = '/ikinci';
+    const ikinci = getChangeOrder('123');
+
+    const [eskiYanit, yeniYanit] = await Promise.all([ilk, ikinci]);
+    assert.match(eskiYanit.result.Subject, /^\/ilk\?/);
+    assert.match(yeniYanit.result.Subject, /^\/ikinci\?/);
+    assert.match((await getChangeOrder('123')).result.Subject, /^\/ikinci\?/);
+    assert.equal(sayac(), 2);
+  });
+});
+
+test('YD8 zaman asimi ayari degisince onceki zaman asimi onbellekten donmez', () =>
+  sunucuIle(
+    (n) => (n <= client.OCO_DENEME_SAYISI ? 'asili' : { status: 200, govde: ORNEK }),
+    async (sayac) => {
+      await assert.rejects(getChangeOrder('123'), /2 deneme/);
+      process.env.OCO_TIMEOUT_MS = '600';
+      const yanit = await getChangeOrder('123');
+      assert.equal(yanit.resultCode, 1000);
+      assert.equal(sayac(), client.OCO_DENEME_SAYISI + 1);
+    }
+  ));
+
+test('YD9 servis adresi ya da vekil degisince onbellekteki sonuc donmez', async (t) => {
+  const onceki = process.env.OCO_PROXY_URL;
+  t.after(() => {
+    if (onceki === undefined) {
+      delete process.env.OCO_PROXY_URL;
+    } else {
+      process.env.OCO_PROXY_URL = onceki;
+    }
+  });
+  for (const ayar of ['OCO_API_URL', 'OCO_PROXY_URL']) {
+    client._onbellekSifirla();
+    await sunucuIle(
+      () => ({ status: 200, govde: ORNEK }),
+      async (sayac) => {
+        assert.equal((await getChangeOrder('123')).resultCode, 1000);
+        process.env[ayar] = 'http://127.0.0.1:1'; // kapali kapi: istek gercekten yeni ayarla gitmeli
+        await assert.rejects(getChangeOrder('123'), /ulaşılamadı/, ayar);
+        assert.equal(sayac(), 1);
+      }
+    );
+  }
 });
