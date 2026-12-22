@@ -1257,6 +1257,9 @@ async function awxIsOzeti(r) {
 }
 
 const OCO_IS_ONBELLEK_MS = 60 * 1000;
+/** Basariyla biten isin sonucu, ciktinin inmesini en cok bu kadar bekler. */
+const BITEN_IS_CIKTI_BEKLEME_MS = 1000;
+const bosCiktiSonra = (ms) => new Promise((r) => setTimeout(r, ms, { output: '' }));
 const _ocoIsOnbellek = new Map();
 
 /** LAUNCHED kayitlarin is sonuclari: Map(kayitId -> ozet). En cok 50 kayit; AWX okumalari 60 sn bellekte. */
@@ -2423,27 +2426,22 @@ function initScaleX(app) {
       // ── SONUC CIKTIYI BEKLEMEZ (2026-10-13) ────────────────────────────────
       //
       // Yapilandirilmis sonuc `set_stats` artifact'indan gelir ve durum cagrisiyla
-      // HAZIRDIR. Eskiden bitmis iste once ciktinin TAMAMI indiriliyordu ve yanit o
-      // bitene kadar bekliyordu; ustelik ekran `finished`i gorunce ayni ucu BIR DAHA
-      // cagiriyordu (ikinci tam indirme). Kullanici, AWX'te bitmis bir isin sonucunu
-      // iki indirme sonra goruyordu.
+      // HAZIRDIR; cikti ise her okumada BASTAN iner (AWX duz metinde satir araligi
+      // tanimaz) ve buyuk iste saniyeler surer. Ikisi AYNI ANDA istenir:
       //
-      //   * varsayilan : durum + ARTIMLI cikti AYNI ANDA istenir (iki AWX turu yerine
-      //                  birinin suresi). Bitmis iste de artimli doner; `outputFinal: false`
-      //                  ekrana "son metin ayrica gelecek" der.
-      //   * ?cikti=tam : ekran is bitince BIR KEZ ister; tam cekim. Kullanicinin gordugu
-      //                  son metin hicbir zaman artimlardan TUREMEZ.
+      //   * is kosuyor     : cikti beklenir (canli terminal).
+      //   * is basarisiz   : cikti beklenir, sebep oradadir.
+      //   * is basarili    : cikti en cok BITEN_IS_CIKTI_BEKLEME_MS beklenir; yetismezse bos
+      //                      doner ve sonuc gecikmez.
+      //   * ?cikti=tam     : ekran is bitince BIR KEZ ister; sonuna kadar beklenir. Son metin
+      //                      budur (`outputFinal`): yoklamadaki metin is bitmeden istenmis olabilir.
       const tamCikti = String(req.query?.cikti || '') === 'tam';
-      const bosCikti = () => ({ output: '' });
-      const [status, artimli] = await Promise.all([
-        runner.getJobStatusOnServer(serverId, jobId),
-        tamCikti
-          ? null
-          : runner.getJobOutputOnServer(serverId, jobId, { artimli: true }).catch(bosCikti)
-      ]);
-      const output = tamCikti
-        ? await runner.getJobOutputOnServer(serverId, jobId).catch(bosCikti)
-        : artimli;
+      const cikti = runner.getJobOutputOnServer(serverId, jobId).catch(() => ({ output: '' }));
+      const status = await runner.getJobStatusOnServer(serverId, jobId);
+      const output =
+        status.finished && !status.failed && !tamCikti
+          ? await Promise.race([cikti, bosCiktiSonra(BITEN_IS_CIKTI_BEKLEME_MS)])
+          : await cikti;
       const parsed = result.extractScaleXResult(status.artifacts);
       if (status.finished) {
         await finalizeOperation({ serverId, jobId, status, parsed });
@@ -2454,7 +2452,7 @@ function initScaleX(app) {
         finished: !!status.finished,
         failed: !!status.failed,
         output: output.output || '',
-        // `false`: bu metin artimli cekimden; is bittiyse ekran tam metni `?cikti=tam` ile ister.
+        // `false`: is bittiyse ekran son metni `?cikti=tam` ile ister.
         outputFinal: tamCikti,
         result: parsed,
         // Portal katalogu gonderdigi halde playbook DOSYAYA dustuyse AWX template'inde

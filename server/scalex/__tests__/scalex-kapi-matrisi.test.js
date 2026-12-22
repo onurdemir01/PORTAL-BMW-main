@@ -969,32 +969,32 @@ test('KM12e sahipsiz kayit silinemeyince portala alma geri alinir', async (t) =>
 });
 
 // ── SONUC CIKTIYI BEKLEMEZ ───────────────────────────────────────────────────
-test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam ile, bir kez', async (t) => {
+test('KM13 basariyla biten isin sonucu yavas inen ciktiyi beklemez; son metin ?cikti=tam ile', async (t) => {
   sim.konsoluSustur(t);
   sim.smartKipi('oco_only');
   const r = await sim.calistir({ ocoNumber: OCO_NO });
   const { serverId, jobId } = r.json;
   const durum = (ek = '') => sim.istek('GET', `/api/scalex/run/${serverId}/${jobId}/status${ek}`);
 
-  // Is kosarken ilk yoklama ciktiyi alir (bellek isinir).
+  // Is kosarken cikti canli gelir ve her yoklama onu BIR kez indirir.
   const kosuyor = await durum();
   assert.equal(kosuyor.json.finished, false);
   assert.equal(kosuyor.json.outputFinal, false);
+  assert.match(kosuyor.json.output, /PLAY \[ScaleX\]/, 'canli terminal bos kaldi');
+  assert.equal(sim.ciktiOkumalari().length, 1, 'tek yoklama ciktiyi birden cok kez indirdi');
 
   sim.isiBitir(jobId, {
     targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }]
   });
-  sim.ayar.awx.ciktiGecikmeMs = 600;
-  const tamOnce = sim.tamCiktiOkumalari().length;
+  sim.ayar.awx.ciktiGecikmeMs = 3000;
   const t0 = Date.now();
   const bitti = await durum();
   const ms = Date.now() - t0;
   assert.equal(bitti.json.finished, true);
   assert.equal(bitti.json.result.overallStatus, 'OK', 'sonuc gelmedi');
-  assert.equal(bitti.json.outputFinal, false, 'artimli metin "son metin" diye isaretlenmis');
-  assert.equal(sim.tamCiktiOkumalari().length, tamOnce, 'sonuc icin ciktinin TAMAMI indirildi');
-  assert.ok(ms < 500, `sonuc tam ciktiyi bekledi: ${ms} ms`);
-  assert.match(bitti.json.output, /PLAY RECAP/, 'artimli cikti son satirlari tasimiyor');
+  assert.equal(bitti.json.outputFinal, false, 'yoklama metni "son metin" diye isaretlenmis');
+  assert.ok(ms < 2500, `sonuc yavas inen ciktiyi bekledi: ${ms} ms`);
+  assert.equal(bitti.json.output, '', 'inmemis cikti yerine baska metin dondu');
 
   // Sonuclandirma BEKLENIR: yanit geldiginde ayna ve kayit guncel.
   assert.equal(sim.islemler('FINISHED').length, 1);
@@ -1004,15 +1004,19 @@ test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam 
     'durdurulan uygulama aynaya dusmedi (Geri Al kisayolu cikmaz)'
   );
 
+  sim.ayar.awx.ciktiGecikmeMs = 1300;
+  const once = sim.ciktiOkumalari().length;
   const tam = await durum('?cikti=tam');
   assert.equal(tam.json.outputFinal, true);
-  assert.equal(
-    sim.tamCiktiOkumalari().length,
-    tamOnce + 1,
-    'tam metin tam olarak BIR kez cekilmeli'
-  );
-  assert.match(tam.json.output, /PLAY RECAP/);
+  assert.equal(sim.ciktiOkumalari().length, once + 1, 'son metin tam olarak BIR kez cekilmeli');
+  assert.match(tam.json.output, /PLAY RECAP/, 'son metin istegi ciktiyi beklemedi');
   assert.deepEqual(tam.json.result, bitti.json.result, 'iki cagri farkli sonuc dondu');
+
+  // Basarisiz iste sebep ciktidadir: yoklama onu bekler.
+  sim.isiBitir(jobId, { status: 'failed' });
+  const dustu = await durum();
+  assert.equal(dustu.json.failed, true);
+  assert.match(dustu.json.output, /PLAY RECAP/, 'basarisiz isin ciktisi beklenmedi');
 });
 
 // ── ZAMANLANAN IS: IZ VE GERI ALINABILIRLIK ──────────────────────────────────
@@ -1514,7 +1518,7 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
     };
   }
 
-  // BITEN IS: durum ucunun iki yaniti (varsayilan = artimli cikti, `?cikti=tam` = son metin).
+  // BITEN IS: durum ucunun iki yaniti (varsayilan yoklama, `?cikti=tam` = son metin).
   sim.sifirla();
   sim.smartKipi('oco_only');
   const is = (await sim.calistir({ ocoNumber: OCO_NO })).json;

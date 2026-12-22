@@ -1,13 +1,14 @@
 // server/ansible/__tests__/ss-job-status-uc.test.js - Self Service is durumu ucu GERCEK runner.cjs ile (2026-11-24,
-// kapsam PR-2). was-genel-uclar ve job-stdout-artimli handler'i kaynaktan cikarip `new Function` ile kosturur:
-// davranisi sinar ama dosyanin kendisi hic calismaz (kapsam 0). Burada gercek initAnsibleRunner, sahte AWX (HTTP),
-// sahte Portal DB; uc kaydedilen handler'iyla cagrilir.
+// kapsam PR-2). was-genel-uclar handler'i kaynaktan cikarip `new Function` ile kosturur: davranisi sinar ama
+// dosyanin kendisi hic calismaz (kapsam 0). Burada gercek initAnsibleRunner, sahte AWX (HTTP), sahte Portal DB; uc
+// kaydedilen handler'iyla cagrilir.
 //   JS1 bilinmeyen sunucu 404; gecersiz is no 400; AWX hatasi 502
 //   JS2 sahiplik: baskasinin ve kaydi olmayan is Admin olmayana 403, gecmis okunamazsa 503; Admin'e acik;
 //       kaydi yazilamayan isi baslatan bellekten taninir
 //   JS3 WAS isi: gecmis okunamazsa 503, gecmissiz Admin olmayan 403; cikti maskeli
 //   JS4 terminal durum: gecmis sonlanir, denetim BIR kez; stdout bir kez arsivlenir; kosan iste ikisi de yok
 //   JS5 cikti filtresi: eslesen satirlar; eslesme yoksa ekranda sebep (filterNoMatch); ozellestirme yok / kapali
+//   JS6 kosan is: her yoklama ciktiyi BIR kez indirir, metin AWX'teki ile birebir (katlanmaz)
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -299,5 +300,27 @@ test('JS5 cikti filtresi: eslesen satirlar, eslesmezse ekranda sebep, ozellestir
     DB.gecmis = { username: 'ornekkisi', template_id: tid, params: '{}' };
     r = await cagir(KULLANICI);
     assert.equal(r.body.output, AWX.stdout, `template ${tid}: tam cikti bekleniyordu`);
+  }
+});
+
+// AWX `format=txt`te `start_line`i yok sayar ve hep butun metni doner (yukaridaki sahte de oyle). Eski artimli
+// yol bunu "parca" sanip once ikinci kez indiriyor, bos satirla baslayip biten metinde de ciktiyi katliyordu.
+test('JS6 kosan is: her yoklama ciktiyi BIR kez indirir, metin katlanmaz', async () => {
+  DB.gecmis = { username: 'ornekkisi', template_id: null, params: '{}' };
+  AWX.status = 'running';
+  for (const metin of [
+    '\nPLAY [a] ***\n\nTASK [b] ***\nok: [localhost]\n',
+    '\nPLAY [a] ***\n\nTASK [b] ***\nok: [localhost]\n\nPLAY RECAP ***\nlocalhost : ok=1\n\n'
+  ]) {
+    AWX.stdout = metin;
+    AWX.istekler = [];
+    for (let i = 1; i <= 3; i += 1) {
+      assert.equal((await cagir(KULLANICI)).body.output, metin, `yoklama ${i}`);
+    }
+    assert.equal(
+      AWX.istekler.filter((y) => y.endsWith('/stdout/')).length,
+      3,
+      'uc yoklama ciktiyi ucten cok indirdi'
+    );
   }
 });

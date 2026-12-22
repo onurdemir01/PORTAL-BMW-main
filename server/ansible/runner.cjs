@@ -433,9 +433,9 @@ function tokenOnbellegiDusur(server, token) {
  * metnine Admin ipucu eklenir. Diger her durumda hata AYNEN doner.
  */
 async function tokenYenileyerek(server, verilenToken, istek) {
-  // Cagiran token'i bir kez alip tekrar tekrar kullanir (sayfalayici, artimli + tam
-  // stdout): onbellek arada yenilendiyse dusurulmus eski token yerine guncel olan gider;
-  // yoksa her sonraki istek once 401 + tekrar oderdi.
+  // Cagiran token'i bir kez alip tekrar tekrar kullanir (sayfalayici): onbellek arada
+  // yenilendiyse dusurulmus eski token yerine guncel olan gider; yoksa her sonraki istek
+  // once 401 + tekrar oderdi.
   let token = verilenToken;
   if (portalTokeniMi(server, token)) {
     token = gecerliOnbellekTokeni(server.id) || token;
@@ -2215,22 +2215,14 @@ async function getJobStatusOnServer(serverId, jobId, opts = null) {
   };
 }
 
-const stdoutCache = require('./job-stdout-cache.cjs');
-
 /**
- * Job stdout'u. `artimli: true` ile AYNI ISIN onceki cekiminin UZERINE devam
- * eder — tamami yeniden indirilmez.
+ * Job stdout'u: her cagri metnin TAMAMINI ceker.
  *
- * NEDEN: `ss/job-status` bu fonksiyonu HER YOKLAMADA cagiriyor ve istemci
- * stdout akarken 1,5 sn'de bir yokluyor (`JobTrackerContext` RUN_MS). Uretimde
- * tek bir stdout indirmesi ORTALAMA 20,8 saniye suruyordu; yani yoklamalar ust
- * uste biniyor ve cikti buyudukce her yoklama daha pahali hale geliyordu.
- * `fetchAwxPlainText` icindeki OOM notunun "BIRIKIM" dedigi sey tam olarak bu.
- *
- * `artimli` VARSAYILAN OLARAK KAPALI: parametresiz her cagri bugunku davranisi
- * BIREBIR korur (gecmis arsivi, indirme ucu, opsx/logx cagricilari).
+ * Artimli cekim (`start_line`) BILEREK yok (2026-12-23): AWX bu parametreyi yalniz html / api / json
+ * biciminde uygular, `format=txt`te yok sayip butun metni doner. Eski artimli yol bu yuzden her yoklamada
+ * ikinci bir tam cekime dusuyor, son satiri bos biten metinde de ciktiyi ekranda katliyordu.
  */
-async function getJobOutputOnServer(serverId, jobId, { artimli = false } = {}) {
+async function getJobOutputOnServer(serverId, jobId) {
   const server = getServerById(serverId);
   if (!server) {
     throw sunucuYokHatasi(serverId);
@@ -2242,72 +2234,20 @@ async function getJobOutputOnServer(serverId, jobId, { artimli = false } = {}) {
   }
 
   const token = await getTokenForServer(server);
-  // Duz metin ucu da 401'de Portal token'ini bir kez yeniler (awxRequestToServer ile ayni kural).
-  const duzMetin = (yol) =>
-    tokenYenileyerek(server, token, (t) => fetchAwxPlainText(server.url, t, yol));
-
-  // ── ARTIMLI YOL ────────────────────────────────────────────────────────────
-  // Onbellekte bu isin metni varsa yalnizca SONRASI cekilir. BIR SATIR BINDIRME
-  // ile: donen ilk satir onbellegin son satiriyla tutmuyorsa AWX `start_line`i
-  // yok saymis demektir ve birlestirmek ciktiyi IKIYE KATLARDI. O durumda
-  // onbellek atilir, asagidaki tam cekime dusulur.
-  if (artimli) {
-    const kayit = stdoutCache.al(serverId, id);
-    if (kayit?.lines > 0) {
-      try {
-        const parca = await duzMetin(
-          mapApiPath(
-            server,
-            `/api/v2/jobs/${id}/stdout/?format=txt&start_line=${stdoutCache.baslangicSatiri(kayit.lines)}`
-          )
-        );
-        if (!isAwxStdoutTooLarge(parca)) {
-          const b = stdoutCache.birlestir(kayit.text, parca);
-          if (b.ok) {
-            // Tavani asarsa `yaz` satiri SILER; cikti yine dogru doner, yalnizca
-            // bir sonraki yoklama tam cekime duser.
-            stdoutCache.yaz(serverId, id, b.text, b.lines);
-            return { output: b.text, artimliKullanildi: true };
-          }
-          console.warn(
-            `[AWX] artimli stdout birlestirilemedi (job ${id}): ${b.sebep} — tam cekime dusuluyor`
-          );
-        }
-      } catch (err) {
-        console.warn(
-          `[AWX] artimli stdout cekilemedi (job ${id}): ${err.message} — tam cekime dusuluyor`
-        );
-      }
-      // BURADA ACIK BIR GECERSIZ KILMA YOK — ve bu BILEREK boyle.
-      //
-      // Ilk yazimda buraya `stdoutCache.sil(...)` konmustu. Mutasyon turu onu
-      // KALDIRDIGINDA hicbir bekci atesleme(di): cunku gozlenebilir bir sey
-      // degistirmiyordu. Asagidaki tam cekim yolu satiri ZATEN yeniden yaziyor
-      // (`yaz`, tavani asarsa SILIYOR), ve dogrulugu saglayan sey silme degil
-      // `birlestir` icindeki CAPA KONTROLU: dogrulanmamis bir metin hicbir
-      // zaman birlestirilmez. Kanitlanamayan savunma kodu birakmak yerine
-      // gercek degismezi yazili tutuyoruz (bkz. JS13).
-    }
-  }
+  const yol = mapApiPath(server, `/api/v2/jobs/${id}/stdout/?format=txt`);
 
   let output = '';
   try {
-    output = await duzMetin(mapApiPath(server, `/api/v2/jobs/${id}/stdout/?format=txt`));
+    // Duz metin ucu da 401'de Portal token'ini bir kez yeniler (awxRequestToServer ile ayni kural).
+    output = await tokenYenileyerek(server, token, (t) => fetchAwxPlainText(server.url, t, yol));
   } catch (err) {
     console.warn(`[AWX] stdout cekilemedi (job ${id}, server ${serverId}): ${err.message}`);
   }
 
   if (!output?.trim() || isAwxStdoutTooLarge(output)) {
     output = await collectJobEventsStdout((p) => awxRequestToServer(server, token, 'GET', p), id);
-    // Event'lerden toplanan metin `start_line` ile UYUMLU DEGILDIR (farkli
-    // kaynak, farkli satir bolumlemesi). Onbellege KONULMAZ.
-    return { output, artimliKullanildi: false };
   }
-
-  if (artimli) {
-    stdoutCache.yaz(serverId, id, output, output.split('\n').length);
-  }
-  return { output, artimliKullanildi: false };
+  return { output };
 }
 
 // AWX'te "aktif" (iptal edilebilir) is durumlari: UnifiedJob.CAN_CANCEL.
@@ -5824,10 +5764,13 @@ function initAnsibleRunner(app) {
   // AWX adimi patlarsa kayda DOKUNULMAZ; admin listede hala aktif gorur ve tekrar dener.
   //
   // NE IPTAL EDILIR:
+  //   0) Onay bekleyen kayitta bagli Smart talebi (oco/talep-bagi.cjs): acik kalsaydi onay sonradan
+  //      gelince is yine baslardi.
   //   1) Schedule'in ZATEN BASLATMIS oldugu job'lar (GET /jobs/?schedule=<id>) —
   //      schedule'i silmek CALISAN bir job'i durdurmaz, bu yuzden once onlar iptal edilir.
   //   2) AWX schedule kaydinin kendisi (DELETE) — bir daha tetiklenmesin.
   //   3) Portal'in kendi tetikledigi kayitlarda (status LAUNCHED) awx_job_id.
+  const TETIKLEME_TAVANI_MS = 15 * 60_000;
   app.post(
     '/api/ansible/ss/oco/scheduled/:id/admin-cancel',
     requireAuth,
@@ -5839,7 +5782,23 @@ function initAnsibleRunner(app) {
         if (!rec) {
           return res.status(404).json({ ok: false, message: 'Kayıt bulunamadı.' });
         }
-        if (!['SCHEDULED', 'AWX_SCHEDULED', 'LAUNCHED'].includes(rec.status)) {
+        const notes = [];
+        if (rec.status === 'LAUNCHING') {
+          // Tetikleme saniyeler surer; bu kadar uzun kalan kayit, Portal tam o sirada kapandigi icin takilmistir.
+          const takili = Date.now() - new Date(rec.updatedAt).getTime() > TETIKLEME_TAVANI_MS;
+          if (!takili) {
+            return res.status(409).json({
+              ok: false,
+              message:
+                'Kayıt şu anda tetikleniyor — birkaç saniye sonra listeyi yenileyip tekrar deneyin.'
+            });
+          }
+          notes.push(
+            "kayıt tetiklenirken takılmıştı: AWX'te başlamış iş olup olmadığını kontrol edin"
+          );
+        } else if (
+          !['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL', 'LAUNCHED'].includes(rec.status)
+        ) {
           return res.status(400).json({
             ok: false,
             message: `Bu kayıt zaten sonuçlanmış (${rec.status}) — iptal edilecek bir şey yok.`
@@ -5847,17 +5806,51 @@ function initAnsibleRunner(app) {
         }
 
         const server = getServerById(rec.awxServerId);
-        const notes = [];
+        const admin = req.session?.user?.username || 'admin';
 
-        if (rec.awxScheduleId) {
-          if (!server) {
-            return res.status(404).json({
+        // 0) Isi baslatacak olan Smart talebi.
+        if (['SCHEDULED', 'PENDING_APPROVAL'].includes(rec.status)) {
+          const talep = await require('../oco/talep-bagi.cjs').bagliTalebiKapat(rec, admin);
+          if (talep.engel) {
+            return res.status(409).json({ ok: false, message: talep.engel });
+          }
+          if (talep.not) {
+            notes.push(talep.not);
+          }
+        }
+
+        const awxtaBekliyor = rec.awxScheduleId || rec.status === 'AWX_SCHEDULED';
+        if (awxtaBekliyor && !server) {
+          return res.status(404).json({
+            ok: false,
+            message: `AWX sunucusu bulunamadı (id=${rec.awxServerId}) — schedule silinemedi, kayıt değiştirilmedi.`
+          });
+        }
+        const token = awxtaBekliyor ? await getTokenForServer(server) : null;
+
+        // Onay aninda AWX numarasi kayda yazilamamissa hangi zamanlamanin bu kayda ait oldugu bilinemez: bekleyen
+        // varsa kayit kapatilmaz (ekran "iptal" derken is yine calisirdi), silmeyi yonetici yapar.
+        if (awxtaBekliyor && !rec.awxScheduleId) {
+          const ad = `PORTAL_OCO_${rec.ocoNumber}_${rec.awxTemplateId}_`;
+          const bekleyen = await awxRequestToServer(
+            server,
+            token,
+            'GET',
+            `/api/v2/schedules/?name__startswith=${encodeURIComponent(ad)}&next_run__isnull=false&page_size=50`
+          );
+          const nolar = (bekleyen?.results || []).map((s) => `#${s.id}`);
+          if (nolar.length > 0) {
+            return res.status(409).json({
               ok: false,
-              message: `AWX sunucusu bulunamadı (id=${rec.awxServerId}) — schedule silinemedi, kayıt değiştirilmedi.`
+              message:
+                "AWX zamanlama numarası bu kayda yazılamamış; AWX'te aynı OCO ve şablon için bekleyen zamanlama var: " +
+                `${nolar.join(', ')}. Bu kayda ait olanı AWX'ten silip yeniden deneyin. Kayıt DEĞİŞTİRİLMEDİ.`
             });
           }
-          const token = await getTokenForServer(server);
+          notes.push("AWX'te bu OCO için bekleyen zamanlama yok");
+        }
 
+        if (rec.awxScheduleId) {
           // 1) Schedule'in dogurdugu job'lari bul ve calisiyorsa iptal et. Bu sorgu
           // basarisiz olursa iptal DURDURULMAZ - not dusulur, cunku asil amac (bir daha
           // tetiklenmemesi) schedule silinerek yine saglanir.
@@ -5927,10 +5920,7 @@ function initAnsibleRunner(app) {
         }
 
         const note = notes.join('; ');
-        const updated = await ocoStore.adminCancel(rec.id, {
-          cancelledBy: req.session?.user?.username || 'admin',
-          note
-        });
+        const updated = await ocoStore.adminCancel(rec.id, { cancelledBy: admin, note });
         if (!updated) {
           return res.status(409).json({
             ok: false,
@@ -6208,7 +6198,7 @@ function initAnsibleRunner(app) {
   // status='PENDING' olan talepleri isledigi icin (bkz. listPending), CANCELLED yapilan bir
   // talep bir sonraki tick'te ARTIK HIC islenmez: Smart onaylasa bile bizim tarafimizda
   // hicbir AWX job'i tetiklenmez. Sadece hala PENDING olan (henuz LAUNCHED/REJECTED/TIMEOUT
-  // olmamis) bir talep iptal edilebilir.
+  // olmamis) bir talep iptal edilebilir. Talep bir zamanlamadan dogduysa o kayit da kapanir.
   app.post('/api/ansible/ss/smart-ticket/:id/cancel', requireAuth, async (req, res) => {
     try {
       const smartStore = require('../smart/store.cjs');
@@ -6249,6 +6239,7 @@ function initAnsibleRunner(app) {
           message: 'Talep bu sırada durum değiştirdi, iptal edilemedi — sayfayı yenileyin.'
         });
       }
+      await require('../oco/talep-bagi.cjs').bagliKaydiKapat(cancelled, reqUser.username, note);
       require('../audit/index.cjs').auditPortal(req, 'selfservice_smart_ticket_cancel', {
         detail: JSON.stringify({ ticketId, owner: existing.username, byAdmin: isAdmin, note })
       });
@@ -6735,20 +6726,11 @@ function initAnsibleRunner(app) {
           .status(503)
           .json({ ok: false, message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.' });
       }
-      // ARTIMLI CEKIM YALNIZCA IS KOSARKEN. Terminal durumda TAM cekim yapilir
-      // cunku birkac satir asagida `ansible_job_output`a ARSIVLENEN metin budur:
-      // arsiv ve kullanicinin gordugu son metin hicbir zaman artimlardan
-      // TUREMEZ, her zaman AWX'ten dogrudan gelir. Ayrica is bittiginde
-      // onbellek satiri da birakilir.
       const TERMINAL_DURUMLAR = ['successful', 'failed', 'error', 'canceled'];
       const bittiMi = TERMINAL_DURUMLAR.includes(data.status);
-      if (bittiMi) {
-        stdoutCache.sil(req.params.serverId, req.params.jobId);
-      }
       const { output: hamCikti } = await getJobOutputOnServer(
         req.params.serverId,
-        req.params.jobId,
-        { artimli: !bittiMi }
+        req.params.jobId
       );
       // OpsX WAS ciktisi ekrana da arsive de MASKELI gider (WAS durum ucuyla ayni kural).
       const stdoutText = wasIsi ? require('../opsx/was-state.cjs').maskSecrets(hamCikti) : hamCikti;

@@ -66,6 +66,15 @@ async function syncOcoRecord(ticket, outcome) {
   }
 }
 
+/** Talebin bagli oldugu zamanlama kaydi iptal edilmis mi? Kayit okunamazsa FIRLATIR. */
+async function zamanlamaIptalMi(ticket) {
+  const ocoId = ticket?.pendingLaunch?.ocoRecordId;
+  if (!ocoId) {
+    return false;
+  }
+  return (await require('../oco/store.cjs').get(ocoId))?.status === 'CANCELLED';
+}
+
 // Bu metin ekranda gorunur. approved_at bos olmasi "onay gelmedi" demek degildir: sure kontrolu Smart
 // sorgusundan once calisir, Portal ya da Smart API kapaliyken verilen onay hic okunmamis olabilir.
 function sonBaslamaTimeoutMetni(ticket, deadline) {
@@ -204,6 +213,27 @@ async function _tickBody() {
         }
         continue;
       }
+      // ZAMANLAMASI IPTAL EDILEN IS BASLAMAZ (2026-12-23). Iki kayit birlikte kapanir (oco/talep-bagi.cjs);
+      // bu, talebi acik kalmis bir iptal kaydina karsi son denetimdir. Kayit okunamazsa bu tur baslatilmaz.
+      try {
+        if (await zamanlamaIptalMi(ticket)) {
+          await store.markState(ticket.id, {
+            status: 'CANCELLED',
+            smartStateName: status.stateName,
+            errorMessage:
+              'Smart onayı geldi ama zamanlama kaydı iptal edilmişti — iş başlatılmadı.',
+            resolved: true,
+            expected: 'PENDING'
+          });
+          continue;
+        }
+      } catch (e) {
+        console.warn(
+          `[Smart] ticket #${ticket.id}: zamanlama kaydi denetlenemedi, bu tur baslatilmadi:`,
+          e.message
+        );
+        continue;
+      }
       // SAHIPLEN, SONRA TETIKLE. `checkTicketStatus` ag uzerinde bekledi; bu arada
       // kullanici iptal etmis olabilir. Claim'i kaybedersek is TETIKLENMEZ.
       const claimed = await store.claimForLaunch(ticket.id).catch((e) => {
@@ -231,7 +261,9 @@ async function _tickBody() {
           await store.markState(ticket.id, {
             status: 'SCHEDULED',
             smartStateName: status.stateName,
-            errorMessage: `Onay alındı; iş ${outcome.runAtText || 'kesinti penceresine'} zamanlandı.`,
+            errorMessage:
+              `Onay alındı; iş ${outcome.runAtText || 'kesinti penceresine'} zamanlandı` +
+              (outcome.awxScheduleId ? ` (AWX schedule #${outcome.awxScheduleId}).` : '.'),
             resolved: true,
             expected: 'LAUNCHING'
           });

@@ -117,34 +117,24 @@ test('T4 kesif durum ucu AWX stdout`unu HIC indirmiyor (sonuc artifact`tan)', ()
 // ══ T5: ISLEM YOLUNDA CANLI TERMINAL KORUNUR ════════════════════════════════
 //
 // `/run/:s/:j/status` ciktisi `AnsibleLogTerminal`de CANLI gosteriliyor; kesif
-// yolundaki "bitmeden indirme" cozumu burada terminali BOSALTIRDI. Onun yerine
-// `runner.cjs`in `ss/job-status` ucunda kanitlanmis desen: kosarken ARTIMLI,
-// bitince TAM cekim (arsiv ve kullanicinin gordugu son metin artimlardan
-// TUREMEZ).
-//
-// 2026-10-13: "bitince TAM" artik AYRI BIR ISTEK (`?cikti=tam`). Eskiden bitmis isin
-// yaniti tam indirmeyi BEKLIYORDU ve ekran ayni ucu ikinci kez cagiriyordu; sonuc iki
-// indirme sonra gorunuyordu. Degismez AYNI: kullanicinin gordugu son metin artimlardan
-// turemez. DAVRANIS olcumu: scalex-kapi-matrisi KM13 (sahte AWX'te tam cekim sayilir).
-test('T5 islem yoklamasi ARTIMLI ceker; TAM cekim yalniz ?cikti=tam ile', () => {
+// yolundaki "bitmeden indirme" cozumu burada terminali BOSALTIRDI. Cikti her yoklamada
+// bir kez indirilir; basariyla biten isin SONUCU onu beklemez, son metin ayri istekle
+// (`?cikti=tam`) gelir. DAVRANIS olcumu: scalex-kapi-matrisi KM13 (sahte AWX'te
+// indirmeler sayilir).
+test('T5 islem yoklamasi ciktiyi BIR kez indirir; son metin ?cikti=tam ile', () => {
   const g = rota('/run/:serverId/:jobId/status');
   assert.match(
     g,
     /const tamCikti = String\(req\.query\?\.cikti \|\| ''\) === 'tam'/,
     'tam cekim istegi okunmuyor'
   );
-  assert.match(
-    g,
-    /tamCikti\s*\?\s*null\s*:\s*runner\.getJobOutputOnServer\([\s\S]{0,80}artimli:\s*true/,
-    'islem yoklamasi hala her turda TAM stdout indiriyor'
+  assert.equal(
+    g.split('getJobOutputOnServer').length - 1,
+    1,
+    'bir yoklama ciktiyi birden cok kez indirebiliyor'
   );
-  assert.match(
-    g,
-    /tamCikti\s*\?\s*await runner\.getJobOutputOnServer\(serverId, jobId\)/,
-    '`?cikti=tam` artimli cekiyor — son metin artimlardan turer'
-  );
-  // Terminal bos kalmamali: cikti isin durumuna gore KOSULLU cekilmez (yalnizca BICIMI
-  // degisir). `status.finished ?` deseni buraya sizarsa canli log olurdu.
+  // Terminal bos kalmamali: cikti isin durumuna gore KOSULLU cekilmez. `status.finished ?`
+  // deseni cekimin onune gecerse canli log olurdu.
   assert.ok(
     !/status\.finished\s*\?[\s\S]{0,200}getJobOutputOnServer/.test(g),
     'islem yolunda cikti kosullu cekiliyor — canli terminal bosalir'

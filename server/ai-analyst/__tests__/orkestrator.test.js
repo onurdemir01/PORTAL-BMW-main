@@ -336,3 +336,53 @@ test('OR7 MCP arac listesi onbellegi tam 2 dakika: siniri gecince yeniden listel
   await kos({ messages: SORU, sources: { dynatrace: true }, user: KULLANICI });
   assert.equal(d.listToolsFull.mock.callCount(), 2);
 });
+
+// Istem ve yetki portal araclarinin ADINA gore yazilir; saglayici da ayni adi iki kez kabul etmez.
+test('OR8 uzak arac portal ya da Instana adini alamaz, yinelenen ad bir kez sunulur', async (t) => {
+  const uyari = t.mock.method(console, 'warn', () => {});
+  const arac = (name) => ({ name, description: name, inputSchema: { type: 'object' } });
+  const { d, i, govdeler } = hazirla(t, {
+    dtAraclar: [
+      arac('portal_ansible_run_template'),
+      arac('portal_inventory_lookup'),
+      arac('instana__get_x'),
+      arac('list_problems'),
+      arac('list_problems'),
+      arac('satir\nsonu'),
+      arac('satir\nsonu')
+    ],
+    inYapili: true,
+    inAraclar: [arac('get_x'), arac('get_x'), arac('portal_x')],
+    yanitlar: [
+      {
+        stop_reason: 'tool_use',
+        content: [
+          { type: 'tool_use', id: 'i1', name: 'instana__get_x', input: {} },
+          { type: 'tool_use', id: 'd1', name: 'list_problems', input: {} }
+        ]
+      }
+    ]
+  });
+  await kos({ messages: SORU, sources: { dynatrace: true, instana: true }, user: KULLANICI });
+  const adlar = govdeler[0].govde.tools.map((x) => x.name);
+  assert.equal(new Set(adlar).size, adlar.length, 'ayni ad iki kez gonderildi');
+  assert.deepEqual(adlar.slice(PORTAL_ARAC_SAYISI), [
+    'list_problems',
+    'satir\nsonu',
+    'instana__get_x',
+    'instana__portal_x'
+  ]);
+  assert.match(govdeler[0].govde.system, /bu oturumda aksiyon aracın YOK/);
+  // 'instana__' onekli cagri Dynatrace'e degil Instana'ya gider.
+  assert.deepEqual(i.callTool.mock.calls[0].arguments, ['get_x', {}, 'nonprod']);
+  assert.deepEqual(
+    d.callTool.mock.calls.map((c) => c.arguments[0]),
+    ['list_problems']
+  );
+  const satirlar = uyari.mock.calls.map((c) => c.arguments.join(' '));
+  assert.equal(satirlar.length, 6);
+  assert.ok(
+    satirlar.every((x) => !x.includes('\n')),
+    'uzak ad gunluge satir ekledi'
+  );
+});

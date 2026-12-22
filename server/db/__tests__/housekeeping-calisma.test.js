@@ -7,7 +7,12 @@
 //   HR4 zamanlayici + uclar (init modul basina bir kez): kayitli durum yuklenir; 20 sn sonra doluluk + gunde bir
 //       Teams karti; Teams hatasi uyari kalir (gun isaretlenmez); ayarli saatte temizlik gunde bir kez; okuma
 //       hatasinda zamanlayici durmaz; Admin disi 403; webhook adresi istemciye gitmez; 500 genel mesaj; kosarken 409
+//   HR5 gun, temizligin BASLADIGI yerel gundur: gunduz elle calistirma ya da gece yarisini asan temizlik sonraki
+//       geceyi atlatmaz
 'use strict';
+
+// Gun hatasi UTC sunucuda gorunmez; saat dilimi sabit ki her makinede sinansin.
+process.env.TZ = 'Europe/Istanbul';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,7 +23,15 @@ function sahte(rel, exports) {
   require.cache[p] = { id: p, filename: p, loaded: true, exports };
 }
 
-const H = { pool: null, hata: null, partiler: {}, sorgular: [], izinYok: false, dbInfoHata: false };
+const H = {
+  pool: null,
+  hata: null,
+  partiler: {},
+  sorgular: [],
+  izinYok: false,
+  dbInfoHata: false,
+  partide: null
+};
 function havuz() {
   return {
     request() {
@@ -91,6 +104,7 @@ function havuz() {
           // Temizlik adimlari: tablo basina sirali parti sonuclari.
           const anahtar = /(?:UPDATE|DELETE) TOP \(@n\) (?:FROM )?(\w+)/.exec(metin)?.[1];
           if (anahtar) {
+            H.partide?.();
             const kuyruk = H.partiler[anahtar] || [];
             return { rowsAffected: [kuyruk.length ? kuyruk.shift() : 0] };
           }
@@ -409,4 +423,74 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
       delete process.env[ad];
     }
   }
+});
+
+test('HR5 gun, temizligin basladigi yerel gundur: elle calistirma ya da gece yarisini asan temizlik atlatmaz', async (t) => {
+  sessiz(t);
+  const env = {
+    DB_HOUSEKEEPING_HOUR: '',
+    DB_USAGE_ALERT_WEBHOOK_URL: '',
+    DB_USAGE_ALERT_PERCENT: '99'
+  };
+  t.after(() => {
+    H.partide = null;
+    for (const ad of Object.keys(env)) {
+      delete process.env[ad];
+    }
+  });
+  const temizlikSayisi = () =>
+    H.sorgular.filter((q) => /^UPDATE TOP \(@n\) logx_v2_jobs/.test(q.metin)).length;
+  const an = (gun, saat, dk) => new Date(2026, 10, gun, saat, dk).getTime();
+  /** Taze modul, sahte saat; 15 dakikalik tiklerle `bitis`e kadar gider. */
+  const kur = async (saat, basla, kayitli = null) => {
+    process.env.DB_HOUSEKEEPING_HOUR = saat;
+    process.env.DB_USAGE_ALERT_PERCENT = env.DB_USAGE_ALERT_PERCENT;
+    delete require.cache[require.resolve('../housekeeping.cjs')];
+    H.pool = havuz();
+    H.sorgular = [];
+    B.satir = kayitli;
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: basla });
+    require('../housekeeping.cjs').initDbHousekeeping(app);
+    await bosalt();
+    return async (bitis) => {
+      while (Date.now() < bitis) {
+        t.mock.timers.tick(15 * 60e3);
+        await bosalt(8);
+      }
+    };
+  };
+
+  // Gece 01:00 (UTC'de bir onceki gun 22:00); gunduz 14:00'te elle calistirildi.
+  let git = await kur('1', an(25, 14, 0));
+  await cagir('POST /api/admin/db-housekeeping/run', 'Admin');
+  await bosalt();
+  assert.equal(temizlikSayisi(), 1);
+  await git(an(26, 2, 30));
+  assert.equal(temizlikSayisi(), 2, 'gunduz elle calistirma gece temizligini atlatti');
+
+  // 23:05'te baslayip 00:10'da biten temizlik ertesi gecenin yerine sayilmaz.
+  git = await kur('23', an(25, 22, 50));
+  H.partide = () => {
+    H.partide = null;
+    t.mock.timers.setTime(an(26, 0, 10));
+  };
+  await git(an(26, 1, 0));
+  assert.equal(temizlikSayisi(), 1);
+  await git(an(26, 23, 59));
+  assert.equal(temizlikSayisi(), 2, 'gece yarisini asan temizlik ertesi geceyi atlatti');
+
+  // Yeniden baslatma: bugun basladiysa tekrar calismaz, dun basladiysa (bu gece bitmis olsa da) calisir.
+  const kayitliDurum = (bas, son) =>
+    JSON.stringify({
+      status: 'done',
+      startedAt: new Date(bas).toISOString(),
+      finishedAt: new Date(son).toISOString()
+    });
+  git = await kur('23', an(26, 23, 10), kayitliDurum(an(26, 23, 5), an(26, 23, 6)));
+  await git(an(26, 23, 59));
+  assert.equal(temizlikSayisi(), 0, 'yeniden baslatmadan sonra ayni gece ikinci kez calisti');
+  git = await kur('23', an(27, 22, 50), kayitliDurum(an(26, 23, 5), an(27, 0, 10)));
+  await git(an(27, 23, 59));
+  assert.equal(temizlikSayisi(), 1, 'yeniden baslatmadan sonra gece atlandi');
 });

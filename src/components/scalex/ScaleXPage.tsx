@@ -183,8 +183,7 @@ const ScaleXPage: React.FC = () => {
   const [job, setJob] = useState<{ serverId: number; jobId: number } | null>(null);
   const [runResult, setRunResult] = useState<ScaleXRunResult | null>(null);
   const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
-  // Isin TAM ciktisi (is bitince bir kez istenir). Kullanicinin gordugu son metin
-  // yoklamalarin artimli parcalarindan turemez.
+  // Isin SON ciktisi (is bitince bir kez istenir): yoklamadaki metin is bitmeden istenmis olabilir.
   const [sonCikti, setSonCikti] = useState<string | null>(null);
   const [trackedJobId, setTrackedJobId] = useState<string | null>(null);
   // İŞLEM SONRASI SAĞLIK (C4). `main.yml` yalnızca `spec.replicas` eşitliğine bakar —

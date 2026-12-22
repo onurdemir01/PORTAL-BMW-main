@@ -372,8 +372,6 @@ async function ciktiArsivle(sid, jid) {
   if (ex.rows?.length) {
     return false;
   }
-  // Biten iste son metin artimlardan turemez: onbellek birakilir, AWX'ten tam cekilir.
-  require('../ansible/job-stdout-cache.cjs').sil(sid, jid);
   const { output } = await runner().getJobOutputOnServer(sid, jid);
   const m = maskele(String(output ?? ''));
   if (!m) {

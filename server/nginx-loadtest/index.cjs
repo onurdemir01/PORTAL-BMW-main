@@ -2466,12 +2466,9 @@ function yonlendiriciKur() {
       }
       // Is bitse de olaylar islenirken stdout eksik olabilir: o surece BITMEMIS sayilir.
       const bitti = TERMINAL.has(String(st.status)) && st.eventProcessingFinished !== false;
-      if (bitti) {
-        require('../ansible/job-stdout-cache.cjs').sil(sid, jid);
-      }
       let ham;
       try {
-        ({ output: ham } = await runner.getJobOutputOnServer(sid, jid, { artimli: !bitti }));
+        ({ output: ham } = await runner.getJobOutputOnServer(sid, jid));
       } catch (e) {
         throw hata(
           424,

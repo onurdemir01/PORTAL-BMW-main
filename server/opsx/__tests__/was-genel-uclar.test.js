@@ -9,9 +9,8 @@
 //   GU2 /api/opsx/job-status (JBoss akisi): WAS isi bu uctan HIC okunmaz (409 was_ucu) -
 //       DB okunamasa bile AWX playbook adindan taninir.
 //
-// Rotalar Express'e baglanmadan KAYNAKTAN cikarilan gercek handler govdesiyle kosulur
-// (server/ansible/__tests__/job-stdout-artimli.test.js deseni): ag, AWX ve DB enjekte edilir.
-// Cikarim bozulursa test DUSER (sessizce bos govde uretmez).
+// Rotalar Express'e baglanmadan KAYNAKTAN cikarilan gercek handler govdesiyle kosulur: ag, AWX ve
+// DB enjekte edilir. Cikarim bozulursa test DUSER (sessizce bos govde uretmez).
 'use strict';
 
 const { test } = require('node:test');
@@ -127,7 +126,6 @@ async function ssJobStatus(dunya, user) {
     'getTokenForServer',
     'awxRequestToServer',
     'getJobOutputOnServer',
-    'stdoutCache',
     'readCustom',
     'applyOutputFilter',
     'console',
@@ -144,7 +142,6 @@ async function ssJobStatus(dunya, user) {
       failed: false
     }),
     async () => ({ output: HAM }),
-    { sil() {} },
     () => ({}),
     () => ({ filtered: false }),
     sessiz

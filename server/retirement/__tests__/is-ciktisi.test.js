@@ -4,10 +4,10 @@
 // (GET /:id/targets/:tid/is-ciktisi). Kurallar (bkz. ../is-ciktisi.cjs):
 //   - istemci sunucu / is numarasi vermez; is hedef alanindan, sunucu saklanan kayittan ya da TEK gecmis satirindan
 //   - isin playbook'u (ve gecmisteki template'i) adimla eslesmeli
-//   - surerken artimli, bitince onbellek silinir + tam cekim + MASKELI arsiv
+//   - cikti her okumada tam cekilir; is bitince MASKELI arsiv
 //   - cikti her yolda maskeli (canli, arsive giden, arsivden okunan)
 //   - hedefe / olaylara / gecmise YAZMAZ; 409 kalici, 424 gecici
-// Uc, bagimliliklari enjekte edilerek kosulur (db / runner / onbellek sahte); MASKE GERCEK zincirdir.
+// Uc, bagimliliklari enjekte edilerek kosulur (db / runner sahte); MASKE GERCEK zincirdir.
 'use strict';
 
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
@@ -144,7 +144,7 @@ function kur({
   sunucular = { 1: { id: 1, name: 'awx1', url: 'https://awx1.test/' } }
 } = {}) {
   const sorgular = [];
-  const cagri = { durum: [], cikti: [], sil: [], audit: [] };
+  const cagri = { durum: [], cikti: [], audit: [] };
   const db = {
     query: async (sql, params = []) => {
       const s = String(sql).replace(/\s+/g, ' ').trim();
@@ -189,14 +189,11 @@ function kur({
         eventProcessingFinished: epf
       };
     },
-    getJobOutputOnServer: async (sid, jid, o) => {
-      cagri.cikti.push([sid, jid, o]);
+    getJobOutputOnServer: async (sid, jid) => {
+      cagri.cikti.push([sid, jid]);
       return { output: cikti };
     },
     getServerById: (sid) => sunucular[sid] || null
-  };
-  const stdoutCache = {
-    sil: (sid, jid) => cagri.sil.push({ sid, jid, ciktiSayisi: cagri.cikti.length })
   };
   let isleyici = null;
   M.mount(
@@ -209,7 +206,6 @@ function kur({
     {
       db: () => db,
       runner: () => runner,
-      stdoutCache: () => stdoutCache,
       beklenenPlaybook: () => BEKLENEN_PLAYBOOK,
       audit: (_req, d) => cagri.audit.push(d)
     }
@@ -407,23 +403,17 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
   }
 });
 
-test('RC5 surerken artimli ve onbellek SILINMEZ; bitince once onbellek silinir, sonra TAM cekim ve tek arsiv', async () => {
+test('RC5 is surerken arsiv yazilmaz; bitince cikti bir kez okunur ve tek arsiv yazilir', async () => {
   const s = kur({ durum: 'running' });
   const r = await s.istek({ adim: 'stop' });
   assert.equal(r.body.bitti, false);
-  assert.deepEqual(s.cagri.cikti, [[1, 500, { artimli: true }]]);
-  assert.equal(s.cagri.sil.length, 0, 'suren isin onbellegi silindi');
+  assert.deepEqual(s.cagri.cikti, [[1, 500]]);
   assert.equal(s.yazimlar().length, 0, 'suren is arsivlendi');
 
   const b = kur({ durum: 'successful' });
   const rb = await b.istek({ adim: 'stop' });
   assert.equal(rb.body.bitti, true);
-  assert.deepEqual(b.cagri.cikti, [[1, 500, { artimli: false }]]);
-  assert.deepEqual(
-    b.cagri.sil,
-    [{ sid: 1, jid: 500, ciktiSayisi: 0 }],
-    'onbellek tam cekimden ONCE silinmedi'
-  );
+  assert.deepEqual(b.cagri.cikti, [[1, 500]]);
   assert.equal(b.yazimlar().filter((x) => /^INSERT INTO ansible_job_output/.test(x.sql)).length, 1);
 });
 
@@ -673,7 +663,7 @@ test('RC14 eski job-status ucu da AYNI maskeyle doner (yoksa yeni uctaki maske i
 //   RC16 eski 'restoring' web girdisi (isaretsiz): sunucu ESKI kaldirma isinin -> belirsiz; AWX ve arsiv OKUNMAZ (G3/G4)
 //   RC17 maske: become_pass / ssh_pass / client_secret / api_key / token / X-Auth-Token / Basic / URL kimligi /
 //        kacisli ve bosluklu tirnakli deger (G5); "passed" / "bypass" maskelenmez
-//   RC18 AWX olay islemesi bitmeden (event_processing_finished false) is bitmis SAYILMAZ: artimli, arsiv yok
+//   RC18 AWX olay islemesi bitmeden (event_processing_finished false) is bitmis SAYILMAZ: arsiv yok
 //   RC19 onayli GERI AL isi ('Retirement: GERI AL ...') sunucuya baglanir; 'canceled' terminal (bitti + arsiv)
 //   RC20 AWX'te ac adresi: AAP 2.5 (/api/controller/v2) /execution/jobs/..., klasik /#/jobs/...
 //   RC21 arsiv yolu yalniz kanitli bagla: template'siz gecmis satiri -> arsiv okunmaz
@@ -817,7 +807,7 @@ test('RC17 maske: ek anahtarlar, tirnakli / kacisli / bosluklu degerler, Basic v
   );
 });
 
-test('RC18 olay islemesi bitmeden is bitmis sayilmaz: artimli okuma, onbellek silinmez, arsiv yok; bitince arsivlenir', async () => {
+test('RC18 olay islemesi bitmeden is bitmis sayilmaz: arsiv yok; bitince arsivlenir', async () => {
   const yarim = kur({ durum: 'successful', epf: false });
   const r = await yarim.istek({ adim: 'stop' });
   assert.equal(
@@ -825,8 +815,6 @@ test('RC18 olay islemesi bitmeden is bitmis sayilmaz: artimli okuma, onbellek si
     false,
     'olaylar islenmeden is bitti sayildi (eksik cikti kalici arsivlenir)'
   );
-  assert.deepEqual(yarim.cagri.cikti, [[1, 500, { artimli: true }]]);
-  assert.equal(yarim.cagri.sil.length, 0);
   assert.equal(yarim.yazimlar().length, 0, 'eksik cikti arsivlendi');
   const tam = kur({ durum: 'successful', epf: true });
   const rt = await tam.istek({ adim: 'stop' });

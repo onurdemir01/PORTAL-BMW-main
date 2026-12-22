@@ -41,7 +41,47 @@ async function tick(now = new Date()) {
   }
 }
 
+// Yeni sonuclanan talebin kaydini Smart poller'i su anda yaziyor olabilir; bu kadar beklenir.
+const ESITLEME_BEKLEME_MS = 2 * 60_000;
+
+// ── ONAY BEKLEYEN KAYIT TALEBINI IZLER (2026-12-23) ──────────────────────────────────
+// Talep sonuclaninca kaydi Smart poller'i gunceller. O yazma duserse, ya da talep eskiden elle iptal edildiyse
+// kayit sonsuza dek "Smart onayi bekleniyor" kalir ve AWX'te kosan is ekranda gorunmezdi. Yazmalar kosulludur:
+// bu arada iptal edilen kayit ezilmez.
+async function onayBekleyenleriEsitle(now) {
+  const smart = require('../smart/store.cjs');
+  for (const rec of await store.listPendingApproval()) {
+    const t = rec.smartTicketId ? await smart.getTicket(rec.smartTicketId) : null;
+    const hedef = store.BILET_KAYIT[t?.status];
+    // Talep yok, durumu taninmiyor, hala acik ya da yeni sonuclandi: kayit oldugu gibi kalir.
+    if (
+      !hedef ||
+      hedef === 'PENDING_APPROVAL' ||
+      now.getTime() - new Date(t.updatedAt).getTime() < ESITLEME_BEKLEME_MS
+    ) {
+      continue;
+    }
+    if (hedef === 'LAUNCHED') {
+      await store.markApprovedLaunched(rec.id, t.awxJobId);
+    } else if (hedef === 'AWX_SCHEDULED') {
+      await store.markAwxScheduledAfterApproval(rec.id, { awxScheduleId: null, runAt: rec.runAt });
+    } else {
+      await store.markApprovalResolved(rec.id, {
+        status: hedef,
+        message: t.errorMessage || `Smart talebi ${t.externalTicketId} kapandı (${t.status}).`
+      });
+    }
+    console.log(`[OCO] #${rec.id} Smart talebine esitlendi (#${t.externalTicketId}, ${t.status}).`);
+  }
+}
+
 async function _tickBody(now) {
+  try {
+    await onayBekleyenleriEsitle(now);
+  } catch (e) {
+    console.warn('[OCO] onay bekleyen kayitlar talebine esitlenemedi:', e.message);
+  }
+
   let scheduled;
   try {
     scheduled = await store.listScheduled();

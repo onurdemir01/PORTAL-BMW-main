@@ -506,7 +506,7 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
     expect(izleyici.addJob).toHaveBeenCalledTimes(1);
     expect(api.runStatus).not.toHaveBeenCalled();
 
-    // İzleyicinin yoklaması VARSAYILAN ucu kullanır (artımlı çıktı).
+    // İzleyicinin yoklaması VARSAYILAN ucu kullanır.
     await izleyici.addJob.mock.calls[0][0].fetchStatus();
     expect(api.runStatus).toHaveBeenLastCalledWith(1, 9001);
 

@@ -12,7 +12,7 @@
 //       ya da TEK is gecmisi satirindan cozulur. Playbook Kayitlarindan DEGIL: kayit baska sunucuya
 //       cevrilirse ayni numarali BASKA bir is okunurdu (awx-sunucu-bagimlilik.cjs notu).
 //     - AWX isinin playbook'u (ve gecmiste varsa template'i) adimin beklenen playbook'u olmali.
-//     - Is surerken artimli okuma; bitince onbellek silinir, tam cekim yapilir ve MASKELI arsivlenir.
+//     - Cikti her okumada AWX'ten tam cekilir; is bitince MASKELI arsivlenir.
 //     - Cikti her yanitta maskelenir (redactSecrets(maskSecrets(..))); arsivden okunan da (arsive daha
 //       once ss/job-status HAM yazmis olabilir).
 //     - AWX sunucusu kapali ya da is AWX'te yoksa Portal arsivinden okunur (kaynak 'arsiv').
@@ -559,7 +559,6 @@ function mount(router, deps = {}) {
   const d = {
     db: deps.db || (() => require('../db/index.cjs')),
     runner: deps.runner || (() => require('../ansible/runner.cjs')),
-    stdoutCache: deps.stdoutCache || (() => require('../ansible/job-stdout-cache.cjs')),
     beklenenPlaybook:
       deps.beklenenPlaybook ||
       (() => require('../ansible/template-preflight.cjs').BEKLENEN_PLAYBOOK),
@@ -725,15 +724,11 @@ async function isCiktisi(req, res, d) {
   }
 
   // AWX isi bitirse de olay islemesi surerken stdout eksik olabilir: event_processing_finished false iken
-  // is BITMEMIS sayilir (artimli okuma, arsiv yok); alan yoksa (eski AWX) durum yeterli.
+  // is BITMEMIS sayilir (arsiv yok); alan yoksa (eski AWX) durum yeterli.
   const bitti = TERMINAL.has(String(info.status)) && info.eventProcessingFinished !== false;
-  // Biten iste son metin artimlardan TUREMEZ: onbellek birakilir, AWX'ten tam cekilir (arsive giden budur).
-  if (bitti) {
-    d.stdoutCache().sil(sid, jobId);
-  }
   let ham;
   try {
-    ({ output: ham } = await runner.getJobOutputOnServer(sid, jobId, { artimli: !bitti }));
+    ({ output: ham } = await runner.getJobOutputOnServer(sid, jobId));
   } catch (e) {
     return red(424, 'awx_okunamadi', `AWX iş #${jobId} çıktısı okunamadı: ${maskele(e?.message)}`);
   }
