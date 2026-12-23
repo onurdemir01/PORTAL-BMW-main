@@ -26,8 +26,8 @@ p = standardPipeline (
         repository: 'GAR_BMW_PORTAL'
     ],
     build: [
-        type: "npm",
-        tools: [nodejs: "22.23.5"],
+        type: "npm",,
+        tools: [nodejs: "26.12.1"],
         commands: [
             "install",
             "run kurumsal:derle"
