@@ -1,15 +1,16 @@
 // src/components/common/sihirbaz/UygulamaAramaAdimi.tsx — Telnet ve FileX sihirbazlarinin ORTAK uygulama
 // secimi (2026-11-24; iki kopyaydi). OpsX'in AppSearchStep'iyle ayni davranis: aranabilir liste (250 ms
-// gecikmeli arama), DB erisilemezse snapshot uyarisi, okunamayan liste "Sonuc yok" degil "okunamadi".
+// gecikmeli arama), eksik / eski liste uyarisi, okunamayan liste "Sonuc yok" degil "okunamadi".
 import React, { useEffect, useRef, useState } from 'react';
-import { MagnifyingGlassIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
+import AramaListesiNotu, { type AramaDurumu } from './AramaListesiNotu';
 
 const UygulamaAramaAdimi: React.FC<{
   onSelect: (app: string) => void;
   busy?: boolean;
   /** Modulun uygulama arama ucu (searchApps). */
-  ara: (search: string) => Promise<{ apps?: string[]; fallbackMode?: boolean }>;
+  ara: (search: string) => Promise<{ apps?: string[] } & AramaDurumu>;
   /**
    * Adim acilinca odak arama kutusuna (adim kullanici secimiyle aciliyorsa). Kutu sayfanin ILK icerigiyse odak
    * tasinmaz: ekran okuyucu kullanicisi sayfanin basini atlamasin (Sonar S9379; autoFocus yok).
@@ -18,7 +19,7 @@ const UygulamaAramaAdimi: React.FC<{
 }> = ({ onSelect, busy, ara, odakla = false }) => {
   const [search, setSearch] = useState('');
   const [apps, setApps] = useState<string[]>([]);
-  const [fallbackMode, setFallbackMode] = useState(false);
+  const [durum, setDurum] = useState<AramaDurumu>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Arama yalniz metin degisince kosar; sarmalayicinin her render'da yeni `ara` vermesi aramayi tetiklemez.
@@ -35,7 +36,7 @@ const UygulamaAramaAdimi: React.FC<{
         .current(search)
         .then((r) => {
           setApps(r.apps ?? []);
-          setFallbackMode(!!r.fallbackMode);
+          setDurum(r);
         })
         .catch((err) => setError(err instanceof Error ? err.message : String(err)))
         .finally(() => setLoading(false));
@@ -45,15 +46,7 @@ const UygulamaAramaAdimi: React.FC<{
 
   return (
     <div className="space-y-3">
-      {fallbackMode && (
-        <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-          <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            Envanter veritabanına şu an erişilemiyor — son bilinen uygulama listesi (snapshot)
-            gösteriliyor.
-          </span>
-        </div>
-      )}
+      <AramaListesiNotu durum={durum} />
       <div className="relative">
         <MagnifyingGlassIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
         <input

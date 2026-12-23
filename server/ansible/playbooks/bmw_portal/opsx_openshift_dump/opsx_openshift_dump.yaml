@@ -239,8 +239,10 @@
       # KESIN olarak oku, dump'ı al, work_dir'e çek. failed_when:false — bir pod patlarsa
       # diğerleri (farklı cluster'da olsalar bile) devam eder.
       - name: "Login and dump each pod owned by this bastion"
+        # Parola betige STDIN'den gelir, `oc login`e de oyle gider: gorev metninde ve komut satirinda yer almaz.
         ansible.builtin.shell: |
           set -eu
+          IFS= read -r parola
 
           session_dir="$(mktemp -d /tmp/opsx-dump.XXXXXXXXXX)" || exit 1
           export KUBECONFIG="${session_dir}/config"
@@ -250,11 +252,9 @@
             echo "Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }} >&2
             exit 1
           fi
-          parola={{ item.password | quote }}
-          "{{ oc_bin }}" login \
+          printf '%s\n' "${parola}" | "{{ oc_bin }}" login \
             --server={{ item.url | quote }} \
             --username={{ item.username | quote }} \
-            --password="${parola}" \
             --insecure-skip-tls-verify=true >/dev/null
 
           POD={{ item.pod | quote }}
@@ -300,6 +300,7 @@
           fi
         args:
           executable: /bin/bash
+          stdin: "{{ item.password }}"
         loop: "{{ pod_dump_units | default([]) }}"
         loop_control:
           label: "{{ item.cluster_name }}/{{ item.namespace }}/{{ item.pod }}"

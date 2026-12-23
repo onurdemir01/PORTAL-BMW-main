@@ -9,7 +9,6 @@
 //        "envOverrides": { "PORT": "0" } | "boz", "yakalanmamis": true }
 //    Giris noktasi bazi islevleri yuklenirken yapi bozumuyla alir (initAuth, setupTables): bu
 //    yuzden degisim giris noktasi yuklenmeden ONCE, burada yapilir.
-// 4) SIGTERM -> process.exit(0): kapsam verisi (NODE_V8_COVERAGE) yalniz duzgun cikista yazilir.
 'use strict';
 
 const path = require('node:path');
@@ -60,5 +59,3 @@ if (sahte.yakalanmamis) {
     }, 0);
   }, 0);
 }
-
-process.on('SIGTERM', () => process.exit(0));

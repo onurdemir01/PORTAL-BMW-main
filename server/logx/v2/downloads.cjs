@@ -51,8 +51,7 @@ async function getDownloadByToken(token) {
   return rows[0] || null;
 }
 
-// Bir istegin en guncel indirme kaydi — route handler'larin ham SQL calistirmasi yerine
-// (kurumsal AI kod incelemesi, review.md #12) burada kapsullenir.
+// Bir istegin en guncel indirme kaydi — route handler'larin ham SQL calistirmasi yerine burada kapsullenir.
 async function getLatestDownloadForRequest(requestId) {
   const { rows } = await db.query(
     `SELECT TOP 1 token, filename, size_bytes, expires_at FROM logx_v2_downloads WHERE request_id = $1 ORDER BY id DESC`,
@@ -331,8 +330,8 @@ async function cleanupExpiredDownloads() {
     await deleteStagedFile(row.staged_path);
   }
   // Ikinci bagimsiz WHERE-predikatli DELETE yerine, SELECT'te GORULEN token'lari hedefler
-  // — aradaki surede yeni suresi dolan satirlarin dosyasiz silinmesini (TOCTOU) onler
-  // (kurumsal AI kod incelemesi, review.md #10). token 256-bit rastgele hex, IN(...) icin guvenli.
+  // — aradaki surede yeni suresi dolan satirlarin dosyasiz silinmesini (TOCTOU) onler. token 256-bit
+  // rastgele hex, IN(...) icin guvenli.
   //
   // PARCALI (2026-09-23): MSSQL bir sorguda en fazla 2100 parametre kabul eder ve
   // burada parametre sayisi = suresi dolmus satir sayisiydi. Temizlik bir sure

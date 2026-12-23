@@ -6,6 +6,7 @@ import { MagnifyingGlassIcon, ExclamationTriangleIcon } from '@heroicons/react/2
 import { opsxApi } from '@/api/opsxApi';
 import { tekTamEslesme } from '@/utils/derinBaglanti';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
+import AramaListesiNotu, { type AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 // ÖN-DOLUM (Application Hub derin bağlantısı, 2026-11-08): `initialSearch` arama kutusunu doldurur.
 // `autoSelectExact` açıksa İLK arama sonucunda liste TEK satırsa ve o satır aranan adın KENDİSİYSE
@@ -21,7 +22,7 @@ const AppSearchStep: React.FC<{
 }> = ({ onSelect, busy, initialSearch, autoSelectExact }) => {
   const [search, setSearch] = useState(initialSearch ?? '');
   const [apps, setApps] = useState<string[]>([]);
-  const [fallbackMode, setFallbackMode] = useState(false);
+  const [durum, setDurum] = useState<AramaDurumu>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [onDolumNotu, setOnDolumNotu] = useState<string | null>(null);
@@ -43,7 +44,7 @@ const AppSearchStep: React.FC<{
         .then((r) => {
           const liste = r.apps ?? [];
           setApps(liste);
-          setFallbackMode(!!r.fallbackMode);
+          setDurum(r);
           const hedef = otomatikRef.current;
           if (hedef === null) {
             return;
@@ -80,15 +81,7 @@ const AppSearchStep: React.FC<{
           <span>{onDolumNotu}</span>
         </div>
       )}
-      {fallbackMode && (
-        <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-          <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            Envanter veritabanına şu an erişilemiyor — son bilinen uygulama listesi (snapshot)
-            gösteriliyor.
-          </span>
-        </div>
-      )}
+      <AramaListesiNotu durum={durum} />
       <div className="relative">
         <MagnifyingGlassIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
@@ -100,6 +93,7 @@ const AppSearchStep: React.FC<{
             setSearch(e.target.value);
           }}
           placeholder="Uygulama adı ara..."
+          aria-label="Uygulama adı ara"
           className="w-full pl-9 pr-3 py-2.5 text-sm border border-[var(--border)] rounded-xl outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition"
         />
       </div>
@@ -107,6 +101,8 @@ const AppSearchStep: React.FC<{
       <div className="max-h-[70vh] overflow-y-auto border border-[var(--border)] rounded-xl divide-y divide-[var(--border)]">
         {loading ? (
           <p className="text-sm text-[var(--text-muted)] text-center py-6">Aranıyor...</p>
+        ) : error ? (
+          <p className="text-sm text-[var(--text-muted)] text-center py-6">Liste okunamadı.</p>
         ) : apps.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)] text-center py-6">Sonuç yok.</p>
         ) : (

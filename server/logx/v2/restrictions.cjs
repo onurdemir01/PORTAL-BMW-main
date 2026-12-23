@@ -110,8 +110,7 @@ async function queryWithGrants(buildSql, params) {
 }
 
 // Iki sirali sorgu yerine tek LEFT JOIN — kisitlama satiri yoksa r.id NULL doner (yani
-// hic satir donmez, varsayilan-acik); satir varsa grant eslesmesi ayni sorguda gelir
-// (kurumsal AI kod incelemesi, review.md #11).
+// hic satir donmez, varsayilan-acik); satir varsa grant eslesmesi ayni sorguda gelir.
 async function isAllowed(resourceType, resourceKey, user) {
   return (await evaluate(resourceType, resourceKey, user)).allowed;
 }

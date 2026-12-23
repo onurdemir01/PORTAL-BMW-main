@@ -14,7 +14,7 @@ const {
   isFromDb
 } = require('../db/env-overrides.cjs');
 // server/db/env-overrides.cjs ile PAYLASILAN tek desen — eskiden iki dosyada birebir kopya
-// tutuluyordu (kurumsal AI kod incelemesi, review.md #21); artik ikisi de bagimliliksiz
+// tutuluyordu; artik ikisi de bagimliliksiz
 // server/config/secret-pattern.cjs'i require eder, dongusel bagimlilik riski yok.
 const { SECRET_PATTERN } = require('../config/secret-pattern.cjs');
 const { oturumAyariHatasi } = require('../auth/oturum-ayarlari.cjs');

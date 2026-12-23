@@ -180,11 +180,15 @@ export default function SmartTicketsTab() {
       if (r.ok) {
         // Smart tarafindaki kaydi kapatan bir API ucu YOK - admin "hepsi bitti"
         // sanmasin diye bu, basari mesajinda ACIKCA soylenir.
-        toast.success(
-          r.smartRecordStillOpen
-            ? `Talep iptal edildi, otomasyon tetiklenmeyecek. Smart kaydı ${r.externalTicketId ? `#${r.externalTicketId} ` : ''}hâlâ açık — Smart ekranından ayrıca kapatın.`
-            : 'Talep iptal edildi.'
-        );
+        if (r.uyari) {
+          toast.warning(`Talep kapatıldı. ${r.uyari}`);
+        } else {
+          toast.success(
+            r.smartRecordStillOpen
+              ? `Talep iptal edildi, otomasyon tetiklenmeyecek. Smart kaydı ${r.externalTicketId ? `#${r.externalTicketId} ` : ''}hâlâ açık — Smart ekranından ayrıca kapatın.`
+              : 'Talep iptal edildi.'
+          );
+        }
         setCancelTarget(null);
         setCancelNote('');
         await load(offset);
@@ -446,14 +450,18 @@ export default function SmartTicketsTab() {
                           {t.jobId ? `#${t.jobId}` : '—'}
                         </td>
                         <td className="px-3 py-2 text-right">
-                          {t.status === 'PENDING' && (
+                          {['PENDING', 'LAUNCHING'].includes(t.status) && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setCancelTarget(t);
                                 setCancelNote('');
                               }}
-                              title="Onay beklemeden talebi iptal et — otomasyon tetiklenmez"
+                              title={
+                                t.status === 'PENDING'
+                                  ? 'Onay beklemeden talebi iptal et — otomasyon tetiklenmez'
+                                  : 'Başlatılırken takılmış talebi kapat'
+                              }
                               className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors whitespace-nowrap"
                             >
                               <XCircleIcon className="w-3.5 h-3.5" />
@@ -626,12 +634,21 @@ export default function SmartTicketsTab() {
 
                 <div className="flex gap-2 items-start bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
                   <ExclamationTriangleIcon className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-800">
-                    Bu işlem otomasyonun tetiklenmesini <b>kesin olarak</b> engeller — Smart
-                    sonradan onaylansa bile iş başlamaz. Ancak{' '}
-                    <b>Smart tarafındaki kayıt açık kalır</b>; Smart'ta iptal eden bir servis ucu
-                    bulunmadığı için o kaydı Smart ekranından ayrıca kapatmanız gerekir.
-                  </p>
+                  {cancelTarget.status === 'LAUNCHING' ? (
+                    <p className="text-xs text-amber-800">
+                      Onay gelmiş, iş başlatılırken Portal kapanmış ya da sonucu yazamamış olabilir.{' '}
+                      <b>İş AWX'te başlamış olabilir ve bu işlem onu durdurmaz</b>; önce AWX'te bu
+                      saatten sonra başlamış iş olup olmadığına bakın. Talep, 15 dakikadan uzun
+                      süredir bu durumdaysa kapatılabilir.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-amber-800">
+                      Bu işlem otomasyonun tetiklenmesini <b>kesin olarak</b> engeller — Smart
+                      sonradan onaylansa bile iş başlamaz. Ancak{' '}
+                      <b>Smart tarafındaki kayıt açık kalır</b>; Smart'ta iptal eden bir servis ucu
+                      bulunmadığı için o kaydı Smart ekranından ayrıca kapatmanız gerekir.
+                    </p>
+                  )}
                 </div>
 
                 <div>

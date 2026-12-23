@@ -2,7 +2,7 @@
 // server/data/user-roles.json). LDAP/local kimlik dogrulamasindan gelen rolu admin panelinden
 // manuel gecersiz kilmak icin (bkz. server/auth/index.cjs router.put("/roles/:username")).
 //
-// server/auth/index.cjs'ten ayristirildi (SRP — kurumsal AI kod incelemesi, review.md #14):
+// server/auth/index.cjs'ten ayristirildi:
 // bu dosya yalnizca db/index.cjs'e bagimlidir.
 'use strict';
 

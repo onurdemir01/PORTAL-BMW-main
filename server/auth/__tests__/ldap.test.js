@@ -48,7 +48,7 @@ function withEnv(vars, fn) {
 // kullanilmiyor bu fonksiyonlarda).
 const ldap = require('../ldap.cjs');
 
-// ── Finding 12: hardcoded admin/admin, user/user artik ASLA calismamali ──────────────────
+// ── hardcoded admin/admin, user/user artik ASLA calismamali ──────────────────
 test('authenticateLocal(): sifre env bossa (set edilmemis) hesap hicbir sifreyle eslesmez', () => {
   withEnv(
     { LOCAL_ADMIN_USER: 'admin', LOCAL_ADMIN_PASS: '', LOCAL_USER: 'user', LOCAL_USER_PASS: '' },
@@ -92,7 +92,7 @@ test('authenticateLocal(): dolu sifreyle bile YANLIS sifre reddedilir', () => {
   });
 });
 
-// ── Finding 8: LDAP grup eslemesi tam/DN-sonu esleme, iki-yonlu substring degil ──────────
+// ── LDAP grup eslemesi tam/DN-sonu esleme, iki-yonlu substring degil ──────────
 // determineRole export edilmiyor (internal) — authenticateLdap uzerinden dolayli test etmek
 // gercek LDAP baglantisi gerektirir; bu yuzden regex mantigini burada izole dogruluyoruz
 // (ldap.cjs'teki gercek satirla BIREBIR ayni ifade).

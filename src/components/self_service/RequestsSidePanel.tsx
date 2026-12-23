@@ -17,6 +17,7 @@ import {
 import { ansibleApi, type SmartTicketSummary } from '@/api/ansibleApi';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import { fmtDateTime as formatDate } from '@/utils/datetime';
+import { gorunurkenYokla } from '@/utils/gorunurkenYokla';
 import { SkeletonList } from '@/components/common/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import { NavLink } from 'react-router-dom';
@@ -250,31 +251,13 @@ export default function RequestsSidePanel() {
   // hic baslamiyordu; OpsX/ScaleX'ten acilan talep olay da yayinlamiyordu. Artik yoklama HER ZAMAN
   // (bekleyen varken 15 sn, yokken 60 sn; sekme gizliyken istek atilmaz) ve sekmeye donuldugunde
   // hemen tazelenir. Kullanici paneli acikca daraltmis olsa da (rozet sayisi icin) yoklanir.
+  useEffect(
+    () => gorunurkenYokla(load, tickets.some((t) => t.status === 'PENDING') ? 15_000 : 60_000),
+    [tickets, load]
+  );
   useEffect(() => {
-    const hasPending = tickets.some((t) => t.status === 'PENDING');
-    const timer = setInterval(
-      () => {
-        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-          return;
-        }
-        void load();
-      },
-      hasPending ? 15_000 : 60_000
-    );
-    return () => clearInterval(timer);
-  }, [tickets, load]);
-  useEffect(() => {
-    const gorundu = () => {
-      if (document.visibilityState === 'visible') {
-        void load();
-      }
-    };
-    document.addEventListener('visibilitychange', gorundu);
-    window.addEventListener('focus', gorundu);
-    return () => {
-      document.removeEventListener('visibilitychange', gorundu);
-      window.removeEventListener('focus', gorundu);
-    };
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
   }, [load]);
 
   // Ayni sekmede acilan talebi ANINDA yakala (yukaridaki 1. kanal).

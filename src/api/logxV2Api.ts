@@ -1,7 +1,6 @@
 // src/api/logxV2Api.ts — LogX v2 (güvenli dosya indirme yeniden tasarımı) API client.
 import { safeJson } from './http';
-// src/api/logxApi.ts (eski port-1111 proxy client'ı) ile İLGİSİZDİR — bu, tamamen ayrı,
-// dosya-indirmeye dayalı yeni akışın client'ıdır.
+import type { AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 const BASE = '/api/logx/v2';
 
@@ -175,7 +174,10 @@ export interface LogXv2Request {
   state: RequestState;
   input: Record<string, unknown> | null;
   discoveryResult:
-    LegacyDiscoveryResult | OcpNamespaceDiscoveryResult | Record<string, unknown> | null;
+    | LegacyDiscoveryResult
+    | OcpNamespaceDiscoveryResult
+    | Record<string, unknown>
+    | null;
   selectedFiles: { host: string; path: string }[] | null;
   errorMessage: string | null;
   createdAt: string;
@@ -244,7 +246,7 @@ export const logxV2Api = {
 
   searchLegacyApps: (search: string) =>
     fetch(`${BASE}/legacy/apps?search=${encodeURIComponent(search)}`).then((r) =>
-      json<{ ok: boolean; apps: string[]; fallbackMode: boolean }>(r)
+      json<{ ok: boolean; apps: string[] } & AramaDurumu>(r)
     ),
 
   /** `hosts` verilirse YALNIZ o sunucular taranır; boşsa uygulamanın tüm sunucuları

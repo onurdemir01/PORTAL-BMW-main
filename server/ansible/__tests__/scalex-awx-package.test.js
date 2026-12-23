@@ -228,20 +228,14 @@ test("S6 kesif survey'i portalin `/discover` anahtarlariyla uyumlu", () => {
   // bir ic fonksiyonun icinde uretiliyordu ve bu bekci onu HIC GORMUYORDU (sozluk
   // metninde gecmiyordu). `/discover` okumalari paralellesince sozluge tasindi.
   const YALNIZ_PORTAL = new Set(['scalex_live_probe_apps']);
-  const kesifGorevleri = [
-    '10_discover.yml',
-    '10_discover_batch.yml',
-    '10_discover_parallel.yml'
-  ].map((f) => read(path.join(APP, 'tasks', 'discovery', f)));
+  const kesif = read(path.join(APP, 'tasks', 'discovery', '10_discover.yml'));
   for (const k of YALNIZ_PORTAL) {
     assert.ok(block.includes(`${k}:`), `${k} artik gonderilmiyor — muafiyet listesinde olu satir`);
-    for (const [n, metin] of kesifGorevleri.entries()) {
-      assert.match(
-        metin,
-        new RegExp(`\\{\\{ ${k} \\| default\\(''\\) \\}\\}`),
-        `${k}: kesif gorevi #${n} degiskeni varsayilansiz okuyor — elle calistirma duser`
-      );
-    }
+    assert.match(
+      kesif,
+      new RegExp(`\\{\\{ ${k} \\| default\\(''\\) \\}\\}`),
+      `${k}: kesif degiskeni varsayilansiz okuyor — elle calistirma duser`
+    );
   }
   for (const k of [...block.matchAll(/([a-z_]+):/g)].map((m) => m[1])) {
     if (
@@ -683,6 +677,7 @@ function runDiscovery(mode, apps = '') {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: mode,
       CLUSTER: 'orocplab2',
@@ -757,6 +752,7 @@ function runDiscoveryCounting(appCount) {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'c1',
@@ -876,6 +872,7 @@ function runRawCounting(groupCount, mode = 'capabilities') {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: mode,
       CLUSTER: 'c1',
@@ -1068,6 +1065,7 @@ test('D4 keşif HICBIR MUTASYON komutu calistirmiyor', () => {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'c',
@@ -1193,24 +1191,24 @@ test('C2f kind_from_map: son satir sonundaki newline bozulma yaratmaz', () => {
   assert.equal(out, 'sts', 'son newline yuzunden son cift kayboldu');
 });
 
-// ── C3: VERSION / PACKAGE_VERSION / EXPECTED_PACKAGE_VERSION KILIT ───────────
-
-test('C3 VERSION, PACKAGE_VERSION ve EXPECTED_PACKAGE_VERSION ayni surumde', () => {
-  const version = read(path.join(APP, 'VERSION')).trim();
-  const runnerSrc = read(RUNNER);
-  const pkgMatch = runnerSrc.match(/^PACKAGE_VERSION="([^"]+)"/m);
-  assert.ok(pkgMatch, 'scalex_runner.sh icinde PACKAGE_VERSION tanimli degil');
-  const packageVersion = pkgMatch[1];
-  const expectedVersion = String(result.EXPECTED_PACKAGE_VERSION);
-  assert.equal(
-    packageVersion,
-    version,
-    `PACKAGE_VERSION (${packageVersion}) != VERSION (${version})`
+// ── C3: PAKET KIMLIGI ───────────────────────────────────────────────────────
+//
+// Paket AWX'e elle kopyalanir. Surum bes yerde yazar ve hepsi ayni olmali; manifest ozeti klasordeki BUTUN dosyalari
+// kapsar: 2026-09-04'te runner, 2026-09-06'da gorev dosyalari surum artmadan degismis, iki farkli paket ayni surumu
+// tasimisti. Ikisini de `preflight` (scripts/preflight.cjs) denetler; burada ayni denetim test takiminda kosar.
+test('C3 paketin surumu her yerde ayni, manifest butun dosyalarla guncel', () => {
+  const surum = String(result.EXPECTED_PACKAGE_VERSION);
+  const [gorev, sarmalayici] = ['tasks/09_run_on_jumps.yml', 'files/scalex_batch.sh'].map((d) =>
+    read(path.join(APP, d))
   );
-  assert.equal(
-    expectedVersion,
-    version,
-    `EXPECTED_PACKAGE_VERSION (${expectedVersion}) != VERSION (${version})`
+  assert.equal(read(path.join(APP, 'VERSION')).trim(), surum);
+  for (const metin of [read(RUNNER), sarmalayici]) {
+    assert.match(metin, new RegExp(`^PACKAGE_VERSION="${surum}"$`, 'm'));
+  }
+  assert.ok(gorev.includes(`'PACKAGE_VERSION="${surum}"'`), 'gorev dosyasi baska surum bekliyor');
+  assert.ok(
+    require('../../../scripts/playbook-rev.cjs').scalexGuncel(),
+    'ScaleX paketi degisti: surumu artirin, sonra `npm run playbook:rev` calistirin.'
   );
 });
 
@@ -1313,6 +1311,7 @@ function runDiscoveryWithStub(mutate) {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'c',
@@ -1488,47 +1487,6 @@ test("S8 `workload_kinds` survey'de SERBEST METIN ve opsiyonel", () => {
   assert.equal(q.default, '', 'varsayilani olursa AWX gonderilmeyen alana deger enjekte eder');
 });
 
-// ── S9: PAKET DEGISTIYSE SURUM DE ARTAR ─────────────────────────────────────
-//
-// C3 uc sayinin BIRBIRIYLE esit oldugunu kilitliyordu ama hepsi ayni anda YANLIS
-// olabilir: 2026-09-04'te runner'a dinamik tip kesfi eklendi (oc api-resources, WARN
-// satirina `resource=` alani, api_absent/no_permission ayriminin yeniden tanimlanmasi)
-// ve VERSION 3'te kaldi. Uc sayi da 3 oldugu icin C3 YESILDI — ama iki farkli paket
-// ayni surumu tasiyordu ve AWX'te eski v3 kosarken portal uyusmazlik goremiyordu.
-//
-// Bu bekci runner'in ICERIGINI surume baglar: dosya degistiyse ozet tutmaz, test
-// kizarir ve tek cikis yolu surumu artirip ozeti tazelemektir.
-test('S9 runner degistiyse VERSION artmis ve manifest tazelenmis olmali', () => {
-  const crypto = require('node:crypto');
-  const manifestPath = path.join(APP, 'PACKAGE_MANIFEST');
-  assert.ok(
-    fs.existsSync(manifestPath),
-    'PACKAGE_MANIFEST yok — surum ayrismasi yine sessiz kalir'
-  );
-
-  const manifest = read(manifestPath);
-  const declaredVersion = /^version=(.+)$/m.exec(manifest)?.[1]?.trim();
-  const declaredSha = /^runner_sha256=([0-9a-f]{64})$/m.exec(manifest)?.[1];
-  assert.ok(declaredVersion, 'manifest`te version yok');
-  assert.ok(declaredSha, 'manifest`te runner_sha256 yok');
-
-  assert.equal(
-    declaredVersion,
-    read(path.join(APP, 'VERSION')).trim(),
-    'manifest surumu VERSION dosyasiyla ayrismis'
-  );
-
-  const actualSha = crypto.createHash('sha256').update(fs.readFileSync(RUNNER)).digest('hex');
-  assert.equal(
-    actualSha,
-    declaredSha,
-    'scalex_runner.sh DEGISTI ama paket kimligi tazelenmedi. Yapilacak: ' +
-      'VERSION / PACKAGE_VERSION / EXPECTED_PACKAGE_VERSION uclusunu ARTIR, ' +
-      'sonra PACKAGE_MANIFEST icindeki runner_sha256`i yeni ozetle guncelle. ' +
-      'Aksi halde AWX`teki bayat kopya ayni surumu bildirir ve uyusmazlik gorunmez.'
-  );
-});
-
 // ── S10 — SURVEY SINIRLARI, PORTALIN URETEBILECEGI HER DEGERI KAPSAMALI ─────
 //
 // 2026-09-18 denetimi: survey `verify_fail_seconds` icin `max: 3600` diyordu ama
@@ -1598,6 +1556,7 @@ function runDiscoveryRaw(overrides) {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'orocplab2',
@@ -1720,6 +1679,17 @@ test('T2b namespace dogrulamasi duruyor — gecersiz ad hala reddedilir', () => 
   );
 });
 
+// ── T3: GIRISIN SONUCU `oc`NIN KENDI KODUDUR ────────────────────────────────
+//
+// Parola `oc login`e borudan gider ve betikte `pipefail` acik. `oc` girdiyi tuketmeden biterse yazan taraf duser;
+// basarili giris o zaman arada bir "login failed" sayiliyordu (yalniz yuk altinda goruldu). Boru tamponundan (64 KB)
+// uzun girdi ayni durumu her kosuda uretir.
+test('T3 parolayi okumadan biten basarili giris basarili sayilir', () => {
+  const out = runDiscoveryRaw({ OCP_PASSWORD: sahteSir().padEnd(100_000, 'x') });
+  assert.doesNotMatch(out, /;LOGIN;FAIL;/);
+  assert.match(out, /;WORKLOAD_KIND;OK;/, 'giristen sonra kesif yapilmadi');
+});
+
 // ── T1d: ALANLAR GERCEKTEN OLCULUYOR (SABIT DEGIL) ──────────────────────────
 //
 // KORLUK PANZEHIRI — bu bekci bir mutasyon turunda dogdu: `setup_ms=0` diye
@@ -1760,6 +1730,7 @@ test('T1d setup ve kesif sureleri GERCEK gecen sureyi olcuyor', () => {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'c1',
@@ -1806,6 +1777,7 @@ function kesifCagrilari({ extraKinds = '', scanned = 'no', nsList = '', mutate =
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'workloads',
       CLUSTER: 'c',
@@ -2230,6 +2202,7 @@ test('H3b `capabilities` `apps` grubunun tiplerini ekstra diye YAYINLAMAZ', () =
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: dir,
       SCALEX_PHASE: 'discover',
       DISCOVERY_MODE: 'capabilities',
       CLUSTER: 'c1',
@@ -2353,6 +2326,7 @@ test('H7 kesifte curl yalnizca login dusunce kosar (teshis korunur)', () => {
       env: {
         ...process.env,
         PATH: `${dir}:${process.env.PATH}`,
+        HOME: dir,
         SCALEX_PHASE: 'discover',
         DISCOVERY_MODE: 'workloads',
         CLUSTER: 'c',

@@ -25,6 +25,7 @@ const store = require('./store.cjs');
 const client = require('./client.cjs');
 const { getConfig, isConfigured } = require('./config.cjs');
 const { talepSonTarihi, pencereBekliyorMu } = require('./deadline.cjs');
+const { bitir, kapaniyor } = require('../util/kapanis.cjs');
 
 let _timer = null;
 // (ticket) => Promise<{ jobId }> — runner.cjs'in gercek AWX launch fonksiyonu
@@ -64,6 +65,61 @@ async function syncOcoRecord(ticket, outcome) {
       e.message
     );
   }
+}
+
+/**
+ * Sahiplenilmis (LAUNCHING) talebi baslatir ve sonucunu yazar. Baslatma hatasi ERROR'dur; is basladiktan SONRAKI yazma
+ * hatasi degildir: is kosarken "baslatilamadi" yazmak ona bagli kilitleri biraktirir, isi ikinci kez kosturtur.
+ * Yazilamayan talep LAUNCHING kalir, 15 dk sonra yonetici kapatabilir.
+ */
+async function tetikle(ticket, smartStateName) {
+  let sonuc;
+  try {
+    // IKI turlu (2026-09-22): is hemen tetiklendi (jobId) ya da OCO kesinti penceresine zamanlandi (scheduled) —
+    // ikincisinde job numarasi yok, bilet "SCHEDULED" kapanir ve OCO kaydi zamanlanmis olarak kalir.
+    sonuc = (await _onApproved(ticket)) || {};
+  } catch (e) {
+    await store
+      .markState(ticket.id, {
+        status: 'ERROR',
+        smartStateName,
+        errorMessage: e.message,
+        resolved: true,
+        expected: 'LAUNCHING'
+      })
+      .catch(() => {});
+    await syncOcoRecord(ticket, {
+      status: 'FAILED',
+      message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`
+    });
+    console.warn(`[Smart] ticket #${ticket.id} onaylandi ama launch basarisiz:`, e.message);
+    return;
+  }
+  const { jobId, scheduled, runAtText, awxScheduleId } = sonuc;
+  const olan = scheduled
+    ? `is ${runAtText || ''} zamanlandi (AWX schedule ${awxScheduleId || '?'})`
+    : `AWX job #${jobId} tetiklendi`;
+  try {
+    await store.markState(ticket.id, {
+      ...(scheduled
+        ? {
+            status: 'SCHEDULED',
+            errorMessage:
+              `Onay alındı; iş ${runAtText || 'kesinti penceresine'} zamanlandı` +
+              (awxScheduleId ? ` (AWX schedule #${awxScheduleId}).` : '.')
+          }
+        : { status: 'LAUNCHED', awxJobId: jobId }),
+      smartStateName,
+      resolved: true,
+      expected: 'LAUNCHING'
+    });
+  } catch (e) {
+    console.error(`[Smart] ticket #${ticket.id}: ${olan} ama talep yazilamadi:`, e.message);
+  }
+  if (!scheduled) {
+    await syncOcoRecord(ticket, { launched: true, jobId });
+  }
+  console.log(`[Smart] ticket #${ticket.id} onaylandi -> ${olan}.`);
 }
 
 /** Talebin bagli oldugu zamanlama kaydi iptal edilmis mi? Kayit okunamazsa FIRLATIR. */
@@ -111,6 +167,9 @@ async function _tickBody() {
   }
 
   for (const ticket of pending) {
+    if (kapaniyor()) {
+      return;
+    }
     // SURE SINIRI EN BASTA kontrol edilir: suresi dolmus bir talep, Smart o sirada
     // "Tamamlandi" donse BILE asagidaki launch blogunа HIC ULASMAZ (continue). TIMEOUT
     // yazildiktan sonra listPending() yalnizca status='PENDING' dondurdugu icin talep
@@ -236,11 +295,19 @@ async function _tickBody() {
       }
       // SAHIPLEN, SONRA TETIKLE. `checkTicketStatus` ag uzerinde bekledi; bu arada
       // kullanici iptal etmis olabilir. Claim'i kaybedersek is TETIKLENMEZ.
-      const claimed = await store.claimForLaunch(ticket.id).catch((e) => {
-        console.warn(`[Smart] ticket #${ticket.id} claim edilemedi:`, e.message);
-        return null;
-      });
-      if (!claimed) {
+      await bitir(async () => {
+        let claimed;
+        try {
+          claimed = await store.claimForLaunch(ticket.id);
+        } catch (e) {
+          // Yazma hatasi "talep iptal edilmis" demek degildir: kayitlara dokunulmaz, sonraki tur yeniden dener.
+          console.warn(`[Smart] ticket #${ticket.id} claim edilemedi:`, e.message);
+          return;
+        }
+        if (claimed) {
+          await tetikle(ticket, status.stateName);
+          return;
+        }
         await syncOcoRecord(ticket, {
           status: 'CANCELLED',
           message: 'Onay geldi ama talep bu arada iptal edilmisti — is tetiklenmedi.'
@@ -248,55 +315,7 @@ async function _tickBody() {
         console.log(
           `[Smart] ticket #${ticket.id} onaylandi ama artik PENDING degil (iptal edilmis olabilir) — TETIKLENMEDI.`
         );
-        continue;
-      }
-
-      try {
-        // Sonuc IKI turlu olabilir (2026-09-22): is hemen tetiklendi (jobId) ya da OCO
-        // kesinti penceresine zamanlandi (scheduled: true) — ikincisinde job numarasi yok,
-        // bilet "SCHEDULED" olarak kapanir ve OCO kaydi zamanlanmis olarak kalir.
-        const outcome = (await _onApproved(ticket)) || {};
-        const { jobId } = outcome;
-        if (outcome.scheduled) {
-          await store.markState(ticket.id, {
-            status: 'SCHEDULED',
-            smartStateName: status.stateName,
-            errorMessage:
-              `Onay alındı; iş ${outcome.runAtText || 'kesinti penceresine'} zamanlandı` +
-              (outcome.awxScheduleId ? ` (AWX schedule #${outcome.awxScheduleId}).` : '.'),
-            resolved: true,
-            expected: 'LAUNCHING'
-          });
-          console.log(
-            `[Smart] ticket #${ticket.id} onaylandi -> is ${outcome.runAtText || ''} zamanlandi (AWX schedule ${outcome.awxScheduleId || '?'}).`
-          );
-          continue;
-        }
-        await store.markState(ticket.id, {
-          status: 'LAUNCHED',
-          smartStateName: status.stateName,
-          awxJobId: jobId,
-          resolved: true,
-          expected: 'LAUNCHING'
-        });
-        await syncOcoRecord(ticket, { launched: true, jobId });
-        console.log(`[Smart] ticket #${ticket.id} onaylandi -> AWX job #${jobId} tetiklendi.`);
-      } catch (e) {
-        await store
-          .markState(ticket.id, {
-            status: 'ERROR',
-            smartStateName: status.stateName,
-            errorMessage: e.message,
-            resolved: true,
-            expected: 'LAUNCHING'
-          })
-          .catch(() => {});
-        await syncOcoRecord(ticket, {
-          status: 'FAILED',
-          message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`
-        });
-        console.warn(`[Smart] ticket #${ticket.id} onaylandi ama launch basarisiz:`, e.message);
-      }
+      });
       continue;
     }
 

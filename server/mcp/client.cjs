@@ -314,8 +314,7 @@ function createMcpClient({
   }
 
   // Eszamanli cagirlar busy-wait polling yerine AYNI in-flight promise'i paylasir —
-  // event-loop'u 100ms araliklarla mesgul etmeden bekler (kurumsal AI kod incelemesi,
-  // review.md #8).
+  // event-loop'u 100ms araliklarla mesgul etmeden bekler.
   async function getClient() {
     // Adres ortam ayarindan gelir (kurum adresi koda yazilmaz); yoksa baglanti DENENMEZ, acik hata.
     if (!String(url || '').trim()) {

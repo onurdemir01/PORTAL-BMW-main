@@ -10,6 +10,7 @@
 'use strict';
 
 const db = require('../db/index.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 /** Grup dizisini JSON'a cevirir; bilgi yoksa `null` (bos dizi DEGIL). */
 function gruplariYaz(groups) {
@@ -310,13 +311,16 @@ async function claimForLaunch(id) {
 
 // Sonuc yazimlari LAUNCHING'e kosullu: arada admin iptali geldiyse (adminCancel
 // LAUNCHING'i de kapsar) 0 satir etkilenir ve cagiran bunu GORUR — sessizce ezmez.
+// Is o sirada baslamistir: yazma hatasinda birkac kez denenir.
 async function markLaunched(id, awxJobId) {
-  const { rows } = await db.query(
-    `UPDATE oco_scheduled_launches
+  const { rows } = await tekrarDene(() =>
+    db.query(
+      `UPDATE oco_scheduled_launches
         SET status = 'LAUNCHED', awx_job_id = $2, updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'LAUNCHING'`,
-    [id, awxJobId]
+      [id, awxJobId]
+    )
   );
   return rows.length > 0;
 }
@@ -327,17 +331,19 @@ async function markLaunched(id, awxJobId) {
 // gosteriyor ama ortada job YOK. Bilet 15 dk icinde onaylanmazsa sessizce oluyordu ve
 // ekranda hicbir sey degismiyordu. Artik kendi durumu var.
 async function markPendingApproval(id, { smartTicketId, externalTicketId }) {
-  const { rows } = await db.query(
-    `UPDATE oco_scheduled_launches
+  const { rows } = await tekrarDene(() =>
+    db.query(
+      `UPDATE oco_scheduled_launches
         SET status = 'PENDING_APPROVAL', smart_ticket_id = $2,
             error_message = $3, updated_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'LAUNCHING'`,
-    [
-      id,
-      smartTicketId ?? null,
-      `Kesinti saati geldi; Smart onay talebi acildi (#${externalTicketId || '?'}). Is, onay gelince tetiklenecek.`
-    ]
+      [
+        id,
+        smartTicketId ?? null,
+        `Kesinti saati geldi; Smart onay talebi acildi (#${externalTicketId || '?'}). Is, onay gelince tetiklenecek.`
+      ]
+    )
   );
   return rows.length > 0;
 }

@@ -212,6 +212,7 @@ function kostur(senaryo, { runner = RUNNER, pathEk = null } = {}) {
     env: {
       ...process.env,
       PATH: kabukPath(pathEk, dir),
+      HOME: posixYol(dir),
       SAHTE_OC_MODEL: modelYolu,
       SAHTE_OC_LOG: log,
       SCALEX_PHASE: 'discover',

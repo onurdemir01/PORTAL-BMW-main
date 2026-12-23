@@ -78,42 +78,13 @@
               GROUP={{ scope_key_effective }} CLUSTER_MODE={{ oc_cluster_mode }} CLUSTERS={{ cluster_list | join(',') }}
               CATALOG={{ catalog_source }} CLUSTER_SOURCE={{ _cluster_source }} HPA_PIN={{ hpa_pin_effective | string | lower }}
 
-        # ── CLUSTER'LAR PARALEL ya da SERI ─────────────────────────────────
-        # Varsayilan: jump basina TEK SSH turu (`tasks/12_run_phase_batch.yml`).
-        # Geri donusler: `scalex_phase_transport: async` -> onceki paralel yol
-        # (`tasks/11_run_phase_parallel.yml`); `scalex_parallel_clusters: false`
-        # -> seri yol. Uc yol da AYNI satir tamponlarina (`_precheck_rows` /
-        # `_execute_rows`) yazar ve birbirini dislar (bekci L8).
-        #
-        # GUVENLIK SIRASI: precheck gorevi TUM cluster'lar bitmeden donmez;
-        # asagidaki STRICT MODE karari ve execute ondan SONRA gelir.
-        # TEK TUR (varsayilan): jump basina bir SSH oturumu, runner STDIN ile.
-        - name: "PRECHECK | Validate every target before mutation (one session per jump server)"
-          ansible.builtin.include_tasks: tasks/12_run_phase_batch.yml
-          vars:
-            scalex_phase: precheck
-            _phase_async_seconds: 900
-          when: phase_transport_effective == 'batch'
-
-        - name: "PRECHECK | Validate every target before mutation (parallel)"
-          ansible.builtin.include_tasks: tasks/11_run_phase_parallel.yml
-          vars:
-            scalex_phase: precheck
-            _phase_runner_path: "/tmp/scalex_runner_{{ job_id }}_precheck.sh"
-            _phase_async_seconds: 900
-          when:
-            - phase_parallel_effective | bool
-            - phase_transport_effective == 'async'
-
+        # GUVENLIK SIRASI: precheck gorevi BUTUN cluster'lar bitmeden donmez; STRICT MODE karari ve execute ondan
+        # SONRA gelir. Iki faz da jump basina tek SSH turuyla kosar (tasks/09_run_on_jumps.yml).
         - name: "PRECHECK | Validate every target before mutation"
           ansible.builtin.include_tasks: tasks/10_run_phase.yml
-          loop: "{{ target_matrix }}"
-          loop_control:
-            loop_var: scalex_target
-            label: "{{ scalex_target.cluster }} via {{ scalex_target.physical_host }}"
           vars:
             scalex_phase: precheck
-          when: not (phase_parallel_effective | bool)
+            _phase_async_seconds: 900
 
         - name: "Count precheck failures"
           ansible.builtin.set_fact:
@@ -144,40 +115,14 @@
 
         # Async butcesi dogrulamanin FAIL esiginden GENIS olmali: dar bir tavan,
         # mesru olarak uzun suren bir kapatmayi "zaman asimi" diye FAIL gosterirdi.
-        - name: "EXECUTE | Apply verified operations (one session per jump server)"
-          ansible.builtin.include_tasks: tasks/12_run_phase_batch.yml
-          vars:
-            scalex_phase: execute
-            _phase_async_seconds: "{{ [(verify_fail_seconds_effective | int) + 900, 600] | max }}"
-          when:
-            - execution_mode_effective == 'apply'
-            - not _strict_blocked
-            - phase_transport_effective == 'batch'
-
-        - name: "EXECUTE | Apply verified operations in parallel"
-          ansible.builtin.include_tasks: tasks/11_run_phase_parallel.yml
-          vars:
-            scalex_phase: execute
-            _phase_runner_path: "/tmp/scalex_runner_{{ job_id }}_execute.sh"
-            _phase_async_seconds: "{{ [(verify_fail_seconds_effective | int) + 900, 600] | max }}"
-          when:
-            - execution_mode_effective == 'apply'
-            - not _strict_blocked
-            - phase_parallel_effective | bool
-            - phase_transport_effective == 'async'
-
-        - name: "EXECUTE | Apply verified operations serially"
+        - name: "EXECUTE | Apply verified operations"
           ansible.builtin.include_tasks: tasks/10_run_phase.yml
-          loop: "{{ target_matrix }}"
-          loop_control:
-            loop_var: scalex_target
-            label: "{{ scalex_target.cluster }} via {{ scalex_target.physical_host }}"
           vars:
             scalex_phase: execute
+            _phase_async_seconds: "{{ [(verify_fail_seconds_effective | int) + 900, 600] | max }}"
           when:
             - execution_mode_effective == 'apply'
             - not _strict_blocked
-            - not (phase_parallel_effective | bool)
 
         - name: "Build consolidated report"
           ansible.builtin.include_tasks: tasks/20_build_report.yml

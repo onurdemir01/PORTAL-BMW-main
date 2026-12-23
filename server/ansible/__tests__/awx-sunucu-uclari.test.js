@@ -341,7 +341,7 @@ test('AS4 durum degisikligi: korumalar, kapatma, etkinlestirme', async (t) => {
   satirlar = tabanSatirlar();
 });
 
-test('AS5 son isler: kurum ayari onekli sunucu tercih edilir', async () => {
+test('AS5 son isler: kurum ayari onekli sunucu tercih edilir; 10 sn icinde AWX yeniden sorulmaz', async (test) => {
   satirlar = tabanSatirlar();
   await cagir('post /api/ansible/awx-servers/:no/durum', {
     params: { no: '2' },
@@ -355,7 +355,11 @@ test('AS5 son isler: kurum ayari onekli sunucu tercih edilir', async () => {
   // Kurum ayarinda onek yoksa geri dusme: tum sunucular sorulur.
   process.env.KURUM_AYAR_DOSYASI = path.join(__dirname, 'yok-kurum-ayari.json');
   try {
-    const t = await cagir('get /api/ansible/awx/recent-jobs');
+    let t = await cagir('get /api/ansible/awx/recent-jobs');
+    assert.deepEqual(t.body, r.body, 'yanit 10 sn paylasilmadi');
+    const simdi = Date.now();
+    test.mock.method(Date, 'now', () => simdi + 10_001);
+    t = await cagir('get /api/ansible/awx/recent-jobs');
     assert.equal(t.status, 200, JSON.stringify(t.body));
     assert.ok(t.body.servers.length > 1, 'onek yokken yalniz bir sunucu soruldu');
   } finally {

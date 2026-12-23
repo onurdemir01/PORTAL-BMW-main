@@ -1,8 +1,8 @@
 // server/ai-analyst/__tests__/history.test.js — server/ai-analyst/history.cjs icin
 // db.query t.mock.method ile sahtelenip yazilan SQL/paramlar dogrulanir (gercek MSSQL
 // GEREKMEZ) — bkz. server/logx/v2/__tests__/persistence.test.js ile ayni desen.
-// Kurumsal AI kod incelemesi bulgu #9 (SQL string interpolasyonu), #14 (appendMessage
-// round-trip sayisi), #28 (ham OUTPUT INSERTED yerine RETURNING) icin regresyon kilidi.
+// Regresyon kilidi: SQL string interpolasyonu, appendMessage round-trip sayisi, ham OUTPUT
+// INSERTED yerine RETURNING.
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const db = require('../../db/index.cjs');
 const history = require('../history.cjs');
 
-// ── Finding 28: createConversation adaptorun RETURNING sozdizimini kullanmali ──────────────
+// ── createConversation adaptorun RETURNING sozdizimini kullanmali ──────────────
 test('createConversation(): RETURNING id kullanilir, ham OUTPUT INSERTED DEGIL', async (t) => {
   let captured = null;
   t.mock.method(db, 'query', async (sql, params) => {
@@ -30,7 +30,7 @@ test('createConversation(): RETURNING id kullanilir, ham OUTPUT INSERTED DEGIL',
   assert.equal(captured.params[0], 'jdoe', 'username lowercase saklanir');
 });
 
-// ── Finding 14: appendMessage TEK db.query cagrisinda (multi-statement batch) yapilmali ───
+// ── appendMessage TEK db.query cagrisinda (multi-statement batch) yapilmali ───
 test('appendMessage(): INSERT+UPDATE tek db.query cagrisinda (2 round-trip degil 1)', async (t) => {
   let callCount = 0;
   let captured = null;
@@ -47,7 +47,7 @@ test('appendMessage(): INSERT+UPDATE tek db.query cagrisinda (2 round-trip degil
   assert.equal(captured.params[0], 7);
 });
 
-// ── Finding 9: usageSummary days parametre olarak gecmeli, string interpolasyonu DEGIL ────
+// ── usageSummary days parametre olarak gecmeli, string interpolasyonu DEGIL ────
 test('usageSummary(): days SQL metnine gomulmez, baglanmis parametre olarak gecer', async (t) => {
   let captured = null;
   t.mock.method(db, 'query', async (sql, params) => {

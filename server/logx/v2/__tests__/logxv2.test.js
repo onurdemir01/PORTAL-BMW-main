@@ -214,8 +214,8 @@ test('restrictions.isAllowed(): kısıtlama satırı YOKSA varsayılan olarak he
   assert.equal(allowed, true);
 });
 
-// isAllowed artik iki sirali sorgu yerine TEK LEFT JOIN sorgusu kullanir (kurumsal AI
-// kod incelemesi, review.md #11) — kisitlama satiri var ama bu kullanici icin grant
+// isAllowed artik iki sirali sorgu yerine TEK LEFT JOIN sorgusu kullanir — kisitlama satiri var ama bu
+// kullanici icin grant
 // eslesmemisse LEFT JOIN 'g.username' NULL doner (satir yine de gelir, cunku WHERE
 // yalniz 'r' tarafini filtreler).
 test('restrictions.isAllowed(): kısıtlama VARSA ve kullanıcı grant listesinde DEĞİLSE reddedilir', async (t) => {
@@ -506,7 +506,6 @@ test('ocp.selectClusters(): hicbir jump server cozulemezse job hic launch edilme
 });
 
 // ── requests.cjs expireOldRequests() — N+1 UPDATE yerine tek toplu UPDATE ─────
-// (kurumsal AI kod incelemesi, review.md #9)
 
 test('requests.expireOldRequests(): 3 suresi dolmus istek icin dosya silme per-row, state UPDATE TEK sorgu', async (t) => {
   const queryMock = t.mock.method(db, 'query', async (sql) => {
@@ -565,7 +564,6 @@ test('requests.expireOldRequests(): hic suresi dolmus istek yoksa UPDATE hic cal
 });
 
 // ── downloads.cjs cleanupExpiredDownloads() — token-hedefli DELETE (TOCTOU fix) ─
-// (kurumsal AI kod incelemesi, review.md #10)
 
 test("downloads.cleanupExpiredDownloads(): SELECT ile gorulen token'lar DELETE...IN(...) ile hedeflenir", async (t) => {
   const queryMock = t.mock.method(db, 'query', async (sql) => {

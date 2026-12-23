@@ -75,8 +75,7 @@ async function handleIngestRoute(req, res) {
   // Yalniz KENDI fallback dizinimize, KENDI belirledigimiz (basename'lenmis) filename ile yaz.
   // fallback_dir bugun icin her zaman fallbackDir()'in sunucu-taraf sabit degeri (bkz.
   // issueIngestToken) — istismar edilebilir bir yol yok, ama savunma-derinligi olarak
-  // downloads.cjs'deki staging-root kontrolu burada da uygulanir (kurumsal AI kod
-  // incelemesi, review.md #6).
+  // downloads.cjs'deki staging-root kontrolu burada da uygulanir.
   const destDir = path.resolve(rec.fallback_dir);
   if (!isUnderStagingRoot(destDir)) {
     return res.status(403).json({ ok: false, message: 'Geçersiz hedef dizin.' });
@@ -109,7 +108,7 @@ async function handleIngestRoute(req, res) {
 
   // Yalniz ZIP arsivlerine izin verilir (issueIngestToken hep .zip filename uretiyor —
   // bkz. legacy.cjs/ocp.cjs). Ilk birkac byte biriktirilip magic number dogrulanir;
-  // Content-Type header'ina guvenilmez (kurumsal AI kod incelemesi, review.md #5).
+  // Content-Type header'ina guvenilmez.
   req.on('data', (chunk) => {
     bytes += chunk.length;
     if (bytes > MAX_INGEST_BYTES) {

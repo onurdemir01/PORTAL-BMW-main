@@ -2,7 +2,7 @@
 // route'lari + requireAuth/requireAdmin guard'lari (/api/auth). Rol-override CRUD'u
 // (roles-routes.cjs → /api/roles), sayfa/element gorunurlugu (visibility-routes.cjs →
 // /api/visibility) ve cevrimici-kullanici+avatar (presence-routes.cjs → /api/users) ayri
-// router modullerine ayristirildi (SRP — kurumsal AI kod incelemesi, review.md #19): eskiden
+// router modullerine ayristirildi: eskiden
 // hepsi ayni ~430 satirlik dosyada, ayni /api/auth mount noktasinda yasiyordu. Disa donuk
 // sozlesme (requireAuth/requireAdmin/getRequestUser/getRequestRole) DEGISMEDI — initAuth(app)
 // hala TEK cagridir, yalniz kendi icinde 4 alt-router'i sirayla mount eder.
@@ -150,12 +150,8 @@ function initAuth(app) {
       // Sifre KIRPILMAZ: bosluk sifrenin parcasi olabilir.
       const user = await authenticate(girdi.username, password, girdi.lookup);
       loginThrottle.basariKaydet(girdi.username);
-      // NOT: eskiden burada LogX'in kendi LDAP oturumunu acabilmesi icin kullanicinin
-      // sifresi bellekte (sifreli) 8 saat cache'leniyordu (server/auth/cred-cache.cjs) —
-      // hicbir gercek tuketicisi olmadigi icin kaldirildi (kurumsal AI kod incelemesi,
-      // review.md #15 — riski azaltmak yerine ortadan kaldirmak). LogX'in kendi LDAP
-      // baglantisina ileride gercekten ihtiyac duyulursa, KULLANICI sifresini cache'lemek
-      // yerine ayri bir servis hesabi (LOGX_LDAP_BIND_DN/LOGX_LDAP_BIND_PASS) kullanilmali.
+      // Kullanicinin sifresi hicbir yerde SAKLANMAZ. LogX'e kendi LDAP baglantisi gerekirse
+      // ayri bir servis hesabi kullanilir.
 
       // Manuel role override kontrolu (admin panel uzerinden atanmis)
       const override = await roleStore.getRoleOverride(user.username);

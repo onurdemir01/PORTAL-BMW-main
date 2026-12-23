@@ -19,7 +19,7 @@ interface AssetInfo {
   sizeBytes: number;
   updatedAt: string | null;
   updatedBy: string | null;
-  dataUrl: string;
+  url: string;
 }
 
 interface Limits {
@@ -168,7 +168,7 @@ function ImageAssetEditor({
         >
           {asset ? (
             <img
-              src={asset.dataUrl}
+              src={asset.url}
               alt="Mevcut görsel"
               style={{ maxWidth: previewBox, maxHeight: previewBox }}
             />

@@ -5,9 +5,7 @@
 //
 // BU DOSYA, Ansible tarafındaki bmw_automation_folder/crypto_hub/vars/tenants.yml ile AYNI
 // olmak zorundadır. Ayrışırlarsa ekran bir ortamı gösterir, iş başka bir cluster'a bağlanır —
-// yani en tehlikeli hata sınıfı. Bekçi (src/__tests__/crypto-hub-tenants.test.js) iki
-// listeyi karşılaştırır; Ansible deposu bu makinede yoksa test o karşılaştırmayı ATLAR ama
-// kataloğun kendi tutarlılığını yine de doğrular.
+// yani en tehlikeli hata sınıfı. O dosya başka bir depoda olduğu için karşılaştırma ELLEDİR.
 //
 // ANKARA AYRI ORTAM (kullanıcı kararı): odocpankprod1 envanterde tanımlı değil, runbook'larda
 // geçiyor; Hub'da "Production (Ankara)" olarak ayrı ortam görünür.

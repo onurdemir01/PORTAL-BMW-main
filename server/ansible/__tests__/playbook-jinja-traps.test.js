@@ -42,7 +42,7 @@ const path = require('node:path');
 // YOLLAR TEK KAYNAKTAN (server/ansible/paths.cjs). Agac AWX'in `bmw_portal/`
 // yapisinin aynasi oldugu icin duz `readdirSync` ARTIK YETMEZ: alt klasorlerdeki
 // playbook'lar sessizce kontrol disi kalirdi.
-const { allPlaybookFiles } = require('../paths.cjs');
+const { AWX_TREE, allPlaybookFiles } = require('../paths.cjs');
 // Mutlak yollar; `read()` bunlari dogrudan okur.
 const FILES = allPlaybookFiles();
 // Agac artik ic ice; toplayici MUTLAK yol donduruyor. Basename ile karsilastiran
@@ -103,35 +103,40 @@ test('TUZAK 1: katlamali skalerde `{% set %}` bosluk denetimi ZORUNLU', () => {
   );
 });
 
-test('TUZAK 2: parola tasiyan gorevde `no_log` var', () => {
-  // `oc login --password=...` iceren her gorev no_log tasimali. no_log'u KALDIRMAK
-  // cluster parolalarini AWX job ciktisina dokerdi — bu, kullanicinin acik kuralidir.
-  const offenders = [];
-  for (const f of FILES) {
-    // YORUMLAR ATILIR (TUZAK 1 ile ayni standart). Bekci ham kaynagi okuyordu ve
-    // bir DUZELTMENIN ACIKLAMASINDA gecen `oc login --password=''` cumlesini
-    // GOREV sanip yanlis yere kirmizi dondu (2026-09-07). Parolayi gercekten
-    // tasiyan satir bir yorum satiri olamaz; olcut CALISAN metin olmali.
-    // Kural GEVSEMEDI: `--password=` gecen her GOREV hala no_log tasimak zorunda.
-    const src = codeOnly(read(f));
-    if (!/--password=/.test(src)) {
-      continue;
-    }
-    // Gorev bloklarini kabaca ayir; parola gecen blokta no_log aranir.
-    const tasks = src.split(/\n(?=\s*-\s+name:)/);
-    for (const t of tasks) {
-      if (/--password=/.test(t) && !/no_log:\s*true/.test(t)) {
-        offenders.push(`${f}: ${(t.match(/name:\s*"?([^"\n]+)/) || [])[1] || '?'}`);
-      }
-    }
-  }
-  assert.deepEqual(offenders, [], 'parola AWX ciktisina sizabilir:\n' + offenders.join('\n'));
-});
-
-test('TUZAK 2a: parola komut satirina kabuk degiskeninden verilir', () => {
-  // Deger, komutun metninde ve kabugun hata iletilerinde gecmez; yalniz degiskenin adi gorunur.
-  const sablonlu = FILES.filter((f) => /--password=["']?\{\{/.test(codeOnly(read(f))));
-  assert.deepEqual(sablonlu, []);
+test('TUZAK 2: parola komut satirina, ortama ve gorev metnine yazilmaz; tasiyan gorev no_log', () => {
+  // Komut satirini sunucudaki herkes surec listesinde gorur. `shell` betigin metnini, Ansible ortam degiskenlerini komut
+  // satirinda tasir; arka plan isi metni sonuc dosyasina da yazar. Parola hem betige hem `oc login`e STDIN'den gider.
+  const dosyalar = fs
+    .readdirSync(AWX_TREE, { recursive: true })
+    .filter((f) => /\.(sh|ya?ml)$/.test(f))
+    .map((f) => path.join(AWX_TREE, f));
+  const yasak = [
+    /--password\b/,
+    / login\b(?:[^\n]|\\\n)*\s-p\b/,
+    /^\s*\w+=["']?\{\{[^}]*(?:parola|password)/m,
+    /^\s*\w*PASS(?:WORD)?:/m
+  ];
+  const kod = dosyalar.map((f) => [path.relative(AWX_TREE, f), codeOnly(read(f))]);
+  assert.deepEqual(
+    kod.filter(([, src]) => yasak.some((desen) => desen.test(src))).map(([f]) => f),
+    []
+  );
+  const gorevler = kod.flatMap(([f, src]) => src.split(/\n(?=\s*-\s+name:)/).map((g) => [f, g]));
+  const stdinli = gorevler.filter(([, g]) => /^\s+stdin:/m.test(g));
+  assert.ok(stdinli.length >= 10, `stdin alan gorev sayisi ${stdinli.length}: denetim kor`);
+  // Gorevin sonucu stdin degerini tasiyabilir (ansible-core 2.18 ve oncesi). Uzerinde donen gorevin olayi ogeyi
+  // AWX is kaydina yazar: o da no_log tasir (sira numarasi uzerinde donen tasimaz).
+  const kayitlar = stdinli.map(([f, g]) => [f, /^\s+register:\s*(\w+)/m.exec(g)?.[1]]);
+  const donen = gorevler.filter(([f, g]) =>
+    kayitlar.some(
+      ([kf, ad]) => kf === f && new RegExp(`loop:\\s*"\\{\\{\\s*${ad}\\.results`).test(g)
+    )
+  );
+  assert.ok(donen.length >= 3, `sonuc uzerinde donen gorev sayisi ${donen.length}: denetim kor`);
+  assert.deepEqual(
+    [...stdinli, ...donen].filter(([, g]) => !/no_log:\s*true/.test(g)).map(([f]) => f),
+    []
+  );
 });
 
 test('TUZAK 2b: `no_log` gorevi mumkun oldugunca DAR — sonuc ayri gorevde okunuyor', () => {
@@ -140,7 +145,7 @@ test('TUZAK 2b: `no_log` gorevi mumkun oldugunca DAR — sonuc ayri gorevde okun
   // sanitize edip basmali.
   for (const f of FILES) {
     const src = read(f);
-    if (!/--password=/.test(src)) {
+    if (!/(?:oc|oc_bin \}\}") login\b/.test(codeOnly(src))) {
       continue;
     }
     assert.match(
@@ -215,11 +220,19 @@ function parsePlays(src) {
 // Play'in KENDI `vars:` blogunda tanimlanan adlar (`vars_files` DEGIL — o dosya
 // tum play'lerde ayri ayri okunur ve tasima sorunu yaratmaz).
 function playVarNames(play) {
-  const m = play.text.match(/^  vars:\n((?:(?:[ \t]+.*)?\n)*?)(?=^  \S|^- |\Z)/m);
-  if (!m) {
-    return [];
+  const satirlar = play.text.split('\n');
+  const bas = satirlar.indexOf('  vars:');
+  const adlar = [];
+  for (let i = bas + 1; bas >= 0 && i < satirlar.length; i++) {
+    if (/^ {0,2}\S/.test(satirlar[i])) {
+      break;
+    }
+    const ad = /^ {4}([A-Za-z_]\w*):/.exec(satirlar[i]);
+    if (ad) {
+      adlar.push(ad[1]);
+    }
   }
-  return [...m[1].matchAll(/^    ([A-Za-z_][A-Za-z0-9_]*):/gm)].map((x) => x[1]);
+  return adlar;
 }
 
 test("TUZAK 3: ayri toplayici play varsa, oncesindeki host play'leri rescue + ignore_unreachable tasir", () => {
@@ -429,6 +442,11 @@ test('TUZAK 4 bekcisi KOR DEGIL: sentetik ihlali yakalar', () => {
   const plays = parsePlays(bad);
   assert.equal(plays.length, 2, 'sentetik ornek iki play olarak ayrismali');
   assert.deepEqual(playVarNames(plays[0]), ['benim_degiskenim']);
+  // `vars:` play'in SON blogu olsa da gorulur.
+  assert.deepEqual(playVarNames({ text: '- name: x\n  vars:\n    a: 1\n    b: >-\n      {{ c }}' }), [
+    'a',
+    'b'
+  ]);
   assert.ok(
     /(?<![\w.])benim_degiskenim(?![\w])/.test(plays[1].text),
     'bekcinin arama deseni ikinci play’deki basvuruyu gormeli'

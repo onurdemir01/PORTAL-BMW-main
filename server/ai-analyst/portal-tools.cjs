@@ -19,8 +19,7 @@ const SATIR_MAX = 4_000;
 // yerde (kurumsal DB) tutulur, ayri bir yonetim ekrani gerektirmez. EnvanterApps'te
 // bir host birden fazla uygulama satirina sahip olabilir; host bazinda gruplariz.
 // Envanter katmaninin PUBLIC API'sini (inventory/index.cjs) kullanir — eskiden bu
-// fonksiyon dogrudan inventory/mssql.cjs'in DB havuzuna kenetleniyordu (katman ihlali,
-// kurumsal AI kod incelemesi, review.md #16).
+// fonksiyon dogrudan inventory/mssql.cjs'in DB havuzuna kenetleniyordu (katman ihlali).
 async function envanterHostRows() {
   return require('../inventory/index.cjs').getHostsForAiTools();
 }
@@ -48,7 +47,7 @@ function groupByHost(rows) {
 }
 
 // Ortak AWX job-bekleme dongusu — fetchRawLogLines ve runReadOnlyAwxTemplate'te birebir
-// tekrarlaniyordu (kurumsal AI kod incelemesi, review.md #17).
+// tekrarlaniyordu.
 async function waitForJob(runnerMod, jobId, { maxRetries = 30, delayMs = 2000 } = {}) {
   let jobStatus;
   for (let i = 0; i < maxRetries; i++) {
@@ -65,9 +64,7 @@ function isTerminalStatus(status) {
   return !!status && ['successful', 'failed', 'error', 'canceled'].includes(status.status);
 }
 
-// KALICI COZUM (kurumsal AI kod incelemesi, review.md #23 — onceki iki turde "nginx
-// proxy_read_timeout 300s zaten kapsiyor, aktif risk degil" gerekcesiyle ertelenmisti;
-// bu turde kullanicinin acik talebi geregi gercekten cozuluyor): fetchRawLogLines ve
+// UZUN IS SSE BAGLANTISINI TUTMAZ: fetchRawLogLines ve
 // runReadOnlyAwxTemplate artik 30x2s (60s) TAM bekleme yerine KISA bir ilk kontrol yapar
 // (QUICK_CHECK_RETRIES x 2s). Is bu sure icinde bitmezse ham sonuc yerine {pending:true,
 // jobId} doner; caller (asagidaki tool'lar) LLM'e jobId'yi portal_logx_job_result ile
@@ -188,7 +185,7 @@ function formatRawTemplateResult(label, output) {
 // ve analyzeLogTool bu tek yolu paylasir; her ikisi kendi ciktisini maskelemekle
 // yukumludur (fetchLogTool: maskLines; analyzeLogTool: ai-analyzer.analyze zaten
 // dahili olarak maskeliyor). Kisa ilk kontrolden sonra hala calisiyorsa {pending:true,
-// jobId} doner — caller portal_logx_job_result'a yonlendirir (review.md #23).
+// jobId} doner — caller portal_logx_job_result'a yonlendirir.
 async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kullanici }) {
   if (!hostname || !logFilePath) {
     throw new Error('hostname ve logFilePath zorunlu.');
@@ -240,7 +237,7 @@ async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kul
 
 // Jenerik "salt-okunur AWX template'i calistir + ham stdout'u bekle" yardimcisi — fetchRawLogLines'in
 // genel hali: playbook kaydindan gelen araclar (JVM heap, OCP pod durumu, ekrandan eklenenler) kullanir;
-// sablon numarasi kayittan cozulmus gelir. Ayni kisa-kontrol / pending deseni (review.md #23).
+// sablon numarasi kayittan cozulmus gelir. Ayni kisa-kontrol / pending deseni.
 async function runReadOnlyAwxTemplate({ templateId, extraVars, limit, kaynak, kullanici }) {
   let runnerMod;
   try {
@@ -931,7 +928,7 @@ module.exports = {
   getPortalTools,
   canUseTool,
   // test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" pending senaryosunu hizli
-  // dogrulamak icin (review.md #23 testleri).
+  // dogrulamak icin.
   _setQuickCheckDelayMs: (ms) => {
     _quickCheckDelayMs = ms;
   },

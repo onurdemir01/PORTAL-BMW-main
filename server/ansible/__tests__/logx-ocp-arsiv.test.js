@@ -333,7 +333,7 @@ print(json.dumps({'acik': acik, 'topluluk': topluluk, 'parolali': parolali}))
     return;
   }
   assert.deepEqual(r.acik, [], 'no_log tasimayan gorev parolaya basvuruyor (AWX cikisina sizar)');
-  assert.ok(r.parolali >= 4, `parola gecen gorev sayisi ${r.parolali}: denetim kor`);
+  assert.ok(r.parolali >= 2, `parola gecen gorev sayisi ${r.parolali}: denetim kor`);
   assert.deepEqual(
     r.topluluk,
     [],

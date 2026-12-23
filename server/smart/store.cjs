@@ -3,6 +3,7 @@
 'use strict';
 
 const db = require('../db/index.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 function rowToTicket(r) {
   return {
@@ -136,7 +137,8 @@ async function listByUsername(username) {
 // `note` opsiyoneldir: admin bir baskasinin talebini iptal ederken GEREKCE yazabilir
 // (2026-08-20). `actor` iptali YAPAN kisidir - talebi ACAN (username) ile ayni olmak
 // zorunda degil, admin baskasinin talebini iptal edebiliyor.
-async function cancelTicket(id, username, isAdmin, note = '', actor = '') {
+// `durum`: cagiranin gordugu durum. Yonetici, tetiklenirken takilmis (LAUNCHING) talebi de kapatir (rota denetler).
+async function cancelTicket(id, username, isAdmin, note = '', actor = '', durum = 'PENDING') {
   const params = [id];
   if (!isAdmin) {
     params.push(username);
@@ -146,12 +148,13 @@ async function cancelTicket(id, username, isAdmin, note = '', actor = '') {
   const noteP = `$${params.length}`;
   params.push(actor || username || null);
   const actorP = `$${params.length}`;
+  params.push(durum);
   const { rows } = await db.query(
     `UPDATE smart_tickets
        SET status = 'CANCELLED', updated_at = GETUTCDATE(), resolved_at = GETUTCDATE(),
            cancel_note = ${noteP}, cancelled_by = ${actorP}
      OUTPUT INSERTED.*
-     WHERE id = $1 AND status = 'PENDING' ${ownerCond}`,
+     WHERE id = $1 AND status = $${params.length} ${ownerCond}`,
     params
   );
   return rows[0] ? rowToTicket(rows[0]) : null;
@@ -202,7 +205,8 @@ async function markApproved(id, smartStateName) {
 
 // KOSULLU durum yazimi. `expected` verilirse yalnizca bilet O DURUMDAYKEN yazar ve
 // yazip yazmadigini DONDURUR. Kosulsuz `UPDATE ... WHERE id=$1` iptal/zaman asimi gibi
-// arada olusan sonuclari sessizce eziyordu.
+// arada olusan sonuclari sessizce eziyordu. LAUNCHING'den cikis bir tetiklemenin sonucudur (is AWX'te baslamis
+// olabilir): yazma hatasinda birkac kez denenir.
 async function markState(
   id,
   { status, smartStateName, awxJobId, errorMessage, resolved, expected }
@@ -221,14 +225,16 @@ async function markState(
         .join(', ') +
       ')';
   }
-  const { rows } = await db.query(
-    `UPDATE smart_tickets
+  const yaz = () =>
+    db.query(
+      `UPDATE smart_tickets
        SET status = $1, smart_state_name = $2, awx_job_id = $3, error_message = $4,
            updated_at = GETUTCDATE(), resolved_at = ${resolved ? 'GETUTCDATE()' : 'resolved_at'}
      OUTPUT INSERTED.id
      WHERE id = $5${cond}`,
-    params
-  );
+      params
+    );
+  const { rows } = await (expected === 'LAUNCHING' ? tekrarDene(yaz) : yaz());
   return rows.length > 0;
 }
 

@@ -1,6 +1,5 @@
 // server/ai-analyst/__tests__/portal-tools.test.js — waitForJob'un "hemen tamamlanmadiysa
-// jobId don, LLM portal_logx_job_result ile takip etsin" kalici cozumu (kurumsal AI kod
-// incelemesi, review.md #23 — onceki iki turde ertelenmisti). Gercek AWX/DB gerektirmez;
+// jobId don, LLM portal_logx_job_result ile takip etsin" davranisi. Gercek AWX/DB gerektirmez;
 // server/ansible/runner.cjs mock'lanir.
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');

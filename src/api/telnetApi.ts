@@ -4,6 +4,7 @@
 // uygulama listesi/host listesi/cluster kataloğu OpsX/LogX ile AYNI kaynaktan gelir
 // (backend server/telnet/index.cjs OpsX'in hostsForApp'ini yeniden kullanır).
 import { safeJson, okJson } from './http';
+import type { AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 const BASE = '/api/telnet';
 
@@ -71,7 +72,7 @@ export interface TelnetJobStatus {
 }
 
 export const telnetApi = {
-  searchApps: (search: string): Promise<{ ok: boolean; apps: string[]; fallbackMode: boolean }> =>
+  searchApps: (search: string): Promise<{ ok: boolean; apps: string[] } & AramaDurumu> =>
     // LISTE uclari KATI ayristirilir (okJson): 500/403'te reddeder, adim sunucunun mesajini
     // gosterir. Eskiden govde `{ ok: false }` olarak donuyor, `setApps(undefined)` sayfayi dusuruyordu.
     fetch(`${BASE}/apps?search=${encodeURIComponent(search)}`).then(okJson),

@@ -356,12 +356,14 @@
         # PAROLA yalnız BU görevde geçiyor; `no_log` sadece burada. Diğer adımların hataları
         # AWX çıktısında OKUNABİLİR kalır (eskiden tek görev olduğu için hepsi "censored"di).
         - name: "--- [Task] Login to each cluster (isolated KUBECONFIG) ---"
-          ansible.builtin.shell: |
-            parola={{ item.password | quote }}
-            oc login \
-              --server={{ item.url | quote }} \
-              --username={{ item.username | quote }} \
-              --password="${parola}"
+          ansible.builtin.shell:
+            # Parola betiğe STDIN'den gelir, `oc login`e de öyle gider: görev metninde ve komut satırında yer almaz.
+            cmd: |
+              IFS= read -r parola
+              printf '%s\n' "${parola}" | oc login \
+                --server={{ item.url | quote }} \
+                --username={{ item.username | quote }}
+            stdin: "{{ item.password }}"
           environment:
             KUBECONFIG: "{{ telnet_birimler[birim_no].kubeconfig }}"
           loop: "{{ telnet_units }}"
@@ -500,18 +502,6 @@
           # sonuç `error` (TEST YAPILAMADI) olarak raporlanır.
           when: (wait_results.results[wu_idx].rc | default(1) | int) == 0
 
-        - name: "--- [Task] Show telnet outcome per (cluster, namespace) ---"
-          ansible.builtin.debug:
-            msg: >-
-              {{ item.item.unit.cluster_name }}/{{ item.item.ns }} ({{ inventory_hostname }}) →
-              {{ telnet_host }}:{{ telnet_port }} =
-              {{ 'TEST YAPILAMADI (pod hazir degil)' if (item.skipped | default(false))
-                 else ('ACIK' if (item.rc | default(1)) == 0 else 'KAPALI') }}
-              | {{ (item.stdout_lines | default([])) + (item.stderr_lines | default([])) }}
-          loop: "{{ telnet_results.results | default([]) }}"
-          loop_control:
-            label: "{{ item.item.unit.cluster_name }}/{{ item.item.ns }}"
-
         - name: "--- [Task] Record this bastion's structured results ---"
           # SONUÇ SÖZLEŞMESİ (E1). Ekranda gösterilecek olan BUDUR; `debug` mesajları
           # yalnızca insan içindir. Pod hiç açılamadıysa (wait/create düştü) sonuç
@@ -523,10 +513,17 @@
             _create_rc: "{{ create_results.results[res_idx].rc | default(1) | int }}"
             _wait_rc: "{{ wait_results.results[res_idx].rc | default(1) | int }}"
             # Telnet KOŞTU ama pod altından kayboldu (eşzamanlı temizlik / tahliye).
-            # Bu da bir "kapalı port" DEĞİL, testin yapılamamasıdır.
+            # Bu da bir "kapalı port" DEĞİL, testin yapılamamasıdır. Çıplak `not found` ARANMAZ:
+            # çözülemeyen hedef adı ve imajda olmayan komut da öyle yazar.
             _err_text: "{{ ((item.stderr | default('')) ~ ' ' ~ (item.stdout | default(''))) | lower }}"
             _pod_missing: >-
-              {{ ('not found' in _err_text) or ('unable to upgrade connection' in _err_text) }}
+              {{ ('container not found' in _err_text) or ('error from server (notfound)' in _err_text)
+                 or ('unable to upgrade connection' in _err_text) }}
+            # Hedef adı çözülemedi ya da imajda telnet yok (126/127): port hakkında bir şey söylenemez.
+            _denenemedi: >-
+              {{ (item.rc | default(1) | int) in [126, 127]
+                 or ((item.rc | default(1) | int) != 0 and _err_text is search(
+                     'bad address|name or service not (known|found)|unknown host|could not resolve')) }}
           ansible.builtin.set_fact:
             bastion_telnet_results: >-
               {{ bastion_telnet_results | default([]) + [ {
@@ -535,7 +532,7 @@
                    'namespace': item.item.ns,
                    'ip': telnet_host | string,
                    'port': telnet_port | string,
-                   'state': ('error' if (_skipped or (_pod_missing | bool))
+                   'state': ('error' if (_skipped or (_pod_missing | bool) or (_denenemedi | bool))
                              else ('open' if (item.rc | default(1)) == 0 else 'closed')),
                    'rc': item.rc | default(-1),
                    'detail': (
@@ -553,6 +550,16 @@
             label: "{{ item.item.unit.cluster_name }}/{{ item.item.ns }}"
             index_var: res_idx
           changed_when: false
+
+        - name: "--- [Task] Show telnet outcome per (cluster, namespace) ---"
+          # Günlükteki satır yayınlanan sonucun aynısıdır: denenemeyen test burada da "KAPALI" yazmaz.
+          ansible.builtin.debug:
+            msg: >-
+              {{ item.cluster }}/{{ item.namespace }} ({{ item.bastion }}) → {{ item.ip }}:{{ item.port }} =
+              {{ {'open': 'ACIK', 'closed': 'KAPALI', 'error': 'TEST YAPILAMADI'}[item.state] }} | {{ item.detail }}
+          loop: "{{ bastion_telnet_results | default([]) }}"
+          loop_control:
+            label: "{{ item.cluster }}/{{ item.namespace }}"
 
       when: telnet_calisir | bool
 

@@ -3,7 +3,7 @@
 // Eskiden LDAP fotografi (base64 data-URL, 5-30KB/kullanici) online-kullanici TAKIP
 // yapisinin (_onlineUsers Map'i) icinde tutuluyordu — presence tracking (kim online, ne
 // zaman gorulmus) ile buyuk ikili veri depolama (fotograf) ayni Map'te karisiyordu, hicbir
-// boyut sinirlamasi yoktu (kurumsal AI kod incelemesi, review.md #18). Bu modul avatar'i
+// boyut sinirlamasi yoktu. Bu modul avatar'i
 // presence takibinden tamamen AYIRIR, kendi LRU + sabit-boyut sinirini tasir.
 'use strict';
 

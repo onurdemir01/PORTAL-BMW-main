@@ -435,8 +435,6 @@ async function transfer(requestRow, selected, { tetikleyen } = {}) {
   //
   // Sinir UYDURULMADI, gercek tavandan TURETILDI: govdenin yalnizca `selected` kismi
   // olculur ve parser limitinin guvenli bir kesrini asarsa ANLASILIR bir 400 doner.
-  // Istemci ayni hesabi yapip kullaniciyi daha secim ekranindayken uyarir
-  // (bkz. src/components/logx_v2/shared/selectionLimits.ts — AYNI sabitler).
   const selectedBytes = Buffer.byteLength(JSON.stringify(selected), 'utf8');
   if (selectedBytes > TRANSFER_SELECTION_MAX_BYTES) {
     throw Object.assign(

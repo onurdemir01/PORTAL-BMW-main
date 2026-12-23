@@ -6,7 +6,7 @@
 //   ST2 getTicket / listPending / listByUsername (harf duyarsiz).
 //   ST3 listAll: filtreler parametreli (LIKE), sayfa degerleri tamsayiya zorlanir ve sinirlanir.
 //   ST4 statusSummary sayilari Number'a cevirir.
-//   ST5 cancelTicket: yalniz PENDING; kullanici yalniz kendi talebini, admin herkesinkini iptal
+//   ST5 cancelTicket: yalniz beklenen durumda (varsayilan PENDING); kullanici yalniz kendi talebini, admin herkesinkini iptal
 //       eder; not 1000 karaktere kirpilir; iptal eden kisi yazilir.
 //   ST6 claimForLaunch / claimTimeoutForRetrigger: yalniz beklenen durumdan LAUNCHING'e (CAS).
 //   ST7 markApproved yalniz bir kez; markState kosulsuz ya da beklenen durum(lar)da yazar.
@@ -183,22 +183,19 @@ test('ST5 cancelTicket sahiplik, not ve iptal eden', async (t) => {
   const r = await store.cancelTicket(7, 'ali', false);
   assert.equal(r.status, 'CANCELLED');
   assert.match(c[0].sql, /SET status = 'CANCELLED', .*cancel_note = \$3, cancelled_by = \$4 /);
-  assert.match(
-    c[0].sql,
-    /WHERE id = \$1 AND status = 'PENDING' AND LOWER\(username\) = LOWER\(\$2\)$/
-  );
-  assert.deepEqual(c[0].params, [7, 'ali', null, 'ali']);
+  assert.match(c[0].sql, /WHERE id = \$1 AND status = \$5 AND LOWER\(username\) = LOWER\(\$2\)$/);
+  assert.deepEqual(c[0].params, [7, 'ali', null, 'ali', 'PENDING']);
 
   c = sahteDb(t, { rows: [] });
   const uzun = 'n'.repeat(1500);
   assert.equal(await store.cancelTicket(7, 'ali', true, uzun, 'yonetici'), null);
   assert.match(c[0].sql, /cancel_note = \$2, cancelled_by = \$3 /);
-  assert.match(c[0].sql, /WHERE id = \$1 AND status = 'PENDING'$/);
-  assert.deepEqual(c[0].params, [7, 'n'.repeat(1000), 'yonetici']);
+  assert.match(c[0].sql, /WHERE id = \$1 AND status = \$4$/);
+  assert.deepEqual(c[0].params, [7, 'n'.repeat(1000), 'yonetici', 'PENDING']);
 
   c = sahteDb(t, { rows: [] });
-  await store.cancelTicket(7, '', true);
-  assert.deepEqual(c[0].params, [7, null, null]);
+  await store.cancelTicket(7, '', true, '', '', 'LAUNCHING');
+  assert.deepEqual(c[0].params, [7, null, null, 'LAUNCHING']);
 });
 
 test('ST6 durum sahiplenme yalniz beklenen durumdan', async (t) => {

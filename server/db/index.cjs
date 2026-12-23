@@ -3,7 +3,7 @@
 // PostgreSQL → MSSQL adapter
 // Provides a { rows, rowCount } compatible interface over the existing MSSQL pool.
 //
-// MIMARI NOT (kurumsal AI kod incelemesi, review.md #16): bu regex-tabanli adapter
+// MIMARI NOT: bu regex-tabanli adapter
 // PG-tarzi YAZILAN SQL STRING'lerini (developer conventionu) T-SQL'e cevirir — repoda
 // GERCEK bir PostgreSQL suruculu baglanti YOK (yalniz `mssql`), dolayisiyla "iki lehceyi
 // destekleme" izlenimi vermez, tek amaci kod tabanindaki 169 `db.query(` cagri noktasinin
@@ -18,7 +18,7 @@ const { timeQuery } = require('../metrics.cjs');
 // ── SQL translation ───────────────────────────────────────────────────────────
 
 // Onceki regex ([\w\s,*]+) koseli-parantezli (`[id]`) veya tablo-nitelikli (`t.id`) kolon
-// adlarini yakalayamiyordu (kurumsal AI kod incelemesi, review.md #20) — su an hicbir gercek
+// adlarini yakalayamiyordu — su an hicbir gercek
 // db.query( cagri noktasi bu bicimleri kullanmiyor (dogrulandi, tek RETURNING kullanimi
 // history.cjs'teki duz `RETURNING id`), yani onleyici bir sertlestirme, aktif bug degil.
 // Yeni regex noktali virgul HARIC her karakteri yakalar: RETURNING'den sonraki ilk bosluktan ';' ya da

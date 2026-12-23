@@ -113,9 +113,8 @@ test('OS7 akis sozlesmesi: bilet TALEP ANINDA acilir, onay sonrasi AWX schedule 
   assert.ok(/plan\.mode === 'none'/.test(cb), 'pencere gectiyse is TETIKLENMEMELI');
   assert.ok(/throw new Error\(plan\.reason\)/.test(cb), 'pencere gectiyse is TETIKLENMEMELI');
 
+  // Zamanlanan is LAUNCHED sayilmaz: smart/__tests__/tetikleme-sonucu.test.js TS2.
   const poller = fs.readFileSync(path.join(__dirname, '..', '..', 'smart', 'poller.cjs'), 'utf8');
-  assert.ok(/outcome\.scheduled/.test(poller), 'zamanlanan is LAUNCHED sayilmamali');
-  assert.ok(/status: 'SCHEDULED'/.test(poller), 'zamanlanan is LAUNCHED sayilmamali');
   assert.ok(
     /ocoWindowEndIso/.test(poller),
     'OCO biletinde sure siniri pencere sonuna kadar uzamali'

@@ -4,6 +4,7 @@
 // bkz. server/filex/index.cjs) ama FileX hiçbir İŞLEM yapmaz, yalnızca seçilen
 // uygulamanın .ear dizinini (logs hariç) salt-okunur listeler.
 import { safeJson, okJson } from './http';
+import type { AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 const BASE = '/api/filex';
 
@@ -64,7 +65,7 @@ export interface FilexJobStatus {
 }
 
 export const filexApi = {
-  searchApps: (search: string): Promise<{ ok: boolean; apps: string[]; fallbackMode: boolean }> =>
+  searchApps: (search: string): Promise<{ ok: boolean; apps: string[] } & AramaDurumu> =>
     // LISTE uclari KATI ayristirilir (okJson): 500/403'te reddeder, adim sunucunun mesajini
     // gosterir. Eskiden `setApps(undefined)` sayfayi dusuruyordu (bkz. api/http.ts).
     fetch(`${BASE}/apps?search=${encodeURIComponent(search)}`).then(okJson),

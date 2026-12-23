@@ -141,11 +141,30 @@ describe('OpenShift hedefi: namespace listesi okunamazsa sebebi gorunur', () => 
   });
 });
 
-describe('Uygulama arama: "okunamadi" ile "sonuc yok" ayri', () => {
-  it.each([
-    ['Telnet', () => <TelnetAppSearch onSelect={bos} />],
-    ['FileX', () => <FilexAppSearch onSelect={bos} />]
-  ] as [string, () => React.ReactElement][])('LU4 %s', async (_ad, bilesen) => {
+describe('Uygulama arama: "okunamadi" ile "sonuc yok" ayri, eksik ya da eski liste soylenir', () => {
+  const ARAMALAR = ADIMLAR.filter(([ad]) => ad.endsWith('uygulama arama'));
+
+  it('bes sihirbazin aramasi da listede', () => expect(ARAMALAR).toHaveLength(5));
+
+  it.each(ARAMALAR)('LU8 %s', async (_ad, bilesen) => {
+    for (const [isaret, not] of [
+      [{ truncated: true }, /^Liste kırpıldı — .*aramayı daraltın\.$/],
+      [{ fallbackMode: true }, /son bilinen uygulama listesi/],
+      [{ truncated: false, fallbackMode: false }, null]
+    ] as [object, RegExp | null][]) {
+      yanit = json(200, { ok: true, apps: ['ORNEK'], ...isaret });
+      const { unmount } = render(bilesen());
+      await screen.findByText('ORNEK');
+      if (not) {
+        expect(screen.getByText(not)).toBeTruthy();
+      } else {
+        expect(screen.queryByText(/Liste kırpıldı|son bilinen/)).toBeNull();
+      }
+      unmount();
+    }
+  });
+
+  it.each(ARAMALAR)('LU4 %s', async (_ad, bilesen) => {
     yanit = json(500, { ok: false, message: 'Sunucu hatası' });
     const { unmount } = render(bilesen());
     await screen.findByText('Sunucu hatası');
@@ -158,7 +177,7 @@ describe('Uygulama arama: "okunamadi" ile "sonuc yok" ayri', () => {
     expect(await screen.findByText('Sonuç yok.')).toBeTruthy();
     expect(screen.queryByText('Liste okunamadı.')).toBeNull();
     // Arama kutusu yalnizca placeholder ile degil, adla da etiketli.
-    expect(screen.getByLabelText('Uygulama adı ara')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: /adı ara/ })).toBeTruthy();
   });
 });
 

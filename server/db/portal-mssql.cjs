@@ -30,8 +30,8 @@ function getConfig() {
 }
 
 // DB gercekten ulasilamazken her cagrinin hemen yeniden baglanmayi denemesini onler
-// (baglanti-firtinasi riski, yuk altinda event-loop'u dolduran yavas denemeler biriktirir —
-// kurumsal AI kod incelemesi, review.md #18). Cooldown penceresinde sessizce null doner.
+// (baglanti-firtinasi riski, yuk altinda event-loop'u dolduran yavas denemeler biriktirir). Cooldown
+// penceresinde sessizce null doner.
 //
 // Tek-ucus (single-flight): baglanti kurulurken gelen eszamanli cagrilar AYNI connect
 // sozunu (_connecting) bekler; her biri kendi ConnectionPool'unu acip ilkini sizdirmaz.
