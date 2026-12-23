@@ -3,4 +3,4 @@
 # `npm run playbook:rev` ozeti yeniler. AWX'teki kopyanin ayni olup olmadigi klasorun icinde su komutla gorulur:
 #   find . -type f ! -name PACKAGE_MANIFEST ! -name openshift_inventory_scalex.yaml | LC_ALL=C sort | xargs sha256sum | sha256sum
 version=26
-package_sha256=5618b8194f95380aad9d8e0c1510b28a09106c527baa5cc89119a5362413b3d9
+package_sha256=60d8bf21c90a4941e83ce1ae7ec290d586bda5f6100599c72fa366e9da14f5a6

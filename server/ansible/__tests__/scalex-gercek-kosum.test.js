@@ -83,11 +83,11 @@ const PAKETLER = {
     'files/scalex_batch.sh': () =>
       `# PACKAGE_VERSION="${SURUM}"\ncat >/dev/null\necho 'sarmalayici oldu' >&2\nexit 5\n`
   },
-  // Arka plan isi yoklama suresi icinde bitmezse.
+  // Arka plan isi yoklama suresi icinde bitmezse. Suresi dolan isi Ansible oldurur; bekleme yavas makinede de yeter.
   asili: {
     ...RUNNER,
     [GOREV]: degistir('(_run_seconds | int) + 60', '2'),
-    'files/scalex_batch.sh': () => `# PACKAGE_VERSION="${SURUM}"\nsleep 8\n`
+    'files/scalex_batch.sh': () => `# PACKAGE_VERSION="${SURUM}"\nexec sleep 60\n`
   },
   eskiSarmalayici: {
     'files/scalex_batch.sh': degistir(`PACKAGE_VERSION="${SURUM}"`, 'PACKAGE_VERSION="25"')

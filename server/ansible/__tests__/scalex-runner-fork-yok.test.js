@@ -14,6 +14,7 @@
 //   N4  sanitize/disc_val fuzz: yeni = eski boru hatti
 //   N5  tekil cekimler AYNI ANDA (iz ic ice)
 //   N6  durum birlestirme `awk`i duserse durum bilgisi KAYBOLMAZ
+//   N7  uzun listede arama: listede olan ad `yok` sayilmaz
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
@@ -295,4 +296,24 @@ test('N6 durum birlestirme awk`i duserse eski tekil yola duser (satirlar ayni)',
   );
   fs.rmSync(dir, { recursive: true, force: true });
   assert.deepEqual(r.satirlar, ALTIN.temel);
+});
+
+// ── N7 ─────────────────────────────────────────────────────────────────────
+// Liste boru tamponundan (64 KB) uzun. `printf | grep -q` ilk eslesmede cikar, yazan taraf duser ve `pipefail` altinda
+// listede OLAN ad "yok" sayilir; kisa listede ayni sey yalniz yuk altinda, arada bir olur.
+test('N7 satir_var: uzun listede tam satiri duz metin olarak bulur', () => {
+  const liste = ['ilk.ornek.io', ...Array.from({ length: 5000 }, (_, i) => `kaynak${i}.ornek.io`)];
+  const betik = [
+    'set -u -o pipefail',
+    KAYNAK.match(/^_NL=.*$/m)[0],
+    govde('satir_var'),
+    'liste="$(cat)"',
+    'for ad in "$@"; do satir_var "$liste" "$ad" && echo var || echo yok; done'
+  ].join('\n');
+  const adlar = ['ilk.ornek.io', 'kaynak4999.ornek.io', 'ilk', 'ilkXornek.io', ''];
+  const p = spawnSync('bash', ['-c', betik, 'bash', ...adlar], {
+    input: liste.join('\n'),
+    encoding: 'utf8'
+  });
+  assert.deepEqual(p.stdout.trim().split('\n'), ['var', 'var', 'yok', 'yok', 'yok'], p.stderr);
 });

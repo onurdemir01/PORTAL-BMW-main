@@ -73,6 +73,15 @@ _NL=$'\n'
 _CR=$'\r'
 _TAB=$'\t'
 
+# $2, satir satir $1 listesinde TAM satir olarak var mi. BORU YOK: `grep -q` ilk eslesmede cikar, `pipefail` altinda
+# yazan taraf 141 ile duser ve listede OLAN ad "yok" sayilir (yuk altinda olculdu: 9600 aramada 7).
+satir_var() {
+  case "$_NL$1$_NL" in
+    *"$_NL$2$_NL"*) return 0 ;;
+  esac
+  return 1
+}
+
 # `sanitize`in alt kabuksuz esi: sonucu $1 adli degiskene yazar.
 #   tr '\n\r;' '   '  ->  sed 's/[[:space:]][[:space:]]*/ /g'  ->  cut -c1-1600
 # `cut -c` GNU'da BAYT sayar (jump sunuculari Linux): kesim C yerel ayariyla.
@@ -615,7 +624,7 @@ pc_index_finish() {
       [ -z "$yok" ] && return 0            # sebebi bilinmiyor: HICBIR tip yetkili degil
       kalan=""
       for k in $kinds; do
-        if printf '%s\n' "$yok" | grep -qx -- "$(pc_full "$k" | sed 's/\..*//')"; then
+        if satir_var "$yok" "$(pc_full "$k" | sed 's/\..*//')"; then
           echo "$k" >>"$PC_DIR/wl.yok"       # API YOK: "bulunamadi" yetkili bir cevap
         else
           kalan="$kalan $k"
@@ -725,7 +734,8 @@ export KUBECONFIG="$KUBECONFIG_FILE"
 LOGIN_TLS_ARGS="--insecure-skip-tls-verify=true"
 [ "$TLS_VERIFY" = "true" ] && LOGIN_TLS_ARGS=""
 printf '%s\n' "$OCP_PASSWORD" | oc login "$API_URL" -u "$OCP_USERNAME" $LOGIN_TLS_ARGS --kubeconfig="$KUBECONFIG_FILE" >/dev/null 2>&1
-LOGIN_RC=$?
+# Sonuc `oc`nin KENDI kodudur; `$?` pipefail altinda yazan tarafin kodu da olabilir.
+LOGIN_RC="${PIPESTATUS[1]}"
 if [ "$LOGIN_RC" -ne 0 ]; then
   # Kesifte teshis simdi: API'ye ulasilamiyorsa `api_check` kendi FAIL satirini
   # basip cikar; ulasiliyorsa sorun kimlikte.
@@ -788,9 +798,7 @@ if [ "$PHASE" = "precheck" ]; then
       log "$CLUSTER" "$JUMP_SERVER" "-" "-" "RBAC" "FAIL" "Missing ConfigMap get permission required for restore"
       _rbac_block=1
     fi
-    _can_delete="$(pc_cani_raw delete configmaps)"
-    _can_patch_cm="$(pc_cani_raw patch configmaps)"
-    if ! printf '%s\n%s\n' "$_can_delete" "$_can_patch_cm" | grep -qi '^yes$'; then
+    if ! pc_cani delete configmaps && ! pc_cani patch configmaps; then
       log "$CLUSTER" "$JUMP_SERVER" "-" "-" "RBAC" "FAIL" "Restore requires either delete or patch permission on ConfigMaps for state finalization"
       _rbac_block=1
     fi
@@ -895,29 +903,12 @@ load_cluster_resources() {
 # `load_cluster_resources` YALNIZCA `capabilities` modunda (Admin / arka plan
 # taramasi) kosar. Orada sure kullaniciyi BEKLETMEZ.
 
-# Tam ad ("statefulsets.apps") ya da grupsuz ad ("statefulsets") ile eslesir.
-resource_exists() {
-  [ "$CLUSTER_RESOURCES_OK" = "yes" ] || return 0   # envanter okunamadiysa ENGELLEME
-  printf '%s\n' "$CLUSTER_RESOURCES" | grep -qx -- "$1" && return 0
-  printf '%s\n' "$CLUSTER_RESOURCES" | grep -q "^$1\." && return 0
-  return 1
-}
-
-# Bir kanonik tipin bu cluster'daki TAM kaynak adi. `oc auth can-i` kisa adlari
-# (sts/ds/cronjob) GUVENILIR cozmez; RBAC kurallari tam adla yazilir. Bu yuzden
-# yetki sorusu da, kullaniciya verilen RBAC cumlesi de tam adi kullanmali.
+# Bir kanonik tipin TAM kaynak adi (adaylarin sonuncusu). `oc auth can-i` kisa adlari (sts/ds/cronjob) GUVENILIR
+# cozmez; RBAC kurallari tam adla yazilir. Bu yuzden yetki sorusu da, kullaniciya verilen RBAC cumlesi de tam adi kullanir.
 full_resource_name() {
-  local kind="$1" candidate
-  while IFS= read -r candidate; do
-    [ -z "$candidate" ] && continue
-    case "$candidate" in
-      *.*) if resource_exists "$candidate"; then printf '%s' "$candidate"; return 0; fi ;;
-    esac
-  done <<EOF_FULLNAME
-$(resource_candidates "$kind")
-EOF_FULLNAME
-  # Envanterde bulunamadi: en spesifik adayi (tam adi) yine de dondur ki mesaj bos kalmasin.
-  resource_candidates "$kind" | tail -n 1
+  local adaylar
+  adaylar="$(resource_candidates "$1")"
+  printf '%s' "${adaylar##*$_NL}"
 }
 
 # Listemizde OLMAYAN ama cluster'da bulunan olceklenebilir tipler.
@@ -2161,16 +2152,11 @@ kind_of_resource() {
 # `Error from server (Forbidden): ...`. Ikisi ayri metinler; `oc auth can-i`ye
 # bakilmaz (kendisi hata verdiginde sonuc TERSINE doner — D7b'nin sebebi).
 #
-# Envanter okunmussa (`capabilities` modu) o da kabul edilir; okunmamissa karar
-# yalnizca hata metnine dayanir. Metin taninmazsa `no_permission` — eski
-# davranis: "bakamadim" demek, "yok" demekten GUVENLI.
+# Metin taninmazsa `no_permission`: "bakamadim" demek, "yok" demekten GUVENLI.
 disc_reason() {
   local res="$1" hata="${2:-}" kisa
   kisa="${res%%.*}"
   if [ -n "$hata" ] && [ -s "$hata" ] && grep -Eq -- "resource type \"($kisa|$res)\"" "$hata" 2>/dev/null; then
-    echo "api_absent"; return 0
-  fi
-  if [ "$CLUSTER_RESOURCES_OK" = "yes" ] && ! resource_exists "$res"; then
     echo "api_absent"; return 0
   fi
   echo "no_permission"
@@ -2422,7 +2408,7 @@ disc_scan_chunk() {
         kalan=""; cikan=0
         while IFS='	' read -r kind_name k r; do
           [ -z "$k" ] && continue
-          if printf '%s\n' "$yok" | grep -qx -- "${r%%.*}"; then
+          if satir_var "$yok" "${r%%.*}"; then
             : >"$tek"
             disc_emit_kind "$k" "$r" "$tek" "yes" "$err"
             cikan=$((cikan + 1))

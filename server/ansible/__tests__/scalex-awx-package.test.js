@@ -1679,6 +1679,17 @@ test('T2b namespace dogrulamasi duruyor — gecersiz ad hala reddedilir', () => 
   );
 });
 
+// ── T3: GIRISIN SONUCU `oc`NIN KENDI KODUDUR ────────────────────────────────
+//
+// Parola `oc login`e borudan gider ve betikte `pipefail` acik. `oc` girdiyi tuketmeden biterse yazan taraf duser;
+// basarili giris o zaman arada bir "login failed" sayiliyordu (yalniz yuk altinda goruldu). Boru tamponundan (64 KB)
+// uzun girdi ayni durumu her kosuda uretir.
+test('T3 parolayi okumadan biten basarili giris basarili sayilir', () => {
+  const out = runDiscoveryRaw({ OCP_PASSWORD: sahteSir().padEnd(100_000, 'x') });
+  assert.doesNotMatch(out, /;LOGIN;FAIL;/);
+  assert.match(out, /;WORKLOAD_KIND;OK;/, 'giristen sonra kesif yapilmadi');
+});
+
 // ── T1d: ALANLAR GERCEKTEN OLCULUYOR (SABIT DEGIL) ──────────────────────────
 //
 // KORLUK PANZEHIRI — bu bekci bir mutasyon turunda dogdu: `setup_ms=0` diye
