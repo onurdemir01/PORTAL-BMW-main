@@ -17,7 +17,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const dotenv = require('dotenv');
-const { ANAHTAR_AYARI, sifreliMi, sirMi, anahtarOku, coz } = require('./ortam-sirri.cjs');
+const { ANAHTAR_AYARI, sifreliMi, sirMi, anahtarOku, acikDeger } = require('./ortam-sirri.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
 
@@ -72,7 +72,7 @@ function sirlariAc(env) {
   const acilmayan = [];
   for (const ad of adlar) {
     try {
-      env[ad] = coz(anahtar, ad, env[ad]);
+      env[ad] = acikDeger(anahtar, ad, env[ad]);
     } catch {
       acilmayan.push(ad);
     }

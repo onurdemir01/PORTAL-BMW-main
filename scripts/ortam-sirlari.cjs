@@ -10,6 +10,7 @@
 // GUVENCE: yeni dosya yazilmadan once portalin gorecegi haliyle eskisiyle karsilastirilir; tek bir ayar bile
 // farkliysa dosyaya DOKUNULMAZ. Yazma atomiktir (gecici dosya + rename), izin 600 olur. Ciktida deger
 // yoktur, yalniz ayar adlari. Calisan portal etkilenmez; yeni hal bir sonraki baslatmada okunur.
+// `coz` her satiri sifrelenmeden onceki yazilisiyla, bayt bayt geri getirir.
 'use strict';
 
 const fs = require('node:fs');
@@ -26,14 +27,16 @@ const {
   sirMi,
   anahtarOku,
   sifrele,
-  coz
+  coz,
+  acikDeger
 } = require('../server/util/ortam-sirri.cjs');
 
 const KOK = path.join(__dirname, '..');
 
 // `AD=deger` (dotenv kurali): tirnakli deger satir atlayabilir ve ardindan yalniz yorum gelebilir, tirnaksiz
 // deger `#`e kadardir. Kural dotenv'inkinden ayrilirsa asagidaki karsilastirma yazmayi durdurur.
-const tirnakli = (t) => String.raw`${t}(?:\\${t}|[^${t}])*${t}(?=[ \t]*(?:#|\r?$))`;
+// Satiri yalniz \r / \n bitirir: `$` U+2028'de de tutar ve degerin kalani sifreli metne yapisirdi.
+const tirnakli = (t) => String.raw`${t}(?:\\${t}|[^${t}])*${t}(?=[ \t]*(?:[#\r\n]|$(?![^])))`;
 const ATAMA = new RegExp(
   String.raw`^(\ufeff?[ \t]*(?:export[ \t]+)?([\w.-]+)(?:[ \t]*=[ \t]*|:[ \t]+))` +
     `(${["'", '"', '`'].map(tirnakli).join('|')}|[^\\s#][^#\\r\\n]*)`,
@@ -51,25 +54,16 @@ const BOS_ANAHTAR_SATIRI = new RegExp(`^${ANAHTAR_AYARI}[ \\t]*=[ \\t]*$`, 'm');
 const izin = (st) => (st.mode & 0o777).toString(8);
 
 const degistir = (metin, islev) =>
-  metin.replace(ATAMA, (tam, bas, ad, deger) => {
-    const yeni = islev(ad, dotenv.parse(tam)[ad]);
+  metin.replace(ATAMA, (tam, bas, ad, kalan) => {
+    const yazilis = kalan.trimEnd();
+    const yeni = islev(ad, dotenv.parse(tam)[ad], yazilis);
     // Degerden sonraki bosluk satir sonu yorumunu ayirir, kalir.
-    return yeni === null ? tam : bas + yeni + deger.slice(deger.trimEnd().length);
+    return yeni === null ? tam : bas + yeni + kalan.slice(yazilis.length);
   });
 
-/** Etkin ve yoruma alinmis her atamayi gezer; `islev(ad, deger)` yeni yazilisi ya da null doner. */
+/** Etkin ve yoruma alinmis her atamayi gezer; `islev(ad, deger, yazilis)` yeni yazilisi ya da null doner. */
 const atamalariDegistir = (metin, islev) =>
   degistir(metin, islev).replace(YORUM_ATAMASI, (_, bas, atama) => bas + degistir(atama, islev));
-
-/** Acik degerin dosyadaki yazilisi: dotenv'in ayni degeri geri verdigi ilk bicim. */
-function yazilis(ad, deger) {
-  const adaylar = [deger, `'${deger}'`, `"${deger.replaceAll('\n', '\\n')}"`, `\`${deger}\``];
-  const uygun = adaylar.find((a) => dotenv.parse(`${ad}=${a}\n`)[ad] === deger);
-  if (uygun === undefined) {
-    throw new Error(`${ad} acik bicimde yazilamiyor`);
-  }
-  return uygun;
-}
 
 /** Portalin bu metinden gorecegi ayarlar: sifreliler acik, acilamayan null; anahtarin yeri haric. */
 function gorunen(metin, anahtar) {
@@ -77,7 +71,7 @@ function gorunen(metin, anahtar) {
   delete ayarlar[ANAHTAR_AYARI];
   for (const ad of Object.keys(ayarlar).filter((a) => sifreliMi(ayarlar[a]))) {
     try {
-      ayarlar[ad] = coz(anahtar, ad, ayarlar[ad]);
+      ayarlar[ad] = acikDeger(anahtar, ad, ayarlar[ad]);
     } catch {
       ayarlar[ad] = null;
     }
@@ -154,7 +148,8 @@ const kurulumKoku = (kok) =>
 function anahtarYeri(kok, secilen, kayitli) {
   if (secilen && kayitli && path.resolve(secilen) !== path.resolve(kayitli)) {
     throw new Error(
-      `dosya ${kayitli} anahtarini kullaniyor; yer degistirmek icin once \`coz\` calistirin`
+      `dosya ${kayitli} anahtarini kullaniyor; yer degistirmek icin once \`coz\` calistirin, ` +
+        `sonra ${ANAHTAR_AYARI} satirini bosaltin`
     );
   }
   const taban = kurulumKoku(kok);
@@ -202,12 +197,12 @@ function sifreliHali({ ad, metin, ortam, anahtarYolu, soyle }) {
   }
   const anahtar = anahtarOku(yer);
   const adlar = new Set();
-  let yeni = atamalariDegistir(metin, (a, deger) => {
+  let yeni = atamalariDegistir(metin, (a, deger, yazilis) => {
     if (sifreliMi(deger) || !sirMi(a, deger)) {
       return null;
     }
     adlar.add(a);
-    return sifrele(anahtar, a, deger);
+    return sifrele(anahtar, a, yazilis);
   });
   if (!dotenv.parse(metin)[ANAHTAR_AYARI]) {
     const satir = `${ANAHTAR_AYARI}=${yer}`;
@@ -239,11 +234,13 @@ function acikHali({ ad, metin, anahtarYolu }) {
       return null;
     }
     adlar.add(a);
-    return yazilis(a, coz(anahtar, a, deger));
+    return coz(anahtar, a, deger);
   });
   const fark = farkliAyarlar(gorunen(metin, anahtar), gorunen(yeni, anahtar));
   if (fark.length) {
-    throw new Error(`${ad} acilamadi, dosyaya dokunulmadi: ${fark.join(', ')}`);
+    throw new Error(
+      `${ad} acilamadi, dosyaya dokunulmadi. Bu satirlarin tirnagina bakin: ${fark.join(', ')}`
+    );
   }
   return { yeni, sonuc: `${adlar.size} parola yeniden ACIK yazildi: ${[...adlar].join(', ')}` };
 }
@@ -412,7 +409,7 @@ function calistir(argv, { kok = KOK, soyle = console.log } = {}) {
   return KOMUTLAR[komut]({ kok: agac, ortam, dosyalar, anahtarYolu, soyle });
 }
 
-module.exports = { calistir, acikSirlar, yazilis };
+module.exports = { calistir, acikSirlar };
 
 if (require.main === module) {
   try {

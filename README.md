@@ -69,7 +69,8 @@ Sunucuda (RHEL 8/9; ilk kurulum özetini `deploy/setup-rhel.sh` sonunda yazar):
   parolalar kaynağından yeniden yazılır.
 - Portal gözetimsiz yeniden başladığı için anahtar aynı sunucudadır: `was` ya da root olabilen kişi parolaları
   açabilir. Koruma dosyayı, yedeği ya da ekranı görene karşıdır.
-- Şifreli ayarı tanımayan eski bir sürüm kurulmadan önce `./deploy/run.sh prod coz`; unutulursa betikler durur.
+- Şifreli ayarı tanımayan eski bir sürüm kurulmadan önce `./deploy/run.sh prod coz`: satırlar şifrelenmeden
+  önceki haliyle geri gelir. Unutulursa betikler durur.
 
 **Kurumsal Jenkins**
 

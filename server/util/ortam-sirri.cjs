@@ -6,14 +6,17 @@
 // SINIR: portal gozetimsiz yeniden baslar, bu yuzden anahtar ayni sunucudadir. Portal kullanicisi ya da
 // root olabilen kisi degeri acabilir; yalniz dosyayi, yedegi ya da ekrani goren acamaz.
 //
-// BICIM: AES-256-GCM, base64url(iv 12 | etiket 16 | govde). Ayar adi dogrulanan ek veridir: deger baska bir
-// ayarin satirina tasinirsa acilmaz. Govde 64 baytin katina tamamlanir: satirin uzunlugu parolanin
-// uzunlugunu soylemez.
+// BICIM: AES-256-GCM, base64url(iv 12 | etiket 16 | govde). Bicim surumu ve ayar adi dogrulanan ek veridir:
+// deger baska bir ayarin satirina tasinirsa acilmaz. Govde 64 baytin katina tamamlanir: satirin uzunlugu
+// parolanin uzunlugunu soylemez.
+// GOVDE degerin dosyadaki YAZILISIDIR (tirnagi, kacislariyla): `coz` satiri bayt bayt eski haline getirir,
+// yazilisi tahmin etmez. Portala giden degeri ondan dotenv okur (acikDeger), acik satirda oldugu gibi.
 // Sifreleyen / geri alan arac: scripts/ortam-sirlari.cjs (deploy/run.sh <ortam> sifrele | denetle | coz).
 'use strict';
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const dotenv = require('dotenv');
 
 const ON_EK = 'sifreli:v1:';
 const ANAHTAR_AYARI = 'PORTAL_ANAHTAR_DOSYASI';
@@ -31,6 +34,7 @@ const SIR_DEGERI = /:\/\/[^\s/@:]*:[^\s/@]+@|[?&;](?:sig|token|key|password|pwd|
 const BAYRAK = /^(?:true|false|yes|no|on|off|[01])$/i;
 
 const sifreliMi = (deger) => String(deger ?? '').startsWith(ON_EK);
+const ekVeri = (ad) => Buffer.from(ON_EK + ad, 'utf8');
 
 /** Bu deger dosyada acik durmamali mi? Ayarin adindan ya da degerin kendisinden taninir. */
 function sirMi(ad, deger) {
@@ -57,8 +61,8 @@ function anahtarOku(yol) {
   return anahtar;
 }
 
-function sifrele(anahtar, ad, deger) {
-  const duz = Buffer.from(String(deger), 'utf8');
+function sifrele(anahtar, ad, yazilis) {
+  const duz = Buffer.from(String(yazilis), 'utf8');
   if (duz.includes(0)) {
     throw new Error(`${ad}: deger NUL karakteri tasiyor`);
   }
@@ -66,26 +70,34 @@ function sifrele(anahtar, ad, deger) {
   duz.copy(govde);
   const iv = crypto.randomBytes(IV);
   const c = crypto.createCipheriv(ALGORITMA, anahtar, iv, { authTagLength: ETIKET });
-  c.setAAD(Buffer.from(ad, 'utf8'));
+  c.setAAD(ekVeri(ad));
   const sifreli = Buffer.concat([c.update(govde), c.final()]);
   return ON_EK + Buffer.concat([iv, c.getAuthTag(), sifreli]).toString('base64url');
 }
 
-/** Acilamayan deger (yanlis anahtar, baska ayarin degeri, elle degismis satir) FIRLATIR. */
+/** Degerin dosyadaki yazilisi. Acilamayan (yanlis anahtar, baska ayarin degeri, degismis satir) FIRLATIR. */
 function coz(anahtar, ad, metin) {
-  const b = Buffer.from(metin.slice(ON_EK.length), 'base64url');
+  const kod = metin.slice(ON_EK.length);
+  const b = Buffer.from(kod, 'base64url');
   try {
     const d = crypto.createDecipheriv(ALGORITMA, anahtar, b.subarray(0, IV), {
       authTagLength: ETIKET
     });
-    d.setAAD(Buffer.from(ad, 'utf8'));
+    d.setAAD(ekVeri(ad));
     d.setAuthTag(b.subarray(IV, IV + ETIKET));
     const govde = Buffer.concat([d.update(b.subarray(IV + ETIKET)), d.final()]);
-    const son = govde.indexOf(0);
-    return govde.toString('utf8', 0, son < 0 ? govde.length : son);
+    // Buffer tanimadigi karakteri atlar: sonuna bir sey eklenmis satir degismis sayilir.
+    if (b.toString('base64url') === kod) {
+      const son = govde.indexOf(0);
+      return govde.toString('utf8', 0, son < 0 ? govde.length : son);
+    }
   } catch {
-    throw new Error(`${ad} acilamadi: anahtar farkli ya da satir elle degismis`);
+    // asagida soylenir
   }
+  throw new Error(`${ad} acilamadi: anahtar farkli ya da satir elle degismis`);
 }
 
-module.exports = { ON_EK, ANAHTAR_AYARI, sifreliMi, sirMi, anahtarOku, sifrele, coz };
+/** Portala giden deger. */
+const acikDeger = (anahtar, ad, metin) => dotenv.parse(`${ad}=${coz(anahtar, ad, metin)}`)[ad];
+
+module.exports = { ON_EK, ANAHTAR_AYARI, sifreliMi, sirMi, anahtarOku, sifrele, coz, acikDeger };
