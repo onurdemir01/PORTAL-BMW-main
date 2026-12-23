@@ -8,6 +8,7 @@
 //       yazilamamis kayit, AWX'te bekleyen zamanlama varken kapanmaz
 //   OK4 smart-ticket status / detail: sahiplik (harf duyarsiz, Admin), gizli degisken maskeli; /mine son tarih alanlari
 //   OK5 smart-ticket cancel: sahiplik, yalniz PENDING; bagli zamanlama kaydi da kapanir (yazilamazsa iptal gecerli)
+//   OK6 smart-ticket cancel: tetiklenirken takilan talebi yalniz yonetici, 15 dakikadan sonra kapatir
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -510,4 +511,45 @@ test('OK5 smart talep iptali: sahiplik, yalniz bekleyen talep, bagli zamanlama k
   r = await iste();
   assert.equal(r.status, 200);
   assert.equal(r.body.status, 'CANCELLED');
+});
+
+test('OK6 tetiklenirken takilan talep: yalniz yonetici, 15 dakikadan sonra', async (t) => {
+  const iste = (user, body = {}) =>
+    cagir('post /api/ansible/ss/smart-ticket/:id/cancel', { params: { id: '7' }, user, body });
+  let dakika = 5;
+  t.mock.method(smartStore, 'getTicket', async () =>
+    bilet({
+      status: 'LAUNCHING',
+      updatedAt: new Date(Date.now() - dakika * 60_000),
+      pendingLaunch: { ocoRecordId: 5 }
+    })
+  );
+  const iptal = t.mock.method(smartStore, 'cancelTicket', async () =>
+    bilet({ status: 'CANCELLED', pendingLaunch: { ocoRecordId: 5 } })
+  );
+  const kayitIptal = t.mock.method(ocoStore, 'cancelBy', async () => kayit());
+
+  let r = await iste(ADMIN);
+  assert.equal(r.status, 409);
+  assert.match(r.body.message, /şu anda tetikleniyor/);
+  dakika = 16;
+  r = await iste(KULLANICI);
+  assert.equal(r.status, 409);
+  assert.match(r.body.message, /artık iptal edilemez \(durum: LAUNCHING\)/);
+  assert.equal(iptal.mock.callCount(), 0);
+
+  r = await iste(ADMIN, { note: 'AWX bakildi' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const UYARI = "Talep tetiklenirken takılmıştı: AWX'te başlamış iş olup olmadığını kontrol edin.";
+  assert.equal(r.body.uyari, UYARI);
+  assert.deepEqual(iptal.mock.calls[0].arguments, [
+    7,
+    'adm1',
+    true,
+    `${UYARI} AWX bakildi`,
+    'adm1',
+    'LAUNCHING'
+  ]);
+  assert.equal(kayitIptal.mock.callCount(), 1, 'bagli zamanlama kaydi acik kaldi');
+  assert.equal(denetim.at(-1).detay.eskiDurum, 'LAUNCHING');
 });

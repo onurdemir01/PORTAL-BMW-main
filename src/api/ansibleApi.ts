@@ -572,6 +572,8 @@ export const ansibleApi = {
     status?: string;
     smartRecordStillOpen?: boolean;
     externalTicketId?: string | null;
+    // Talep tetiklenirken takilmisti: is AWX'te baslamis olabilir.
+    uyari?: string;
     message?: string;
   }> =>
     fetch(`${BASE}/ss/smart-ticket/${ticketId}/cancel`, {

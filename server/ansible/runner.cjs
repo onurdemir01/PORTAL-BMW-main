@@ -4,6 +4,7 @@
 const https = require('node:https');
 const http = require('node:http');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../util/tls-guven.cjs');
+const { bitir } = require('../util/kapanis.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 // Survey "kosullu goster" mantigi: istemci ile PAYLASILAN tek dogruluk kaynagi.
@@ -2066,12 +2067,8 @@ async function launchJobOnServer(
   };
   let data;
   try {
-    data = await awxRequestToServer(
-      server,
-      token,
-      'POST',
-      `/api/v2/job_templates/${id}/launch/`,
-      payload
+    data = await bitir(() =>
+      awxRequestToServer(server, token, 'POST', `/api/v2/job_templates/${id}/launch/`, payload)
     );
   } catch (e) {
     isTetiklemeDenetimi({ ...denetim, hata: e });
@@ -4005,13 +4002,15 @@ function initAnsibleRunner(app) {
     };
     let data;
     try {
-      data = await awxRequestToServer(
-        server,
-        token,
-        'POST',
-        `/api/v2/job_templates/${templateId}/launch/`,
-        payload,
-        gizliler.length ? { gizliler } : null
+      data = await bitir(() =>
+        awxRequestToServer(
+          server,
+          token,
+          'POST',
+          `/api/v2/job_templates/${templateId}/launch/`,
+          payload,
+          gizliler.length ? { gizliler } : null
+        )
       );
     } catch (e) {
       isTetiklemeDenetimi({ ...denetim, hata: e });
@@ -5770,7 +5769,15 @@ function initAnsibleRunner(app) {
   //      schedule'i silmek CALISAN bir job'i durdurmaz, bu yuzden once onlar iptal edilir.
   //   2) AWX schedule kaydinin kendisi (DELETE) — bir daha tetiklenmesin.
   //   3) Portal'in kendi tetikledigi kayitlarda (status LAUNCHED) awx_job_id.
+  // Tetikleme saniyeler surer; bu kadar uzun LAUNCHING kalan kayit ya da talep, Portal tam o sirada kapandigi
+  // (ya da sonucu yazamadigi) icin takilmistir. Yalniz yonetici kapatir.
   const TETIKLEME_TAVANI_MS = 15 * 60_000;
+  // `!(... > ...)`: saati okunamayan kayit takilmis SAYILMAZ.
+  const tetiklemesiSuruyor = (k) =>
+    k.status === 'LAUNCHING' &&
+    !(Date.now() - new Date(k.updatedAt).getTime() > TETIKLEME_TAVANI_MS);
+  const TAKILDI_NOTU =
+    "tetiklenirken takılmıştı: AWX'te başlamış iş olup olmadığını kontrol edin";
   app.post(
     '/api/ansible/ss/oco/scheduled/:id/admin-cancel',
     requireAuth,
@@ -5783,19 +5790,15 @@ function initAnsibleRunner(app) {
           return res.status(404).json({ ok: false, message: 'Kayıt bulunamadı.' });
         }
         const notes = [];
+        if (tetiklemesiSuruyor(rec)) {
+          return res.status(409).json({
+            ok: false,
+            message:
+              'Kayıt şu anda tetikleniyor — birkaç saniye sonra listeyi yenileyip tekrar deneyin.'
+          });
+        }
         if (rec.status === 'LAUNCHING') {
-          // Tetikleme saniyeler surer; bu kadar uzun kalan kayit, Portal tam o sirada kapandigi icin takilmistir.
-          const takili = Date.now() - new Date(rec.updatedAt).getTime() > TETIKLEME_TAVANI_MS;
-          if (!takili) {
-            return res.status(409).json({
-              ok: false,
-              message:
-                'Kayıt şu anda tetikleniyor — birkaç saniye sonra listeyi yenileyip tekrar deneyin.'
-            });
-          }
-          notes.push(
-            "kayıt tetiklenirken takılmıştı: AWX'te başlamış iş olup olmadığını kontrol edin"
-          );
+          notes.push(`kayıt ${TAKILDI_NOTU}`);
         } else if (
           !['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL', 'LAUNCHED'].includes(rec.status)
         ) {
@@ -6199,6 +6202,7 @@ function initAnsibleRunner(app) {
   // talep bir sonraki tick'te ARTIK HIC islenmez: Smart onaylasa bile bizim tarafimizda
   // hicbir AWX job'i tetiklenmez. Sadece hala PENDING olan (henuz LAUNCHED/REJECTED/TIMEOUT
   // olmamis) bir talep iptal edilebilir. Talep bir zamanlamadan dogduysa o kayit da kapanir.
+  // TEK ISTISNA: tetiklenirken takilmis talep (TETIKLEME_TAVANI_MS); onu yonetici kapatir.
   app.post('/api/ansible/ss/smart-ticket/:id/cancel', requireAuth, async (req, res) => {
     try {
       const smartStore = require('../smart/store.cjs');
@@ -6215,7 +6219,15 @@ function initAnsibleRunner(app) {
       ) {
         return res.status(403).json({ ok: false, message: 'Bu talep size ait değil.' });
       }
-      if (existing.status !== 'PENDING') {
+      if (isAdmin && tetiklemesiSuruyor(existing)) {
+        return res.status(409).json({
+          ok: false,
+          message:
+            'Talep şu anda tetikleniyor — birkaç saniye sonra listeyi yenileyip tekrar deneyin.'
+        });
+      }
+      const takildi = isAdmin && existing.status === 'LAUNCHING';
+      if (existing.status !== 'PENDING' && !takildi) {
         return res.status(409).json({
           ok: false,
           message: `Bu talep artık iptal edilemez (durum: ${existing.status}).`
@@ -6230,8 +6242,9 @@ function initAnsibleRunner(app) {
         ticketId,
         reqUser.username,
         isAdmin,
-        note,
-        reqUser.username
+        [takildi && `Talep ${TAKILDI_NOTU}.`, note].filter(Boolean).join(' '),
+        reqUser.username,
+        existing.status
       );
       if (!cancelled) {
         return res.status(409).json({
@@ -6241,7 +6254,13 @@ function initAnsibleRunner(app) {
       }
       await require('../oco/talep-bagi.cjs').bagliKaydiKapat(cancelled, reqUser.username, note);
       require('../audit/index.cjs').auditPortal(req, 'selfservice_smart_ticket_cancel', {
-        detail: JSON.stringify({ ticketId, owner: existing.username, byAdmin: isAdmin, note })
+        detail: JSON.stringify({
+          ticketId,
+          owner: existing.username,
+          byAdmin: isAdmin,
+          eskiDurum: existing.status,
+          note
+        })
       });
       res.json({
         ok: true,
@@ -6250,7 +6269,8 @@ function initAnsibleRunner(app) {
         // not) - istemci bunu kullaniciya ACIKCA soylesin diye yanitta tasiniyor;
         // "iptal ettim, her sey bitti" yanilgisi olusmasin.
         smartRecordStillOpen: true,
-        externalTicketId: cancelled.externalTicketId
+        externalTicketId: cancelled.externalTicketId,
+        ...(takildi ? { uyari: `Talep ${TAKILDI_NOTU}.` } : {})
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -6285,24 +6305,6 @@ function initAnsibleRunner(app) {
       console.warn('[Smart] yeniden tetikleme: talep sahibi kimligi cozulemedi:', e.message);
       return { username };
     }
-  }
-  // Is AWX'te baslatildiktan sonraki bilet yazimi: gecici DB hatasinda bilet LAUNCHING'de asili
-  // kalmasin diye birkac kez denenir; yine olmazsa hata firlatilir (cagiran uyari doner).
-  async function retriggerBiletiYaz(smartStore, ticketId, alanlar) {
-    let son;
-    for (let deneme = 0; deneme < 3; deneme += 1) {
-      try {
-        return await smartStore.markState(ticketId, {
-          ...alanlar,
-          resolved: true,
-          expected: 'LAUNCHING'
-        });
-      } catch (e) {
-        son = e;
-        await new Promise((r) => setTimeout(r, 300 * (deneme + 1)));
-      }
-    }
-    throw son;
   }
 
   // GET .../retrigger-check: modal acilinca Smart durumu + OCO baglami (hicbir sey degismez).
@@ -6552,10 +6554,12 @@ function initAnsibleRunner(app) {
             runAt: pencere.windowStartText,
             ocoKayit
           });
-          await retriggerBiletiYaz(smartStore, ticket.id, {
+          await smartStore.markState(ticket.id, {
             status: 'SCHEDULED',
             smartStateName: smart.stateName || ticket.smartStateName,
-            errorMessage: metin
+            errorMessage: metin,
+            resolved: true,
+            expected: 'LAUNCHING'
           });
           return res.json({
             ok: true,
@@ -6613,11 +6617,13 @@ function initAnsibleRunner(app) {
           }
         }
         denetle('selfservice_smart_ticket_retrigger', { sonuc: 'LAUNCHED', jobId, ocoKayit });
-        await retriggerBiletiYaz(smartStore, ticket.id, {
+        await smartStore.markState(ticket.id, {
           status: 'LAUNCHED',
           smartStateName: smart.stateName || ticket.smartStateName,
           awxJobId: jobId,
-          errorMessage: metin
+          errorMessage: metin,
+          resolved: true,
+          expected: 'LAUNCHING'
         });
         return res.json({
           ok: true,

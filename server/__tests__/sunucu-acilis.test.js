@@ -13,7 +13,7 @@
 //       dosyasi okunamazsa sebep yazilir;
 //   SA4 kimlik dogrulama modulu baslatilamazsa sunucu ACILMAZ (cikis 1).
 // Alt surec fixtures/acilis-on.cjs ile yuklenir: dotenv etkisiz (gelistiricinin .env'i gercek DB
-// adresi tasiyabilir), port 0, hata enjeksiyonu, SIGTERM'de duzgun cikis (kapsam yazilsin).
+// adresi tasiyabilir), port 0, hata enjeksiyonu. SIGTERM'de duzgun cikis uygulamanindir (util/kapanis.cjs).
 // Ortamdan yalniz yol ve kapsam degiskenleri gecer; LOG_DIR gecici dizindir (depoya yazilmaz).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -192,6 +192,10 @@ test('SA1 gelistirme acilisi: DB yok, kurum ayari yok; hatalar JSON, surec dusme
   assert.equal(r.json?.error, 'Not Found', 'yakalanmamis hatadan sonra sunucu yanit vermiyor');
 
   assert.equal(await kapat(s), 0);
+  assert.match(
+    s.cikti,
+    /\[Server\] SIGTERM: suren istekler bitince kapanacak\.\n(.*\n)*\[Server\] kapandi\./
+  );
 });
 
 test('SA2 APP_ENV argumandan; override PORT; kurum ayari tam; uretimde TRUST_PROXY varsa uyari yok', async (t) => {

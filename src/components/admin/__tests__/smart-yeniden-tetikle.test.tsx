@@ -7,6 +7,7 @@
 //   YT5 OCO'suz talep: yalnız gerekçe yeter (en az 10 karakter), gövdede mod yok
 //   YT6 kontrol başarısız (ör. ScaleX bileti): hata gösterilir, form yok
 //   YT7 iş başladı ama kayıt yazılamadı: başarı değil uyarı
+//   YT8 başlatılırken takılmış talep kapatılır: pencere işin durmayacağını söyler, sonuç uyarıdır
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@/test/test-utils';
 
@@ -196,6 +197,28 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
     fireEvent.change(screen.getByLabelText(/Gerekçe/), { target: { value: NOT } });
     fireEvent.click(tetikle());
     await waitFor(() => expect(toastMock.warning).toHaveBeenCalled());
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it('YT8 takilmis talep kapatilir', async () => {
+    api.smartTicketsAll.mockResolvedValue({
+      ok: true,
+      total: 1,
+      summary: { LAUNCHING: 1 },
+      tickets: [satir({ id: 331, status: 'LAUNCHING', templateName: 'Log temizle' })]
+    });
+    api.cancelSmartTicket.mockResolvedValue({ ok: true, uyari: "AWX'i kontrol edin." });
+    render(<SmartTicketsTab />);
+    await screen.findByText('Log temizle');
+    fireEvent.click(screen.getByRole('button', { name: 'İptal' }));
+    const pencere = await screen.findByRole('dialog');
+    expect(pencere.textContent).toContain('bu işlem onu durdurmaz');
+    expect(pencere.textContent).not.toContain('kesin olarak');
+    fireEvent.click(screen.getByRole('button', { name: 'Talebi iptal et' }));
+    await waitFor(() =>
+      expect(toastMock.warning).toHaveBeenCalledWith("Talep kapatıldı. AWX'i kontrol edin.")
+    );
+    expect(api.cancelSmartTicket).toHaveBeenCalledWith(331, '');
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 });

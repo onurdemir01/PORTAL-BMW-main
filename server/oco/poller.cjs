@@ -13,6 +13,7 @@
 
 const store = require('./store.cjs');
 const { getConfig } = require('./config.cjs');
+const { bitir, kapaniyor } = require('../util/kapanis.cjs');
 
 let _timer = null;
 // (rec) => Promise<{ jobId }> — runner.cjs enjekte eder
@@ -38,6 +39,57 @@ async function tick(now = new Date()) {
     await _tickBody(now);
   } finally {
     _ticking = false;
+  }
+}
+
+/**
+ * CLAIM (2026-08-28): AWX cagrisi ag uzerinde saniyeler surer. Once kaydi SCHEDULED -> LAUNCHING yapip KAZANIRSAK
+ * tetikleriz. Kaybedersek (kullanici bu arada iptal etti ya da portalin ikinci ornegi kapti) hicbir sey yapmayiz.
+ * Is basladiktan SONRAKI yazma hatasi "tetiklenemedi" (FAILED) degildir: kayit LAUNCHING kalir, 15 dk sonra yonetici
+ * kapatabilir.
+ */
+async function tetikle(rec) {
+  let claimed;
+  try {
+    claimed = await store.claimForLaunch(rec.id);
+  } catch (e) {
+    console.warn(`[OCO] #${rec.id} claim edilemedi:`, e.message);
+    return;
+  }
+  if (!claimed) {
+    console.log(
+      `[OCO] #${rec.id} atlandi — kayit artik SCHEDULED degil (iptal edilmis ya da baska bir ornek kapmis).`
+    );
+    return;
+  }
+  let sonuc;
+  try {
+    sonuc = await _launch(rec);
+  } catch (e) {
+    // Tetikleme hatasi TEKRAR DENENMEZ: pencere daralirken her tick'te yeniden
+    // denemek, ayni isi birden fazla kez baslatma riski tasir. Kayit FAILED yazilir,
+    // kullanici "Zamanlanmis Isler" ekraninda sebebi gorur.
+    await store.markFailed(rec.id, e.message).catch(() => {});
+    console.warn(`[OCO] #${rec.id} tetiklenemedi:`, e.message);
+    return;
+  }
+  // ONAY BEKLIYOR: Smart onayi acikken `_launch` job DEGIL, bilet doner. Bunu
+  // LAUNCHED yazmak paneli yalan soyletirdi (yesil "Tetiklendi", ortada job yok).
+  const onayda = sonuc?.pendingApproval;
+  const olan = onayda
+    ? `Smart onay talebi acildi (bilet #${sonuc.externalTicketId}), is HENUZ tetiklenmedi`
+    : `tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${sonuc?.jobId}`;
+  try {
+    const yazildi = onayda
+      ? await store.markPendingApproval(rec.id, {
+          smartTicketId: sonuc.ticketId,
+          externalTicketId: sonuc.externalTicketId
+        })
+      : await store.markLaunched(rec.id, sonuc?.jobId ?? null);
+    // Yazilmadiysa kayit arada iptal edilmistir. Sessizce yutulmaz: operator calisan isi bilmeli.
+    console.log(`[OCO] #${rec.id} ${olan}${yazildi ? '.' : ' ama kayit arada iptal edilmis.'}`);
+  } catch (e) {
+    console.error(`[OCO] #${rec.id} ${olan} ama kayit yazilamadi:`, e.message);
   }
 }
 
@@ -127,6 +179,9 @@ async function _tickBody(now) {
   }
 
   for (const rec of kalan) {
+    if (kapaniyor()) {
+      return;
+    }
     const runAt = new Date(rec.runAt);
     const windowEnd = new Date(rec.windowEnd);
 
@@ -142,55 +197,7 @@ async function _tickBody(now) {
       // henuz saati gelmedi
     }
 
-    // CLAIM (2026-08-28): AWX cagrisi ag uzerinde saniyeler surer. Once kaydi
-    // SCHEDULED -> LAUNCHING yapip KAZANIRSAK tetikleriz. Kaybedersek (kullanici bu
-    // arada iptal etti ya da portalin ikinci ornegi kapti) hicbir sey yapmayiz.
-    // Eski kod kosulsuz `markLaunched` yaziyordu: iptal EZILIYOR, cok ornekli kurulumda
-    // ayni is IKI KEZ tetiklenebiliyordu.
-    const claimed = await store.claimForLaunch(rec.id).catch((e) => {
-      console.warn(`[OCO] #${rec.id} claim edilemedi:`, e.message);
-      return null;
-    });
-    if (!claimed) {
-      console.log(
-        `[OCO] #${rec.id} atlandi — kayit artik SCHEDULED degil (iptal edilmis ya da baska bir ornek kapmis).`
-      );
-      continue;
-    }
-
-    try {
-      const result = await _launch(rec);
-      // ONAY BEKLIYOR: Smart onayi acikken `_launch` job DEGIL, bilet doner. Bunu
-      // LAUNCHED yazmak paneli yalan soyletirdi (yesil "Tetiklendi", ortada job yok).
-      if (result?.pendingApproval) {
-        await store.markPendingApproval(rec.id, {
-          smartTicketId: result.ticketId,
-          externalTicketId: result.externalTicketId
-        });
-        console.log(
-          `[OCO] #${rec.id} icin Smart onay talebi acildi (bilet #${result.externalTicketId}) — is HENUZ tetiklenmedi.`
-        );
-        continue;
-      }
-      const written = await store.markLaunched(rec.id, result?.jobId ?? null);
-      if (written) {
-        console.log(
-          `[OCO] #${rec.id} tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${result?.jobId}`
-        );
-      } else {
-        // Job AWX'te BASLADI ama kayit arada iptal edilmis. Sessizce yutulmaz —
-        // operatorun calisan job'i bilmesi gerekir.
-        console.warn(
-          `[OCO] #${rec.id} AWX job ${result?.jobId} BASLATILDI ama kayit arada iptal edilmis — job AWX'te calisiyor.`
-        );
-      }
-    } catch (e) {
-      // Tetikleme hatasi TEKRAR DENENMEZ: pencere daralirken her tick'te yeniden
-      // denemek, ayni isi birden fazla kez baslatma riski tasir. Kayit FAILED yazilir,
-      // kullanici "Zamanlanmis Isler" ekraninda sebebi gorur.
-      await store.markFailed(rec.id, e.message).catch(() => {});
-      console.warn(`[OCO] #${rec.id} tetiklenemedi:`, e.message);
-    }
+    await bitir(() => tetikle(rec));
   }
 }
 

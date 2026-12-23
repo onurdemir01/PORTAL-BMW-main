@@ -62,6 +62,7 @@ const TELAFI = telafiKorumalariniKur();
 
 const path = require('node:path');
 const { resolveTrustProxy, globalErrorMiddleware } = require('./util/guvenlik-yardimci.cjs');
+const { kapanisiKur } = require('./util/kapanis.cjs');
 
 // A0: yakalanmamis promise reddi / istisna GUARD'i — Express'in kendi hata-yakalama
 // zincirinin (asagidaki A1) GORMEDIGI hatalar icindir: bir middleware/route disinda
@@ -399,6 +400,7 @@ async function main() {
   // kendi kuralinca bundan buyuk olmak zorunda).
   server.keepAliveTimeout = 310_000;
   server.headersTimeout = 311_000;
+  kapanisiKur(server);
 
   // 'clientError', Express'in hicbir zaman goremeyecegi bir olaydir — soket/HTTP-parse
   // seviyesinde (or. ECONNRESET, bozuk istek satiri) olusur, 'request' event'i hic
