@@ -8,13 +8,15 @@
 //   OK5 ölçülemeyen karşılaştırmaya girmez; JVM boyut sınırıyla atılmışsa JVM farkı üretilmez
 //   OK6 aynı etiket farklı imaj yolu: fark yazılır ve tam yol gösterilir
 //   OK7 ekran: farklı hücre sarı + çoğunluk ipucu, durum hapı, sürüm çipleri, "tümünü göster" açılır
+//   OK9 Hikari: çoğunluktan sapan havuz ayarı fark; ölçülmeyen / okunamayan üye karşılaştırılmaz, sebebi yazılır
 import { describe, it, expect } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import OcpOrtamlar from '@/components/app_hub/OcpOrtamlar';
+import { HikariTablosu, sureMetni } from '@/components/app_hub/HikariHavuzlari';
 import { imajSurumu, ortamGruplari } from '@/components/app_hub/ocpKarsilastir';
 import { imajCoz } from '../../../../shared/ocpImaj.cjs';
-import type { OcpCanliNesne, OcpCanliOkuma, OcpYer } from '@/api/appHubApi';
+import type { OcpCanliNesne, OcpCanliOkuma, OcpHikari, OcpYer } from '@/api/appHubApi';
 
 type Ctr = OcpCanliNesne['containerlar'][number];
 const ctr = (o: Partial<Ctr> = {}): Ctr => ({
@@ -308,6 +310,61 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       'true'
     );
     expect(screen.getByText('-Da=1', { exact: false })).toBeInTheDocument();
+  });
+
+  it('OK9 Hikari havuzu: fark, ölçülmeyen üye ve ayrıntı tablosu', () => {
+    const hikari = (max: string, ek: Record<string, string> = {}): OcpHikari => ({
+      durum: 'var',
+      havuzlar: [
+        {
+          ad: 'primary',
+          onEk: 'veri.primary',
+          adres: 'var',
+          ayarlar: { maximumPoolSize: max, minimumIdle: '5', ...ek }
+        }
+      ]
+    });
+    const yerler = ['c1', 'c2', 'c3', 'c4', 'c5'].map((c) => yer(c));
+    const okumalar = [
+      okuma('c1', { hikari: hikari('20') }),
+      okuma('c2', { hikari: hikari('20') }),
+      okuma('c3', { hikari: hikari('50') }),
+      okuma('c4'),
+      okuma('c5', { hikari: { durum: 'okunamadi', havuzlar: [] } })
+    ];
+    const [g] = ortamGruplari(yerler, okumalar);
+    expect(uye(g, 'c3').farklar).toEqual([
+      {
+        alan: 'hikari',
+        metin: 'primary maximumPoolSize=50',
+        ipucu: 'çoğunluk: primary maximumPoolSize=20'
+      }
+    ]);
+    expect(g.farkliUye).toBe(1);
+
+    const { unmount } = render(<OcpOrtamlar yerler={yerler} okumalar={okumalar} />);
+    const satirlar = screen.getAllByTestId('ocp-uye');
+    expect(satirlar[0]).toHaveTextContent('primary 5 – 20');
+    expect(satirlar[2]).toHaveTextContent('primary 5 – 50');
+    expect(satirlar[3]).toHaveTextContent('ölçülmedi');
+    expect(satirlar[4]).toHaveTextContent('okunamadı');
+    unmount();
+
+    render(
+      <HikariTablosu
+        h={hikari('*', { connectionTimeout: '30000', idleTimeout: '0', autoCommit: 'false' })}
+      />
+    );
+    const tablo = screen.getByTestId('hikari-tablosu');
+    expect(tablo).toHaveTextContent('sayı değil');
+    expect(tablo).toHaveTextContent('30 sn');
+    expect(tablo).toHaveTextContent('sınırsız');
+    expect(tablo).toHaveTextContent('autoCommit=false');
+    expect([sureMetni('1800000'), sureMetni('1500'), sureMetni(undefined)]).toEqual([
+      '30 dk',
+      '1.500 ms',
+      '—'
+    ]);
   });
 
   it('OK8 envanter boş', () => {

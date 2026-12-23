@@ -54,6 +54,8 @@ const TUR_AD = {
  */
 function satirlariCoz(lines) {
   const { maskJvmArgs } = require('../server-hub/mask.cjs');
+  const { kayitCoz, hikariSonucu } = require('./hikari.cjs');
+  const hikari = { olculdu: false, kayitlar: [] };
   const out = { nesneler: [], podlar: [], hpa: [], notlar: [], hatalar: [], bitti: false };
   const nesneIx = new Map();
   const nesne = (kind, ad) => {
@@ -142,6 +144,16 @@ function satirlariCoz(lines) {
           guncel: tam(f[5])
         });
         break;
+      case 'CAP':
+        hikari.olculdu = hikari.olculdu || f[1] === 'hikari';
+        break;
+      case 'HKR': {
+        const k = kayitCoz(f[2], f[3], f[4]);
+        if (k) {
+          hikari.kayitlar.push({ configmap: f[1], ...k });
+        }
+        break;
+      }
       case 'NOTE':
         out.notlar.push(f.slice(1).join(' '));
         break;
@@ -156,6 +168,7 @@ function satirlariCoz(lines) {
         break;
     }
   }
+  out.hikari = hikariSonucu(hikari.kayitlar, hikari);
   const nodeIx = new Map();
   for (const p of out.podlar) {
     if (p.node) {

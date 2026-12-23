@@ -36,7 +36,7 @@
 #   HPA    ns name target_kind target_name min max current
 #   VOL    ns kind name configmap   (ConfigMap mounted by the pod template: volumes[].configMap and
 #                                    volumes[].projected.sources[].configMap; names only)
-#   CAP    networkdomain            (this script collects networkDomain; a file without it = older
+#   CAP    networkdomain | hikari   (this script collects networkDomain / HikariCP; a file without it = older
 #                                    script, Portal says "not measured")
 #   CMND   ns configmap key state value form
 #          networkDomain of the SPA config in a ConfigMap data key application.json | config.json.
@@ -44,7 +44,10 @@
 #          values) | gecersiz (not a [A-Za-z0-9._-]{1,64} string); value "-" unless state = var;
 #          form: duz ("app_properties.common.networkDomain" / "common.networkDomain") | ic_ice
 #          ("networkDomain" inside objects) | karisik | -. The RAW ConfigMap content (CMRAW, may hold
-#          secrets) never leaves the work directory: the awk pass below turns it into CMND only.
+#          secrets) never leaves the work directory: the awk pass below turns it into CMND + CMHK only.
+#   CMHK   ns configmap key state pools
+#          HikariCP settings in the same data keys. state: var | yok (no pool setting) | buyuk (not read) |
+#          bicim (a nested "hikari" object, not parsed); pools: prefix:url=var|bos|yok,setting=value,...;prefix:...
 #   NSFAIL kind ns            (this namespace could not be read for this kind)
 #   KINDFAIL kind             (this kind could not be read at all)
 #   NOTE   text               ERR text
@@ -172,6 +175,53 @@ SAFE_PREFIX='^(java\.|javax\.management\.|sun\.|jboss\.|org\.jboss\.|org\.wildfl
 SECRET_RE='(pass|pwd|secret|token|credential|apikey|api[-_]key|private|keystore|truststore|auth)'
 JVM_ENV_RE='^(JAVA_OPTS|JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|JAVA_OPTS_APPEND|JAVA_ARGS|JVM_OPTS|JVM_ARGS|CATALINA_OPTS|JAVA_MAX_MEM_RATIO|JAVA_INITIAL_MEM_RATIO|JAVA_MAX_INITIAL_MEM|JAVA_GC_OPTS|GC_[A-Z_]+|[A-Z0-9_]*_JAVA_OPTS)$'
 
+# HikariCP pool settings of the application config (2026-12-23). Flat keys only: "<prefix>.hikari.<setting>", e.g.
+# ark.data.jdbc.datasource.primary.hikari.maximum-pool-size. Only the listed settings are printed and only when the
+# value is a number or true/false (anything else "*"); the JDBC address is reported as var / bos / yok, never its
+# text. Byte-identical in app_hub_ocp.sh, app_hub_fleet.sh and openshift_app_details.sh (Portal guard HK2).
+HIKARI_AWK='
+  function hikari(raw,   p, n, i, j, k, v, s, pre, prop, vals, order, props, cnt, url, seen, nested, out, item, dsn) {
+    if (raw == "") return "buyuk" OFS "-"
+    if (raw !~ /[Hh]ikari/) return "yok" OFS "-"
+    split("", vals); split("", order); split("", props); split("", cnt); split("", url); split("", seen)
+    dsn = 0; nested = 0
+    n = split(raw, p, /\\"/)
+    for (i = 2; i < n; i++) {
+      k = p[i]
+      if (k !~ /([Hh]ikari|[Uu][Rr][Ll]$)/ || k !~ /^[A-Za-z0-9._-]+$/) continue
+      v = p[i + 1]
+      if (v !~ /^([ ]|\\[nrt])*:/) continue
+      sub(/^([ ]|\\[nrt])*:([ ]|\\[nrt])*/, "", v)
+      if (v == "") { v = p[i + 2]; s = 1 }
+      else { if (k ~ /^[Hh]ikari$/ && v ~ /^[{]/) nested = 1; sub(/[^A-Za-z0-9.+-].*$/, "", v); s = 0 }
+      if (!match(k, /[.][A-Za-z-]+$/)) continue
+      prop = tolower(substr(k, RSTART + 1)); pre = substr(k, 1, RSTART - 1)
+      gsub(/-/, "", prop)
+      if (prop == "url" || prop == "jdbcurl") {
+        sub(/[.][Hh]ikari$/, "", pre)
+        if (url[pre] != "var") url[pre] = (v == "" || (!s && v == "null")) ? "bos" : "var"
+        continue
+      }
+      if (pre !~ /[.][Hh]ikari$/ || length(pre) > 140) continue
+      sub(/[.][Hh]ikari$/, "", pre)
+      if (prop !~ /^(maximumpoolsize|maximumpoolsizelimit|minimumidle|minimumidlelimit|connectiontimeout|idletimeout|maxlifetime|validationtimeout|leakdetectionthreshold|keepalivetime|initializationfailtimeout|autocommit|readonly)$/) continue
+      if (v == "" || (!s && v == "null")) continue
+      if (v !~ /^(-?[0-9]+|true|false)$/ || length(v) > 19) v = "*"
+      if ((pre, prop) in vals) { if (vals[pre, prop] != v) vals[pre, prop] = "*"; continue }
+      if (!(pre in seen)) { if (dsn >= 20) continue; seen[pre] = 1; order[++dsn] = pre; cnt[pre] = 0 }
+      vals[pre, prop] = v; props[pre, ++cnt[pre]] = prop
+    }
+    if (dsn == 0) return (nested ? "bicim" : "yok") OFS "-"
+    out = ""
+    for (i = 1; i <= dsn; i++) {
+      pre = order[i]
+      item = pre ":url=" ((pre in url) ? url[pre] : "yok")
+      for (j = 1; j <= cnt[pre]; j++) item = item "," props[pre, j] "=" vals[pre, props[pre, j]]
+      out = (out == "" ? item : out ";" item)
+    }
+    return "var" OFS out
+  }'
+
 # go-template per kind (@K@ = kind label). `or (index . "k") ""` keeps a missing label EMPTY
 # instead of printing "<no value>".
 obj_tpl() {
@@ -241,13 +291,13 @@ read_kind rollouts.argoproj.io "$(obj_tpl Rollout)"
 read_kind pods "$POD_TPL"
 read_kind hpa "$HPA_TPL"
 # Last on purpose: a scan budget running out here never starves the workload kinds above.
-printf 'CAP\tnetworkdomain\n' >>"$OUT"
+printf 'CAP\tnetworkdomain\nCAP\thikari\n' >>"$OUT"
 read_kind configmap "$CM_TPL"
 
 # Post-processing in ONE awk pass: drop system namespaces, mask JVM env values, keep only JVM
 # env variables, pod ready / restart counts. Lines that do not start with a known record
 # (e.g. a multi-line env value) are dropped.
-MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t' -v OFS='\t' '
+MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t' -v OFS='\t' "$HIKARI_AWK"'
   BEGIN { safe = ENVIRON["MASK_SAFE"]; sec = ENVIRON["MASK_SEC"]; jvm = ENVIRON["MASK_JVM"] }
   function mask(v,   out, n, t, i, tok, eq, k, lk, o) {
     out = ""
@@ -301,6 +351,7 @@ MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t'
   $1 == "CMRAW" {
     if ($4 != "application.json" && $4 != "config.json") next
     print "CMND", $2, $3, $4, nd($6)
+    print "CMHK", $2, $3, $4, hikari($6)
     next
   }
   $1 == "ENVRAW" {
@@ -321,6 +372,7 @@ MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t'
 mv -f -- "$OUT.final" "$OUT"
 # Canary for the go-template above (len / printf %q / range over .data are not testable without a real oc).
 printf 'NOTE\tconfigmap networkDomain: %s records, %s mounted configmaps\n' "$(grep -c '^CMND	' "$OUT")" "$(grep -c '^VOL	' "$OUT")" >>"$OUT"
+printf 'NOTE\tconfigmap hikari: %s with pool settings, %s in a nested form\n' "$(grep -c '^CMHK	.*	var	' "$OUT")" "$(grep -c '^CMHK	.*	bicim	' "$OUT")" >>"$OUT"
 printf 'END\t%s\t%s\n' "$(grep -c '^OBJ	' "$OUT")" "$(grep -c '^POD	' "$OUT")" >>"$OUT"
 
 emit

@@ -262,6 +262,21 @@ export interface OcpCanliNesne {
   }[];
 }
 
+/** HikariCP havuzu: ayar degerleri metin (sayi / true / false; '*' = sayi olmayan deger, gosterilmez). */
+export interface OcpHikariHavuzu {
+  ad: string;
+  onEk: string;
+  configmap?: string;
+  /** JDBC adresi ayni on ekte tanimli mi (adresin kendisi okunmaz). */
+  adres: 'var' | 'bos' | 'yok';
+  ayarlar: Partial<Record<string, string>>;
+}
+
+export interface OcpHikari {
+  durum: 'var' | 'yok' | 'configmap_yok' | 'okunamadi' | 'bicim' | 'olculmedi';
+  havuzlar: OcpHikariHavuzu[];
+}
+
 export interface OcpCanliOkuma {
   cluster: string;
   namespace: string;
@@ -289,6 +304,8 @@ export interface OcpCanliOkuma {
   }[];
   notlar?: string[];
   hatalar?: string[];
+  /** Eski kayitta alan yok: olculmedi. */
+  hikari?: OcpHikari;
   /** 'saatlik': Portal'in saatlik filo taramasi; 'canli': elle "Canlı oku". Hangisi daha yeniyse o gelir. */
   kaynak?: 'saatlik' | 'canli';
   /** Saatlik taramada icerigin son degistigi an (alinma = son tarama). */

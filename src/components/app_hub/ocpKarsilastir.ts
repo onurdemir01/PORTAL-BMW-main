@@ -8,7 +8,8 @@
 //   * Grup = ortam (cluster kataloğundaki env). Ortamlar ARASI karşılaştırma yapılmaz (dev ile prod farklı
 //     olabilir); yalnız aynı ortamın cluster / namespace'leri birbirine karşılaştırılır.
 //   * Karşılaştırılan alanlar: tür, istenen replika, imaj (sürüm = imaj etiketi), CPU / bellek istek-limit,
-//     JVM env'leri (shared/jvmArg.cjs: Toplu JVM karşılaştır ile aynı ayrıştırma; sırasız, son değer etkin).
+//     JVM env'leri (shared/jvmArg.cjs: Toplu JVM karşılaştır ile aynı ayrıştırma; sırasız, son değer etkin),
+//     HikariCP havuz ayarları (yalnız okunabilen üyeler).
 //   * Fark = çoğunluktan sapma. Çoğunluk yoksa (ör. 2 cluster, 2 değer) her iki taraf da fark sayılır ve
 //     "diğerleri" yazılır; hangisinin doğru olduğu söylenmez.
 //   * Ölçülemeyen (okuma yok / okunamadı / JVM ayrıntısı boyut sınırıyla atılmış) üye karşılaştırmaya girmez;
@@ -42,7 +43,7 @@ export function podSayisi(o?: OcpCanliOkuma): { hazir: number; toplam: number } 
   return { hazir, toplam: o.podlar.length };
 }
 
-export type FarkAlani = 'tur' | 'replika' | 'surum' | 'kaynak' | 'jvm';
+export type FarkAlani = 'tur' | 'replika' | 'surum' | 'kaynak' | 'jvm' | 'hikari';
 export type Fark = { alan: FarkAlani; metin: string; ipucu: string };
 
 export type JvmDegiskeni = { ad: string; deger: string; referans: boolean };
@@ -213,6 +214,61 @@ function envHaritasi(e: JvmDegiskeni): Map<string, string> {
   return argOzu(d).h as Map<string, string>;
 }
 
+type UyeHaritasi = { u: UyeSatiri; h: Map<string, string> };
+
+/** Anahtar → değer haritaları: çoğunlukta olup üyede olmayan "eksik", azınlıkta olan "fazla", değeri sapan fark. */
+function haritaKarsilastir(
+  alan: FarkAlani,
+  haritalar: UyeHaritasi[],
+  goster: (k: string, v: string) => string,
+  onEk: string
+) {
+  const n = haritalar.length;
+  const anahtarlar = [...new Set(haritalar.flatMap((x) => [...x.h.keys()]))];
+  for (const k of anahtarlar) {
+    const tutan = haritalar.filter((x) => x.h.has(k));
+    const degerler = tutan.map((x) => ({ uye: x.u, deger: x.h.get(k) as string }));
+    const { cog } = cogunluk(degerler);
+    if (tutan.length * 2 > n) {
+      const ornek = goster(k, cog ?? degerler[0].deger);
+      for (const x of haritalar.filter((y) => !y.h.has(k))) {
+        x.u.farklar.push({
+          alan,
+          metin: `${onEk}eksik: ${k}`,
+          ipucu: `diğerlerinde: ${ornek}`
+        });
+      }
+    } else {
+      for (const d of degerler) {
+        d.uye.farklar.push({
+          alan,
+          metin: `${onEk}${tutan.length * 2 < n ? 'fazla' : 'yalnız bazılarında'}: ${goster(k, d.deger)}`,
+          ipucu: `${n - tutan.length} cluster'da yok`
+        });
+      }
+      continue;
+    }
+    alanKarsilastir(alan, degerler, (v) => goster(k, v), onEk);
+  }
+}
+
+/** HikariCP: "havuz ayar" → değer. Yalnız ölçülmüş üyeler (var / yok) karşılaştırılır. */
+function hikariKarsilastir(uyeler: UyeSatiri[]) {
+  const haritalar = uyeler.flatMap((u) => {
+    const h = u.okuma?.hikari;
+    if (h?.durum !== 'var' && h?.durum !== 'yok') {
+      return [];
+    }
+    const cift = h.havuzlar.flatMap((p) =>
+      Object.entries(p.ayarlar).map(([k, v]): [string, string] => [`${p.ad} ${k}`, v ?? ''])
+    );
+    return [{ u, h: new Map(cift) }];
+  });
+  if (haritalar.length > 1) {
+    haritaKarsilastir('hikari', haritalar, (k, v) => `${k}=${v}`, '');
+  }
+}
+
 function jvmKarsilastir(uyeler: UyeSatiri[], container: string, envAd: string, onEk: string) {
   const katilan = uyeler
     .map((u) => ({ u, c: u.containerlar.find((c) => c.ad === container) }))
@@ -224,33 +280,7 @@ function jvmKarsilastir(uyeler: UyeSatiri[], container: string, envAd: string, o
     const e = (c?.jvm || []).find((j) => j.ad === envAd);
     return { u, h: e ? envHaritasi(e) : new Map<string, string>() };
   });
-  const n = haritalar.length;
-  const anahtarlar = [...new Set(haritalar.flatMap((x) => [...x.h.keys()]))];
-  for (const k of anahtarlar) {
-    const tutan = haritalar.filter((x) => x.h.has(k));
-    const degerler = tutan.map((x) => ({ uye: x.u, deger: x.h.get(k) as string }));
-    const { cog } = cogunluk(degerler);
-    if (tutan.length * 2 > n) {
-      const ornek = belirtec(k, cog ?? degerler[0].deger);
-      for (const x of haritalar.filter((y) => !y.h.has(k))) {
-        x.u.farklar.push({
-          alan: 'jvm',
-          metin: `${onEk}eksik: ${k}`,
-          ipucu: `diğerlerinde: ${ornek}`
-        });
-      }
-    } else {
-      for (const d of degerler) {
-        d.uye.farklar.push({
-          alan: 'jvm',
-          metin: `${onEk}${tutan.length * 2 < n ? 'fazla' : 'yalnız bazılarında'}: ${belirtec(k, d.deger)}`,
-          ipucu: `${n - tutan.length} cluster'da yok`
-        });
-      }
-      continue;
-    }
-    alanKarsilastir('jvm', degerler, (v) => belirtec(k, v), onEk);
-  }
+  haritaKarsilastir('jvm', haritalar, belirtec, onEk);
 }
 
 function grupKarsilastir(uyeler: UyeSatiri[]) {
@@ -265,6 +295,7 @@ function grupKarsilastir(uyeler: UyeSatiri[]) {
     olcu.map((u) => ({ uye: u, deger: String(u.replika?.istenen ?? '') })),
     (d) => `istenen ${d}`
   );
+  hikariKarsilastir(olcu);
   const containerAdlari = [...new Set(olcu.flatMap((u) => u.containerlar.map((c) => c.ad)))];
   const cokContainer = containerAdlari.length > 1;
   for (const ad of containerAdlari) {

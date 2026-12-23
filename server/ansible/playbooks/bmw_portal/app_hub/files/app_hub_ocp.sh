@@ -14,6 +14,9 @@
 #   ENV   kind  ad  container  degisken  kaynak(deger|ref)  maskeli_deger
 #   POD   ad  faz  node  hazir/toplam  restart  baslama
 #   HPA   ad  hedef  min  max  guncel
+#   CAP   hikari                   (betik HikariCP ayarini okur; satir yoksa eski betik: olculmedi)
+#   HKR   configmap  anahtar  durum  havuzlar   (pod sablonunun bagladigi ConfigMap'lerin application.json /
+#         config.json anahtari; durum: var | yok | buyuk | bicim (ic ice nesne) | okunamadi)
 #   NOTE  metin                    (bilgi; or. "rollout CRD yok")
 #   ERR   metin                    (bu cifti dusuren hata)
 #   END   obj_sayisi  pod_sayisi
@@ -82,17 +85,66 @@ mask_args() {
 
 JVM_ENV_RE='^(JAVA_OPTS|JAVA_OPTIONS|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|JAVA_OPTS_APPEND|JAVA_ARGS|JVM_OPTS|JVM_ARGS|CATALINA_OPTS|JAVA_MAX_MEM_RATIO|JAVA_INITIAL_MEM_RATIO|JAVA_MAX_INITIAL_MEM|JAVA_GC_OPTS|GC_[A-Z_]+|[A-Z0-9_]*_JAVA_OPTS)$'
 
+# HikariCP havuz ayarlari (2026-12-23). Yalniz duz anahtar: "<on ek>.hikari.<ayar>". Yalniz listedeki ayarlar ve yalniz
+# sayi ya da true/false deger yazilir (digeri "*"); JDBC adresinin metni degil var / bos / yok bilgisi yazilir. Uc
+# betikte birebir ayni (app_hub_fleet.sh, openshift_app_details.sh; Portal bekcisi HK2).
+HIKARI_AWK='
+  function hikari(raw,   p, n, i, j, k, v, s, pre, prop, vals, order, props, cnt, url, seen, nested, out, item, dsn) {
+    if (raw == "") return "buyuk" OFS "-"
+    if (raw !~ /[Hh]ikari/) return "yok" OFS "-"
+    split("", vals); split("", order); split("", props); split("", cnt); split("", url); split("", seen)
+    dsn = 0; nested = 0
+    n = split(raw, p, /\\"/)
+    for (i = 2; i < n; i++) {
+      k = p[i]
+      if (k !~ /([Hh]ikari|[Uu][Rr][Ll]$)/ || k !~ /^[A-Za-z0-9._-]+$/) continue
+      v = p[i + 1]
+      if (v !~ /^([ ]|\\[nrt])*:/) continue
+      sub(/^([ ]|\\[nrt])*:([ ]|\\[nrt])*/, "", v)
+      if (v == "") { v = p[i + 2]; s = 1 }
+      else { if (k ~ /^[Hh]ikari$/ && v ~ /^[{]/) nested = 1; sub(/[^A-Za-z0-9.+-].*$/, "", v); s = 0 }
+      if (!match(k, /[.][A-Za-z-]+$/)) continue
+      prop = tolower(substr(k, RSTART + 1)); pre = substr(k, 1, RSTART - 1)
+      gsub(/-/, "", prop)
+      if (prop == "url" || prop == "jdbcurl") {
+        sub(/[.][Hh]ikari$/, "", pre)
+        if (url[pre] != "var") url[pre] = (v == "" || (!s && v == "null")) ? "bos" : "var"
+        continue
+      }
+      if (pre !~ /[.][Hh]ikari$/ || length(pre) > 140) continue
+      sub(/[.][Hh]ikari$/, "", pre)
+      if (prop !~ /^(maximumpoolsize|maximumpoolsizelimit|minimumidle|minimumidlelimit|connectiontimeout|idletimeout|maxlifetime|validationtimeout|leakdetectionthreshold|keepalivetime|initializationfailtimeout|autocommit|readonly)$/) continue
+      if (v == "" || (!s && v == "null")) continue
+      if (v !~ /^(-?[0-9]+|true|false)$/ || length(v) > 19) v = "*"
+      if ((pre, prop) in vals) { if (vals[pre, prop] != v) vals[pre, prop] = "*"; continue }
+      if (!(pre in seen)) { if (dsn >= 20) continue; seen[pre] = 1; order[++dsn] = pre; cnt[pre] = 0 }
+      vals[pre, prop] = v; props[pre, ++cnt[pre]] = prop
+    }
+    if (dsn == 0) return (nested ? "bicim" : "yok") OFS "-"
+    out = ""
+    for (i = 1; i <= dsn; i++) {
+      pre = order[i]
+      item = pre ":url=" ((pre in url) ? url[pre] : "yok")
+      for (j = 1; j <= cnt[pre]; j++) item = item "," props[pre, j] "=" vals[pre, props[pre, j]]
+      out = (out == "" ? item : out ";" item)
+    }
+    return "var" OFS out
+  }'
+
 # go-template: <no value> yerine bos yazilsin diye her alan `or` ile korunur.
 OBJ_TPL='OBJ	{{.kind}}	{{.metadata.name}}	{{if .spec.replicas}}{{.spec.replicas}}{{else}}0{{end}}	{{or .status.readyReplicas 0}}	{{or .status.updatedReplicas 0}}	{{or .status.availableReplicas 0}}	{{if .spec.strategy}}{{or .spec.strategy.type "canary/bluegreen"}}{{end}}	{{with .metadata.labels}}{{index . "argocd.argoproj.io/instance"}}{{end}}{{with .metadata.annotations}}{{index . "argocd.argoproj.io/tracking-id"}}{{end}}	{{.metadata.creationTimestamp}}
 {{if .spec.template}}{{range .spec.template.spec.containers}}CONT	-	-	{{.name}}	{{.image}}	{{with .resources}}{{with .requests}}{{index . "cpu"}}{{end}}{{end}}	{{with .resources}}{{with .requests}}{{index . "memory"}}{{end}}{{end}}	{{with .resources}}{{with .limits}}{{index . "cpu"}}{{end}}{{end}}	{{with .resources}}{{with .limits}}{{index . "memory"}}{{end}}{{end}}
 {{$c := .name}}{{range .env}}ENVRAW	{{$c}}	{{.name}}	{{if .valueFrom}}ref	{{if .valueFrom.secretKeyRef}}secret:{{.valueFrom.secretKeyRef.name}}{{else if .valueFrom.configMapKeyRef}}configmap:{{.valueFrom.configMapKeyRef.name}}{{else}}alan{{end}}{{else}}deger	{{.value}}{{end}}
-{{end}}{{end}}{{else}}NOTE	{{.kind}} spec.template yok (workloadRef olabilir)
+{{end}}{{end}}{{range .spec.template.spec.volumes}}{{with .configMap}}VOL	{{.name}}
+{{end}}{{with .projected}}{{range .sources}}{{with .configMap}}VOL	{{.name}}
+{{end}}{{end}}{{end}}{{end}}{{else}}NOTE	{{.kind}} spec.template yok (workloadRef olabilir)
 {{end}}SEL	{{with .spec.selector}}{{if .matchLabels}}{{range $k, $v := .matchLabels}}{{$k}}={{$v}},{{end}}{{else}}{{range $k, $v := .}}{{$k}}={{$v}},{{end}}{{end}}{{end}}
 '
 
 # Bir okumanin reddedilmesi hedefi dusurmez: kullanicinin izinleri cluster'dan cluster'a degisir.
 obj=0
 sel=''
+cmler=''
 okunamayan=()
 for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
   out=$(OC get "$kind" "$APP" -n "$NS" --ignore-not-found -o go-template="$OBJ_TPL")
@@ -125,6 +177,7 @@ for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
         fi
         ;;
       SEL$'\t'*) s=${line#SEL$'\t'}; s=${s%,}; [[ -z "$sel" && -n "$s" ]] && sel=$s ;;
+      VOL$'\t'*) cmler+="${line#VOL$'\t'}"$'\n' ;;
       NOTE$'\t'*) printf '%s\n' "$line" ;;
     esac
   done <<< "$out"
@@ -167,6 +220,20 @@ if [[ $hpa_rc -ne 0 ]]; then
 elif [[ -n "$hpa" ]]; then
   printf '%s\n' "$hpa"
 fi
+
+# ConfigMap'in ham icerigi (sir tasiyabilir) dosyaya ve ciktiya YAZILMAZ: yalniz awk'tan gecer.
+printf 'CAP\thikari\n'
+CM_TPL='{{with .data}}{{range $k, $v := .}}{{if or (eq $k "application.json") (eq $k "config.json")}}CMRAW	{{$k}}	{{if lt (len $v) 262144}}{{printf "%q" $v}}{{end}}
+{{end}}{{end}}{{end}}'
+while IFS= read -r cm; do
+  [[ "$cm" =~ ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$ ]] || continue
+  if ! ham=$(OC get configmap "$cm" -n "$NS" -o go-template="$CM_TPL"); then
+    printf 'HKR\t%s\t-\tokunamadi\t-\n' "$cm"
+    note "configmap $cm okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
+    continue
+  fi
+  printf '%s\n' "$ham" | awk -F'\t' -v OFS='\t' -v cm="$cm" "$HIKARI_AWK"' $1 == "CMRAW" { print "HKR", cm, $2, hikari($3) }'
+done < <(printf '%s' "$cmler" | sort -u | head -20)
 
 printf 'END\t%s\t%s\n' "$obj" "$pods"
 exit 0

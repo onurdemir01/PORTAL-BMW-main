@@ -91,7 +91,12 @@ const CM_KAYITLARI = (ns) =>
       'api-config',
       'application.json',
       JSON.stringify(
-        { common: { networkDomain: 'internet', configType: 'common' }, dbPassword: SS.CM },
+        {
+          common: { networkDomain: 'internet', configType: 'common' },
+          'veri.primary.hikari.maximum-pool-size': '12',
+          'veri.primary.hikari.password': SS.CM,
+          dbPassword: SS.CM
+        },
         null,
         2
       )
@@ -310,9 +315,9 @@ test(
       'cluster basina tek login degil'
     );
     assert.ok(
-      r.calls.split('\n').includes(
-        `login --server=https://api.x:6443 --username=u --password=${SS.parola}`
-      ),
+      r.calls
+        .split('\n')
+        .includes(`login --server=https://api.x:6443 --username=u --password=${SS.parola}`),
       "parola oc login'e ulasmadi"
     );
     assert.ok(r.kubeconfig, 'oc login KUBECONFIG gormedi');
@@ -758,8 +763,7 @@ test('AF8 DB farki: ekle / ayni / guncelle / sil; okunamayan kapsam silinmez', a
   assert.equal(baska.eklenen, 4, 'cluster ayrimi yok');
 });
 
-const objSatiri = (ns, kind, ad) =>
-  ['OBJ', ns, kind, ad, '1', '1', '1', '1', '', '', 'x'].join(T);
+const objSatiri = (ns, kind, ad) => ['OBJ', ns, kind, ad, '1', '1', '1', '1', '', '', 'x'].join(T);
 
 test('AF8b silme: satiri yalniz kendi turunun okunamamasi korur', async () => {
   const KAYNAK = {
@@ -1471,9 +1475,9 @@ test(
       const r = betikKos({}, { FLEET_SLOT_DIR: kok, FLEET_PASS_FILE: pf });
       assert.equal(r.status, 0, r.stdout);
       assert.ok(
-        r.calls.split('\n').includes(
-          'login --server=https://api.x:6443 --username=u --password=dosyadan-parola'
-        ),
+        r.calls
+          .split('\n')
+          .includes('login --server=https://api.x:6443 --username=u --password=dosyadan-parola'),
         r.calls
       );
       assert.equal(fs.existsSync(pf), false, 'parola dosyasi okunduktan sonra silinmedi');
@@ -1582,6 +1586,13 @@ test(
     assert.ok(!/\tsys\t/.test(r.kayit), 'sistem namespace ConfigMap kaydi gecti');
     assert.match(r.kayit, /^VOL\tmusteri\tDeployment\tapi\tapi-config$/m);
     assert.match(r.kayit, /^CAP\tnetworkdomain$/m);
+    assert.match(r.kayit, /^CAP\thikari$/m);
+    assert.match(
+      r.kayit,
+      /^CMHK\tmusteri\tapi-config\tapplication\.json\tvar\tveri\.primary:url=yok,maximumpoolsize=12$/m
+    );
+    assert.match(r.kayit, /^CMHK\tmusteri\tbuyuk\tapplication\.json\tbuyuk\t-$/m);
+    assert.match(r.kayit, /^NOTE\tconfigmap hikari: 1 with pool settings, 0 in a nested form$/m);
     assert.match(r.kayit, /^NOTE\tconfigmap networkDomain: 8 records, 1 mounted configmaps$/m);
     assert.ok(!/^(ERR|KINDFAIL)\t/m.test(r.kayit), r.kayit);
     assert.equal(
@@ -1592,6 +1603,11 @@ test(
     // Uctan uca: betik ciktisi -> ayristirici -> govde.
     const k = F.kumele(r.kayit.split('\n'));
     const nd = F.grupGovdesi(k.gruplar.get('musteri|api'), k).networkDomain;
+    const { hikari } = F.grupGovdesi(k.gruplar.get('musteri|api'), k);
+    assert.deepEqual(
+      [hikari.durum, hikari.havuzlar[0].ayarlar],
+      ['var', { maximumPoolSize: '12' }]
+    );
     assert.deepEqual(
       [nd.durum, nd.deger, nd.etkin, nd.kaynak],
       ['var', 'internet', 'internet', { configmap: 'api-config', anahtar: 'application.json' }]

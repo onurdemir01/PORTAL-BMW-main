@@ -20,12 +20,14 @@
 // networkDomain (2026-11-28): betik pod sablonunun mount ettigi ConfigMap adlarini (VOL) ve ConfigMap'lerin
 // application.json / config.json anahtarindaki networkDomain degerini (CMND; ham icerik ASLA gelmez) yazar.
 // networkDomainCoz govdeye { deger, etkin, durum, ... } koyar; CAP kaydi olmayan (eski betik) dosya "olculmedi".
+// HikariCP havuz ayarlari (CMHK, 2026-12-23) ayni ConfigMap'lerden gelir; kurallar hikari.cjs'te.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { kayitCoz, hikariSonucu } = require('./hikari.cjs');
 const crypto = require('node:crypto');
 
 const STATS_KEY = 'app_hub_fleet_result';
@@ -140,7 +142,8 @@ function nesneSatiri(f) {
 
 /**
  * Kayit satirlari -> { gruplar: Map(ns|ad -> grup), nsHata: Map(ns -> Set(tur)), turHata: Set, notlar, hatalar, bitti,
- *   yetenek: Set (CAP), cm: Map(ns|configmap -> [{ anahtar, durum, deger, bicim }]), nesnesiz: Set(ns|ad) }.
+ *   yetenek: Set (CAP), cm: Map(ns|configmap -> [{ anahtar, durum, deger, bicim }]),
+ *   cmHikari: Map(ns|configmap -> [{ anahtar, durum, havuzlar }]), nesnesiz: Set(ns|ad) }.
  * Pod'lar yalniz OBJ'si olan gruba baglanir (Job / CronJob / sahipsiz pod'lar uygulama degildir); sahibi belli ama
  * OBJ'si gelmeyen uygulama `nesnesiz`e yazilir.
  */
@@ -154,6 +157,7 @@ function kumele(satirlar) {
     bitti: false,
     yetenek: new Set(),
     cm: new Map(),
+    cmHikari: new Map(),
     nesnesiz: new Set()
   };
   const bekleyen = { podlar: [], hpalar: [], vol: [] };
@@ -212,6 +216,9 @@ function satirIsle(out, bekleyen, f) {
     case 'CMND':
       cmndEkle(out, f);
       return;
+    case 'CMHK':
+      cmhkEkle(out, f);
+      return;
     case 'NSFAIL':
       nsHataEkle(out, f[1], f[2]);
       return;
@@ -255,6 +262,16 @@ function cmndEkle(out, f) {
     deger: varMi ? deger : null,
     bicim: ND_BICIMLERI.has(bicim) ? bicim : null
   });
+}
+
+/** CMHK ns configmap anahtar durum havuzlar; bicimi bozuk kayit yok sayilir. */
+function cmhkEkle(out, f) {
+  const kayit = kayitCoz(f[3], f[4], f[5]);
+  if (!kayit || !NS_RE.test(f[1] || '') || !CM_RE.test(f[2] || '')) {
+    return;
+  }
+  const k = anahtar(f[1], f[2]);
+  out.cmHikari.set(k, [...(out.cmHikari.get(k) || []), kayit]);
 }
 
 function podVeHpaBagla(out, bekleyen) {
@@ -375,6 +392,19 @@ function networkDomainCoz(g, kume) {
   return ndTekSonuc(adaylar[0], adaylar.length);
 }
 
+/** Uygulamanin HikariCP ayarlari (bu cluster): bagladigi ConfigMap'lerin kayitlari. */
+function hikariCoz(g, kume) {
+  const kayitlar = [...g.cmler]
+    .sort(varsayilanSira)
+    .flatMap((cm) =>
+      (kume.cmHikari.get(anahtar(g.ns, cm)) || []).map((k) => ({ configmap: cm, ...k }))
+    );
+  return hikariSonucu(kayitlar, {
+    olculdu: kume.yetenek.has('hikari'),
+    okunamadi: kume.turHata.has('configmap') || !!kume.nsHata.get(g.ns)?.has('configmap')
+  });
+}
+
 /** Tek grubun saklanacak govdesi (canli okumayla ayni sekil + podOzet). */
 function grupGovdesi(g, kume) {
   const C = require('./canli.cjs');
@@ -407,7 +437,8 @@ function grupGovdesi(g, kume) {
       listelenen: c.podlar.length,
       okunamadi
     },
-    networkDomain: networkDomainCoz(g, kume)
+    networkDomain: networkDomainCoz(g, kume),
+    hikari: hikariCoz(g, kume)
   };
 }
 

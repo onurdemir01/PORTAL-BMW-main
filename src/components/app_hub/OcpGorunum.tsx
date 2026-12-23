@@ -16,6 +16,7 @@ import { toast } from '@/hooks/useToast';
 import { fmtDateTime, fmtNumber, fmtRelative } from '@/utils/datetime';
 import { Bolum, Hap, JvmArglari, KaynakUyarisi, OzetKutusu, TD, TH } from './ortak';
 import OcpOrtamlar from './OcpOrtamlar';
+import { HikariTablosu } from './HikariHavuzlari';
 import { ORTAM_SIRA, podSayisi, yerAnahtari as anahtar } from './ocpKarsilastir';
 
 export { podSayisi } from './ocpKarsilastir';
@@ -208,6 +209,7 @@ function CanliKart({ o, ortam }: Readonly<{ o: OcpCanliOkuma; ortam: string | nu
           ))}
         </div>
       ))}
+      {o.ok && (o.nesneler || []).length > 0 && <HikariTablosu h={o.hikari} />}
       {(o.hpa || []).map((h) => (
         <p key={h.ad} className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
           HPA <strong>{h.ad}</strong>: {h.min ?? '?'} – {h.max ?? '?'} replika, şu an{' '}
@@ -437,7 +439,7 @@ export default function OcpGorunum({
       </p>
       <Bolum
         baslik="Ortamlar ve cluster'lar"
-        aciklama="Her ortam ayrı; içinde cluster / namespace'ler alt alta. Aynı ortamda çoğunluktan farklı olan tür, replika, sürüm, CPU / bellek ve JVM parametresi sarı görünür, altında çoğunluk değeri yazar. Veri saatlik taramadan ya da daha yeniyse canlı okumadan gelir."
+        aciklama="Her ortam ayrı; içinde cluster / namespace'ler alt alta. Aynı ortamda çoğunluktan farklı olan tür, replika, sürüm, CPU / bellek, JVM parametresi ve Hikari havuz ayarı sarı görünür, altında çoğunluk değeri yazar. Veri saatlik taramadan ya da daha yeniyse canlı okumadan gelir."
         sag={
           <>
             <Button
@@ -559,7 +561,7 @@ export default function OcpGorunum({
 
       <Bolum
         baslik="Ayrıntı (cluster / namespace başına)"
-        aciklama="Tür (Deployment / Argo Rollout / DC / StatefulSet), replika, pod sayısı, imaj, CPU / bellek istek ve limitleri, JVM parametreleri (parola değerleri gizli) ve pod'ların çalıştığı node'lar. Saatlik taramadan gelir; o anki durum için Canlı oku."
+        aciklama="Tür (Deployment / Argo Rollout / DC / StatefulSet), replika, pod sayısı, imaj, CPU / bellek istek ve limitleri, JVM parametreleri (parola değerleri gizli), HikariCP havuz ayarları ve pod'ların çalıştığı node'lar. Saatlik taramadan gelir; o anki durum için Canlı oku."
       >
         <div className="p-4 space-y-3">
           {canliHata && (

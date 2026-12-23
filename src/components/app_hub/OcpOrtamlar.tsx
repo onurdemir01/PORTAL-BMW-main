@@ -8,6 +8,7 @@ import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import type { OcpCanliOkuma, OcpYer } from '@/api/appHubApi';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 import { Hap, JvmArglari, TD, TH, argBol } from './ortak';
+import { HikariHucresi } from './HikariHavuzlari';
 import {
   type Fark,
   type FarkAlani,
@@ -21,7 +22,8 @@ const ALAN_AD: Record<FarkAlani, string> = {
   replika: 'replika',
   surum: 'sürüm',
   kaynak: 'CPU / bellek',
-  jvm: 'JVM'
+  jvm: 'JVM',
+  hikari: 'Hikari'
 };
 const FARK_HUCRE = { background: 'var(--status-warning-bg)' };
 const MONO = { fontFamily: 'var(--font-mono)' };
@@ -221,6 +223,18 @@ function UyeSatir({ u, g }: Readonly<{ u: UyeSatiri; g: OrtamGrubu }>) {
             ac={() => setAcik((x) => !x)}
           />
         </td>
+        <td className={`${TD} text-[12px] tabular-nums`} style={hucre('hikari')}>
+          {u.olculdu ? (
+            <HikariHucresi h={o?.hikari} />
+          ) : (
+            <span style={{ color: 'var(--text-muted)' }}>—</span>
+          )}
+          {fark('hikari').map((f) => (
+            <div key={f.metin} className="mt-0.5" style={{ color: 'var(--status-warning-text)' }}>
+              {f.metin} · {f.ipucu}
+            </div>
+          ))}
+        </td>
         <td className={`${TD} text-[12px]`}>
           {o ? (
             <>
@@ -247,7 +261,7 @@ function UyeSatir({ u, g }: Readonly<{ u: UyeSatiri; g: OrtamGrubu }>) {
       </tr>
       {acik && (
         <tr>
-          <td colSpan={8} className="px-3 pb-3" style={{ background: 'var(--bg-inset)' }}>
+          <td colSpan={9} className="px-3 pb-3" style={{ background: 'var(--bg-inset)' }}>
             {u.containerlar.map((c) => (
               <div key={c.ad} className="space-y-2 pt-2">
                 {u.containerlar.length > 1 && (
@@ -336,6 +350,9 @@ function OrtamKarti({ g }: Readonly<{ g: OrtamGrubu }>) {
               <th className={TH}>Sürüm (imaj)</th>
               <th className={TH}>CPU / bellek</th>
               <th className={TH}>JVM parametreleri</th>
+              <th className={TH} title="Havuz başına boşta en az – en çok bağlantı (pod başına)">
+                Hikari havuzu
+              </th>
               <th className={TH}>Veri</th>
             </tr>
           </thead>

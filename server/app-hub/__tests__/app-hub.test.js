@@ -23,6 +23,7 @@ const SS = {
   g1: sahteSir('gizli1'),
   tok: sahteSir('abc'),
   cok: sahteSir('cokgizli'),
+  cm: sahteSir('havuz'),
   ocp: sahteSir()
 };
 
@@ -82,6 +83,8 @@ function sahteOcKur() {
     ['ENVRAW', 'app', 'DB_PASSWORD', 'deger', SS.cok].join(T),
     ['ENVRAW', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto-secret'].join(T),
     ['ENVRAW', 'app', 'OTHER', 'deger', 'x'].join(T),
+    'VOL\tmusteri-api-cfg',
+    'VOL\tmusteri-api-cfg',
     'SEL\tapp=musteri-api,',
     ''
   ].join('\n');
@@ -94,6 +97,15 @@ function sahteOcKur() {
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'dep.txt'), dep);
   fs.writeFileSync(path.join(dir, 'pods.txt'), pods);
+  const uygulamaAyari = JSON.stringify({
+    'veri.primary.url': SS.cm,
+    'veri.primary.hikari.maximum-pool-size': 15,
+    'veri.primary.hikari.password': SS.cm
+  });
+  fs.writeFileSync(
+    path.join(dir, 'cm.txt'),
+    `${['CMRAW', 'application.json', JSON.stringify(uygulamaAyari)].join(T)}\n`
+  );
   fs.writeFileSync(path.join(dir, 'calls.txt'), '');
   fs.writeFileSync(
     oc,
@@ -110,6 +122,7 @@ function sahteOcKur() {
       '      deployment) cat "$D/dep.txt" ;;',
       '      rollouts.argoproj.io) echo "error: the server doesn\'t have a resource type \\"rollouts\\"" >&2; exit 1 ;;',
       '      pods) cat "$D/pods.txt" ;;',
+      '      configmap) cat "$D/cm.txt" ;;',
       '      *) : ;;',
       '    esac ;;',
       '  *) echo "beklenmeyen: $*" >&2; exit 9 ;;',
@@ -208,6 +221,27 @@ test(
 );
 
 test(
+  'AH2b betik: HikariCP ayari bagli ConfigMap basina tek okumayla gelir, icerik yazilmaz; okunamazsa hedef dusmez',
+  { skip: !bashVar && 'bash/awk yok' },
+  () => {
+    const r = betikKos({});
+    assert.match(r.stdout, /^CAP\thikari$/m);
+    assert.match(
+      r.stdout,
+      /^HKR\tmusteri-api-cfg\tapplication\.json\tvar\tveri\.primary:url=var,maximumpoolsize=15$/m
+    );
+    assert.ok(!r.stdout.includes(SS.cm), 'ConfigMap icerigi sizdi');
+    assert.equal(r.calls.split('\n').filter((l) => l === 'get configmap').length, 1);
+
+    const y = betikKos({ APP_HUB_FAKE_FAIL_KIND: 'configmap' });
+    assert.equal(y.status, 0, y.stdout);
+    assert.match(y.stdout, /^HKR\tmusteri-api-cfg\t-\tokunamadi\t-$/m);
+    assert.match(y.stdout, /^END\t1\t2$/m);
+    assert.ok(!/^ERR\t/m.test(y.stdout), y.stdout);
+  }
+);
+
+test(
   'AH3 betik: gecersiz namespace / ad / kubeconfig -> ERR, oc HIC cagrilmaz',
   { skip: !bashVar && 'bash/awk yok' },
   () => {
@@ -245,7 +279,11 @@ test(
       [{ APP_HUB_FAKE_FAIL_KIND: 'statefulset' }, `NOTE\tstatefulset okunamadi: ${RED}`, true],
       [{ APP_HUB_FAKE_FAIL_KIND: 'deployment' }, `ERR\tdeployment okunamadi: ${RED}`, false],
       [{ APP_HUB_FAKE_FAIL_KIND: 'pods' }, `ERR\tpod listesi okunamadi: ${RED}`, false],
-      [{ APP_HUB_FAKE_TIMEOUT_KIND: 'pods' }, 'ERR\tpod listesi okunamadi: command timed out', false]
+      [
+        { APP_HUB_FAKE_TIMEOUT_KIND: 'pods' },
+        'ERR\tpod listesi okunamadi: command timed out',
+        false
+      ]
     ]) {
       const r = betikKos(env);
       assert.equal(r.status, 0, r.stdout);
