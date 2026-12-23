@@ -48,6 +48,10 @@ const HPASIZ = 'Error from server (Forbidden): horizontalpodautoscalers.autoscal
 const SORUNLU = 'a ImagePullBackOff b ErrImagePull c OOMKilled d Evicted e Pending f Unknown';
 const BETIKLER = {
   oc: `
+[ "$SAHTE_GIRIS" = ok ] || case "$*" in
+  *login*) ;;
+  *) echo "error: You must be logged in to the server (Unauthorized)" >&2; exit 1 ;;
+esac
 [ "$SAHTE_LISTE" != yetkisiz ] || case "$*" in
   whoami|version|*"get pods"*) echo "${YETKISIZ}" >&2; exit 1 ;;
 esac
@@ -303,7 +307,8 @@ for (const [ad, { giris, yayin, beklenen, kod = 0 }] of Object.entries(SENARYOLA
     const [ilk, ...fazla] = targets || results || clusters;
     assert.deepEqual([genel, ilk.state ?? ilk.ok], beklenen);
     assert.deepEqual(fazla, [], 'tek hedefin tek sonucu olur');
-    if (giris) {
+    // Pod listesi girisin kodunu ayrica sormaz: sonucu listelemenin kendi kodu belirler.
+    if (giris && yayin !== 'opsx_pods_result') {
       assert.deepEqual(argumanlar(r, 'oc', 'get'), [], 'giris dustu, listeleme denenmez');
     }
     const oturumAcma = r.cagrilar.find((c) => c.arg.includes('login'));
