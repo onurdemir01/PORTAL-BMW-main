@@ -18,7 +18,12 @@ import {
   ShieldCheckIcon,
   ClockIcon
 } from '@heroicons/react/24/outline';
-import { inventoryApi, type SavedQuery, type FilterGroup } from '@/api/inventoryApi';
+import {
+  inventoryApi,
+  type FilterGroup,
+  type QueryResult,
+  type SavedQuery
+} from '@/api/inventoryApi';
 import { prefsApi } from '../api/prefsApi';
 import { toast } from '@/hooks/useToast';
 import { AuthContext } from '@/contexts/AuthContext';
@@ -31,6 +36,7 @@ import HistoryPanel from './envanter/HistoryPanel';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { fmtNumber } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { downloadCsv as csvIndir } from '@/utils/csv';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
@@ -136,13 +142,11 @@ const EnvanterPage: React.FC = () => {
 
   // ── Published saved queries (preset bar) ─────────────────────────────────
   const [publishedQueries, setPublishedQueries] = useState<SavedQuery[]>([]);
-  const [presetResult, setPresetResult] = useState<{
-    columns: string[];
-    rows: Record<string, unknown>[];
-    rowCount: number;
-  } | null>(null);
+  const [presetResult, setPresetResult] = useState<QueryResult | null>(null);
   const [presetName, setPresetName] = useState('');
   const [presetLoading, setPresetLoading] = useState(false);
+  const [presetHata, setPresetHata] = useState<string | null>(null);
+  const presetSira = useRef(0);
   const [showPresetResult, setShowPresetResult] = useState(false);
 
   useEffect(() => {
@@ -159,19 +163,29 @@ const EnvanterPage: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  // Önceki sorgunun satırları yeni sorgunun adıyla kalmaz: hata yazılır, geç gelen eski yanıt atılır.
   async function runPresetQuery(q: SavedQuery) {
+    const sira = ++presetSira.current;
     setPresetLoading(true);
     setPresetName(q.name);
+    setPresetResult(null);
+    setPresetHata(null);
     setShowPresetResult(true);
+    let sonuc: QueryResult | null = null;
+    let hata = 'Sunucu hatası.';
     try {
       const r = await inventoryApi.runQuery(q.sql);
-      if (r.ok) {
-        setPresetResult(r);
-      }
-    } catch {
-    } finally {
-      setPresetLoading(false);
+      sonuc = r.ok ? r : null;
+      hata = r.message || hata;
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
     }
+    if (presetSira.current !== sira) {
+      return;
+    }
+    setPresetResult(sonuc);
+    setPresetHata(sonuc ? null : hata);
+    setPresetLoading(false);
   }
 
   // ── Table columns & data ──────────────────────────────────────────────────
@@ -636,7 +650,20 @@ const EnvanterPage: React.FC = () => {
               multiFilters={{}}
               onApplyColumnFilter={() => {}}
             />
-          ) : null}
+          ) : (
+            <LoadError
+              compact
+              testId="hazir-sorgu-hatasi"
+              title="Sorgu sonucu okunamadı"
+              message={presetHata}
+              onRetry={() => {
+                const q = publishedQueries.find((x) => x.name === presetName);
+                if (q) {
+                  void runPresetQuery(q);
+                }
+              }}
+            />
+          )}
         </div>
       )}
 

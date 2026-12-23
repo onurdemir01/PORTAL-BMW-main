@@ -592,6 +592,47 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.queryByText("değişti — push'lanmadı")).toBeNull();
   });
 
+  it('NK19 publish penceresi: karşılaştırma okunamazsa önceki sonuç kalmaz, sebep yazılır, tekrar denenir', async () => {
+    const satirlar = {
+      ok: true,
+      path: DOSYA,
+      variants: 2,
+      rows: [
+        { host: 'ORNGXP01', exists: true, sha256: SHA, size: 2048, mtime: null },
+        { host: 'ORNGXP02', exists: true, sha256: SHA_ESKI, size: 2000, mtime: null }
+      ]
+    };
+    api.compare
+      .mockResolvedValueOnce(satirlar)
+      .mockResolvedValueOnce({ ok: false, message: 'HTTP 403' })
+      .mockResolvedValueOnce(satirlar);
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await dosyaAc();
+    yaz(ICERIK2);
+    const pencereAc = async () => {
+      fireEvent.click(dugme('Yayınla (Publish)'));
+      return screen.findByRole('dialog', { name: 'Publish · değişiklik' });
+    };
+    const ikinci = (p: HTMLElement) =>
+      within(p)
+        .getByRole('checkbox', { name: /^ORNGXP02/ })
+        .closest('label')!.textContent;
+    let onay = await pencereAc();
+    expect(ikinci(onay)).toBe('ORNGXP02farklı');
+    expect(within(onay).queryByTestId('yayin-karsilastirma-hatasi')).toBeNull();
+    fireEvent.click(within(onay).getByRole('button', { name: 'İptal' }));
+    onay = await pencereAc();
+    expect(ikinci(onay)).toBe('ORNGXP02');
+    const kutu = within(onay).getByTestId('yayin-karsilastirma-hatasi');
+    expect(kutu.textContent).toContain('aynı mı farklı mı bilinmiyor');
+    expect(kutu.textContent).toContain('HTTP 403');
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(ikinci(onay)).toBe('ORNGXP02farklı'));
+    expect(within(onay).queryByTestId('yayin-karsilastirma-hatasi')).toBeNull();
+  });
+
   it('NK5 publish hataları: ön kontrol çakışması (force), başlatılamadı, ağ hatası, büyük dosya farkı', async () => {
     api.compare.mockRejectedValueOnce(new Error('karşılaştırma ucu düştü'));
     await ac();
@@ -601,7 +642,10 @@ describe('Nginx Hub › Konfigürasyon', () => {
     yaz(ICERIK2);
     fireEvent.click(dugme('Yayınla (Publish)'));
     const onay = await screen.findByRole('dialog', { name: 'Publish · değişiklik' });
-    // karsilastirma okunamadi: pencere yine acilir, diger sunucularda durum yazmaz
+    // karsilastirma okunamadi: pencere yine acilir, diger sunucularda durum yazmaz, sebep yazar
+    expect(within(onay).getByTestId('yayin-karsilastirma-hatasi').textContent).toContain(
+      'karşılaştırma ucu düştü'
+    );
     expect(
       within(onay)
         .getByRole('checkbox', { name: /^ORNGXP02/ })

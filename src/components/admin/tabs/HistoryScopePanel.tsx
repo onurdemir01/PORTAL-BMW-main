@@ -12,7 +12,7 @@
 // Tabloların birincil anahtarları `id INT IDENTITY` olduğu için OTOMATİK türetilemiyor:
 // o numaralar tablo her yenilendiğinde (TRUNCATE + yeniden doldurma) baştan üretilir,
 // yani aynı sunucu her gece başka bir id alır. Doğru anahtar İŞ anahtarıdır (host, app…).
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ClockIcon, PlusIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { inventoryApi, type HistoryConfigRow } from '@/api/inventoryApi';
@@ -31,6 +31,8 @@ export default function HistoryScopePanel() {
   const [newTable, setNewTable] = useState('');
   const [newCols, setNewCols] = useState<string[]>([]);
   const [newKey, setNewKey] = useState<string[]>([]);
+  const [kolonHatasi, setKolonHatasi] = useState<string | null>(null);
+  const kolonSira = useRef(0);
 
   // Kapsam OKUNAMADIYSA bu ekranda KALIR. Eskiden kisa bir bildirim cikiyor, altinda
   // "Kapsamda tablo yok." yazisi duruyordu: okunamayan kapsam bos kapsam gibi gorunuyordu.
@@ -81,20 +83,29 @@ export default function HistoryScopePanel() {
   }
 
   async function pickTable(t: string) {
+    const sira = ++kolonSira.current;
     setNewTable(t);
     setNewKey([]);
     setNewCols([]);
+    setKolonHatasi(null);
     if (!t) {
       return;
     }
+    let kolonlar: string[] = [];
+    let hata = 'Tabloda kolon bulunamadı.';
     try {
       const r = await inventoryApi.historyColumns(t);
-      if (r.ok) {
-        setNewCols(r.columns || []);
-      }
-    } catch {
-      /* kolonlar alinamazsa kullanici elle secemez; sessiz gecilir */
+      kolonlar = (r.ok && r.columns) || [];
+      hata = r.message || hata;
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
     }
+    // Arada başka tablo seçildiyse bu yanıt eskidir: anahtar o tablonun kolonlarından seçilmesin.
+    if (kolonSira.current !== sira) {
+      return;
+    }
+    setNewCols(kolonlar);
+    setKolonHatasi(kolonlar.length ? null : hata);
   }
 
   return (
@@ -259,8 +270,17 @@ export default function HistoryScopePanel() {
                   </button>
                 );
               })}
-              {newCols.length === 0 && (
+              {newCols.length === 0 && !kolonHatasi && (
                 <span className="text-[11px] text-gray-400">Kolonlar okunuyor…</span>
+              )}
+              {kolonHatasi && (
+                <LoadError
+                  compact
+                  testId="gecmis-kolon-hatasi"
+                  title="Kolonlar okunamadı"
+                  message={kolonHatasi}
+                  onRetry={() => void pickTable(newTable)}
+                />
               )}
             </div>
           </div>

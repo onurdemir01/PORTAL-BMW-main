@@ -51,7 +51,22 @@ export const autostartUyumsuz = (
   ((j.running && j.autoStart === 'false') ||
     (!j.running && j.autoStart === 'true' && j.domainKapali !== true));
 
-export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | null): OzetKarti[] {
+/** Etiket kartının değeri. seviye: undefined = etiketler elde yok (yükleniyor ya da okunamadı), null = etiket yok. */
+function etiketDegeri(seviye: string | null | undefined, adet: number, okunamadi: boolean): string {
+  if (seviye === undefined) {
+    return okunamadi ? 'okunamadı' : 'yükleniyor';
+  }
+  if (seviye === null) {
+    return 'yok';
+  }
+  return `${seviye === 'KESIN' ? 'kesin' : 'şüpheli'} · ${adet}`;
+}
+
+export function ozetKartlari(
+  d: ShHostDetail,
+  etiketler: ShRetireEtiketHer[] | null,
+  etiketOkunamadi = false
+): OzetKarti[] {
   const kritik = d.findings.filter((f) => f.severity === 'danger').length;
   const uyari = d.findings.filter((f) => f.severity === 'warning').length;
   // Sayımlar yalnız taranmış JVM'ler üzerinden ("yalnız envanterde" satırı JVM değil).
@@ -91,12 +106,7 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
     {
       id: 'etiketler',
       baslik: 'Retirement etiketi',
-      deger:
-        seviye === undefined
-          ? 'yükleniyor'
-          : seviye === null
-            ? 'yok'
-            : `${seviye === 'KESIN' ? 'kesin' : 'şüpheli'} · ${etiketler!.length}`,
+      deger: etiketDegeri(seviye, etiketler?.length ?? 0, etiketOkunamadi),
       ton: seviye === 'KESIN' ? 'kotu' : seviye === 'SUPHELI' ? 'uyari' : 'notr',
       bolum: 'etiketler'
     },

@@ -120,4 +120,14 @@ describe('Playbook Kayıtları silme / geri yükleme', () => {
     await screen.findByText('Nginx Yük Testi');
     expect(screen.queryByTestId('silinen-varsayilanlar')).toBeNull();
   });
+
+  it('PKU5 sunucu listesi okunamadıysa kayıtlı AWX sunucusu "Varsayılan" görünmez', async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom'da yok; form açılınca çağrılır
+    liste = { ...liste, playbooks: [{ ...satir, awxServerId: 3 }] };
+    render(<PlaybookRegistryTab />);
+    fireEvent.click(await screen.findByRole('button', { name: /kaydını düzenle/ }));
+    const sec = (await screen.findByLabelText(/^AWX Sunucusu/)) as HTMLSelectElement;
+    expect(sec.value).toBe('3');
+    expect(sec.selectedOptions[0].textContent).toBe('#3 (listede yok)');
+  });
 });

@@ -1,7 +1,7 @@
 // Denetim > Web-App: DNS -> LB VIP kolonu (2026-10-13). Her web sunucusu KENDI sitesinin DNS
 // cevabiyla gosterilir (Ankara VIP'i Pendik'ten farkli); ayni VIP'e dusenler havuz uyesi sayilir.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import WebApp from '@/components/denetim/WebApp';
 import type { WebAppResult } from '@/api/denetimApi';
@@ -90,5 +90,24 @@ describe('Web-App DNS -> LB VIP', () => {
     expect(await screen.findByText(/Ankara VIP'i farklı olabilir/)).toBeInTheDocument();
     expect(screen.getAllByText("sunucu IP'si · LB yok")).toHaveLength(1);
     void within;
+  });
+
+  it('DNS cevabi okunamazsa "—" aciklamasiz kalmaz: sebep yazilir, tekrar denenince VIP gelir', async () => {
+    mockWebApp.mockResolvedValue(DATA);
+    mockDns
+      .mockResolvedValueOnce({ ok: false, message: 'DNS ucu 503' })
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValue({
+        ok: true,
+        sonuc: { 'dmz|crm.odmz.invalid': { Pendik: { ips: ['10.9.9.9'] } } }
+      });
+    render(<WebApp />);
+    const kutu = await screen.findByTestId('dns-okunamadi');
+    expect(kutu).toHaveTextContent('DNS ucu 503');
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(kutu).toHaveTextContent('ağ yok'));
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findAllByText('10.9.9.9')).toHaveLength(2);
+    expect(screen.queryByTestId('dns-okunamadi')).toBeNull();
   });
 });

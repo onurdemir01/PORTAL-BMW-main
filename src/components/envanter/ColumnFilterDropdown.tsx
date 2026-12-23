@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MagnifyingGlassIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { inventoryApi } from '@/api/inventoryApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
@@ -30,6 +31,8 @@ export function ColumnFilterDropdown({
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<{ value: string; count: number }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hata, setHata] = useState<string | null>(null);
+  const [deneme, setDeneme] = useState(0);
   const [pending, setPending] = useState<Set<string>>(new Set(selected));
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -77,11 +80,16 @@ export function ColumnFilterDropdown({
     inventoryApi
       .distinct(table, col, search || undefined, filters)
       .then((r) => {
-        if (alive && r.ok) {
-          setValues(r.values);
+        if (alive) {
+          setValues(r.ok ? r.values : []);
+          setHata(r.ok ? null : r.message || 'Sunucu hatası.');
         }
       })
-      .catch(() => {})
+      .catch((e: unknown) => {
+        if (alive) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
+      })
       .finally(() => {
         if (alive) {
           setLoading(false);
@@ -90,7 +98,7 @@ export function ColumnFilterDropdown({
     return () => {
       alive = false;
     };
-  }, [table, col, search, filterKey]);
+  }, [table, col, search, filterKey, deneme]);
 
   function toggle(val: string) {
     setPending((prev) => {
@@ -162,11 +170,21 @@ export function ColumnFilterDropdown({
 
       {/* Values list */}
       <div className="overflow-y-auto max-h-52 border-t border-gray-100">
-        {loading ? (
-          <LoadingLogo compact />
-        ) : values.length === 0 ? (
+        {loading && <LoadingLogo compact />}
+        {!loading && hata && (
+          <LoadError
+            compact
+            testId="kolon-degerleri-hatasi"
+            title="Değerler okunamadı"
+            message={hata}
+            onRetry={() => setDeneme((n) => n + 1)}
+          />
+        )}
+        {!loading && !hata && values.length === 0 && (
           <div className="py-4 text-center text-xs text-gray-400">Değer bulunamadı.</div>
-        ) : (
+        )}
+        {!loading &&
+          !hata &&
           values.map(({ value, count }) => (
             <button
               key={value}
@@ -189,8 +207,7 @@ export function ColumnFilterDropdown({
               </span>
               <span className="text-gray-400 flex-shrink-0">{count}</span>
             </button>
-          ))
-        )}
+          ))}
       </div>
 
       {/* Footer */}

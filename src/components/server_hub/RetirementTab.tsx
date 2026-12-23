@@ -3021,10 +3021,16 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
     if (!note.trim()) {
       return;
     }
-    const r = await retirementApi.note(id, note.trim());
-    if (r.ok) {
+    try {
+      const r = await retirementApi.note(id, note.trim());
+      if (!r.ok) {
+        toast.error(r.message || 'Not eklenemedi.');
+        return;
+      }
       setRec(r.record);
       setNote('');
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 

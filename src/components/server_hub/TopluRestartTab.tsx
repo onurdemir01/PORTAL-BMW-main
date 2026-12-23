@@ -18,6 +18,7 @@ import {
   type ShRestartOgeDurum
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import { toast } from '@/hooks/useToast';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { useOnay } from '@/components/common/OnayPenceresi';
@@ -29,6 +30,7 @@ import {
   TopluAdayTablosu,
   TopluIsBasligi,
   planKalanMs,
+  useIlkDurumOkuma,
   useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
@@ -297,17 +299,14 @@ export default function TopluRestartTab() {
     const r = await serverHubApi.topluRestartDurum(id);
     setSimdi(Date.now());
     if (!r.ok || !r.is) {
-      return;
+      return r.message || 'Sunucu hatası.';
     }
     setIs(r.is);
     setOgeler(r.ogeler || []);
+    return null;
   }, []);
 
-  useAsyncEffect(async () => {
-    if (izlenen != null) {
-      await durumOku(izlenen).catch(() => {});
-    }
-  }, [izlenen, durumOku]);
+  const ilkOkuma = useIlkDurumOkuma(izlenen, durumOku);
 
   const is = okunanIs && okunanIs.id === izlenen ? okunanIs : null;
   const kategori = kategoriSecimi.isId === izlenen ? kategoriSecimi.k : null;
@@ -518,6 +517,15 @@ export default function TopluRestartTab() {
         )}
       </section>
 
+      {!is && ilkOkuma.hata && (
+        <LoadError
+          compact
+          testId="toplu-is-okunamadi"
+          title={`Toplu restart #${izlenen} okunamadı`}
+          message={ilkOkuma.hata}
+          onRetry={ilkOkuma.yenidenOku}
+        />
+      )}
       {is && (
         <section
           className="rounded-xl border p-4 space-y-3"

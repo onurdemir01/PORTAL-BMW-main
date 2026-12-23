@@ -31,6 +31,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { BTN, btnStil } from './RetireEtiketleri';
 import SunucuPaneli from './SunucuPaneli';
+import { useRetireEtiketleri } from './useRetireEtiketleri';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import KopyaKapatPaneli, { KK_AKTIF } from './KopyaKapatPaneli';
 
@@ -327,6 +328,18 @@ function OrtamRozeti({ env }: Readonly<{ env: string }>) {
     >
       {env}
     </span>
+  );
+}
+
+function KopyaSunucuPaneli({ host }: Readonly<{ host: string }>) {
+  const { retire, retireHata, retireYukle } = useRetireEtiketleri(true, host);
+  return (
+    <SunucuPaneli
+      host={host}
+      retire={retire}
+      retireHata={retireHata}
+      onEtiketDegisti={() => void retireYukle(true)}
+    />
   );
 }
 
@@ -960,12 +973,7 @@ export default function KopyaDurumuTab({
                   Kapat
                 </button>
               </div>
-              <SunucuPaneli
-                key={host}
-                host={host}
-                retire={null}
-                onEtiketDegisti={() => undefined}
-              />
+              <KopyaSunucuPaneli key={host} host={host} />
             </div>
           )}
         </>

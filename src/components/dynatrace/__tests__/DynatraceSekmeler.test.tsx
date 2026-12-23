@@ -86,6 +86,19 @@ describe('Performance sayfası', () => {
     expect(await screen.findByText('Bu sayfada size görünür bir sekme yok.')).toBeTruthy();
   });
 
+  it('bağlantı yoklanırken "ulaşılamıyor" denmez; yoklama düşerse sebebi yazılır', async () => {
+    let dusur: (e: Error) => void = () => {};
+    dt.health.mockImplementationOnce(() => new Promise((_, red) => (dusur = red)));
+    ciz();
+    expect(screen.getByText('Kontrol ediliyor…')).toBeTruthy();
+    expect(screen.queryByText('Bağlantı yok')).toBeNull();
+    expect(screen.queryByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeNull();
+    dusur(new Error('HTTP 502'));
+    expect(await screen.findByText('Bağlantı yok')).toBeTruthy();
+    expect(screen.getByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeTruthy();
+    expect(screen.getByText('Son hata: HTTP 502')).toBeTruthy();
+  });
+
   it('Entities: arama zorunlu, ekip süzgeci, atanmamış ekip, AI analist, boş sonuç ve hata', async () => {
     ciz();
     expect(await screen.findByText('Bağlı')).toBeTruthy();

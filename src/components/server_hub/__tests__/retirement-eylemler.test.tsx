@@ -947,7 +947,12 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     fireEvent.change(notAlani, { target: { value: ' LB üyesi çıkarıldı ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ekle' }));
     await waitFor(() => expect(api.note).toHaveBeenCalledWith(37, 'LB üyesi çıkarıldı'));
-    // Red: yazilan not silinmez.
+    // Red ve ag hatasi: yazilan not silinmez, sebep bildirilir.
+    await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('yazılamadı'));
+    expect(notAlani).toHaveValue(' LB üyesi çıkarıldı ');
+    api.note.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.keyDown(notAlani, { key: 'Enter' });
+    await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ağ yok'));
     expect(notAlani).toHaveValue(' LB üyesi çıkarıldı ');
     api.note.mockResolvedValueOnce({
       ok: true,

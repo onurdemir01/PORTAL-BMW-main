@@ -13,7 +13,7 @@
 //  2) "OLCULEMEDI" != "YENI SURUM YOK". Registry kimligi verilmediyse surum listesi BOS gelir;
 //     ekran bunu acikca "olculemedi" yazar. Bos listeyi "guncelsiniz" diye gostermek,
 //     kullaniciya yanlis guven verirdi.
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -54,6 +54,7 @@ import { Modal } from '@/components/common/Modal';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
@@ -1024,35 +1025,48 @@ export default function CryptoHubPage() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [actions, setActions] = useState<CryptoActionDef[]>([]);
+  const [actionsHata, setActionsHata] = useState<string | null>(null);
   const [planFor, setPlanFor] = useState<CryptoActionDef | null>(null);
 
-  useAsyncEffect(async (alive) => {
-    try {
-      const r = await cryptoHubApi.tenants();
-      if (!alive()) {
-        return;
-      }
-      if (!r.ok) {
-        setErr(r.message || 'Kiracı listesi alınamadı.');
-        return;
-      }
-      setApps(r.apps);
-    } catch (e: unknown) {
-      if (alive()) {
-        setErr(e instanceof Error ? e.message : String(e));
-      }
-    }
-    // Islem katalogu: ekran hangi islemleri sunacagini SUNUCUDAN ogrenir; yeni islem
-    // eklendiginde arayuz degismek zorunda kalmasin.
+  // Islem katalogu: ekran hangi islemleri sunacagini SUNUCUDAN ogrenir; yeni islem
+  // eklendiginde arayuz degismek zorunda kalmasin.
+  const islemleriOku = useCallback(async (alive: () => boolean) => {
+    let hata: string | null;
     try {
       const a = await cryptoHubApi.actions();
+      hata = a.ok ? null : a.message || 'Sunucu hatası.';
       if (alive() && a.ok) {
         setActions(a.actions);
       }
-    } catch {
-      /* islem listesi alinamazsa ekran calismaya devam eder */
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (alive()) {
+      setActionsHata(hata);
     }
   }, []);
+
+  useAsyncEffect(
+    async (alive) => {
+      try {
+        const r = await cryptoHubApi.tenants();
+        if (!alive()) {
+          return;
+        }
+        if (!r.ok) {
+          setErr(r.message || 'Kiracı listesi alınamadı.');
+          return;
+        }
+        setApps(r.apps);
+      } catch (e: unknown) {
+        if (alive()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
+      }
+      await islemleriOku(alive);
+    },
+    [islemleriOku]
+  );
 
   async function load(key: string, fresh = false) {
     setLoading(true);
@@ -1282,6 +1296,15 @@ export default function CryptoHubPage() {
       </div>
       {smartPencere}
 
+      {!data?.notConfigured && !nodeOnly && actionsHata && (
+        <LoadError
+          compact
+          testId="islemler-okunamadi"
+          title="İşlem listesi okunamadı"
+          message={actionsHata}
+          onRetry={() => void islemleriOku(() => true)}
+        />
+      )}
       {/* ISLEMLER (2026-09-26, kullanici: "bu menu kendini gostersin"): panel artik sayfada
           kaybolmuyor - accent kenarli baslik, her islem icin renkli buyuk kart, ustunde ince
           bir renk seridi. Yazan islemler ayrica etiketli. Hicbiri dogrudan calismaz: once

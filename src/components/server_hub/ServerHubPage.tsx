@@ -34,7 +34,6 @@ import {
   type ShStaleFleet,
   type ShRollback,
   type ShUnattributed,
-  type ShRetireSonuc,
   type ShFix,
   type ShVeriGelmeyen
 } from '@/api/serverHubApi';
@@ -71,6 +70,7 @@ import * as shOnbellek from './shOnbellek';
 import KodRehberi from './KodRehberi';
 import { KodGorunurSaglayici, useKodGorunur, useKodGosterSecimi } from './kodGorunurlugu';
 import SunucuPaneli from './SunucuPaneli';
+import { useRetireEtiketleri } from './useRetireEtiketleri';
 import { jvmNesilEtiketi, jvmSayisiMetni } from './jvmNesil';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import Donut from '@/components/common/Donut';
@@ -2544,24 +2544,7 @@ function HostsTab({
   const [listedekiler, setListedekiler] = useState<ShHostRowV3[]>([]);
   // Satir acilinca sunucu paneli: etiket verisi yalniz bir panel acilinca iner (Bulgular ile ayni).
   const [panelAcildi, setPanelAcildi] = useState(false);
-  const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
-  const retireYukle = useCallback(async (fresh = false) => {
-    try {
-      const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) {
-        setRetire(r);
-      } else {
-        toast.error(r.message || 'Retirement etiketleri alınamadı.');
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-  useAsyncEffect(async () => {
-    if (gorunur && panelAcildi && !retire) {
-      await retireYukle();
-    }
-  }, [gorunur, panelAcildi, retire, retireYukle]);
+  const { retire, retireHata, retireYukle } = useRetireEtiketleri(gorunur && panelAcildi);
   const load = useCallback(async (fresh = false) => {
     setLoading(true);
     try {
@@ -3424,6 +3407,7 @@ function HostsTab({
                 <SunucuPaneli
                   host={h.host}
                   retire={retire}
+                  retireHata={retireHata}
                   onEtiketDegisti={() => retireYukle(false)}
                   onTara={setTaraIstegi}
                 />
@@ -3475,32 +3459,8 @@ function HostModal({
   const [tazeHata, setTazeHata] = useState('');
   // "Ozet" (2026-11-07) Bulgular'daki sunucu panelinin aynisidir: tek kaynak, iki giris.
   const [tab, setTab] = useState<'ozet' | 'findings' | 'jvm' | 'web' | 'init' | 'ip'>('ozet');
-  // HIZ (2026-11-14, B1): Ozet sekmesi yalniz BU sunucunun etiketlerini indirir (?host=; eskiden tum filo,
-  // 2000 sunucuda ~1,4 MB, her acilista). Son yanit modul duzeyinde tutulur: ayni pencere yeniden acilinca
-  // hemen gorunur, TAZE_MS'den eskiyse arkada tazelenir.
-  const retireAnahtar = `retire:${host}`;
-  const [retire, setRetire] = useState<ShRetireSonuc | null>(() =>
-    shOnbellek.oku<ShRetireSonuc>(retireAnahtar)
-  );
-  const retireYukle = useCallback(
-    async (fresh = false) => {
-      try {
-        const r = await serverHubApi.retireEtiketleri(fresh, host);
-        if (r.ok) {
-          setRetire(r);
-          shOnbellek.yaz(`retire:${host}`, r);
-        }
-      } catch {
-        /* panel "Etiketler yukleniyor" der; pencerenin oteki sekmeleri etkilenmez */
-      }
-    },
-    [host]
-  );
-  useAsyncEffect(async () => {
-    if (tab === 'ozet' && (!retire || shOnbellek.yas(retireAnahtar) > shOnbellek.TAZE_MS)) {
-      await retireYukle();
-    }
-  }, [tab, retire, retireYukle, retireAnahtar]);
+  // HIZ (2026-11-14, B1): Ozet sekmesi yalniz BU sunucunun etiketlerini indirir.
+  const { retire, retireHata, retireYukle } = useRetireEtiketleri(tab === 'ozet', host);
   const [fix, setFix] = useState<{
     f: ShFinding;
     phase: 'ask' | 'planning' | 'planned' | 'applying';
@@ -3782,6 +3742,7 @@ function HostModal({
               host={host}
               detay={d}
               retire={retire}
+              retireHata={retireHata}
               onEtiketDegisti={() => void retireYukle(true)}
               onTara={() => onScan()}
             />
@@ -4929,25 +4890,7 @@ export function FindingsTab({
   const rehberKapat = useCallback(() => setRehberAcik(false), []);
   // Bir satirin sunucu paneli acildi mi: etiket verisi yalniz o zaman indirilir (satir acilimi EarTablo'da).
   const [panelAcildi, setPanelAcildi] = useState(false);
-  const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
-  const retireYukle = useCallback(async (fresh = false) => {
-    try {
-      const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) {
-        setRetire(r);
-      } else {
-        toast.error(r.message || 'Retirement etiketleri alınamadı.');
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-  const retireGerek = panelAcildi;
-  useAsyncEffect(async () => {
-    if (gorunur && retireGerek && !retire) {
-      await retireYukle();
-    }
-  }, [gorunur, retireGerek, retire, retireYukle]);
+  const { retire, retireHata, retireYukle } = useRetireEtiketleri(gorunur && panelAcildi);
   // SATIR BAZINDA AUTO-START (kullanici, 2026-10-01). Dugme once yalniz sunucu detayinin
   // JVM sekmesindeydi; auto-start sorunlarina BAKILAN yer ise burasi - her bulgu icin
   // sunucuyu acip JVM sekmesine gecmek gereksiz bir tur attiriyordu.
@@ -5320,6 +5263,7 @@ export function FindingsTab({
                   <SunucuPaneli
                     host={f.host}
                     retire={retire}
+                    retireHata={retireHata}
                     onEtiketDegisti={() => retireYukle(false)}
                     onRetirementAc={onRetirementAc}
                     onAutoStart={autoStartDuzelt}

@@ -544,6 +544,7 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const [pubShas, setPubShas] = useState<
     Record<string, { sha256: string | null; exists: boolean }>
   >({});
+  const [pubHata, setPubHata] = useState<string | null>(null);
   const [histOpen, setHistOpen] = useState(false);
   const [compare, setCompare] = useState<{
     path: string;
@@ -771,24 +772,32 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   };
 
   // Onay penceresi acilirken: hedef = acik sunucu; ayni servisin diger sunucularinda bu dosya var mi/sha ne?
-  const openConfirm = async () => {
-    if (!cur) {
-      return;
-    }
+  const pubKarsilastir = async (sunucu: string) => {
     const group = hosts
       .filter((h) => h.dumpedAt && groupKey(h) === groupKey(curHost))
       .map((h) => h.host);
-    setPubHosts(new Set([cur]));
+    // Onceki dosyanin aynı / farklı bilgisi bu dosyaya tasinmaz.
+    setPubShas({});
+    setPubHata(null);
     try {
-      const r = await nginxConsoleApi.compare(acikYol, group.length ? group : [cur]);
+      const r = await nginxConsoleApi.compare(acikYol, group.length ? group : [sunucu]);
       if (r.ok) {
         setPubShas(
           Object.fromEntries(r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }]))
         );
+      } else {
+        setPubHata(r.message || 'Sunucu hatası.');
       }
-    } catch {
-      setPubShas({});
+    } catch (e: unknown) {
+      setPubHata(e instanceof Error ? e.message : String(e));
     }
+  };
+  const openConfirm = async () => {
+    if (!cur) {
+      return;
+    }
+    setPubHosts(new Set([cur]));
+    await pubKarsilastir(cur);
     setConfirm(true);
   };
 
@@ -1437,6 +1446,17 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                 );
               })}
             </div>
+            {pubHata && groupHosts.length > 0 && cur && (
+              <div className="mt-2">
+                <LoadError
+                  compact
+                  testId="yayin-karsilastirma-hatasi"
+                  title="Diğer sunuculardaki sürüm okunamadı: aynı mı farklı mı bilinmiyor"
+                  message={pubHata}
+                  onRetry={() => void pubKarsilastir(cur)}
+                />
+              </div>
+            )}
             {groupHosts.length > 0 && (
               <div className="mt-1" style={{ color: 'var(--text-muted)' }}>
                 "farklı": o sunucudaki dosya buradakinden başka bir sürüm — üzerine yazılır. "yok":

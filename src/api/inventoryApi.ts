@@ -101,6 +101,7 @@ export interface QueryResult {
   limit?: number;
   /** sonuc sinira takildi: daha fazla satir olabilir */
   truncated?: boolean;
+  message?: string;
 }
 
 export interface SavedQuery {
@@ -220,7 +221,7 @@ export const inventoryApi = {
     search?: string,
     /** Diger kolonlarda AKTIF olan filtreler; secenekler bunlara gore daralir. */
     multiFilters?: Record<string, string[]>
-  ): Promise<{ ok: boolean; values: { value: string; count: number }[] }> => {
+  ): Promise<{ ok: boolean; values: { value: string; count: number }[]; message?: string }> => {
     const qs = new URLSearchParams({ limit: '200' });
     if (search) {
       qs.set('search', search);

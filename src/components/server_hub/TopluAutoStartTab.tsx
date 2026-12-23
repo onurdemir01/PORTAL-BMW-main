@@ -23,6 +23,7 @@ import {
   type ShTopluSecim
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import { toast } from '@/hooks/useToast';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { useOnay } from '@/components/common/OnayPenceresi';
@@ -34,6 +35,7 @@ import {
   TopluAdayTablosu,
   TopluIsBasligi,
   planKalanMs,
+  useIlkDurumOkuma,
   useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
@@ -344,7 +346,7 @@ export default function TopluAutoStartTab() {
     const r = await serverHubApi.topluAutoStartDurum(id);
     setSimdi(Date.now());
     if (!r.ok || !r.is) {
-      return;
+      return r.message || 'Sunucu hatası.';
     }
     setIs(r.is);
     const og = r.ogeler || [];
@@ -353,7 +355,7 @@ export default function TopluAutoStartTab() {
     if (y.isId !== id) {
       // ilk okuma: bu ana kadar dogrulananlar eski sonuc, yayilmaz
       yayilan.current = { isId: id, ids: new Set(og.filter((o) => o.dogrulandi).map((o) => o.id)) };
-      return;
+      return null;
     }
     for (const o of og) {
       if (!o.dogrulandi || y.ids.has(o.id)) {
@@ -367,13 +369,10 @@ export default function TopluAutoStartTab() {
         jobId: o.awxJobId
       });
     }
+    return null;
   }, []);
 
-  useAsyncEffect(async () => {
-    if (izlenen != null) {
-      await durumOku(izlenen).catch(() => {});
-    }
-  }, [izlenen, durumOku]);
+  const ilkOkuma = useIlkDurumOkuma(izlenen, durumOku);
 
   // Gosterilen is: yalniz izlenen isin okunmus satiri (izlenen degisince eski is gosterilmez).
   const is = okunanIs && okunanIs.id === izlenen ? okunanIs : null;
@@ -728,6 +727,15 @@ export default function TopluAutoStartTab() {
         />
       )}
 
+      {!is && ilkOkuma.hata && (
+        <LoadError
+          compact
+          testId="toplu-is-okunamadi"
+          title={`Toplu iş #${izlenen} okunamadı`}
+          message={ilkOkuma.hata}
+          onRetry={ilkOkuma.yenidenOku}
+        />
+      )}
       {is && (
         <section
           className="rounded-xl border p-4 space-y-3"

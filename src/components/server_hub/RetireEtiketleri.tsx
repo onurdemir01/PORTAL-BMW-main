@@ -815,14 +815,30 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
   ];
 }
 
+/** Boş tablonun metni: okunmamış veri "etiket yok" diye yazılmaz. */
+function bosEtiketMetni(veri: ShRetireSonuc | null, hata: string): string {
+  if (!veri) {
+    return hata ? 'Etiketler okunamadı.' : 'Etiketler yükleniyor…';
+  }
+  if (veri.etiketler.length) {
+    return 'Süzgeçle eşleşen etiket yok.';
+  }
+  return veri.ear?.okunamadi
+    ? 'Retirement etiketi yok (Uygulama Envanteri okunamadığı için EAR etiketleri hesaplanmadı).'
+    : 'Retirement etiketi yok.';
+}
+
 /** Bulgular sekmesindeki ikinci görünüm: etiket listesi (sütun süzgeçli, sıralı, sayfalı; satır açılır). */
 export default function RetireEtiketleriGorunum({
   veri,
+  hata = '',
   yukleniyor,
   onYenile,
   onRetirementAc
 }: Readonly<{
   veri: ShRetireSonuc | null;
+  /** Etiketler okunamadıysa sebebi (son okuma). */
+  hata?: string;
   yukleniyor: boolean;
   onYenile: (fresh?: boolean) => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
@@ -872,6 +888,16 @@ export default function RetireEtiketleriGorunum({
   );
   return (
     <div className="space-y-3" data-testid="retire-etiketleri">
+      {hata && (
+        <LoadError
+          compact
+          testId="etiketler-okunamadi"
+          title="Retirement etiketleri okunamadı"
+          message={hata}
+          retrying={yukleniyor}
+          onRetry={() => onYenile(false)}
+        />
+      )}
       {veri?.ear?.okunamadi &&
         bant(
           <>
@@ -933,13 +959,7 @@ export default function RetireEtiketleriGorunum({
         // Hızlı süzgeç + sütun süzgeci + arama sonrası satırların tamamı (eskiden sütun süzgeci uygulanmıyordu).
         yerelCsv="retirement-etiketleri"
         araEtiketi="uygulama, sunucu ya da neden ara"
-        bosMetin={
-          etiketler.length
-            ? 'Süzgeçle eşleşen etiket yok.'
-            : veri?.ear?.okunamadi
-              ? 'Retirement etiketi yok (Uygulama Envanteri okunamadığı için EAR etiketleri hesaplanmadı).'
-              : 'Retirement etiketi yok.'
-        }
+        bosMetin={bosEtiketMetni(veri, hata)}
         ustSag={
           <span className="flex items-center gap-2">
             <button type="button" onClick={() => onYenile(true)} className={BTN} style={btnStil()}>

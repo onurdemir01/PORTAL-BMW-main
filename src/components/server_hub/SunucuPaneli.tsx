@@ -170,6 +170,7 @@ function AcilirEtiket({
 export default function SunucuPaneli({
   host,
   retire,
+  retireHata,
   onEtiketDegisti,
   onRetirementAc,
   onAutoStart,
@@ -179,6 +180,8 @@ export default function SunucuPaneli({
 }: Readonly<{
   host: string;
   retire: ShRetireSonuc | null;
+  /** Etiketler okunamadıysa sebebi (son okuma; '' = okundu ya da okunuyor). */
+  retireHata: string;
   onEtiketDegisti: () => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
   onAutoStart?: (f: { host: string; code: string; fix: ShFix }) => void;
@@ -264,7 +267,8 @@ export default function SunucuPaneli({
   const kritik = bulgular.filter((f) => f.severity === 'danger');
   const adimlar = dogrulamaAdimlari(bulgular, etiketler, retire?.kurallar || [], bulgudanJvm);
   const kaynak = `Server Hub taraması ${d.scanDate || '?'}${d.fresh === false ? ' (bayat)' : ''}`;
-  const kartlarOzet = ozetKartlari(d, retire ? etiketler : null);
+  const kartlarOzet = ozetKartlari(d, retire ? etiketler : null, !!retireHata);
+  const etiketYokken = retireHata ? 'okunamadı' : '…';
   return (
     <div className="space-y-2" data-testid="sunucu-paneli">
       {/* OZET KARTLARI: her kart kendi bolumunu acar ve oraya kaydirir. */}
@@ -552,11 +556,22 @@ export default function SunucuPaneli({
       </Bolum>
 
       <Bolum
-        baslik={`Retirement etiketleri (${etiketler.length})`}
+        baslik={`Retirement etiketleri (${retire ? etiketler.length : etiketYokken})`}
         {...bolumProps('etiketler')}
         testId="bolum-etiketler"
       >
-        {!retire && <div style={{ color: 'var(--text-muted)' }}>Etiketler yükleniyor…</div>}
+        {retireHata && (
+          <LoadError
+            compact
+            testId="etiketler-okunamadi"
+            title="Retirement etiketleri okunamadı"
+            message={retireHata}
+            onRetry={onEtiketDegisti}
+          />
+        )}
+        {!retire && !retireHata && (
+          <div style={{ color: 'var(--text-muted)' }}>Etiketler yükleniyor…</div>
+        )}
         {retire && etiketler.length === 0 && <div>Bu sunucuda retirement etiketi yok.</div>}
         {etiketler.map((e) => (
           <AcilirEtiket

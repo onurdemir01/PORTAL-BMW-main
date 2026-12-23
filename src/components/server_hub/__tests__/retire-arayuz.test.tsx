@@ -568,6 +568,7 @@ describe('RA4 sunucu paneli', () => {
     render(
       <SunucuPaneli
         host={APP}
+        retireHata=""
         retire={sonuc([etiket()])}
         onEtiketDegisti={vi.fn()}
         onAutoStart={onAS}
@@ -643,7 +644,12 @@ describe('RA4 sunucu paneli', () => {
     const ciz = async (goster: boolean) => {
       const r = render(
         <KodGorunurSaglayici goster={goster} ad={(k) => `ad-${k.length}`}>
-          <SunucuPaneli host={APP} retire={sonuc([etiket()])} onEtiketDegisti={vi.fn()} />
+          <SunucuPaneli
+            host={APP}
+            retireHata=""
+            retire={sonuc([etiket()])}
+            onEtiketDegisti={vi.fn()}
+          />
         </KodGorunurSaglayici>
       );
       const p = await screen.findByTestId('sunucu-paneli');
@@ -671,13 +677,53 @@ describe('RA4 sunucu paneli', () => {
       host: HOST({ ear: { durum: 'ESKI', yasGun: 50 }, findings: [] })
     });
     const { unmount } = render(
-      <SunucuPaneli host={APP} retire={sonuc([])} onEtiketDegisti={vi.fn()} />
+      <SunucuPaneli host={APP} retireHata="" retire={sonuc([])} onEtiketDegisti={vi.fn()} />
     );
     expect(await screen.findByText(/taraması eski \(50 gün\)/)).toBeInTheDocument();
     unmount();
     m.host.mockResolvedValueOnce({ ok: false, message: 'tarama verisi yok' });
-    render(<SunucuPaneli host={APP} retire={null} onEtiketDegisti={vi.fn()} />);
+    render(<SunucuPaneli host={APP} retireHata="" retire={null} onEtiketDegisti={vi.fn()} />);
     expect(await screen.findByText(`${APP} ayrıntısı okunamadı`)).toBeInTheDocument();
+  });
+});
+
+describe('Etiketler okunamadığında', () => {
+  it('panel "yükleniyor" ya da "yok" demez: başlık, özet kartı ve bölüm söyler; tekrar denenir', async () => {
+    m.host.mockResolvedValue({ ok: true, host: HOST() });
+    const tekrar = vi.fn();
+    const panel = (hata: string) => (
+      <SunucuPaneli host={APP} retire={null} retireHata={hata} onEtiketDegisti={tekrar} />
+    );
+    const { rerender } = render(panel(''));
+    const bolum = await screen.findByTestId('bolum-etiketler');
+    expect(bolum).toHaveTextContent('Retirement etiketleri (…)');
+    expect(bolum).toHaveTextContent('Etiketler yükleniyor…');
+    rerender(panel('HTTP 503'));
+    expect(bolum).toHaveTextContent('Retirement etiketleri (okunamadı)');
+    expect(bolum).not.toHaveTextContent('yükleniyor');
+    expect(bolum).not.toHaveTextContent('retirement etiketi yok');
+    const kutu = within(bolum).getByTestId('etiketler-okunamadi');
+    expect(kutu).toHaveTextContent('HTTP 503');
+    fireEvent.click(within(kutu).getByText('Tekrar dene'));
+    expect(tekrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('etiket görünümü sebebi yazar; tekrar denenince liste gelir', async () => {
+    m.iliskiKararlar.mockReturnValue(new Promise(() => {}));
+    m.retireEtiketleri
+      .mockResolvedValueOnce({ ok: false, message: 'envanter kilitli' })
+      .mockResolvedValue(sonuc([etiket()]));
+    render(<RetirementAnaliziSekmesi />);
+    fireEvent.click(screen.getByRole('tab', { name: /Retirement etiketleri/ }));
+    const kutu = await screen.findByTestId('etiketler-okunamadi');
+    expect(kutu).toHaveTextContent('envanter kilitli');
+    expect(screen.getByText('Etiketler okunamadı.')).toBeInTheDocument();
+    expect(screen.queryByText('Retirement etiketi yok.')).toBeNull();
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(
+      await screen.findByRole('tab', { name: /Retirement etiketleri \(1\)/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('etiketler-okunamadi')).toBeNull();
   });
 });
 
@@ -898,7 +944,7 @@ describe('RA8 Faz 2 deployment satırı', () => {
         D('yerel', 'OK', [{ ad: 'YEREL.ear', calisma_adi: 'YEREL.ear', etkin: true, durum: 'OK' }])
       ])
     });
-    render(<SunucuPaneli host={APP} retire={sonuc([])} onEtiketDegisti={vi.fn()} />);
+    render(<SunucuPaneli host={APP} retireHata="" retire={sonuc([])} onEtiketDegisti={vi.fn()} />);
     const satirlar = await screen.findAllByTestId('deployment-satiri');
     expect(satirlar.map((x) => x.textContent)).toEqual([
       'Deployment (JBoss CLI): JVM kapalı — deployment okunmaz',
@@ -1243,6 +1289,7 @@ describe('RA12 sunucu paneli özeti', () => {
     render(
       <SunucuPaneli
         host={APP}
+        retireHata=""
         retire={sonuc([etiket()])}
         onEtiketDegisti={vi.fn()}
         onTara={onTara}
@@ -1279,7 +1326,15 @@ describe('RA12 sunucu paneli özeti', () => {
   });
 
   it('detay verilirse ayrıntıyı yeniden istemez; etiketler yüklenmeden "yükleniyor"', async () => {
-    render(<SunucuPaneli host={APP} detay={HOST()} retire={null} onEtiketDegisti={vi.fn()} />);
+    render(
+      <SunucuPaneli
+        host={APP}
+        detay={HOST()}
+        retireHata=""
+        retire={null}
+        onEtiketDegisti={vi.fn()}
+      />
+    );
     expect(screen.getByTestId('sunucu-paneli')).toBeInTheDocument();
     // Yükleme ertelenen effect'te başlar (useAsyncEffect): bir tur beklemeden "istek yok" ölçülemez.
     await new Promise((r) => setTimeout(r, 30));
