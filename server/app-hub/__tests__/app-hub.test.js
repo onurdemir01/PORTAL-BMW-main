@@ -236,22 +236,26 @@ test(
 );
 
 test(
-  'AH3c betik: workload, pod ve HPA okuma hatasi ERR + nonzero olur',
+  'AH3c betik: reddedilen okuma hedefi dusurmez; ek okuma nottur, uygulamanin kendisi ya da podlari okunamadiysa ekran okunamadi der',
   { skip: !bashVar && 'bash/awk yok' },
   () => {
-    for (const [kind, mesaj] of Object.entries({
-      deployment: 'deployment okunamadi',
-      pods: 'pod listesi okunamadi',
-      hpa: 'hpa okunamadi'
-    })) {
-      const r = betikKos({ APP_HUB_FAKE_FAIL_KIND: kind });
-      assert.notEqual(r.status, 0, `${kind} hatasi basarili cikti:\n${r.stdout}`);
-      assert.match(r.stdout, new RegExp(`^ERR\\t${mesaj}`, 'm'), r.stdout);
-      assert.match(r.stdout, /^END\t/m, 'kismi veri END ile sinirlanmadi');
+    const RED = 'Error from server \\(Forbidden\\)';
+    for (const [env, satir, okundu] of [
+      [{ APP_HUB_FAKE_FAIL_KIND: 'hpa' }, `NOTE\thpa okunamadi: ${RED}`, true],
+      [{ APP_HUB_FAKE_FAIL_KIND: 'statefulset' }, `NOTE\tstatefulset okunamadi: ${RED}`, true],
+      [{ APP_HUB_FAKE_FAIL_KIND: 'deployment' }, `ERR\tdeployment okunamadi: ${RED}`, false],
+      [{ APP_HUB_FAKE_FAIL_KIND: 'pods' }, `ERR\tpod listesi okunamadi: ${RED}`, false],
+      [{ APP_HUB_FAKE_TIMEOUT_KIND: 'pods' }, 'ERR\tpod listesi okunamadi: command timed out', false]
+    ]) {
+      const r = betikKos(env);
+      assert.equal(r.status, 0, r.stdout);
+      assert.match(r.stdout, new RegExp(`^${satir}`, 'm'));
+      assert.doesNotMatch(r.stdout, /adli deployment/, 'okunamayan tur varken "yok" denmez');
+      const { hedefler } = C.sonucuCoz({
+        results: [{ cluster: 'c1', namespace: 'musteri', ok: true, lines: r.stdout.split('\n') }]
+      });
+      assert.equal(hedefler[0].ok, okundu, r.stdout);
     }
-    const timeout = betikKos({ APP_HUB_FAKE_TIMEOUT_KIND: 'pods' });
-    assert.notEqual(timeout.status, 0, `pod timeout basarili cikti:\n${timeout.stdout}`);
-    assert.match(timeout.stdout, /^ERR\tpod listesi okunamadi: command timed out/m);
   }
 );
 

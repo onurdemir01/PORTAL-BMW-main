@@ -70,10 +70,26 @@ kiracıları, varsayılan hedefler. Repo public olduğu için bu adlar koda yaz�
 
 ## AWX playbook'ları
 
-- `server/ansible/playbooks/bmw_portal/` ağacı AWX projesine birebir kopyalanır; göreli yol derinliği iki
-  tarafta aynı olmalıdır.
+- `server/ansible/playbooks/bmw_portal/` ağacı AWX projesinde aynı dizin yapısıyla durur; göreli yol derinliği
+  iki tarafta aynı olmalıdır.
+- Yalnız değişen klasör kopyalanır, klasörler tek tek alınır ve her birinden sonra bir iş denenir. Sorun çıkarsa
+  AWX deposundaki commit geri alınır (`git revert`) ve proje Sync edilir.
+- OpenShift girişi (`oc login`, parola, vault etiketi) AWX'in işidir; portal yalnız etiketin adını iletir.
+- ScaleX'in `openshift_inventory_scalex.yaml` dosyası yalnız AWX'te durur; klasör silinip yeniden konmaz.
 - Playbook değişince `npm run playbook:rev` sürüm damgalarını günceller.
 - Portal, AWX'ten gelen damgayı bununla karşılaştırır; kopya eskiyse ekranda söyler.
+
+Kurum adları playbook'lara yazılmaz. Aşağıdakiler AWX şablonunun Variables alanında ya da AWX'teki
+`bmw_openshift_jobs/global_variables/` dosyalarında durur ve klasör kopyalanmadan ÖNCE eklenir:
+
+| Değişken | Klasör | Yoksa |
+|---|---|---|
+| `portal_yazici_host` | `nginx_console`, `nginx_loadtest`, `ear_envanter`, `opsx_was` | Nginx Hub tazelemesi, yük testi ve EAR taraması durur; `opsx_was` envanteri yazmaz |
+| `portal_edu_hostlari` (liste, boş olabilir) | `nginx_loadtest` | Yük testi başlamaz |
+| `portal_envanter_sql_sunucusu` (`ad,port`) | `opsx_was` | Envanter yazılmaz |
+| `smtp_host`, `mail_from` (`mail_vars.yml`) | `opsx_openshift_pod_delete`, `scalex` | Pod silme e-postası gitmez; ScaleX başlamaz |
+| `opsx_http_proxy` (`teams_vars.yml`) | `opsx_openshift_pod_delete` | Teams kartı vekilsiz denenir |
+| `spi_package_base_url`, `spi_allowed_hosts` (liste) | `spa_package_install` | Kurulum başlamaz |
 
 ## TLS
 

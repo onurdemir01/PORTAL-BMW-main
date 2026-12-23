@@ -74,14 +74,14 @@ before(async () => {
     return;
   }
   duzenek = duzenekKur({ betikler: BETIKLER, yerel: [] });
-  ({ sonuc: SONUC } = await duzenek.hepsiniOynat(
+  SONUC = await duzenek.hepsiniOynat(
     Object.fromEntries(
       SENARYOLAR.map(([ad, hal]) => [
         `${ad}-${hal}`,
         { playbook: RAPORLAR[ad], ev: { target_hosts: 'localhost' }, ortam: { SAHTE: hal } }
       ])
     )
-  ));
+  );
 });
 
 after(() => duzenek?.kapat());

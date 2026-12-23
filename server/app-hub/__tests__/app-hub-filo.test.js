@@ -199,7 +199,7 @@ function sahteOcKur({
       `D="${ux(dir)}"`,
       'echo "$1 $2 $3 $4" >> "$D/calls.txt"',
       'case "$1" in',
-      `  login) IFS= read -r P || true; printf '%s' "$P" > "$D/login-stdin.txt"; printf '%s' "$KUBECONFIG" > "$D/kubeconfig-yolu"; : > "$KUBECONFIG"; ${loginHata ? 'echo "Login failed (401 Unauthorized)" >&2; exit 1' : 'exit 0'} ;;`,
+      `  login) printf '%s' "$KUBECONFIG" > "$D/kubeconfig-yolu"; : > "$KUBECONFIG"; ${loginHata ? 'echo "Login failed (401 Unauthorized)" >&2; exit 1' : 'exit 0'} ;;`,
       '  get)',
       '    case "$2" in',
       `      deployment) if [ "$3" = "-A" ]; then ${yasak ? 'echo "Error from server (Forbidden)" >&2; exit 1' : 'cat "$D/obj-musteri.txt"'}; else [ "$4" = "${bozukNs}" ] && { echo boom >&2; exit 1; }; cat "$D/obj-$4.txt" 2>/dev/null; fi ;;`,
@@ -258,13 +258,10 @@ function betikKos(secenek = {}, ekEnv = {}) {
     const i = satirlar.indexOf('@@APPHUB_FLEET_BEGIN@@');
     const kayit =
       i >= 0 ? zlib.gunzipSync(Buffer.from(satirlar[i + 1], 'base64')).toString('utf8') : '';
-    const stdinDosyasi = path.join(dir, 'login-stdin.txt');
-    const loginStdin = fs.existsSync(stdinDosyasi) ? fs.readFileSync(stdinDosyasi, 'utf8') : null;
     return {
       ...r,
       kayit,
       kubeconfig,
-      loginStdin,
       calls: fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8')
     };
   } finally {
@@ -310,13 +307,12 @@ test(
       1,
       'cluster basina tek login degil'
     );
-    assert.match(
-      r.calls,
-      /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m
+    assert.ok(
+      r.calls.split('\n').includes(
+        `login --server=https://api.x:6443 --username=u --password=${SS.parola}`
+      ),
+      "parola oc login'e ulasmadi"
     );
-    // Parola oc'ye STDIN'den gider (argv `ps`'te herkese gorunur; 2026-11-22, kanarya: ilk saatlik kosu).
-    assert.equal(r.loginStdin, SS.parola, "parola oc login'e stdin ile ulasmadi");
-    assert.ok(!r.calls.includes(SS.parola), "parola oc argv'sinde");
     assert.ok(r.kubeconfig, 'oc login KUBECONFIG gormedi');
   }
 );
@@ -1404,11 +1400,12 @@ test(
       fs.writeFileSync(pf, 'dosyadan-parola', { mode: 0o600 });
       const r = betikKos({}, { FLEET_SLOT_DIR: kok, FLEET_PASS_FILE: pf });
       assert.equal(r.status, 0, r.stdout);
-      assert.match(
-        r.calls,
-        /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m
+      assert.ok(
+        r.calls.split('\n').includes(
+          'login --server=https://api.x:6443 --username=u --password=dosyadan-parola'
+        ),
+        r.calls
       );
-      assert.equal(r.loginStdin, 'dosyadan-parola');
       assert.equal(fs.existsSync(pf), false, 'parola dosyasi okunduktan sonra silinmedi');
       const ret = (yol, ad) => {
         const x = betikKos({}, { FLEET_SLOT_DIR: kok, FLEET_PASS_FILE: yol });

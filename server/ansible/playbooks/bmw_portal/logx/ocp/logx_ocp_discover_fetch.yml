@@ -61,7 +61,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "d966845517"
+    logx_playbook_revision: "aee980b08a"
     # `namespace` BIR JINJA GLOBAL'IDIR — degiskeniniz degil.
     #
     # Burada eskiden `namespace | default('')` yaziyordu. `namespace` extra_var olarak
@@ -230,8 +230,6 @@
       - /bin/oc
       - /usr/local/bin/oc
       - /usr/bin/oc
-    # Arka plan islerinin sonuc dosyalari oturum dizininde durur ve onunla birlikte silinir.
-    ansible_async_dir: "{{ (logx_oturum | default({})).stdout | default('~/.ansible_async', true) }}"
     oc_probe_paths: >-
       {{
         (([oc_binary] if (oc_binary | default('') | trim | length > 0) else [])
@@ -676,58 +674,36 @@
             label: "{{ item.slug }}"
           changed_when: false
 
-        # HER CLUSTER'A BIR KEZ GIRILIR; asagidaki isler <dizin>/<sira> oturum dosyasini paylasir (sira =
-        # resolved_clusters sirasi). Baglanti bilgisi betige STDIN'den (cluster basina uc satir), parola `oc login`e
-        # yine stdin'den gider: gorev metninde, komut satirinda ve arka plan isinin sonuc dosyasinda yer almaz.
-        # Girilemeyen cluster'in sebebi <dizin>/<sira>.hata dosyasindadir. Arka plan islerinin sonuc dosyalari da bu
-        # dizindedir (ansible_async_dir); dizin sonda silinir, yarida kesilen (iptal) isten kalani 3 saat sonra buradan.
-        - name: "Open one session per cluster"
-          ansible.builtin.shell:
-            cmd: |
-              umask 077
-              find /tmp/ -maxdepth 1 -type d -name 'logx-oturum.*' -user "$(id -un)" -mmin +180 -exec rm -rf {} + 2>/dev/null
-              dizin="$(mktemp -d /tmp/logx-oturum.XXXXXXXXXX)" || { cat >/dev/null; exit 1; }
-              printf '%s\n' "${dizin}"
-              giris() {
-                printf '%s\n' "$4" | KUBECONFIG="${dizin}/$1.yeni" timeout -k 5 60 "{{ oc_bin }}" login \
-                  --server="$2" --username="$3" --insecure-skip-tls-verify=true >/dev/null 2>"${dizin}/$1.hata"
-                rc=$?
-                if [ "${rc}" -eq 0 ]; then
-                  mv "${dizin}/$1.yeni" "${dizin}/$1"
-                elif [ ! -s "${dizin}/$1.hata" ]; then
-                  echo "oc login rc=${rc} (124: 60 saniyede yanit yok)" >"${dizin}/$1.hata"
-                fi
-              }
-              sira=0
-              while IFS= read -r url && IFS= read -r kullanici && IFS= read -r parola; do
-                giris "${sira}" "${url}" "${kullanici}" "${parola}" &
-                sira=$((sira + 1))
-              done
-              wait
-            executable: /bin/bash
-            stdin: "{% for c in resolved_clusters %}{{ c.url }}\n{{ c.username }}\n{{ c.password }}\n{% endfor %}"
-            stdin_add_newline: false
-          register: logx_oturum
-          changed_when: false
-          no_log: true
-
-        - name: "List namespace pods in parallel"
+        - name: "Login and list namespace pods in parallel"
           ansible.builtin.shell: |
             set -o pipefail
             umask 077
 
-            oturum={{ (logx_oturum.stdout ~ '/' ~ (resolved_clusters | map(attribute='cluster_name') | list).index(unit.cluster_name)) | quote }}
-            if [ ! -f "${oturum}" ]; then
-              echo "LOGIN_FAILED: $(cat "${oturum}.hata")" >&2
+            session_dir="$(mktemp -d /tmp/logx-pods.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
+
+            cleanup() {
+              rm -rf "${session_dir}"
+            }
+            trap cleanup EXIT
+
+            if ! login_err="$("{{ oc_bin }}" login \
+              --server={{ baglanti.url | quote }} \
+              --username={{ baglanti.username | quote }} \
+              --password={{ baglanti.password | quote }} \
+              --insecure-skip-tls-verify=true \
+              2>&1 >/dev/null)"; then
+              echo "LOGIN_FAILED: ${login_err}" >&2
               exit 1
             fi
-            export KUBECONFIG="${oturum}"
 
             "{{ oc_bin }}" get pods \
               --namespace={{ unit.namespace | quote }} \
               --output=name
           args:
             executable: /bin/bash
+          vars:
+            baglanti: "{{ resolved_clusters | selectattr('cluster_name', 'equalto', unit.cluster_name) | first }}"
           loop: "{{ fetch_units }}"
           loop_control:
             loop_var: unit
@@ -826,18 +802,29 @@
           no_log: true
           changed_when: false
 
-        - name: "Collect each pod log in parallel"
+        - name: "Login and collect each pod log in parallel"
           ansible.builtin.shell: |
             set -o pipefail
             umask 077
 
-            oturum={{ (logx_oturum.stdout ~ '/' ~ (resolved_clusters | map(attribute='cluster_name') | list).index(target.cluster_name)) | quote }}
-            if [ ! -f "${oturum}" ]; then
-              echo "LOGIN_FAILED: $(cat "${oturum}.hata")" >&2
+            session_dir="$(mktemp -d /tmp/logx-logs.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
+            output_file={{ (target.work_dir ~ '/' ~ target.pod ~ '.log') | quote }}
+
+            cleanup() {
+              rm -rf "${session_dir}"
+            }
+            trap cleanup EXIT
+
+            if ! login_err="$("{{ oc_bin }}" login \
+              --server={{ baglanti.url | quote }} \
+              --username={{ baglanti.username | quote }} \
+              --password={{ baglanti.password | quote }} \
+              --insecure-skip-tls-verify=true \
+              2>&1 >/dev/null)"; then
+              echo "LOGIN_FAILED: ${login_err}" >&2
               exit 1
             fi
-            export KUBECONFIG="${oturum}"
-            output_file={{ (target.work_dir ~ '/' ~ target.pod ~ '.log') | quote }}
 
             "{{ oc_bin }}" logs \
               --namespace={{ target.namespace | quote }} \
@@ -845,6 +832,8 @@
               > "${output_file}"
           args:
             executable: /bin/bash
+          vars:
+            baglanti: "{{ resolved_clusters | selectattr('cluster_name', 'equalto', target.cluster_name) | first }}"
           loop: "{{ pod_fetch_targets }}"
           loop_control:
             loop_var: target
@@ -1193,15 +1182,6 @@
               archive_created: false
               staged_ok: false
           when: logx_bastion_summary is not defined
-          changed_when: false
-
-      always:
-        - name: "Remove the cluster sessions"
-          ansible.builtin.file:
-            path: "{{ logx_oturum.stdout }}"
-            state: absent
-          when: logx_oturum.stdout | default('') | length > 0
-          failed_when: false
           changed_when: false
 
 

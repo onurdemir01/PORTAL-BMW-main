@@ -1,52 +1,117 @@
 ---
-# PRECHECK / EXECUTE: tek bir fazi hedefteki butun cluster'larda kosar (tasima: 09_run_on_jumps.yml).
-#
-# GUVENLIK SIRASI `main.yml`dedir: butun cluster'larin precheck'i bitmeden STRICT karari verilmez, execute baslamaz.
-#
-# EXECUTE HER ZAMAN ARKA PLANDA: senkron gorevde SSH koparsa sarmalayici sinyal alir, runner'lar olur ve olcekleme
-# YARIDA kalir. Arka planda is denetleyiciden bagimsiz surer. Precheck salt okunurdur; tek jump'ta senkron kosar.
+- name: "{{ scalex_phase | upper }} | Run cluster checks/operation"
+  ansible.builtin.script:
+    cmd: "{{ playbook_dir }}/files/scalex_runner.sh"
+    executable: /bin/bash
+  environment:
+    SCALEX_PHASE: "{{ scalex_phase }}"
+    CLUSTER: "{{ scalex_target.cluster }}"
+    JUMP_SERVER: >-
+      {{ scalex_target.jump_label ~ (' -> ' ~ scalex_target.physical_host if scalex_target.physical_host != scalex_target.jump_label else '') }}
+    API_URL: "{{ scalex_target.api_url }}"
+    OCP_USERNAME: "{{ username }}"
+    OCP_PASSWORD: "{{ lookup('ansible.builtin.vars', scalex_target.credential) }}"
+    OCP_OC_PATHS: "{{ scalex_target.oc_paths | join(':') }}"
+    TLS_VERIFY: "{{ scalex_target.tls_verify | bool | string | lower }}"
+    NS: "{{ oc_namespace }}"
+    # TOPLU EXECUTE (paket v23): once butun uygulamalar hazirlanir, sonra hepsi
+    # patch'lenir, sonra TEK dogrulama dongusu — toplam bekleme en yavas
+    # uygulamanin suresi. ACIL GERI DONUS: `scalex_batch_execute: false` ile
+    # uygulama-basina seri yol (kod silinmedi). `default(true)` BOOLEAN DEGIL:
+    # acikca `false` gonderilmisse o kullanilir.
+    SCALEX_BATCH_EXECUTE: "{{ scalex_batch_execute | default(true) | bool | string | lower }}"
+    # CLUSTER BASINA UYGULAMA LISTESI — hedef bazli secim.
+    #
+    # Secim eskiden AD BAZLIYDI ve hedefler `uygulama × cluster` CARPIMI olarak
+    # uretiliyordu; "su cluster'da uygula, otekinde uygulama" IFADE EDILEMIYORDU.
+    # Bu gorev zaten her cluster icin betigi AYRI cagirdigi icin (yukaridaki
+    # `WORKLOAD_KINDS` ile ayni desen) daraltma dogal olarak burada yapilir.
+    #
+    # `default(x)` BILEREK BOOLEAN DEGIL — yukaridaki `WORKLOAD_KINDS` ile AYNI
+    # gerekce: bu cluster icin KASITLI olarak bos bir liste gonderilmis olabilir
+    # (kullanici o cluster'da hicbir hedef birakmadi). Boolean bicimi (`default(x,
+    # true)`) o kasitli bos degeri "tanimsiz" sayip TUM listeye geri duserdi —
+    # yani haric tutulan hedefler YINE islem gorurdu. Sadece ANAHTAR YOKSA
+    # (undefined) tam listeye dusulur.
+    #
+    # Portal bu alani YALNIZCA secim tam carpim DEGILSE gonderir; gondermediginde
+    # davranis bugunku ile birebir aynidir.
+    APP_RAW: "{{ scalex_cluster_apps_effective[scalex_target.cluster] | default(target_app_list | join(',')) }}"
+    ACTION: "{{ operation_action_effective }}"
+    TARGET: "{{ target_replicas_effective }}"
+    WORKLOAD_KIND: "{{ workload_kind_effective }}"
+    # UYGULAMA BASINA TIP HARITASI ("kafka=sts,odeme-api=deploy"). Portal kesifte
+    # her uygulamanin tipini zaten gordu; tahmin ettirmek yerine soyluyor. Boylece
+    # `auto` taramasinin "ayni ad hem Deployment hem DeploymentConfig" halinde
+    # `ambiguous` deyip isi dusurmesi ortadan kalkiyor. Bos gelirse betik bugunku
+    # `auto` davranisini surdurur.
+    # CLUSTER BASINA: ayni uygulama farkli cluster'larda farkli tipte olabilir.
+    # Oncelik bu cluster'in kendi haritasindadir; yoksa eski duz `workload_kinds`
+    # geriye uyumluluk icin kullanilir.
+    #
+    # `default(x)` BILEREK BOOLEAN DEGIL. Boolean bicimi (`default(x, true)`) degeri
+    # FALSY oldugunda da x'e duser; oysa `buildClusterWorkloadKindMap` bir cluster'da
+    # ayni ad iki farkli tipteyse o cluster'i KASITLI olarak `''` yapar ve bu "bu
+    # cluster icin `auto` taramasina dus" demektir. Boolean default o kasitli `''`i
+    # "tanimsiz" sayip tam da ezmek istedigi duz haritaya geri duserdi — belirsiz
+    # cluster yanlis tiple islenirdi. Sadece ANAHTAR YOKSA (undefined) geriye dusulur.
+    WORKLOAD_KINDS: "{{ cluster_workload_kinds_effective[scalex_target.cluster] | default(workload_kinds_effective) | default('') }}"
+    # Saniye butcesi: betik kademeli bekleme ile kendi dongusunu kurar.
+    VERIFY_WARN_SECONDS: "{{ verify_warn_seconds_effective }}"
+    VERIFY_FAIL_SECONDS: "{{ verify_fail_seconds_effective }}"
+    WAIT_ATTEMPTS: "{{ wait_attempts }}"
+    WAIT_SECONDS: "{{ wait_seconds }}"
+    JOB_ID: "{{ job_id }}"
+    CREATED_BY: "{{ username }}"
+    SCALE_WARN_THRESHOLD: "100"
+    # HPA sabitleme: portal YALNIZCA kullanici ekranda acikca isaretlediginde
+    # ve yalnizca `stop` DISI islemlerde gonderir. Gelmediginde betik HPA'ya
+    # DOKUNMAZ — bu otomasyonun kurucu ilkesi.
+    # `01_prepare.yml`in NORMALIZE ETTIGI degeri kullanir, ham `hpa_pin`i DEGIL.
+    # Ayni karar icin iki kaynak tutmak, birinin degisip digerinin sessizce
+    # eskimesi demekti — bu depoda tekrar eden hata sinifi.
+    HPA_PIN: "{{ hpa_pin_effective | default(false) | string | lower }}"
+  delegate_to: "{{ scalex_target.runtime_host }}"
+  register: _runner_result
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true
+  no_log: true
 
-- name: "{{ scalex_phase | upper }} | Run on every jump server"
-  ansible.builtin.include_tasks: 09_run_on_jumps.yml
-  vars:
-    _run_name: "{{ scalex_phase | upper }}"
-    _run_label: Runner
-    _run_seconds: "{{ _phase_async_seconds }}"
-    _run_async: >-
-      {{ scalex_phase == 'execute' or (target_matrix | map(attribute='runtime_host') | unique | list | length) > 1 }}
-    _run_common:
-      SCALEX_PHASE: "{{ scalex_phase }}"
-      OCP_USERNAME: "{{ username }}"
-      NS: "{{ oc_namespace }}"
-      # TOPLU EXECUTE: once butun uygulamalar hazirlanir, sonra hepsi patch'lenir, sonra TEK dogrulama dongusu. Acil
-      # geri donus: `scalex_batch_execute: false` (uygulama basina seri yol).
-      SCALEX_BATCH_EXECUTE: "{{ scalex_batch_execute | default(true) | bool | string | lower }}"
-      ACTION: "{{ operation_action_effective }}"
-      TARGET: "{{ target_replicas_effective }}"
-      WORKLOAD_KIND: "{{ workload_kind_effective }}"
-      VERIFY_WARN_SECONDS: "{{ verify_warn_seconds_effective }}"
-      VERIFY_FAIL_SECONDS: "{{ verify_fail_seconds_effective }}"
-      WAIT_ATTEMPTS: "{{ wait_attempts }}"
-      WAIT_SECONDS: "{{ wait_seconds }}"
-      JOB_ID: "{{ job_id }}"
-      CREATED_BY: "{{ username }}"
-      SCALE_WARN_THRESHOLD: "100"
-      # Portal yalniz kullanici ekranda acikca isaretlediginde gonderir; gelmezse betik HPA'ya DOKUNMAZ.
-      HPA_PIN: "{{ hpa_pin_effective | default(false) | string | lower }}"
-    _run_own:
-      # CLUSTER BASINA uygulama listesi ("bu cluster'da uygula, otekinde uygulama") ve tip haritasi
-      # ("kafka=sts,odeme-api=deploy"; tip kesiften bilinir, `auto` taramasi ayni ada sahip iki tipte kalmasin).
-      # `default(x)` BILEREK `default(x, true)` DEGIL: cluster icin KASITLI bos gonderilen deger ("hicbiri" / "auto
-      # taramasina dus") ortak degere geri donmemeli. Yalniz anahtar yoksa ortak deger kullanilir.
-      APP_RAW: "{{ scalex_cluster_apps_effective[scalex_target.cluster] | default(target_app_list | join(',')) }}"
-      WORKLOAD_KINDS: "{{ cluster_workload_kinds_effective[scalex_target.cluster] | default(workload_kinds_effective) | default('') }}"
+- name: "{{ scalex_phase | upper }} | Build sanitized result rows"
+  ansible.builtin.set_fact:
+    _phase_rows: >-
+      {{ (_runner_result.stdout_lines | default([]))
+         | select('match', '^[^;]*;[^;]*;[^;]*;[^;]*;[^;]*;[^;]*;.*$')
+         | list }}
+
+- name: "{{ scalex_phase | upper }} | Record transport/runtime failure"
+  ansible.builtin.set_fact:
+    _phase_rows: >-
+      {{ _phase_rows + [
+        scalex_target.cluster ~ ';' ~ scalex_target.jump_label ~ ';-;-;RUNNER;FAIL;Runner could not complete because of SSH/transport/shell/runtime failure'
+        ~ ' (rc=' ~ (_runner_result.rc | default('-')) ~ ': ' ~ ((_runner_result.stderr | default(_runner_result.msg | default('')) | string | regex_replace('[;\r\n\t]+', ' ') | trim)[:200]) ~ ')'
+      ] }}
+  when:
+    - (_runner_result.unreachable | default(false)) or ((_runner_result.rc | default(0) | int) != 0)
+
+- name: "{{ scalex_phase | upper }} | Record empty runner response"
+  ansible.builtin.set_fact:
+    _phase_rows: >-
+      {{ _phase_rows + [
+        scalex_target.cluster ~ ';' ~ scalex_target.jump_label ~ ';-;-;RUNNER;FAIL;Runner returned no structured result rows'
+      ] }}
+  when:
+    - not (_runner_result.unreachable | default(false))
+    - (_runner_result.rc | default(0) | int) == 0
+    - _phase_rows | length == 0
 
 - name: "{{ scalex_phase | upper }} | Append precheck rows"
   ansible.builtin.set_fact:
-    _precheck_rows: "{{ _precheck_rows + _run_rows }}"
+    _precheck_rows: "{{ _precheck_rows + _phase_rows }}"
   when: scalex_phase == 'precheck'
 
 - name: "{{ scalex_phase | upper }} | Append execution rows"
   ansible.builtin.set_fact:
-    _execute_rows: "{{ _execute_rows + _run_rows }}"
+    _execute_rows: "{{ _execute_rows + _phase_rows }}"
   when: scalex_phase == 'execute'

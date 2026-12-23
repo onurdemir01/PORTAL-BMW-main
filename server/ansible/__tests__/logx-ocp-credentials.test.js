@@ -238,17 +238,24 @@ test('C3 `cluster_exists` kapisi PAROLAYA bakar VE parola o gorevde TANIMLI', ()
   }
 });
 
-test('C4 `oc login` hatasi YUTULMAZ: oturum kullanan her is, oturum yoksa sebebi yazip durur', () => {
+test('C4 `oc login` hatasi YUTULMAZ (stderr yakalanir, akis durur)', () => {
   for (const f of FILES) {
     const src = read(f);
-    assert.match(src, /"\{\{ oc_bin \}\}" login [\s\S]{0,200}2>"\$\{dizin\}\/\$1\.hata"/, f);
-    const isler = src.split('export KUBECONFIG="${oturum}"').slice(0, -1);
-    assert.ok(isler.length >= 1, `${f}: oturum kullanan is bulunamadi`);
-    for (const once of isler) {
+    const logins = [...src.matchAll(/"\{\{ oc_bin \}\}" login[\s\S]{0,400}?\n\n/g)];
+    assert.ok(logins.length >= 1, `${f}: oc login cagrisi bulunamadi`);
+    for (const l of logins) {
+      const snippet = flat(l[0]);
+      // stdout hala bastirilabilir (token sizmasin) AMA stderr yakalanmali.
       assert.match(
-        flat(once.slice(-250)),
-        /if \[ ! -f "\$\{oturum\}" \]; then echo "LOGIN_FAILED: \$\(cat "\$\{oturum\}\.hata"\)" >&2 exit 1 fi $/,
-        `${f}: giris hatasi yazilmiyor ya da akis durmuyor`
+        snippet,
+        /2>&1 >\/dev\/null/,
+        `${f}: login hatasi yutuluyor — kullanici gercek sebebi ("401 Unauthorized" gibi) goremez`
+      );
+      assert.match(snippet, /LOGIN_FAILED/, `${f}: login hatasi raporlanmiyor`);
+      assert.match(
+        snippet,
+        /exit 1/,
+        `${f}: login patlayinca akis DURMUYOR — sonraki oc cagrisi yaniltici hata uretir`
       );
     }
   }

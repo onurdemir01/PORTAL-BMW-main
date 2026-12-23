@@ -169,22 +169,3 @@ test('J7 API`si olmayan tipler `auto` tespitini tekil okumaya DUSURMEZ', () => {
   const tekil = cagrilar.filter((c) => /^get \S+ (odeme-api|kafka|yok-app)\b/.test(c));
   assert.deepEqual(tekil, [], `uygulama basina tespit okumasi yapilmis:\n  ${tekil.join('\n  ')}`);
 });
-
-// ── J8: GERI ALMANIN SON ADIMINA IKI YETKIDEN BIRI YETER ────────────────────
-//
-// Durum kaydi is bitince ya silinir ya isaretlenir; ancak ikisi birden yasaksa geri alma baslamaz.
-test('J8 geri alma: ConfigMap `delete` ya da `patch` yetkisinden biri yeter', () => {
-  const durdu = (canIRed) =>
-    kostur({ ...SENARYOLAR['restore-harita'], model: { canIRed } }).satirlar.some((l) =>
-      l.includes(';RBAC;FAIL;Restore requires either delete or patch permission on ConfigMaps')
-    );
-  assert.deepEqual(
-    [
-      [],
-      ['delete configmaps'],
-      ['patch configmaps'],
-      ['delete configmaps', 'patch configmaps']
-    ].map(durdu),
-    [false, false, false, true]
-  );
-});

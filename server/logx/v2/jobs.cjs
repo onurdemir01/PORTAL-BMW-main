@@ -515,7 +515,7 @@ function buildPlaybookStalenessWarning(live) {
 
   const kopyala =
     `Aşağıdaki hata güncel koda ait olmayabilir — ` +
-    `\`server/ansible/playbooks/bmw_portal/\` klasörünü AWX projesine yeniden kopyalayıp işi tekrarlayın.`;
+    `AWX projesinde yalnız \`${live.playbook}\` dosyasını yenileyip işi tekrarlayın.`;
   if (!actual) {
     return (
       `AWX'teki playbook kopyası sürüm damgası taşımıyor, yani repodaki sürümden ` +

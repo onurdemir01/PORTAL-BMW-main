@@ -8,8 +8,8 @@
 // UC CLUSTER'IN UCU DE `status: error` dondu, kullanici bos bir namespace ekrani gordu.
 //
 // Bu testler sozlesmeyi kilitler: kullanici adi PORTALDAN gelir (cluster satiri veya
-// genel varsayilan). Cozulmus degerin `oc login`e ulastigi gercek kosumla sinanir
-// (ocp-gercek-kosum.test.js).
+// genel varsayilan) ve playbook cozulmus degeri kullanir — cikplak `{{ username }}` bir
+// daha `oc login` satirina girmemeli.
 'use strict';
 
 const { test } = require('node:test');
@@ -32,6 +32,35 @@ function read(file) {
 }
 
 for (const file of OCP_PLAYBOOKS) {
+  test(`${file}: oc login CIPLAK {{ username }} kullanmaz`, () => {
+    const loginArgs = read(file)
+      .split('\n')
+      .filter((l) => /--username=/.test(l));
+    assert.ok(loginArgs.length > 0, 'playbook oc login yapmali');
+    for (const line of loginArgs) {
+      // Cozulmus deger bir loop degiskeninden gelmeli (cluster. / unit. / target.) ya da gorevin `baglanti`
+      // degiskeninden (2026-12-09: kimlik bilgisi birimde tasinmaz; baglanti cozulmus resolved_clusters kaydidir).
+      assert.match(
+        line,
+        /--username=\{\{\s*(cluster|unit|target|baglanti)\.username\s*\|\s*quote\s*\}\}/,
+        `AWX inventory dosyasina bagimli ciplak degisken: ${line.trim()}`
+      );
+    }
+    const text = read(file);
+    if (/--username=\{\{\s*baglanti\./.test(text)) {
+      // `baglanti` YALNIZ cozulmus kume kaydindan gelir (ham inventory / bos varsayilan degil).
+      const tanimlar = text.match(/^\s*baglanti:.*$/gm) || [];
+      assert.ok(tanimlar.length > 0, 'baglanti kullaniliyor ama tanimi yok');
+      for (const t of tanimlar) {
+        assert.match(
+          t,
+          /baglanti: "\{\{ resolved_clusters \| selectattr\('cluster_name', 'equalto', (unit|target)\.cluster_name\) \| first \}\}"/,
+          `baglanti cozulmus kume kaydindan okunmuyor: ${t.trim()}`
+        );
+      }
+    }
+  });
+
   test(`${file}: kullanici adi portaldan cozulur (cluster > ocp_username > eski username)`, () => {
     const text = read(file);
     assert.ok(text.includes('resolved_username'), 'resolved_username tanimlanmali');

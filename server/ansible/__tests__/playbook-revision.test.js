@@ -121,6 +121,8 @@ test('PV4 portal hem UYUSMAZLIGI hem DAMGANIN YOKLUGUNU ele aliyor', () => {
   });
   assert.match(farkli, /deadbeef00/);
   assert.match(farkli, new RegExp(guncel));
+  // Yalniz eskiyen dosyanin kopyalanmasi istenir; butun agac degil.
+  assert.ok(farkli.includes(`yalnız \`${P}\` dosyasını`), farkli);
 
   // 3) Damga HIC YOK — EN OLASI HAL: damgadan eski bir kopya onu yayinlamaz.
   //    Bu dal silinirse mekanizma tam da is gorecegi anda bozulur.

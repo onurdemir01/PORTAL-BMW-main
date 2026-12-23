@@ -18,6 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { varsayilanSira } = require('../server/util/siralama.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -28,44 +29,48 @@ const ok = (title, detail) => results.push({ level: 'ok', title, detail });
 const warn = (title, detail, fix) => results.push({ level: 'warn', title, detail, fix });
 const fail = (title, detail, fix) => results.push({ level: 'fail', title, detail, fix });
 
-// ── 1. ScaleX AWX paketi: surum ve ozet ─────────────────────────────────────
+// ── 1. ScaleX AWX paketi: surum ucluSU ve ozet ──────────────────────────────
 function checkScalexPackage() {
   const APP = 'server/ansible/playbooks/bmw_portal/scalex/scalex_app';
-  const yerler = [
-    [`${APP}/VERSION`, /^(\d+)$/m],
-    [`${APP}/files/scalex_batch.sh`, /^PACKAGE_VERSION="(\d+)"$/m],
-    [`${APP}/files/scalex_runner.sh`, /^PACKAGE_VERSION="(\d+)"$/m],
-    [`${APP}/tasks/09_run_on_jumps.yml`, /'PACKAGE_VERSION="(\d+)"'/],
-    ['server/scalex/result.cjs', /EXPECTED_PACKAGE_VERSION = '(\d+)'/]
-  ];
-  let surumler;
-  let guncel;
+  let version, runnerVersion, expected, manifest;
   try {
-    surumler = yerler.map(([dosya, desen]) => desen.exec(read(dosya))?.[1]);
-    guncel = require('./playbook-rev.cjs').scalexGuncel();
+    version = read(`${APP}/VERSION`).trim();
+    runnerVersion = (read(`${APP}/files/scalex_runner.sh`).match(/PACKAGE_VERSION="(\d+)"/) ||
+      [])[1];
+    expected = (read('server/scalex/result.cjs').match(/EXPECTED_PACKAGE_VERSION = '(\d+)'/) ||
+      [])[1];
+    manifest = read(`${APP}/PACKAGE_MANIFEST`);
   } catch (err) {
     fail('ScaleX paketi okunamadi', err.message, 'Dosya yollari degismis olabilir.');
     return null;
   }
-  if (new Set(surumler).size !== 1) {
+
+  const trio = [version, runnerVersion, expected];
+  if (new Set(trio).size !== 1) {
     fail(
-      'ScaleX surumu AYRISMIS',
-      yerler.map(([dosya], i) => `${dosya}=${surumler[i]}`).join(' '),
-      'Hepsini ayni sayiya getirin (pakette bir dosya degistiyse hepsi artar).'
+      'ScaleX surum ucluSU AYRISMIS',
+      `VERSION=${version} PACKAGE_VERSION=${runnerVersion} EXPECTED=${expected}`,
+      'Ucunu de ayni sayiya getirin (runner degistiyse hepsi artar).'
     );
   } else {
-    ok('ScaleX surumu tutarli', `surum ${surumler[0]}`);
+    ok('ScaleX surum ucluSU tutarli', `surum ${version}`);
   }
-  if (!guncel) {
+
+  const actualSha = crypto
+    .createHash('sha256')
+    .update(fs.readFileSync(path.join(ROOT, APP, 'files/scalex_runner.sh')))
+    .digest('hex');
+  const declaredSha = (manifest.match(/runner_sha256=([0-9a-f]+)/) || [])[1];
+  if (actualSha !== declaredSha) {
     fail(
-      'ScaleX paketi PACKAGE_MANIFEST ile uyusmuyor',
-      'Klasordeki bir dosya manifest yazildiktan sonra degismis.',
-      'Surumu artirin, sonra `npm run playbook:rev` calistirin.'
+      'ScaleX runner ozeti MANIFEST ile uyusmuyor',
+      `gercek=${actualSha.slice(0, 16)}… manifest=${String(declaredSha).slice(0, 16)}…`,
+      'Runner degistiyse VERSION artirin ve PACKAGE_MANIFEST ozetini yenileyin.'
     );
   } else {
-    ok('ScaleX paketi manifest ile ayni', 'butun dosyalar');
+    ok('ScaleX runner ozeti manifest ile ayni', actualSha.slice(0, 16) + '…');
   }
-  return surumler[0];
+  return version;
 }
 
 // ── 2. AWX'e ELLE kopyalanmasi gereken paketler ─────────────────────────────
