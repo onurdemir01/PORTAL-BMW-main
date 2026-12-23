@@ -373,16 +373,26 @@ test('OG2 telnet: hedef ve port tek arguman, ret sebebi gorunur, gecici pod sili
   const [eksik] = SONUC.telnetEksik.yayin.telnet_result.targets;
   assert.equal(eksik.state, 'error');
   assert.match(eksik.detail, /vault parolası çözülemedi: c1 \|/);
-  for (const [ad, ipucu] of [
-    ['adsiz', /^hedef adi cozulemedi \(DNS\)/],
-    ['adsiz2', /^hedef adi cozulemedi \(DNS\)/],
-    ['komutsuz', /^test imajinda telnet komutu yok/],
-    ['podsuz', /^test pod’u ayaga kalkmadi ya da kayboldu/],
-    ['ret', /^baglanti reddedildi$/]
+  // Yayinlanan ayrinti, ekrandaki ipucu ve is gunlugundeki satir ayni sonucu anlatir.
+  for (const [ad, ayrinti, ipucu, gunluk] of [
+    ['adsiz', /^telnet: bad address/, /^hedef adi cozulemedi \(DNS\)/, 'TEST YAPILAMADI'],
+    ['adsiz2', /^telnet: could not resolve/, /^hedef adi cozulemedi \(DNS\)/, 'TEST YAPILAMADI'],
+    ['komutsuz', /^sh: telnet: not found/, /^test imajinda telnet komutu yok/, 'TEST YAPILAMADI'],
+    [
+      'podsuz',
+      /^Test pod bulunamadi/,
+      /^test pod’u ayaga kalkmadi ya da kayboldu/,
+      'TEST YAPILAMADI'
+    ],
+    ['ret', /^telnet: can't connect/, /^baglanti reddedildi$/, 'KAPALI']
   ]) {
-    const [satir] = SONUC[`telnet-${ad}`].yayin.telnet_result.targets;
+    const kosu = SONUC[`telnet-${ad}`];
+    const [satir] = kosu.yayin.telnet_result.targets;
+    assert.match(satir.detail, ayrinti, ad);
     assert.match(explainTelnetRow(satir), ipucu, ad);
+    assert.ok(mesaj(kosu, 'Show telnet outcome').includes(` = ${gunluk} | ${satir.detail}`), ad);
   }
+  assert.match(mesaj(SONUC.telnet, 'Show telnet outcome'), / = ACIK \| /);
 });
 
 test('OG3 pod durumu: namespace ve etiket secici tek arguman', ATLA, () => {

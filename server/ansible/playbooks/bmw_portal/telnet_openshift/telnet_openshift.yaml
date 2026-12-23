@@ -502,18 +502,6 @@
           # sonuç `error` (TEST YAPILAMADI) olarak raporlanır.
           when: (wait_results.results[wu_idx].rc | default(1) | int) == 0
 
-        - name: "--- [Task] Show telnet outcome per (cluster, namespace) ---"
-          ansible.builtin.debug:
-            msg: >-
-              {{ item.item.unit.cluster_name }}/{{ item.item.ns }} ({{ inventory_hostname }}) →
-              {{ telnet_host }}:{{ telnet_port }} =
-              {{ 'TEST YAPILAMADI (pod hazir degil)' if (item.skipped | default(false))
-                 else ('ACIK' if (item.rc | default(1)) == 0 else 'KAPALI') }}
-              | {{ (item.stdout_lines | default([])) + (item.stderr_lines | default([])) }}
-          loop: "{{ telnet_results.results | default([]) }}"
-          loop_control:
-            label: "{{ item.item.unit.cluster_name }}/{{ item.item.ns }}"
-
         - name: "--- [Task] Record this bastion's structured results ---"
           # SONUÇ SÖZLEŞMESİ (E1). Ekranda gösterilecek olan BUDUR; `debug` mesajları
           # yalnızca insan içindir. Pod hiç açılamadıysa (wait/create düştü) sonuç
@@ -562,6 +550,16 @@
             label: "{{ item.item.unit.cluster_name }}/{{ item.item.ns }}"
             index_var: res_idx
           changed_when: false
+
+        - name: "--- [Task] Show telnet outcome per (cluster, namespace) ---"
+          # Günlükteki satır yayınlanan sonucun aynısıdır: denenemeyen test burada da "KAPALI" yazmaz.
+          ansible.builtin.debug:
+            msg: >-
+              {{ item.cluster }}/{{ item.namespace }} ({{ item.bastion }}) → {{ item.ip }}:{{ item.port }} =
+              {{ {'open': 'ACIK', 'closed': 'KAPALI', 'error': 'TEST YAPILAMADI'}[item.state] }} | {{ item.detail }}
+          loop: "{{ bastion_telnet_results | default([]) }}"
+          loop_control:
+            label: "{{ item.cluster }}/{{ item.namespace }}"
 
       when: telnet_calisir | bool
 
