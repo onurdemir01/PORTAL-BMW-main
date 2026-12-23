@@ -7,8 +7,7 @@
 // paketlerin KILITTEKI her kopyasinin yamali surumde ya da ustunde oldugunu dogrular.
 //
 //   GT1 kilitteki her kopya taban surumde ya da ustunde (ic ice kopyalar dahil)
-//   GT2 nodeGuvenlikDurumu: Kasim 2026 Node yayini tabani (22.23.5 / 24.22.3 / 26.13.1);
-//       20 ve tek sayili hatlar destek disi; tablodan yeni hat uyari vermez
+//   GT2 nodeGuvenlikDurumu: tabandan eski (ya da okunamayan) surum uyarir, esit ve yenisi uyarmaz
 //   GT3 acilis satiri Node surumunu yazar ve taban altindaysa [Guvenlik] uyarisi verir
 'use strict';
 
@@ -17,7 +16,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { nodeGuvenlikDurumu, YAMALI } = require('../node-guvenlik.cjs');
+const { nodeGuvenlikDurumu, TABAN: NODE_TABAN } = require('../node-guvenlik.cjs');
 const { esnek } = require('./fixtures/kod-deseni.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -104,45 +103,28 @@ test('GT1b karsilastirma kendisi dogru', () => {
 });
 
 test('GT2 nodeGuvenlikDurumu', () => {
-  const ok = (v) => nodeGuvenlikDurumu(v).ok;
+  const [ana, ara, yama] = NODE_TABAN.split('.').map(Number);
   for (const v of [
-    'v22.23.5',
-    'v22.24.0',
-    'v24.22.3',
-    'v24.23.0',
-    'v26.13.1',
-    'v26.14.0',
-    '26.13.1',
-    'v27.0.0'
+    NODE_TABAN,
+    `v${NODE_TABAN}`,
+    `v${ana}.${ara}.${yama + 1}`,
+    `v${ana}.${ara + 1}.0`,
+    `v${ana + 1}.0.0`
   ]) {
-    assert.equal(ok(v), true, `yamali sayilmali: ${v}`);
+    assert.deepEqual(nodeGuvenlikDurumu(v), { ok: true, mesaj: null }, v);
   }
   for (const v of [
-    'v22.23.4',
-    'v22.23.3',
-    'v22.9.0',
-    'v24.22.1',
-    'v26.12.1',
-    'v26.13.0',
-    'v24.22.0',
-    'v24.1.0',
-    'v26.0.0',
-    'v26.12.0',
-    'v20.20.2',
-    'v20.18.0',
-    'v18.20.0',
-    'v23.11.0',
-    'v25.9.0',
-    'tuhaf'
+    `v${ana}.${ara - 1}.99`,
+    `v${ana}.0.0`,
+    `v${ana - 1}.${ara + 5}.9`,
+    `v${ana - 2}.99.0`,
+    'tuhaf',
+    ''
   ]) {
-    assert.equal(ok(v), false, `yamasiz sayilmali: ${v}`);
-  }
-  assert.match(nodeGuvenlikDurumu('v20.20.2').mesaj, /destek disi/);
-  assert.match(nodeGuvenlikDurumu('v24.22.0').mesaj, /En az 24\.22\.3 gerekir/);
-  assert.deepEqual(Object.keys(YAMALI).sort(), ['22', '24', '26']);
-  // Uyari log satirina gider: lint:ascii (console satirlarinda Turkce harf yok).
-  for (const v of ['v20.20.2', 'v22.1.0', 'bozuk']) {
-    assert.doesNotMatch(nodeGuvenlikDurumu(v).mesaj, /[çğıöşüÇĞİÖŞÜ]/, v);
+    const d = nodeGuvenlikDurumu(v);
+    assert.equal(d.ok, false, `eski sayilmali: ${v}`);
+    assert.ok(d.mesaj.includes(NODE_TABAN) && d.mesaj.includes(v), d.mesaj);
+    assert.doesNotMatch(d.mesaj, /[çğıöşüÇĞİÖŞÜ]/, 'uyari log satirina gider: ASCII');
   }
 });
 

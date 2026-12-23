@@ -44,8 +44,8 @@ fi
 echo "── [4/4] Ozet"
 cat <<EOF
   Sonraki adimlar:
-    1. Node 22.23.5+ (Kasim 2026 guvenlik yayini; 20.x EOL): dnf module reset -y nodejs && dnf module enable -y nodejs:22 && dnf install -y nodejs
-       (dnf yamali surumu getirmiyorsa root'suz: deploy/install-node.sh ile resmi ikili)
+    1. Node 26.12.1:   nodejs.org/dist/v26.12.1/ altindan node-v26.12.1-linux-x64.tar.xz ve SHASUMS256.txt;
+                       deploy/install-node.sh node-v26.12.1-linux-x64.tar.xz (root GEREKMEZ, sha256 dogrulanir)
     2. Zip'i kopyala:  cp PORTAL-BMW-main.zip $BASE_DIR/deploy/
     3. Surum yukle:    dzdo su - $APP_USER; cd $BASE_DIR; \\
                        app/PORTAL-BMW-main/deploy/release.sh prod

@@ -26,7 +26,7 @@ p = standardPipeline (
         repository: 'GAR_BMW_PORTAL'
     ],
     build: [
-        type: "npm",,
+        type: "npm",
         tools: [nodejs: "26.12.1"],
         commands: [
             "install",

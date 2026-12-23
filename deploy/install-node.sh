@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # deploy/install-node.sh — resmi nodejs.org Linux ikilisini Portal'a OZEL kurar (root GEREKMEZ).
 #
-# NEDEN (2026-10-23): sunucunun dnf deposu yamali Node'u getirmedi ("Nothing to do"; depo
-# 22.22.2'de, Ekim guvenlik yayini 22.23.4, Kasim 22.23.5). Resmi ikili tek dizine acilir, RPM'e dokunmaz,
-# sistemdeki /usr/bin/node yerinde kalir. run.sh / release*.sh / systemd birimi
+# NEDEN (2026-10-23): sunucunun dnf deposu guncel Node'u getirmedi ("Nothing to do"). Resmi ikili tek dizine
+# acilir, RPM'e dokunmaz, sistemdeki /usr/bin/node yerinde kalir. run.sh / release*.sh / systemd birimi
 # <BASE_DIR>/runtime/node varsa onu ONCE kullanir; yoksa davranis degismez.
 #
 # Kullanim (was kullanicisiyla):
@@ -52,8 +51,9 @@ else
   trap 'rm -rf "$GECICI"' EXIT
   tar -xf "$TARBALL" -C "$GECICI"
   [[ -x "$GECICI/$SURUM_DIZINI/bin/node" ]] || hata "arsivde $SURUM_DIZINI/bin/node yok"
-  # Bu makinede calismayan ikili (glibc / mimari) symlink'e HIC baglanmaz.
-  "$GECICI/$SURUM_DIZINI/bin/node" -v >/dev/null || hata "ikili bu sunucuda calismadi (glibc/mimari?) — kurulmadi"
+  # Bu makinede calismayan ikili (glibc / mimari / eksik kitaplik) symlink'e HIC baglanmaz.
+  "$GECICI/$SURUM_DIZINI/bin/node" -v >/dev/null \
+    || hata "ikili bu sunucuda calismadi, kurulmadi (libatomic.so.1 eksikse: dnf install libatomic; degilse glibc / mimari)"
   mv "$GECICI/$SURUM_DIZINI" "$HEDEF"
 fi
 

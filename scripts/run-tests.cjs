@@ -1,26 +1,15 @@
 #!/usr/bin/env node
 // scripts/run-tests.cjs — test kosucusu (npm test).
 //
-// NEDEN AYRI BIR KOSUCU VAR: suit `node --test` ile calisiyor, ama TEK bir dosya
-// (server/inventory/__tests__/visible-tables.test.js) `mock.module` kullaniyor ve o
-// da `--experimental-test-module-mocks` bayragini gerektiriyor. Bayrak Node 22.3+
-// ile geldi; Jenkins ise "node20" araciyla calisiyor ve Node 20'de BILINMEYEN bir
-// bayrak surecin tamamini basta oldurur — yani `npm test` CI'da hic kosamazdi.
-// Sonuc: 900+ bekci yalnizca gelistirici makinesinde calisiyordu.
-//
-// Bu kosucu surumu OKUR ve karar verir:
-//   * Node >= 22.3 → bayrakla, TUM dosyalar.
-//   * daha eski    → bayraksiz, mock.module kullanan dosya(lar) HARIC.
-//
-// SESSIZ KIRPMA YOK: atlanan her dosya adiyla birlikte yazdirilir ve cikti "eksik
-// kosuldu" oldugunu acikca soyler. Bir bekcinin kosmadigini bilmemek, o bekcinin
-// hic olmamasindan daha tehlikelidir.
+// Node testlerini tek surecte kosar: `mock.module` icin deneysel bayragi verir, kurgusal kurum ayarini ve kosu
+// basina tek gecici dizini kurar. `--coverage` ile kapsam raporu da uretir.
 'use strict';
 
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { aracYolu } = require('./arac-yolu.cjs');
 const { varsayilanSira } = require('../server/util/siralama.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -121,24 +110,13 @@ function collect() {
   return files.sort(varsayilanSira);
 }
 
-function supportsModuleMocks() {
-  const [maj, min] = process.versions.node.split('.').map(Number);
-  return maj > 22 || (maj === 22 && min >= 3);
-}
-
-const all = collect();
-if (!all.length) {
+const files = collect();
+if (!files.length) {
   console.error('[test] hicbir test dosyasi bulunamadi — TEST_DIRS bozulmus olabilir.');
   process.exit(1);
 }
 
-const needsMocks = all.filter((f) =>
-  /mock\.module/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))
-);
-const canMock = supportsModuleMocks();
-
-let files = all;
-const args = ['--test'];
+const args = ['--experimental-test-module-mocks', '--test'];
 if (process.argv.includes('--coverage')) {
   fs.mkdirSync(path.join(ROOT, 'coverage'), { recursive: true });
   args.push(
@@ -149,19 +127,7 @@ if (process.argv.includes('--coverage')) {
     '--test-reporter-destination=coverage/node-lcov.info'
   );
 }
-if (canMock) {
-  args.unshift('--experimental-test-module-mocks');
-} else if (needsMocks.length) {
-  files = all.filter((f) => !needsMocks.includes(f));
-  console.warn(
-    `[test] Node ${process.versions.node} \`--experimental-test-module-mocks\` desteklemiyor ` +
-      `(22.3+ gerekli). ATLANAN ${needsMocks.length} dosya:\n` +
-      needsMocks.map((f) => `  - ${f}`).join('\n') +
-      '\n[test] Kalan suit KOSUYOR; tam kapsam icin Node 22.3+ kullanin.'
-  );
-}
-
-console.log(`[test] Node ${process.versions.node} · ${files.length}/${all.length} dosya`);
+console.log(`[test] Node ${process.versions.node} · ${files.length} dosya`);
 // Testler kurum ayarinin KURGUSAL ornegiyle kosar (server/util/kurum-ayari.cjs; gercek sunucu adlari repoda
 // yok, K17). Ayri bir dosya verilmisse (ornek: belirli bir ayarin testi) o kullanilir.
 // KOSU BASINA TEK GECICI DIZIN: testlerin os.tmpdir() altinda actigi her sey (TMPDIR), Ansible'in ara dosyalari
@@ -181,7 +147,10 @@ const env = {
 };
 const r = spawnSync(process.execPath, [...args, ...files], { cwd: ROOT, stdio: 'inherit', env });
 // Yarida kesilen bir test izinleri kapali dizin birakmis olabilir: once izin acilir.
-spawnSync('chmod', ['-R', 'u+rwx', gecici], { stdio: 'ignore' });
+const chmod = aracYolu('chmod', { zorunlu: false });
+if (chmod) {
+  spawnSync(chmod, ['-R', 'u+rwx', gecici], { stdio: 'ignore' });
+}
 try {
   fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 3 });
 } catch (err) {

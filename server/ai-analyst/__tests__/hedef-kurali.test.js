@@ -7,12 +7,10 @@
 
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
-const { modulTaklitSecenegi } = require('../../__tests__/fixtures/modul-taklit.cjs');
 
 const DIS = { uygulama: [], sunucu: [], sorgu: [] };
-mock.module(
-  require.resolve('../../inventory/mssql.cjs'),
-  modulTaklitSecenegi({
+mock.module(require.resolve('../../inventory/mssql.cjs'), {
+  exports: {
     isAvailable: () => true,
     getPool: async () => null,
     poolStats: () => ({}),
@@ -21,8 +19,8 @@ mock.module(
       DIS.sorgu.push({ metin, girdi });
       return { recordset: metin.includes('dbo.Inventory') ? DIS.sunucu : DIS.uygulama };
     }
-  })
-);
+  }
+});
 const db = require('../../db/index.cjs');
 const envanter = require('../../inventory/index.cjs');
 const runner = require('../../ansible/runner.cjs');

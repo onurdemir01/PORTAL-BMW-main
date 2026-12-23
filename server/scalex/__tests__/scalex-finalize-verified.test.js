@@ -15,15 +15,8 @@
 // BU TEST `finalizeOperation`I GERCEKTEN CAGIRIR. Kaynak taramasi bu sinifi
 // gormezdi: kosul dogru yazilip YANLIS alani okuyabilir.
 //
-// NODE TEST MODUL TAKLIDI KULLANMIYORUZ, BILEREK. O ozellik `--experimental-
-// test-module-mocks` bayragini ister (Node 22.3+) ve Jenkins "node20" ile kosuyor;
-// kosucu (scripts/run-tests.cjs) bayrak yoksa o ozelligi kullanan dosyalari
-// ATLIYOR — bu fixin en onemli bekcisinin CI'da HIC kosmamasi demek olurdu.
-// DIKKAT: kosucu dosya ICERIGINDE o API'nin adini ARIYOR, yani adini yorumda
-// ANMAK BILE dosyayi atlatir. Bunun yerine require ONBELLEGI yamaniyor:
-// `index.cjs` `db` ve
-// `state`i NESNE olarak tutuyor (sonradan yamanabilir), `auditPortal`i ise
-// DESTRUCTURE ediyor — o yuzden index.cjs YUKLENMEDEN ONCE yamanmali.
+// Modul taklidi yerine require ONBELLEGI yamanir: `index.cjs` `db` ve `state`i NESNE olarak tutuyor (sonradan
+// yamanabilir), `auditPortal`i ise DESTRUCTURE ediyor — o yuzden index.cjs YUKLENMEDEN ONCE yamanmali.
 'use strict';
 
 const { test, beforeEach } = require('node:test');

@@ -76,24 +76,6 @@ function dogrulamaKapaliMi(anahtar) {
   );
 }
 
-// Node 22.15+ `tls.getCACertificates('default')`: gomulu kokler + NODE_EXTRA_CA_CERTS. Daha eski
-// surumlerde ayni kumeyi elle kurariz (NODE_EXTRA_CA_CERTS surec acilisinda okunur, sonra degismez).
-function varsayilanDepo() {
-  if (typeof tls.getCACertificates === 'function') {
-    return tls.getCACertificates('default');
-  }
-  const liste = [...tls.rootCertificates];
-  const ek = process.env.NODE_EXTRA_CA_CERTS;
-  if (ek) {
-    try {
-      liste.push(...parsePemCertificates(fs.readFileSync(ek, 'utf8')));
-    } catch {
-      // Node da okunamayan NODE_EXTRA_CA_CERTS'i yalniz uyarip gecer.
-    }
-  }
-  return liste;
-}
-
 function dosyaAnahtari(yol) {
   const st = fs.statSync(yol);
   return `${yol}|${st.mtimeMs}|${st.size}`;
@@ -167,7 +149,7 @@ function okunabilirEkler(anahtar) {
 
 // Varsayilan depo + ek dosyalarin PEM bloklari -> tek guven baglami.
 function baglamKur(anahtar, dosyalar) {
-  const pemler = new Set(varsayilanDepo().map((p) => p.trim()));
+  const pemler = new Set(tls.getCACertificates('default').map((p) => p.trim()));
   const varsayilanSayi = pemler.size;
   const ekler = [];
   for (const d of dosyalar) {

@@ -47,7 +47,8 @@ Sunucuda (RHEL 8/9; ilk kurulum özetini `deploy/setup-rhel.sh` sonunda yazar):
 - Kalıcı çalışma için ikisinden biri seçilir, ikisi birlikte kullanılmaz:
   - root yoksa `deploy/install-cron.sh` (cron + watchdog);
   - root varsa `deploy/bmw-portal@.service` (systemd).
-- Node sürümü: `deploy/install-node.sh` root'suz resmi ikili kurar.
+- Node 26.12.1: `deploy/install-node.sh` root'suz resmi ikili kurar. Sürüm kurumsal pipeline'daki listeden
+  seçilir (`deploy/jenkins/`); hepsini `node-version-readiness.test.js` aynı sürüme bağlar.
 - Dağıtım öncesi kontrol: `npm run preflight`.
 - Kurumsal nginx 443'ü :3000'e yönlendirir; referans `deploy/BMW_Portal-D.conf`.
 

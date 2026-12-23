@@ -45,10 +45,10 @@ jobs:
           # sir yoksa GITHUB_TOKEN kullanilir.
           ssh-key: ${{ secrets.KAPSAM_DEPLOY_KEY }}
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26.12.1'
           cache: 'npm'
           cache-dependency-path: gelistirme/package-lock.json
 

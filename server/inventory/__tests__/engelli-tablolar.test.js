@@ -9,7 +9,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { engelliTablo } = require('../engelli-tablolar.cjs');
-const { modulTaklitSecenegi } = require('../../__tests__/fixtures/modul-taklit.cjs');
 
 test('ET1 engel harf duyarsiz, envanter tablolari acik', () => {
   for (const ad of ['Servers', 'servers', 'PORTAL_SESSIONS', 'Portal_Users', 'MSreplication_options']) {
@@ -24,14 +23,13 @@ test('ET2 canli listede olsa da engelli tabloya izin yok', async () => {
   const yol = require.resolve('../mssql.cjs');
   const gercek = require(yol);
   const adlar = ['Inventory', 'Servers', 'portal_sessions', 'ansible_awx_servers'];
-  mock.module(
-    yol,
-    modulTaklitSecenegi({
+  mock.module(yol, {
+    exports: {
       ...gercek,
       isAvailable: () => true,
       query: async () => ({ recordset: adlar.map((a) => ({ TABLE_NAME: a })) })
-    })
-  );
+    }
+  });
   delete require.cache[require.resolve('../index.cjs')];
   const { _isAllowedTable } = require('../index.cjs');
   assert.equal(await _isAllowedTable('Inventory'), true);

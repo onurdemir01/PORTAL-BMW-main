@@ -2,7 +2,7 @@
 // SUNUCU ACILISI (server/index.cjs) — giris noktasi GERCEK bir alt surecte, DB'siz acilir.
 //
 // Giris noktasi `main()`i yuklenir yuklenmez calistirir; onceki bekciler onu yalniz kaynak metni
-// olarak okuyordu (log kurulumu sirasi, telafi korumalari, bellek nabzi). Burada davranisi sinanir:
+// olarak okuyordu (log kurulumu sirasi, bellek nabzi). Burada davranisi sinanir:
 //   SA1 gelistirme acilisi: ortam dosyasi sirasi, kurum ayari uyarilari, /api 404'u JSON, bozuk
 //       JSON govdesi JSON hata (iliski kimligi logda), soket hatasi 400, yakalanmamis red ve
 //       istisna sureci dusurmez;
