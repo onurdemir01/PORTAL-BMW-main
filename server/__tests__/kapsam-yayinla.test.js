@@ -3,13 +3,13 @@
 //   KP1 lcovSuz: test dosyalari ve islev satirlari cikar; DA / BRDA kalir; kararli sira; toplamlar
 //   KP2 kaynakMi: kurumun kaynak saydigi her kod dosyasi (scripts/ ve __tests__ yardimcilari dahil);
 //       test (adindan) / tip dosyalari, kuruma gitmeyen dizinler ve repo disi yollar haric
-//   KP3 kaynakOzeti: icerik ya da dosya listesi degisince degisir, degismeyince sabit (gecici git deposu);
-//       test yardimcisi ve scripts/ degisince de degisir (rapor onlarin satirlarini tasir)
-//   KP4 yayinla: coverage/lcov.info yokken 1; varken rapor + ozet yazilir (betigin kendisi, gecici depoda)
+//   KP3 --kurumsal: rapordan sonra degisen ya da silinen dosyanin YALNIZ kendi kaydi atlanir ve adi yazilir;
+//       Sonar kosusu da surer
+//   KP4 yayinla: coverage/lcov.info yokken 1; varken rapor + dosya ozetleri yazilir (betigin kendisi, gecici dizinde)
 //   KP5 SonarQube ayari repodaki raporu okur; tazeleme is akisi yalniz raporu commit eder
 //   KP6 vurus sayilari 0/1: ayni kapsam farkli sayilarla AYNI rapor; kapsanma degisirse rapor degisir
-//   KP7 --kurumsal: guncel rapor coverage/lcov.info'ya kopyalanir; bayat / yok rapor Sonar kosusunu
-//       dusurur, normal derlemeyi durdurmaz ve hicbir zaman kopyalanmaz
+//   KP7 --kurumsal: degismeyen agacta rapor aynen kopyalanir; rapor yoksa ya da hicbir dosyayla
+//       eslesmiyorsa Sonar kosusu duser, normal derleme surer
 'use strict';
 const { esnek } = require('./fixtures/kod-deseni.cjs');
 
@@ -19,7 +19,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { lcovSuz, kaynakMi, kaynakOzeti } = require('../../scripts/kapsam-yayinla.cjs');
+const { lcovSuz, kaynakMi } = require('../../scripts/kapsam-yayinla.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
 
@@ -109,117 +109,112 @@ test('KP2b kuruma gitmeyen dizinler rapora girmez', () => {
   }
 });
 
-function geciciDepo() {
+/**
+ * Betigin kendisi gecici bir agacta: iki kaynak dosya, ikisinin kapsam girdisi. `is` bitince dizin silinir.
+ * `kos(argumanlar, not)` betigi verilen BUILD_NOTE ile kosar.
+ */
+function geciciAgac(is) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kapsam-'));
-  const git = (...a) => execFileSync('git', a, { cwd: d, stdio: 'pipe' });
-  git('init', '-q');
-  fs.mkdirSync(path.join(d, 'server'), { recursive: true });
-  fs.mkdirSync(path.join(d, 'scripts'), { recursive: true });
-  fs.writeFileSync(path.join(d, 'server', 'a.cjs'), 'module.exports = 1;\n');
-  fs.writeFileSync(path.join(d, 'server', 'b.test.js'), 'test\n');
-  git('add', '.');
-  return { d, git };
-}
-
-test('KP3 kaynakOzeti icerik ve dosya listesine bagli, test dosyasina degil', () => {
-  const { d, git } = geciciDepo();
+  const yol = (...p) => path.join(d, ...p);
+  const yaz = (dosya, metin) => {
+    fs.mkdirSync(path.dirname(yol(dosya)), { recursive: true });
+    fs.writeFileSync(yol(dosya), metin);
+  };
+  const oku = (dosya) => fs.readFileSync(yol(dosya), 'utf8');
+  const kos = (argumanlar = [], not = '') =>
+    spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...argumanlar], {
+      cwd: d,
+      encoding: 'utf8',
+      env: { ...process.env, BUILD_NOTE: not }
+    });
   try {
-    const o1 = kaynakOzeti(d);
-    assert.equal(o1.dosya, 1);
-    assert.equal(kaynakOzeti(d).ozet, o1.ozet, 'degismeyen agac ayni ozet');
-    fs.writeFileSync(path.join(d, 'server', 'b.test.js'), 'degisti\n');
-    assert.equal(kaynakOzeti(d).ozet, o1.ozet, 'test dosyasi ozeti etkilemez');
-    fs.writeFileSync(path.join(d, 'server', 'a.cjs'), 'module.exports = 2;\n');
-    const o2 = kaynakOzeti(d);
-    assert.notEqual(o2.ozet, o1.ozet, 'icerik degisince ozet degisir');
-    fs.writeFileSync(path.join(d, 'server', 'c.cjs'), 'x\n');
-    git('add', 'server/c.cjs');
-    const o3 = kaynakOzeti(d);
-    assert.equal(o3.dosya, 2);
-    assert.notEqual(o3.ozet, o2.ozet, 'yeni izlenen dosya ozeti degistirir');
-    // Kurumda kaynak olan yardimci ve betik de rapora girer: degisince rapor bayatlar.
-    fs.mkdirSync(path.join(d, 'server', '__tests__', 'fixtures'), { recursive: true });
-    fs.writeFileSync(path.join(d, 'server', '__tests__', 'fixtures', 'h.cjs'), 'y\n');
-    fs.writeFileSync(path.join(d, 'scripts', 's.cjs'), 'z\n');
-    git('add', 'server/__tests__/fixtures/h.cjs', 'scripts/s.cjs');
-    const o4 = kaynakOzeti(d);
-    assert.equal(o4.dosya, 4);
-    fs.writeFileSync(path.join(d, 'server', '__tests__', 'fixtures', 'h.cjs'), 'y2\n');
-    assert.notEqual(kaynakOzeti(d).ozet, o4.ozet, 'test yardimcisi ozeti etkiler');
+    yaz(
+      'scripts/kapsam-yayinla.cjs',
+      fs.readFileSync(path.join(KOK, 'scripts', 'kapsam-yayinla.cjs'), 'utf8')
+    );
+    yaz('server/a.cjs', 'module.exports = 1;\n');
+    yaz('server/b.cjs', 'module.exports = 2;\nmodule.exports = 3;\n');
+    const girdi = () =>
+      yaz(
+        'coverage/lcov.info',
+        [A_KAYDI, B_KAYDI, kayit('server/b.test.js', ['DA:1,1'])].join('\n')
+      );
+    is({ yol, yaz, oku, kos, girdi });
   } finally {
     fs.rmSync(d, { recursive: true, force: true });
   }
+}
+const A_KAYDI = kayit('server/a.cjs', ['DA:1,1', 'LF:1', 'LH:1']);
+const B_KAYDI = kayit('server/b.cjs', ['DA:1,1', 'DA:2,0', 'LF:2', 'LH:1']);
+const SONAR = 'sonarqube$14';
+
+test('KP3 --kurumsal: degisen ya da silinen dosyanin yalniz kendi kaydi atlanir, derleme surer', () => {
+  geciciAgac(({ yol, yaz, oku, kos, girdi }) => {
+    girdi();
+    assert.equal(kos().status, 0);
+    for (const bozma of [
+      () => yaz('server/a.cjs', 'module.exports = 4;\n'),
+      () => fs.rmSync(yol('server/a.cjs'))
+    ]) {
+      bozma();
+      fs.rmSync(yol('coverage'), { recursive: true });
+      const r = kos(['--kurumsal'], SONAR);
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(
+        oku('coverage/lcov.info'),
+        `${B_KAYDI}\n`,
+        'yalniz degisen dosyanin kaydi atlanmali'
+      );
+      assert.match(r.stdout, /1 dosyanin kapsami .*satir %50\)/);
+      assert.match(r.stderr, /1 dosya rapordan sonra degismis/);
+      assert.match(r.stderr, /^ {2}server\/a\.cjs$/m);
+    }
+  });
 });
 
-test('KP4 yayinla: coverage/lcov.info yokken 1, varken rapor ve ozet yazilir', () => {
-  const { d } = geciciDepo();
-  try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs']) {
-      fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
-    }
-    const kos = (...a) =>
-      spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
-        cwd: d,
-        encoding: 'utf8'
-      });
+test('KP4 yayinla: coverage/lcov.info yokken 1, varken rapor ve dosya ozetleri yazilir', () => {
+  geciciAgac(({ oku, kos, girdi }) => {
     assert.equal(kos().status, 1, 'coverage/lcov.info yokken yayinlamamali');
-    fs.mkdirSync(path.join(d, 'coverage'));
-    fs.writeFileSync(
-      path.join(d, 'coverage', 'lcov.info'),
-      kayit(path.join(d, 'server', 'a.cjs').replace(`${d}/`, ''), ['DA:1,1', 'LF:1', 'LH:1'])
-    );
+    girdi();
     const y = kos();
     assert.equal(y.status, 0, y.stderr);
-    const ozet = JSON.parse(fs.readFileSync(path.join(d, 'kalite', 'kapsam', 'ozet.json'), 'utf8'));
-    assert.deepEqual(ozet.satir, { toplam: 1, kapsanan: 1, oran: 100 });
-  } finally {
-    fs.rmSync(d, { recursive: true, force: true });
-  }
+    assert.equal(oku('kalite/kapsam/lcov.info'), `${A_KAYDI}\n${B_KAYDI}\n`);
+    const ozet = JSON.parse(oku('kalite/kapsam/ozet.json'));
+    assert.deepEqual(ozet.satir, { toplam: 3, kapsanan: 2, oran: 66.7 });
+    assert.deepEqual(Object.keys(ozet.dosyalar), ['server/a.cjs', 'server/b.cjs']);
+    assert.equal(new Set(Object.values(ozet.dosyalar)).size, 2);
+    for (const o of Object.values(ozet.dosyalar)) {
+      assert.match(o, /^[0-9a-f]{16}$/);
+    }
+  });
 });
 
-test('KP7 --kurumsal: guncel rapor kopyalanir; bayat ya da eksik rapor Sonar kosusunu dusurur', () => {
-  const { d } = geciciDepo();
-  try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs']) {
-      fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
+test('KP7 --kurumsal: degismeyen agacta rapor aynen; rapor yoksa ya da hic eslesmiyorsa Sonar kosusu duser', () => {
+  geciciAgac(({ yol, yaz, oku, kos, girdi }) => {
+    const dusmeli = (neden) => {
+      const r = kos(['--kurumsal'], SONAR);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, neden);
+      assert.equal(kos(['--kurumsal']).status, 0, 'normal derleme durmamali');
+      assert.equal(fs.existsSync(yol('coverage/lcov.info')), false);
+    };
+    dusmeli(/raporu yok/);
+
+    girdi();
+    assert.equal(kos().status, 0);
+    for (const not of [SONAR, '']) {
+      fs.rmSync(yol('coverage'), { recursive: true });
+      const r = kos(['--kurumsal'], not);
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(r.stderr, '');
+      assert.equal(oku('coverage/lcov.info'), oku('kalite/kapsam/lcov.info'));
     }
-    const kos = (env, ...a) =>
-      spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
-        cwd: d,
-        encoding: 'utf8',
-        env: { ...process.env, BUILD_NOTE: '', ...env }
-      });
-    const hedef = path.join(d, 'coverage', 'lcov.info');
-    const sonar = { BUILD_NOTE: 'sonarqube - kurumsal analiz' };
 
-    // Rapor yok: Sonar kosusu duser, normal derleme surer; hicbir sey yazilmaz.
-    assert.equal(kos(sonar, '--kurumsal').status, 1);
-    assert.equal(kos({}, '--kurumsal').status, 0);
-    assert.equal(fs.existsSync(hedef), false);
-
-    // Guncel rapor: aynen kopyalanir (Sonar kosusunda da).
-    fs.mkdirSync(path.join(d, 'coverage'));
-    fs.writeFileSync(hedef, kayit('server/a.cjs', ['DA:1,1', 'LF:1', 'LH:1']));
-    assert.equal(kos({}).status, 0);
-    fs.rmSync(hedef);
-    const g = kos(sonar, '--kurumsal');
-    assert.equal(g.status, 0, g.stderr);
-    assert.equal(
-      fs.readFileSync(hedef, 'utf8'),
-      fs.readFileSync(path.join(d, 'kalite', 'kapsam', 'lcov.info'), 'utf8')
-    );
-
-    // Bayat rapor: Sonar kosusu duser; normal derleme surer ama yanlis eslesen rapor kopyalanmaz.
-    fs.rmSync(hedef);
-    fs.writeFileSync(path.join(d, 'server', 'a.cjs'), 'module.exports = 4;\n');
-    const b = kos(sonar, '--kurumsal');
-    assert.equal(b.status, 1);
-    assert.match(b.stderr, /BAYAT/);
-    assert.equal(kos({}, '--kurumsal').status, 0);
-    assert.equal(fs.existsSync(hedef), false, 'bayat rapor kopyalandi');
-  } finally {
-    fs.rmSync(d, { recursive: true, force: true });
-  }
+    // Dosya ozetleri olmayan (eski bicim) rapor hicbir dosyayla eslesmez.
+    fs.rmSync(yol('coverage'), { recursive: true });
+    yaz('kalite/kapsam/ozet.json', '{"satir":{"oran":90.6}}');
+    dusmeli(/bu kaynakla eslesmiyor/);
+  });
 });
 
 test('KP5 SonarQube ayari ve tazeleme is akisi', () => {
@@ -236,7 +231,7 @@ test('KP5 SonarQube ayari ve tazeleme is akisi', () => {
   const akis = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'kapsam-raporu.yml'), 'utf8');
   assert.match(akis, /npm run test:coverage/);
   // Raporun tasidigi her kaynak dosyasi tazeleme tetikleyicisinde: yoksa o dosya degisince rapor
-  // bayat kalir ve kurumsal Sonar kosusu duser (kapsam-yayinla --kurumsal).
+  // yenilenmez ve kurumda kapsami atlanir (kapsam-yayinla --kurumsal).
   const yollar2 = new Set([...akis.matchAll(/^\s+- '([^']+)'$/gm)].map((m) => m[1]));
   const izlenen = execFileSync('git', ['ls-files', '-z'], { cwd: KOK, encoding: 'utf8' })
     .split('\0')

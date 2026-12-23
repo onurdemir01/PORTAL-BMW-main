@@ -78,7 +78,8 @@ Sunucuda (RHEL 8/9; ilk kurulum özetini `deploy/setup-rhel.sh` sonunda yazar):
 - İş tanımları `deploy/jenkins/*.groovy`. Groovy yalnız `npm install` ve `npm run kurumsal:derle` çağırır.
 - Derleme adımları `scripts/kurumsal-derle.cjs`'tedir ve kodla birlikte sürümlenir.
 - Kurum hattı testleri koşmaz; Sonar kapsamı `kalite/kapsam/` raporundan gelir.
-  `.github/workflows/kapsam-raporu.yml` bu raporu main'e her push'tan sonra yeniler.
+  `.github/workflows/kapsam-raporu.yml` bu raporu main'e her push'tan sonra yeniler. Rapordan sonra değişen
+  dosyanın kapsamı kurum hattında atlanır, derleme sürer.
 
 ## Kurum ayarı
 

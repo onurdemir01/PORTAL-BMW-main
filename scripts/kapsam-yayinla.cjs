@@ -1,6 +1,6 @@
 // scripts/kapsam-yayinla.cjs — kapsam raporunu kurumsal SonarQube'un okuyacagi yere, REPOYA yazar.
 //   node scripts/kapsam-yayinla.cjs             coverage/lcov.info -> kalite/kapsam/{lcov.info,ozet.json}
-//   node scripts/kapsam-yayinla.cjs --kurumsal  kurumsal Jenkins isi: guncel raporu coverage/lcov.info'ya koyar
+//   node scripts/kapsam-yayinla.cjs --kurumsal  kurumsal Jenkins isi: raporu coverage/lcov.info'ya koyar
 //
 // NEDEN REPODA (2026-11-14):
 //   Kurumsal pipeline testleri kosturamiyor (Node 16; test asamasi yok). SonarQube kapsami ancak
@@ -23,16 +23,14 @@
 // degisir (her tazelemede ~50 bin satirlik fark uretiyordu); 0/1'e indirilince rapor yalniz kapsam
 // gercekten degisince degisir.
 //
-// BAYATLIK: ozet.json, raporun uretildigi kaynak agacinin ozetini (dosya yolu + icerik sha256)
-// tasir. Kaynak degisip rapor yenilenmezse SonarQube satirlari yanlis eslestirir; --kurumsal bayat
-// raporu Sonar kosusunda yuklemez.
+// RAPORDAN SONRA DEGISEN DOSYA (2026-12-23): ozet.json raporun uretildigi her kaynak dosyanin icerik ozetini
+// tasir. Degisen dosyanin satirlari yanlis eslesirdi: --kurumsal yalniz o dosyalarin kaydini atlar ve yazar,
+// kalan kapsam yuklenir, derleme surer. Tazeleme main'e her push'tan ~12 dk sonra biter.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { execFileSync } = require('node:child_process');
-const { aracYolu } = require('./arac-yolu.cjs');
 
 const KOK = path.join(__dirname, '..');
 // Kurumsal depoya gitmeyen dizinler: rapora girmez (kurumun gordugu agac).
@@ -72,17 +70,17 @@ function vurusIndir(satir) {
 }
 
 /**
- * Birlestirilmis lcov metni -> yalniz kaynak dosyalarinin, yalniz Sonar'in okudugu satirlari.
- * Kayitlar dosya yoluna gore sirali (cikti kararli: ayni kapsam = ayni bayt). Saf islev.
+ * lcov metni -> yalniz `tut` dedigi dosyalarin (varsayilan: kaynak dosyalari), yalniz Sonar'in okudugu satirlari.
+ * Kayitlar dosya yoluna gore sirali (cikti kararli: ayni kapsam = ayni bayt; suzulmus metin aynen kalir).
  * @returns {{ metin: string, dosyalar: string[], lf: number, lh: number }}
  */
-function lcovSuz(metin) {
+function lcovSuz(metin, tut = kaynakMi) {
   const kayitlar = new Map();
   let cur = null;
   for (const satir of String(metin).split(/\r?\n/)) {
     if (satir.startsWith('SF:')) {
       const yol = satir.slice(3).replaceAll('\\', '/');
-      cur = kaynakMi(yol) ? { yol, satirlar: [satir.replaceAll('\\', '/')] } : null;
+      cur = tut(yol) ? { yol, satirlar: [satir.replaceAll('\\', '/')] } : null;
     } else if (satir === 'end_of_record') {
       if (cur) {
         cur.satirlar.push(satir);
@@ -109,24 +107,15 @@ function lcovSuz(metin) {
   return { metin: govde ? `${govde}\n` : '', dosyalar, lf, lh };
 }
 
-/** Izlenen kaynak dosyalari (git ls-files) -> tek ozet. Yol listesi ve icerikler degisirse degisir. */
-function kaynakOzeti(kok = KOK) {
-  const cikti = execFileSync(aracYolu('git'), ['ls-files', '-z'], {
-    cwd: kok,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024
-  });
-  const dosyalar = cikti
-    .split('\0')
-    .filter((f) => f && kaynakMi(f))
-    .sort((a, b) => Number(a > b) - Number(a < b));
-  const h = crypto.createHash('sha256');
-  for (const f of dosyalar) {
-    const icerik = fs.readFileSync(path.join(kok, f));
-    h.update(`${f}\0${crypto.createHash('sha256').update(icerik).digest('hex')}\n`);
-  }
-  return { ozet: h.digest('hex'), dosya: dosyalar.length };
+/** Dosyanin icerik ozeti; dosya yoksa bos. */
+function dosyaOzeti(yol) {
+  const tam = path.join(KOK, yol);
+  return fs.existsSync(tam)
+    ? crypto.createHash('sha256').update(fs.readFileSync(tam)).digest('hex').slice(0, 16)
+    : '';
 }
+
+const oran = (lh, lf) => (lf ? Number(((100 * lh) / lf).toFixed(1)) : 0);
 
 function yayinla() {
   if (!fs.existsSync(GIRDI)) {
@@ -138,16 +127,13 @@ function yayinla() {
     console.error('[kapsam] raporda kaynak dosya yok (yollar repo-goreli degil mi?)');
     process.exit(1);
   }
-  const kaynak = kaynakOzeti();
   fs.mkdirSync(HEDEF_DIZIN, { recursive: true });
   fs.writeFileSync(path.join(HEDEF_DIZIN, 'lcov.info'), metin);
   const ozet = {
     aciklama:
       'Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla',
-    kaynakOzeti: kaynak.ozet,
-    kaynakDosya: kaynak.dosya,
-    raporDosya: dosyalar.length,
-    satir: { toplam: lf, kapsanan: lh, oran: lf ? Number(((100 * lh) / lf).toFixed(1)) : 0 }
+    satir: { toplam: lf, kapsanan: lh, oran: oran(lh, lf) },
+    dosyalar: Object.fromEntries(dosyalar.map((f) => [f, dosyaOzeti(f)]))
   };
   fs.writeFileSync(path.join(HEDEF_DIZIN, 'ozet.json'), `${JSON.stringify(ozet, null, 2)}\n`);
   console.log(
@@ -155,48 +141,50 @@ function yayinla() {
   );
 }
 
-/** Repodaki rapor kaynak agaciyla ayni mi? Cikmaz; durumu doner. */
-function raporDurumu() {
-  const yol = path.join(HEDEF_DIZIN, 'ozet.json');
-  if (!fs.existsSync(yol) || !fs.existsSync(path.join(HEDEF_DIZIN, 'lcov.info'))) {
-    return { durum: 'yok' };
-  }
-  const kayitli = JSON.parse(fs.readFileSync(yol, 'utf8'));
-  const simdi = kaynakOzeti();
-  return { durum: kayitli.kaynakOzeti === simdi.ozet ? 'guncel' : 'bayat', kayitli, simdi };
-}
-
 /**
  * Kurumsal Jenkins isi (deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORTAL.groovy) icin. Testler orada
  * KOSTURULMAZ: npm komutlarinin hepsi tek bir 15 dk zaman asimi icinde ve takim yerelde bile ~6 dk.
  * Kapsami CI uretir (her main push'unda gercek testlerle, kalite/kapsam/); bu adim o raporu
  * kurumsal Sonar adiminin aradigi coverage/lcov.info'ya koyar.
- *   - rapor guncel  -> kopyalar, cikis 0
- *   - bayat / yok + Sonar kosusu (BUILD_NOTE "sonarqube...") -> cikis 1: yanlis eslesen kapsam yuklenmez
- *   - bayat / yok + normal derleme -> uyarir, kopyalamaz, cikis 0 (kapsam yalniz Sonar kosusunda okunur)
+ *   - rapordan sonra degisen ya da silinen dosya -> yalniz onun kaydi atlanir, adi yazilir; cikis 0
+ *   - rapor yok ya da hicbir dosyayla eslesmiyor -> Sonar kosusunda (BUILD_NOTE "sonarqube...") cikis 1,
+ *     normal derlemede uyari ve cikis 0 (kapsam yalniz Sonar kosusunda okunur)
  */
 function kurumsal() {
-  const r = raporDurumu();
-  const sonarKosusu = /^sonarqube/i.test(process.env.BUILD_NOTE || '');
-  if (r.durum === 'guncel') {
-    fs.mkdirSync(path.dirname(GIRDI), { recursive: true });
-    fs.copyFileSync(path.join(HEDEF_DIZIN, 'lcov.info'), GIRDI);
-    console.log(
-      `[kapsam] kurumsal: kalite/kapsam/lcov.info -> coverage/lcov.info (satir %${r.kayitli.satir.oran}).`
-    );
-    return 0;
-  }
-  const neden =
-    r.durum === 'yok'
-      ? 'kalite/kapsam raporu yok'
-      : 'kalite/kapsam raporu BAYAT (kaynak rapordan sonra degismis)';
-  if (sonarKosusu) {
+  const [rapor, ozet] = ['lcov.info', 'ozet.json'].map((f) => path.join(HEDEF_DIZIN, f));
+  const raporVar = [rapor, ozet].every((f) => fs.existsSync(f));
+  const kayitli = (raporVar && JSON.parse(fs.readFileSync(ozet, 'utf8')).dosyalar) || {};
+  const atlanan = [];
+  const { metin, dosyalar, lf, lh } = lcovSuz(
+    raporVar ? fs.readFileSync(rapor, 'utf8') : '',
+    (yol) => {
+      const ayni = Boolean(kayitli[yol]) && kayitli[yol] === dosyaOzeti(yol);
+      if (!ayni) {
+        atlanan.push(yol);
+      }
+      return ayni;
+    }
+  );
+  if (!dosyalar.length) {
+    const sonarKosusu = /^sonarqube/i.test(process.env.BUILD_NOTE || '');
     console.error(
-      `[kapsam] Sonar kosusu: ${neden}; yanlis eslesen kapsam yuklenmez. CI tazelemesini bekleyip yeniden kosturun.`
+      `[kapsam] kalite/kapsam raporu ${raporVar ? 'bu kaynakla eslesmiyor' : 'yok'}; kapsam yuklenemez. ` +
+        (sonarKosusu ? 'Sonar kosusu durduruldu.' : 'Sonar kosusu degil, derleme surer.')
     );
-    return 1;
+    return sonarKosusu ? 1 : 0;
   }
-  console.warn(`[kapsam] ${neden}; Sonar kosusu degil, kapsam kopyalanmadi (derleme surer).`);
+  fs.mkdirSync(path.dirname(GIRDI), { recursive: true });
+  fs.writeFileSync(GIRDI, metin);
+  console.log(
+    `[kapsam] kurumsal: ${dosyalar.length} dosyanin kapsami coverage/lcov.info'ya yazildi (satir %${oran(lh, lf)}).`
+  );
+  if (atlanan.length) {
+    console.warn(
+      `[kapsam] ${atlanan.length} dosya rapordan sonra degismis; yanlis satirla eslesmesin diye kapsami atlandi:\n` +
+        `${atlanan.map((f) => `  ${f}`).join('\n')}\n` +
+        '[kapsam] Tam kapsam icin main\'de "chore(kapsam)" commit\'inden sonraki hali alin.'
+    );
+  }
   return 0;
 }
 
@@ -208,4 +196,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { lcovSuz, kaynakMi, kaynakOzeti, vurusIndir, KOD, TEST, KURUMA_GITMEYEN };
+module.exports = { lcovSuz, kaynakMi, vurusIndir, KOD, TEST, KURUMA_GITMEYEN };
