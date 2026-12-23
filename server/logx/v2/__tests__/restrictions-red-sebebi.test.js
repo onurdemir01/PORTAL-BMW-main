@@ -83,11 +83,9 @@ test('R3 uzun izinli listesi kirpilir ("ve N diger")', async () => {
 const denetim = [];
 const origQuery = db.query;
 const origAuditLog = audit.log;
-const ocpCache = require('../ocp-cache.cjs');
 const ocpCatalog = require('../ocp-catalog.cjs');
 const inventoryDb = require('../../../inventory/mssql.cjs');
 const yedek = {
-  cacheNs: ocpCache.getNamespaces,
   catNs: ocpCatalog.getNamespaces,
   catApps: ocpCatalog.getApps,
   pool: inventoryDb.getPool
@@ -123,13 +121,6 @@ before(async () => {
   audit.log = async (e) => {
     denetim.push(e);
   };
-  ocpCache.getNamespaces = async () => ({
-    items: ['acik', 'kisitli'],
-    cached: true,
-    fetchedAt: null,
-    stale: false,
-    source: 'x'
-  });
   ocpCatalog.getNamespaces = async () => ({
     items: ['acik', 'kisitli'],
     cached: true,
@@ -166,7 +157,6 @@ before(async () => {
 after(() => {
   db.query = origQuery;
   audit.log = origAuditLog;
-  ocpCache.getNamespaces = yedek.cacheNs;
   ocpCatalog.getNamespaces = yedek.catNs;
   ocpCatalog.getApps = yedek.catApps;
   inventoryDb.getPool = yedek.pool;
@@ -213,19 +203,15 @@ test('R5 admin reddedilmez ve red kaydi DUSMEZ', async () => {
   assert.equal(denetim.filter((d) => d.action === 'v2_denied').length, 0);
 });
 
-test('R6 namespace listeleri gizlenen SAYIYI soyler, ADI sizdirmaz', async () => {
-  for (const yol of [
-    '/ocp/cache/namespaces?env=prod&tenant=ark&cluster=c1',
-    '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1'
-  ]) {
-    const r = await al(yol, veli);
-    assert.equal(r.status, 200, `${yol}: ${JSON.stringify(r.body)}`);
-    assert.deepEqual(r.body.items, ['acik'], yol);
-    assert.equal(r.body.hiddenCount, 1, `${yol} gizleneni saymiyor`);
-    assert.ok(!JSON.stringify(r.body).includes('kisitli'), `${yol} kisitli adi sizdiriyor`);
-    const a = await al(yol, admin);
-    assert.equal(a.body.hiddenCount, 0, `${yol} admin icin gizleme yok`);
-  }
+test('R6 namespace listesi gizlenen SAYIYI soyler, ADI sizdirmaz', async () => {
+  const yol = '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1';
+  const r = await al(yol, veli);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.items, ['acik']);
+  assert.equal(r.body.hiddenCount, 1, 'gizleneni saymiyor');
+  assert.ok(!JSON.stringify(r.body).includes('kisitli'), 'kisitli adi sizdiriyor');
+  const a = await al(yol, admin);
+  assert.equal(a.body.hiddenCount, 0, 'admin icin gizleme yok');
 });
 
 test('R7 kisitli namespace`in uygulama listesi: bos + `restriction` + mesaj + denetim', async () => {
