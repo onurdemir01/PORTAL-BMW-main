@@ -8,21 +8,17 @@
 // otomatik calisir). Bu script yalnizca ayni kurulumu elle tetiklemek icindir.
 'use strict';
 
-// ORTAM YUKLEME SIRASI server/index.cjs ILE BIREBIR AYNI OLMALI. Eskiden burada
-// yalnizca .env.local okunuyordu; portal "npm run prod" (APP_ENV=prod -> .env.prod) ile
-// calisirken "npm run migrate" BASKA bir veritabanina baglanabiliyor, sema/temizlik
-// islemleri calisan portalin gordugu DB'ye HIC ISLEMIYORDU. Sessiz ve tesbiti zor bir
-// tuzak: komut "tamamlandi" diyor ama portal degismiyor.
-const path0 = require('node:path');
-const APP_ENV = String(process.env.APP_ENV || process.argv[2] || '')
-  .trim()
-  .toLowerCase();
-if (APP_ENV) {
-  process.env.APP_ENV = APP_ENV;
-  require('dotenv').config({ path: path0.resolve(__dirname, `../../.env.${APP_ENV}`) });
+// ORTAM YUKLEME SUNUCUYLA AYNI YERDEN (server/util/ortam-yukle.cjs). Eskiden burada yalnizca .env.local
+// okunuyordu; portal .env.prod ile calisirken "npm run migrate" BASKA bir veritabanina baglanabiliyor,
+// komut "tamamlandi" diyor ama portalin gordugu DB'ye hic islemiyordu.
+const { ortamAdi, ortamYukle } = require('../util/ortam-yukle.cjs');
+const APP_ENV = ortamAdi();
+try {
+  ortamYukle({ ortam: APP_ENV });
+} catch (e) {
+  console.error(`[migrate] ${e.message}`);
+  process.exit(1);
 }
-require('dotenv').config({ path: path0.resolve(__dirname, '../../.env.local') });
-require('dotenv').config({ path: path0.resolve(__dirname, '../../.env') });
 // Hangi veritabanina baglanildigi ACIKCA yazilir - "calistirdim ama degismedi"
 // durumunda ilk bakilacak yer burasi (bkz. server/db/portal-mssql.cjs degisken adlari).
 console.log(

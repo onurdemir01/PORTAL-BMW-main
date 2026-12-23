@@ -7,7 +7,7 @@
 #   2. Hedef dal AYRI bir hazirlik dizinine klonlanir (app/.stage-<ts>/PORTAL-BMW-main;
 #      nesneler yerel depodan --reference ile paylasilir, ag trafigi yalniz fark)
 #   3. Orada npm ci + npm run build — ESKI SURUM BU SIRADA CALISMAYA DEVAM EDER
-#   4. Mevcut agacin yedegi alinir (deploy/backup-<ts>, son 3; rollback.sh icin)
+#   4. Mevcut agacin kaynak arsivi alinir (deploy/backup-<ts>, son 3; dist ve node_modules girmez)
 #   5. stop → .env.*/server/data/sertifikalar/logs tasinir → dizin degisimi (mv) → start
 #      Kesinti yalnizca bu adim: birkac saniye. Eski agac app/PORTAL-BMW-main.prev-<ts>
 #      olarak KALIR (hizli geri donus).
@@ -96,11 +96,11 @@ fi
 # 3b) Test kapisi (2026-09-20) GERI ALINDI (2026-09-21): npm test hazirlik dizininde takili kaldi
 # (uzun suren/asili testler release'i bloke etti). Testler CI'da (Jenkins) kosar; release betigi
 # yalniz build'e bakar.
-# 4) Yedek (rollback.sh ile uyumlu)
+# 4) Kaynak arsivi (calisan geri donus kopyasi .prev-<ts> agacidir: rollback.sh). Ayar dosyasini da tasir: 600.
 BACKUP="$DEPLOY_DIR/backup-$TS"
 echo "[release-git] yedek aliniyor: $BACKUP"
 mkdir -p "$BACKUP"
-(cd "$APP_DIR" && tar --exclude='*/node_modules' --exclude='*/dist' -cf "$BACKUP/app.tar" PORTAL-BMW-main) || true
+(umask 077 && cd "$APP_DIR" && tar --exclude='*/node_modules' --exclude='*/dist' -cf "$BACKUP/app.tar" PORTAL-BMW-main) || true
 ls -1dt "$DEPLOY_DIR"/backup-* 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs rm -rf 2>/dev/null || true
 
 # 5) stop → tasima → degisim → start (kesinti yalnizca burada)

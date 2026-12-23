@@ -5,10 +5,10 @@
 #   1. /vhosting8/bmw_portal/deploy/PORTAL-BMW-main.zip beklenir (once oraya kopyalayin)
 #   2. Zip AYRI bir hazirlik dizinine acilir (app/.stage-<ts>/PORTAL-BMW-main)
 #   3. Orada npm ci + npm run build — ESKI SURUM BU SIRADA CALISMAYA DEVAM EDER
-#   4. Mevcut agacin yedegi alinir (deploy/backup-<ts>, son 3; rollback.sh icin)
+#   4. Mevcut agacin kaynak arsivi alinir (deploy/backup-<ts>, son 3; dist ve node_modules girmez)
 #   5. stop → .env.*/server/data/sertifikalar/logs tasinir → dizin degisimi (mv) → start
 #      Kesinti yalnizca bu adim: birkac saniye. Eski agac app/PORTAL-BMW-main.prev-<ts>
-#      olarak build'li hâliyle KALIR (hizli geri donus).
+#      olarak build'li hâliyle KALIR (hizli geri donus: rollback.sh).
 #
 # ESKI AKIS "stop → unzip → npm ci → build → start" idi: dakikalarca kapali kaldigi icin o
 # pencerede sayfayi acan herkes login ekranina dusuyordu ("session kopuyor"). Oturumlar
@@ -76,12 +76,12 @@ else
 fi
 [[ -f "$STAGE_ROOT/dist/index.html" ]] || { echo "HATA: build cikti uretmedi." >&2; exit 1; }
 
-# 4) Yedek (rollback.sh ile uyumlu; node_modules ve dist yedege girmez)
+# 4) Kaynak arsivi (calisan geri donus kopyasi .prev-<ts> agacidir: rollback.sh). Ayar dosyasini da tasir: 600.
 if [[ -d "$APP_ROOT" ]]; then
   BACKUP="$DEPLOY_DIR/backup-$TS"
   echo "[release] yedek aliniyor: $BACKUP"
   mkdir -p "$BACKUP"
-  (cd "$APP_DIR" && tar --exclude='*/node_modules' --exclude='*/dist' -cf "$BACKUP/app.tar" PORTAL-BMW-main) || true
+  (umask 077 && cd "$APP_DIR" && tar --exclude='*/node_modules' --exclude='*/dist' -cf "$BACKUP/app.tar" PORTAL-BMW-main) || true
   ls -1dt "$DEPLOY_DIR"/backup-* 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs rm -rf 2>/dev/null || true
 fi
 

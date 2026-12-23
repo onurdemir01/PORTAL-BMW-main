@@ -1,25 +1,17 @@
 // server/index.cjs - Portal sunucusunun girisi
 //
-// REQUIRED PACKAGES NOT YET IN package.json — install before running:
-//   npm install compression express-rate-limit
-//
-// Ortam degiskenlerini yukle (herhangi bir process.env okuyan require'dan ONCE).
-// Yukleme sirasi = ONCELIK sirasi (dotenv ilk-yukleneni korur, sonrakiler ezmez):
-//   1) .env.<APP_ENV>  → ortam-ozel (dev/test/qa/prod) — OTORITER
-//   2) .env.local      → geriye donuk yerel gelistirme override'i (varsa)
-//   3) .env            → ortak/varsayilan fallback
-// APP_ENV `APP_ENV` env'inden veya ilk CLI argumanindan gelir (or. `node server/index.cjs prod`).
-// APP_ENV bossa davranis eskisiyle BIREBIR aynidir (geriye donuk uyum).
+// Ortam degiskenlerini yukle (herhangi bir process.env okuyan require'dan ONCE). Dosya sirasi, okunamayan
+// dosya ve sifreli degerler: server/util/ortam-yukle.cjs.
 const path0 = require('node:path');
-const APP_ENV = String(process.env.APP_ENV || process.argv[2] || '')
-  .trim()
-  .toLowerCase();
-if (APP_ENV) {
-  process.env.APP_ENV = APP_ENV;
-  require('dotenv').config({ path: path0.resolve(__dirname, `../.env.${APP_ENV}`) });
+const { ortamAdi, ortamYukle } = require('./util/ortam-yukle.cjs');
+const APP_ENV = ortamAdi();
+let ortam;
+try {
+  ortam = ortamYukle({ ortam: APP_ENV });
+} catch (e) {
+  console.error(`[ortam] Portal BASLATILMADI: ${e.message}`);
+  process.exit(1);
 }
-require('dotenv').config({ path: path0.resolve(__dirname, '../.env.local') });
-require('dotenv').config({ path: path0.resolve(__dirname, '../.env') });
 
 // SUREC ICI LOG ROTASYONU — dotenv'den HEMEN SONRA, her seyden ONCE.
 //
@@ -36,6 +28,12 @@ require('dotenv').config({ path: path0.resolve(__dirname, '../.env') });
 // KURULUM BASARISIZ OLURSA UYGULAMA YINE ACILIR: modul kendini kapatir, bir kez
 // uyarir ve `console.*` dokunulmamis kalir. Log kaybi, hizmet kaybindan iyidir.
 require('./log.cjs').install({ root: path0.resolve(__dirname, '..'), envName: APP_ENV });
+for (const u of ortam.uyarilar) {
+  console.warn(`[ortam] ${u}`);
+}
+if (ortam.sifreli) {
+  console.log(`[ortam] ${ortam.sifreli} sifreli ayar acildi.`);
+}
 
 // KURUM AYARI (2026-11-20): kurumun sunucu / cluster listeleri ve varsayilan istekci kod disinda
 // (server/util/kurum-ayari.cjs, KURUM_AYAR_DOSYASI; PORTAL_DEFAULT_REQUESTER_EMAIL). Eksikse uygulama

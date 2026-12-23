@@ -6,7 +6,8 @@
 //    acilis satiri ise yapilandirilan degeri (`:0`) yazar.
 // 3) ACILIS_SAHTE (JSON) acilis adimlarina hata ya da deger enjekte eder:
 //      { "boz": [["opsx/index.cjs", "initOpsX"]], "setupTablesBoz": true,
-//        "envOverrides": { "PORT": "0" } | "boz", "yakalanmamis": true }
+//        "envOverrides": { "PORT": "0" } | "boz", "yakalanmamis": true,
+//        "dotenv": { ".env.prod": { "AD": "deger" } } }   dosyadan okunmus sayilan ayarlar
 //    Giris noktasi bazi islevleri yuklenirken yapi bozumuyla alir (initAuth, setupTables): bu
 //    yuzden degisim giris noktasi yuklenmeden ONCE, burada yapilir.
 'use strict';
@@ -17,10 +18,15 @@ const net = require('node:net');
 const SERVER = path.join(__dirname, '..', '..');
 const KOK = path.join(SERVER, '..');
 
+const sahte = JSON.parse(process.env.ACILIS_SAHTE || '{}');
+
 const dotenv = require('dotenv');
 dotenv.config = (secenek = {}) => {
-  console.log(`[acilis-on] dotenv ${path.relative(KOK, secenek.path)}`);
-  return { parsed: {} };
+  const ad = path.relative(KOK, secenek.path);
+  console.log(`[acilis-on] dotenv ${ad}`);
+  const parsed = sahte.dotenv?.[ad] || {};
+  Object.assign(process.env, parsed);
+  return { parsed };
 };
 
 const asilListen = net.Server.prototype.listen;
@@ -28,8 +34,6 @@ net.Server.prototype.listen = function listen(...argumanlar) {
   this.once('listening', () => console.log(`[acilis-on] port ${this.address().port}`));
   return asilListen.apply(this, argumanlar);
 };
-
-const sahte = JSON.parse(process.env.ACILIS_SAHTE || '{}');
 
 for (const [modul, islev] of sahte.boz || []) {
   require(path.join(SERVER, modul))[islev] = () => {

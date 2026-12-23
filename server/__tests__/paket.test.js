@@ -184,6 +184,7 @@ test('PK5 haric listesi', () => {
     'server/index.cjs',
     'scripts/preflight.cjs',
     'scripts/dist-dogrula.cjs',
+    'scripts/ortam-sirlari.cjs',
     'deploy/release.sh'
   ]) {
     assert.equal(P.haricMi(g), false, g);

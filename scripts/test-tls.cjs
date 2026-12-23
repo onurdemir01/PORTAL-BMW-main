@@ -19,7 +19,6 @@
 
 const fs = require('fs');
 const net = require('net');
-const path = require('path');
 const { spawnSync } = require('child_process');
 
 // Sunucu (deploy/run.sh, systemd birimi) sistem CA paketini NODE_EXTRA_CA_CERTS ile EKLER; Node bunu
@@ -39,15 +38,14 @@ const getArg = (name) => {
   return i >= 0 ? args[i + 1] : null;
 };
 
-// Ortam dosyalari sunucuyla AYNI sirada (server/index.cjs): .env.<ortam> > .env.local > .env
+// Ortam dosyalari sunucuyla AYNI yerden yuklenir: .env.<ortam> > .env.local > .env
 const ortam = String(getArg('--ortam') || process.env.APP_ENV || '').trim();
-const kok = path.resolve(__dirname, '..');
-const dotenv = require('dotenv');
-if (ortam) {
-  dotenv.config({ path: path.join(kok, `.env.${ortam}`), quiet: true });
+try {
+  require('../server/util/ortam-yukle.cjs').ortamYukle({ ortam, sessiz: true });
+} catch (e) {
+  console.error(`[tls] ${e.message}`);
+  process.exit(1);
 }
-dotenv.config({ path: path.join(kok, '.env.local'), quiet: true });
-dotenv.config({ path: path.join(kok, '.env'), quiet: true });
 
 const tlsMod = require('tls');
 const { buildCombinedCa } = require('../server/ai/ca.cjs');

@@ -50,7 +50,7 @@ cat <<EOF
     3. Surum yukle:    dzdo su - $APP_USER; cd $BASE_DIR; \\
                        app/PORTAL-BMW-main/deploy/release.sh prod
        (ilk kurulumda: unzip -o deploy/PORTAL-BMW-main.zip -d app/ && cd app/PORTAL-BMW-main
-        && cp .env.example .env.prod && vi .env.prod && ./deploy/release.sh prod)
+        && install -m 600 .env.example .env.prod && vi .env.prod && ./deploy/release.sh prod)
        release.sh, run.sh'i cagirarak baslatir; node_modules/dist eksikse otomatik kurar/insa eder.
     4. Kurumsal nginx zaten 443 → :3000 proxy'liyor (BMW_Portal-D.conf) — referans:
        deploy/BMW_Portal-D.conf (canli dosyaya dokunulmaz).
