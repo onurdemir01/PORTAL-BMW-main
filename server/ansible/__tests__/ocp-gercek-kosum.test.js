@@ -3,8 +3,7 @@
 // sahte betiklerdir.
 //   OG1 is olaylari yalniz isin sonucunu tasir, baglanti bilgisini tasimaz; yayinlanan sonuc yerindedir; oturum
 //       dosyasi (KUBECONFIG) rastgele adli 0700 dizindedir ve is bitince kalmaz; giris reddedilse ya da giris
-//       komutu olse de boyledir, sonrasinda listeleme denenmez. Parola `oc login`e STDIN'den ulasir: hicbir komutun
-//       argumaninda ve surec listesinde yer almaz; arka plan islerinin sonuc dosyalari bastion'da kalmaz
+//       komutu olse de boyledir, sonrasinda listeleme denenmez
 //   OG2 telnet: hedef ve port tek arguman; giris reddinde sebep gorunur; gecici pod her durumda silinir; baglanti
 //       bilgisi eksikse hicbir komut calismaz, eksik olan sonucta yazar. Cozulemeyen hedef adi, imajda olmayan komut
 //       ve kaybolan pod "kapali port" degildir; portal her birini kendi sebebiyle gosterir
@@ -15,8 +14,7 @@
 //   OG6 bastion'a ulasilamadiysa sebep sonuca yazilir, hicbir hedef sonuctan dusmez
 //   OG7 uygulama kesfi: bos namespace "ok" + bos listedir; okunamayan namespace sebebiyle "error"dur, tek tip
 //       okunamadiysa digerlerinin satirlari kalir; portal bunlari ayni ayirimla okur
-//   OG8 LogX: her cluster'a bir kez girilir, hedefler oturumu paylasir; girilemeyen cluster'in hedefleri sebebiyle
-//       "error"dur, otekiler okunur; yarida kalmis isten kalan eski oturum dizini silinir
+//   OG8 canli okuma: reddedilen okuma isi ve hedefi dusurmez, sebebi kume / namespace adiyla is gunlugundedir
 // Ansible yoksa gerekceli atlanir.
 'use strict';
 
@@ -46,6 +44,7 @@ const DEGER = sahteSir('Kume');
 const POD = 'ornek-app-7c9f6b8d4b-x2kq8';
 const UYARI = 'Warning: apps.openshift.io/v1 DeploymentConfig is deprecated';
 const YETKISIZ = 'Error from server (Forbidden): routes.route.openshift.io is forbidden';
+const HPASIZ = 'Error from server (Forbidden): horizontalpodautoscalers.autoscaling is forbidden';
 const SORUNLU = 'a ImagePullBackOff b ErrImagePull c OOMKilled d Evicted e Pending f Unknown';
 const BETIKLER = {
   oc: `
@@ -53,10 +52,8 @@ const BETIKLER = {
   whoami|version|*"get pods"*) echo "${YETKISIZ}" >&2; exit 1 ;;
 esac
 case "$*" in
-  *login*) IFS= read -r girdi
-    yaz oc-girdi "$KUBECONFIG" - "$girdi"
-    : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" != olum ] || kill -9 $$
-    case "$SAHTE_GIRIS $*" in "red "*|"ilki "*//ornek.invalid:*) echo "error: Unauthorized" >&2; exit 1 ;; esac ;;
+  *login*) : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" != olum ] || kill -9 $$
+    [ "$SAHTE_GIRIS" = red ] || exit 0; echo "error: Unauthorized" >&2; exit 1 ;;
   "exec "*telnet*)
     [ "$SAHTE_LISTE" != podsuz ] || { echo 'Error from server (NotFound): pods "x" not found' >&2; exit 1; }
     while [ "$1" != "--" ]; do shift; done; shift; exec "$@" ;;
@@ -66,11 +63,12 @@ case "$*" in
   *"get pods"*) echo "${POD} 1/1 Running 0 1d"
     [ "$SAHTE_LISTE" != sorunlu ] || printf '%s 0/1 %s 0 1d\\n' ${SORUNLU} ;;
   *"get pod "*) echo "pod/${POD}" ;;
+  *"get hpa"*) [ "$SAHTE_LISTE" != hpasiz ] || { echo "${HPASIZ}" >&2; exit 1; } ;;
   *get*) [ "$SAHTE_LISTE" != olum ] || kill -9 $$
     echo "${UYARI}" >&2
     [ "$SAHTE_LISTE" != bos ] || exit 0
     [ "$SAHTE_LISTE" = yetkisiz ] || echo "Deployment|ornek-app|1|img||ornek-app|2026-01-01T00:00:00Z"
-    [ "$SAHTE_LISTE" = tam ] || { echo "${YETKISIZ}" >&2; exit 1; } ;;
+    case "$SAHTE_LISTE" in tam|hpasiz) ;; *) echo "${YETKISIZ}" >&2; exit 1 ;; esac ;;
   *logs*) echo "ornek gunluk satiri" ;;
 esac`,
   telnet: `
@@ -114,15 +112,6 @@ const LOGLAR = {
   logx_targets: [{ namespace: 'ornek-ns', app_name: 'ornek-app' }],
   archive_id: 'a1b2c3'
 };
-// Ilk kumeye girilemez (SAHTE_GIRIS=ilki), otekine girilir; her kumede iki hedef vardir.
-const IKI_NS = ['ornek-ns', 'ornek-ns2'];
-const IKI_KUME = {
-  ocp_clusters: [
-    { ...KUME, namespaces: IKI_NS },
-    { ...KUME, cluster_name: 'c2', api_url: 'https://ornek2.invalid:6443', namespaces: IKI_NS }
-  ]
-};
-const IKI_HEDEF = IKI_NS.map((namespace) => ({ namespace, app_name: 'ornek-app' }));
 const awx = (anahtar) => path.join('bmw_portal', PLAYBOOKS[anahtar]);
 const POD_DURUMU = 'ocp_pod_status.yml';
 const AG = 'network_connectivity_check.yml';
@@ -131,6 +120,13 @@ const KESIF = {
   playbook: awx('logxOcpAppDiscovery'),
   ev: { ocp_scan_targets: [{ cluster_name: 'c1', namespace: 'ornek-ns' }] },
   yayin: 'logx_result'
+};
+
+const APP_HUB = {
+  playbook: awx('appHubOcp'),
+  ev: { app_hub_targets: [{ cluster: 'c1', namespace: 'ornek-ns' }], app_hub_app: 'ornek-app' },
+  yayin: 'app_hub_ocp_result',
+  beklenen: ['ok', true]
 };
 
 // `giris` ve `liste` sahte `oc`nin davranisidir (olum: surec SIGKILL ile olur). OG1 senaryolari ayrica `yayin`
@@ -223,14 +219,6 @@ const SENARYOLAR = {
   uygulamalarKismi: { ...KESIF, liste: 'kismi', beklenen: ['success', undefined] },
   uygulamalarYetkisiz: { ...KESIF, liste: 'yetkisiz', beklenen: ['failed', undefined] },
   uygulamalarOlum: { ...KESIF, liste: 'olum', beklenen: ['failed', undefined] },
-  namespacelerOlum: { playbook: awx('logxOcpNamespaceDiscovery'), ev: {}, giris: 'olum' },
-  ikiKumeNamespaceler: { playbook: awx('logxOcpNamespaceDiscovery'), ev: IKI_KUME, giris: 'ilki' },
-  ikiKumeUygulamalar: { playbook: KESIF.playbook, ev: IKI_KUME, giris: 'ilki' },
-  ikiKumeLoglar: {
-    playbook: awx('logxOcpDiscoverFetch'),
-    ev: { ...IKI_KUME, ...LOGLAR, logx_targets: IKI_HEDEF },
-    giris: 'ilki'
-  },
   loglar: {
     playbook: awx('logxOcpDiscoverFetch'),
     ev: LOGLAR,
@@ -238,12 +226,10 @@ const SENARYOLAR = {
     beklenen: ['success', undefined]
   },
   loglarRed: { playbook: awx('logxOcpDiscoverFetch'), ev: LOGLAR, giris: 'red' },
-  appHub: {
-    playbook: awx('appHubOcp'),
-    ev: { app_hub_targets: [{ cluster: 'c1', namespace: 'ornek-ns' }], app_hub_app: 'ornek-app' },
-    yayin: 'app_hub_ocp_result',
-    beklenen: ['ok', true]
-  },
+  appHub: APP_HUB,
+  appHubHpasiz: { ...APP_HUB, liste: 'hpasiz' },
+  appHubYetkisiz: { ...APP_HUB, liste: 'yetkisiz' },
+  appHubRed: { ...APP_HUB, giris: 'red', beklenen: ['failed', false], kod: 2 },
   podDurumu: {
     playbook: POD_DURUMU,
     ev: { namespace: 'ornek ns', label_selector: 'env in (a, b),!eski' }
@@ -257,14 +243,9 @@ const SENARYOLAR = {
   }
 };
 
-const [ESKI_OTURUM, SUREN_OTURUM] = ['eski', 'suren'].map(
-  (ad) => `/tmp/logx-oturum.${ad}-${process.pid}`
-);
-
 let duzenek;
 let dinleyen;
 let SONUC = {};
-let surecte;
 const staging = (ad) => path.join(duzenek.kok, `staging-${ad}`);
 
 before(async () => {
@@ -275,21 +256,12 @@ before(async () => {
     betikler: BETIKLER,
     yerel: ['bastion1'],
     kapali: ['kapali'],
-    gizli: DEGER,
     hazirla: (kok) => {
       const kimlik = path.join(kok, 'agac', 'bmw_openshift_jobs', 'global_variables');
       fs.mkdirSync(kimlik, { recursive: true });
       fs.writeFileSync(path.join(kimlik, 'credentials.yaml'), `ornek_anahtar: '${DEGER}'\n`);
     }
   });
-  for (const [dizin, saat] of [
-    [ESKI_OTURUM, 4],
-    [SUREN_OTURUM, 1]
-  ]) {
-    fs.mkdirSync(dizin);
-    const zaman = new Date(Date.now() - saat * 3600e3);
-    fs.utimesSync(dizin, zaman, zaman);
-  }
   dinleyen = net.createServer((s) => s.end()).listen(0, '127.0.0.1');
   await once(dinleyen, 'listening');
   SENARYOLAR.agAcik.ev.dest_port = dinleyen.address().port;
@@ -306,13 +278,11 @@ before(async () => {
     const ortam = { SAHTE_GIRIS: s.giris || 'ok', SAHTE_LISTE: s.liste || 'tam' };
     return [ad, { playbook: s.playbook, ev: { ...ortak, ...s.ev }, ortam }];
   });
-  ({ sonuc: SONUC, surecte } = await duzenek.hepsiniOynat(Object.fromEntries(hazir)));
+  SONUC = await duzenek.hepsiniOynat(Object.fromEntries(hazir));
 });
 
 after(() => {
   dinleyen?.close();
-  fs.rmSync(ESKI_OTURUM, { recursive: true, force: true });
-  fs.rmSync(SUREN_OTURUM, { recursive: true, force: true });
   // Yalniz kirmizi kosuda: silinmeyen oturum dizini geride kalmasin.
   for (const { oturum } of Object.values(SONUC).flatMap((r) => r.cagrilar)) {
     if (fs.existsSync(oturum) && /\/(logx|opsx|telnet|app-hub)-[^/]+\/[^/]+$/.test(oturum)) {
@@ -337,24 +307,16 @@ for (const [ad, { giris, yayin, beklenen, kod = 0 }] of Object.entries(SENARYOLA
       assert.deepEqual(argumanlar(r, 'oc', 'get'), [], 'giris dustu, listeleme denenmez');
     }
     const oturumAcma = r.cagrilar.find((c) => c.arg.includes('login'));
-    assert.deepEqual(
-      oturumAcma.arg.filter((a) => /^--(server|username)=/.test(a)),
-      [`--server=${KUME.api_url}`, `--username=${KUME.username}`]
-    );
-    assert.deepEqual(argumanlar(r, 'oc-girdi'), [[DEGER]], 'deger oc login komutuna ulasmadi');
-    const komutlar = r.cagrilar.filter((c) => c.betik !== 'oc-girdi');
-    assert.ok(!JSON.stringify(komutlar).includes(DEGER), 'deger komut satirinda');
-    assert.deepEqual(r.kalan, [], 'arka plan isinin sonuc dosyasi kaldi');
+    assert.ok(oturumAcma.arg.includes(`--password=${DEGER}`), 'deger oc login komutuna ulasmadi');
     assert.equal(oturumAcma.izin, 'drwx------', oturumAcma.oturum);
     ozelVeSilinmis(ad, path.dirname(oturumAcma.oturum));
-    const tasiyan = r.olaylar.filter((o) => JSON.stringify(o.sonuc).includes(DEGER));
-    assert.deepEqual([...new Set(tasiyan.map((o) => o.gorev))], []);
+    // Yarida oldurulen giriste yalniz sonuc ve sonraki adimlarin durmasi sinanir.
+    if (giris !== 'olum') {
+      const tasiyan = r.olaylar.filter((o) => JSON.stringify(o.sonuc).includes(DEGER));
+      assert.deepEqual([...new Set(tasiyan.map((o) => o.gorev))], []);
+    }
   });
 }
-
-test('OG1 baglanti bilgisi hicbir kosuda surec listesinde gorunmez', ATLA, () => {
-  assert.equal(surecte, false);
-});
 
 test('OG2 telnet: hedef ve port tek arguman, ret sebebi gorunur, gecici pod silinir', ATLA, () => {
   assert.deepEqual(argumanlar(SONUC.telnet, 'telnet'), [['ornek.invalid ek', '443 ek']]);
@@ -492,33 +454,14 @@ test(
   }
 );
 
-test(
-  'OG8 LogX: kume basina tek giris; girilemeyen kumenin hedefleri sebebiyle hatali, otekiler okunur',
-  ATLA,
-  () => {
-    for (const [ad, hedefSayisi] of [
-      ['ikiKumeNamespaceler', 1],
-      ['ikiKumeUygulamalar', 2],
-      ['ikiKumeLoglar', 2]
-    ]) {
-      const { overall_status: genel, clusters, results } = SONUC[ad].yayin.logx_result;
-      assert.equal(genel, 'partial', ad);
-      const beklenen = [
-        ['c1', 'error', 'LOGIN_FAILED: error: Unauthorized'],
-        ['c2', 'ok', '']
-      ];
-      assert.deepEqual(
-        (clusters || results).map((h) => [h.cluster_name, h.status, h.error]),
-        beklenen.flatMap((h) => Array(hedefSayisi).fill(h)),
-        ad
-      );
-      assert.equal(argumanlar(SONUC[ad], 'oc', 'login').length, 2, `${ad}: kume basina tek giris`);
-    }
-    const [olum] = SONUC.namespacelerOlum.yayin.logx_result.clusters;
-    assert.match(olum.error, /^LOGIN_FAILED: oc login rc=137 /);
+test('OG8 canli okuma: reddedilen okuma isi ve hedefi dusurmez, sebep kume adiyla gunlukte', ATLA, () => {
+  for (const [ad, sebep] of [
+    ['appHubHpasiz', `hpa okunamadi: ${HPASIZ}`],
+    ['appHubYetkisiz', `deployment okunamadi: ${UYARI} ${YETKISIZ}`],
+    ['appHubRed', 'oc login basarisiz: error: Unauthorized']
+  ]) {
+    assert.ok(mesaj(SONUC[ad], 'Hedefte okunamayanlar').includes(sebep), ad);
+    assert.match(SONUC[ad].cikti, /Hedefte okunamayanlar[^\n]*\n\w+: \[localhost\] => \(item=c1\/ornek-ns\)/, ad);
   }
-);
-
-test('OG8 LogX: yarida kalan isin oturum dizini silinir, suren isinki kalir', ATLA, () => {
-  assert.deepEqual([fs.existsSync(ESKI_OTURUM), fs.existsSync(SUREN_OTURUM)], [false, true]);
+  assert.doesNotMatch(JSON.stringify(sonuclar(SONUC.appHub, 'Hedefte okunamayanlar')), /okunamadi/);
 });

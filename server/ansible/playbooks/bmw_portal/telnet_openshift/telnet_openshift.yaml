@@ -356,14 +356,11 @@
         # PAROLA yalnız BU görevde geçiyor; `no_log` sadece burada. Diğer adımların hataları
         # AWX çıktısında OKUNABİLİR kalır (eskiden tek görev olduğu için hepsi "censored"di).
         - name: "--- [Task] Login to each cluster (isolated KUBECONFIG) ---"
-          ansible.builtin.shell:
-            # Parola betiğe STDIN'den gelir, `oc login`e de öyle gider: görev metninde ve komut satırında yer almaz.
-            cmd: |
-              IFS= read -r parola
-              printf '%s\n' "${parola}" | oc login \
-                --server={{ item.url | quote }} \
-                --username={{ item.username | quote }}
-            stdin: "{{ item.password }}"
+          ansible.builtin.shell: |
+            oc login \
+              --server={{ item.url | quote }} \
+              --username={{ item.username | quote }} \
+              --password={{ item.password | quote }}
           environment:
             KUBECONFIG: "{{ telnet_birimler[birim_no].kubeconfig }}"
           loop: "{{ telnet_units }}"

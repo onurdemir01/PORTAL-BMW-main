@@ -3,9 +3,8 @@
 #
 # SALT OKUNUR: yalniz `oc login` + `oc get`. Hicbir nesneye yazmaz, scale / rollout yapmaz.
 #
-# Parola STDIN'den okunur ve `oc login`e stdin'den verilir: komut satirinda ve ortamda yer almaz.
-# Girdi (ortam degiskeni):
-#   OC_BIN  oc ikilisi          OCP_URL  API adresi       OCP_USER  kullanici
+# Girdi (ortam degiskeni; komut satirina SIR konmaz):
+#   OC_BIN  oc ikilisi          OCP_URL  API adresi       OCP_USER / OCP_PASS  kimlik
 #   NS      namespace           APP      nesne adi (Openshift_Inventory.application)
 #   KUBECONFIG  kosuya ozel 0700 dizindeki gecici dosya (dizini cagiran olusturur ve siler)
 #
@@ -27,7 +26,6 @@
 set -u
 export LC_ALL=C
 
-IFS= read -r OCP_PASS || true
 : "${OC_BIN:?}" "${NS:?}" "${APP:?}" "${KUBECONFIG:?}"
 
 err() { printf 'ERR\t%s\n' "$*" | tr -d '\r' | head -c 600; echo; }
@@ -39,12 +37,12 @@ if [[ ! "$KUBECONFIG" =~ ^/tmp/app-hub-[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.kubeconf
 if [[ -z "${OCP_URL:-}" ]]; then err "Cluster icin API adresi / kimlik bilgisi cozulemedi."; exit 3; fi
 
 HATA="$KUBECONFIG.hata"
-OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>"$HATA" <"${OC_IN:-/dev/null}"; }
+OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>"$HATA" </dev/null; }
 temizle() { rm -f -- "$HATA" "$KUBECONFIG"; }
 trap temizle EXIT
 trap 'exit 143' TERM INT
 
-if ! printf '%s\n' "$OCP_PASS" | OC_IN=/dev/stdin OC login --server="$OCP_URL" --username="${OCP_USER:-}" \
+if ! OC login --server="$OCP_URL" --username="${OCP_USER:-}" --password="${OCP_PASS:-}" \
      --insecure-skip-tls-verify=true >/dev/null; then
   err "oc login basarisiz: $(head -c 300 "$HATA" | tr '\n\t' '  ')"
   exit 4
@@ -92,9 +90,10 @@ OBJ_TPL='OBJ	{{.kind}}	{{.metadata.name}}	{{if .spec.replicas}}{{.spec.replicas}
 {{end}}SEL	{{with .spec.selector}}{{if .matchLabels}}{{range $k, $v := .matchLabels}}{{$k}}={{$v}},{{end}}{{else}}{{range $k, $v := .}}{{$k}}={{$v}},{{end}}{{end}}{{end}}
 '
 
+# Bir okumanin reddedilmesi hedefi dusurmez: kullanicinin izinleri cluster'dan cluster'a degisir.
 obj=0
 sel=''
-had_error=0
+okunamayan=()
 for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
   out=$(OC get "$kind" "$APP" -n "$NS" --ignore-not-found -o go-template="$OBJ_TPL")
   rc=$?
@@ -103,8 +102,7 @@ for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
     if [[ "$kind" == rollouts.argoproj.io || "$kind" == deploymentconfig ]] && grep -qiE "the server doesn't have a resource type|no matches for kind|could not find the requested resource" "$HATA"; then
       note "$kind bu cluster'da tanimli degil"
     else
-      err "$kind okunamadi: $msg"
-      had_error=1
+      okunamayan+=("$kind okunamadi: $msg")
     fi
     continue
   fi
@@ -132,7 +130,12 @@ for kind in deployment deploymentconfig statefulset rollouts.argoproj.io; do
   done <<< "$out"
 done
 
-if [[ $obj -eq 0 ]]; then
+# Uygulama baska bir turde bulunduysa okunamayan tur yalniz nottur; hicbirinde bulunamadiysa "yok" denemez.
+if [[ ${#okunamayan[@]} -gt 0 ]]; then
+  yaz=note
+  [[ $obj -eq 0 ]] && yaz=err
+  for m in "${okunamayan[@]}"; do "$yaz" "$m"; done
+elif [[ $obj -eq 0 ]]; then
   note "Bu namespace'te $APP adli deployment / deploymentconfig / statefulset / rollout yok"
 fi
 
@@ -143,7 +146,6 @@ if [[ -n "$sel" ]]; then
   pout=$(OC get pods -n "$NS" -l "$sel" -o go-template="$POD_TPL")
   if [[ $? -ne 0 ]]; then
     err "pod listesi okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
-    had_error=1
   else
     while IFS= read -r line; do
       [[ "$line" == POD$'\t'* ]] || continue
@@ -161,12 +163,10 @@ hpa=$(OC get hpa -n "$NS" -o go-template='{{range .items}}{{if eq .spec.scaleTar
 {{end}}{{end}}')
 hpa_rc=$?
 if [[ $hpa_rc -ne 0 ]]; then
-  err "hpa okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
-  had_error=1
+  note "hpa okunamadi: $(head -c 200 "$HATA" | tr '\n\t' '  ')"
 elif [[ -n "$hpa" ]]; then
   printf '%s\n' "$hpa"
 fi
 
 printf 'END\t%s\t%s\n' "$obj" "$pods"
-[[ $had_error -eq 0 ]] || exit 5
 exit 0

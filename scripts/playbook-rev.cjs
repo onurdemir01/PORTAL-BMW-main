@@ -11,8 +11,6 @@
 // ile play 1'de yayinlar; portal gelen degeri bu manifest'le karsilastirir ve
 // uyusmuyorsa (ya da HIC gelmiyorsa) kullaniciya "AWX'teki kopya eski" der.
 //
-// ScaleX paketinin kimligi (PACKAGE_MANIFEST: surum + klasordeki butun dosyalarin ozeti) de buradan yenilenir.
-//
 //   npm run playbook:rev            damgalari ve manifest'i GUNCELLER
 //   npm run playbook:rev -- --check  guncel mi diye BAKAR (yazmaz, kod 1 doner)
 'use strict';
@@ -22,7 +20,6 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const { AWX_TREE, PLAYBOOKS } = require('../server/ansible/paths.cjs');
-const { varsayilanSira } = require('../server/util/siralama.cjs');
 
 const MANIFEST = path.join(__dirname, '..', 'server', 'ansible', 'playbook-revisions.json');
 // YALNIZCA HEX damga satirini yakalar.
@@ -34,8 +31,6 @@ const MANIFEST = path.join(__dirname, '..', 'server', 'ansible', 'playbook-revis
 // Bosluk yalniz satir ici ([ \t]): `\s*` cok satirli kipte satir sonlarini da yutar, geri izlemede
 // karesel (Sonar S8786); damgali dosyalarda sonuc ayni.
 const STAMP_RE = /^([ \t]*)logx_playbook_revision:[ \t]*"[0-9a-f]*"[ \t]*$/gm;
-
-const sha256 = (veri) => crypto.createHash('sha256').update(veri).digest('hex');
 
 /** Damgalanan playbook'lar: AWX'te kosan ve portalin sonucunu okudugu olanlar. */
 const STAMPED = [
@@ -51,28 +46,9 @@ const STAMPED = [
  * Bu yuzden hash alinmadan once tum damga satirlari NOTRLENIR.
  */
 function contentHash(src) {
-  return sha256(src.replace(STAMP_RE, '$1logx_playbook_revision: ""'));
+  const normalized = src.replace(STAMP_RE, '$1logx_playbook_revision: ""');
+  return crypto.createHash('sha256').update(normalized, 'utf8').digest('hex');
 }
-
-const SCALEX = path.join(AWX_TREE, 'scalex', 'scalex_app');
-const SCALEX_MANIFEST = path.join(SCALEX, 'PACKAGE_MANIFEST');
-// Kume katalogu yalniz AWX'te durur, paketin parcasi degildir.
-const SCALEX_DISI = new Set(['PACKAGE_MANIFEST', 'openshift_inventory_scalex.yaml']);
-
-/** ScaleX paketinin manifest satirlari. Ozetin kabuktaki karsiligi PACKAGE_MANIFEST'in basinda yazar. */
-function scalexKimligi() {
-  const dosyalar = fs
-    .readdirSync(SCALEX, { recursive: true, withFileTypes: true })
-    .filter((d) => d.isFile() && !SCALEX_DISI.has(d.name))
-    .map((d) => path.relative(SCALEX, path.join(d.parentPath, d.name)).split(path.sep).join('/'))
-    .sort(varsayilanSira);
-  const ozetler = dosyalar.map((ad) => `${sha256(fs.readFileSync(path.join(SCALEX, ad)))}  ./${ad}\n`);
-  const surum = fs.readFileSync(path.join(SCALEX, 'VERSION'), 'utf8').trim();
-  return `version=${surum}\npackage_sha256=${sha256(ozetler.join(''))}\n`;
-}
-
-const scalexManifesti = () => fs.readFileSync(SCALEX_MANIFEST, 'utf8');
-const scalexGuncel = () => scalexManifesti().endsWith(`\n${scalexKimligi()}`);
 
 function computeAll() {
   const out = {};
@@ -128,14 +104,6 @@ function main() {
     fs.writeFileSync(MANIFEST, JSON.stringify(finalManifest, null, 2) + '\n');
   }
 
-  if (!scalexGuncel()) {
-    stale.push('scalex/scalex_app/PACKAGE_MANIFEST');
-    if (!check) {
-      const aciklama = scalexManifesti().replace(/^\w+=.*\n?/gm, '');
-      fs.writeFileSync(SCALEX_MANIFEST, aciklama + scalexKimligi());
-    }
-  }
-
   if (check) {
     if (stale.length) {
       console.error(
@@ -165,4 +133,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { contentHash, computeAll, scalexGuncel, STAMPED, MANIFEST, STAMP_RE };
+module.exports = { contentHash, computeAll, STAMPED, MANIFEST, STAMP_RE };

@@ -56,7 +56,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "b396584ec8"
+    logx_playbook_revision: "6f31a8efbd"
     logx_bastions: >-
       {{
         (terminal_hosts | default([]) | union([terminal_host | default('')]))
@@ -187,8 +187,6 @@
       - /bin/oc
       - /usr/local/bin/oc
       - /usr/bin/oc
-    # Arka plan islerinin sonuc dosyalari oturum dizininde durur ve onunla birlikte silinir.
-    ansible_async_dir: "{{ (logx_oturum | default({})).stdout | default('~/.ansible_async', true) }}"
     oc_probe_paths: >-
       {{
         (([oc_binary] if (oc_binary | default('') | trim | length > 0) else [])
@@ -465,6 +463,9 @@
               {{
                 scan_targets + [{
                   'cluster_name': item.0.cluster_name,
+                  'url': item.0.url,
+                  'username': item.0.username,
+                  'password': item.0.password,
                   'namespace': item.1
                 }]
               }}
@@ -520,55 +521,31 @@
               PATH aramasi (command -v oc) da sonucsuz kaldi.
           when: oc_bin | length == 0
 
-        # HER CLUSTER'A BIR KEZ GIRILIR; asagidaki isler <dizin>/<sira> oturum dosyasini paylasir (sira =
-        # resolved_clusters sirasi). Baglanti bilgisi betige STDIN'den (cluster basina uc satir), parola `oc login`e
-        # yine stdin'den gider: gorev metninde, komut satirinda ve arka plan isinin sonuc dosyasinda yer almaz.
-        # Girilemeyen cluster'in sebebi <dizin>/<sira>.hata dosyasindadir. Arka plan islerinin sonuc dosyalari da bu
-        # dizindedir (ansible_async_dir); dizin sonda silinir, yarida kesilen (iptal) isten kalani 3 saat sonra buradan.
-        - name: "Open one session per cluster"
-          ansible.builtin.shell:
-            cmd: |
-              umask 077
-              find /tmp/ -maxdepth 1 -type d -name 'logx-oturum.*' -user "$(id -un)" -mmin +180 -exec rm -rf {} + 2>/dev/null
-              dizin="$(mktemp -d /tmp/logx-oturum.XXXXXXXXXX)" || { cat >/dev/null; exit 1; }
-              printf '%s\n' "${dizin}"
-              giris() {
-                printf '%s\n' "$4" | KUBECONFIG="${dizin}/$1.yeni" timeout -k 5 60 "{{ oc_bin }}" login \
-                  --server="$2" --username="$3" --insecure-skip-tls-verify=true >/dev/null 2>"${dizin}/$1.hata"
-                rc=$?
-                if [ "${rc}" -eq 0 ]; then
-                  mv "${dizin}/$1.yeni" "${dizin}/$1"
-                elif [ ! -s "${dizin}/$1.hata" ]; then
-                  echo "oc login rc=${rc} (124: 60 saniyede yanit yok)" >"${dizin}/$1.hata"
-                fi
-              }
-              sira=0
-              while IFS= read -r url && IFS= read -r kullanici && IFS= read -r parola; do
-                giris "${sira}" "${url}" "${kullanici}" "${parola}" &
-                sira=$((sira + 1))
-              done
-              wait
-            executable: /bin/bash
-            stdin: "{% for c in resolved_clusters %}{{ c.url }}\n{{ c.username }}\n{{ c.password }}\n{% endfor %}"
-            stdin_add_newline: false
-          register: logx_oturum
-          changed_when: false
-          no_log: true
-
         # jsonpath ciktisi: her satir "kind|name|replicas|image|podImage|labelApp|created".
         # --allow-missing-template-keys (varsayilan true) sayesinde olmayan alanlar BOS
         # gelir; Service/Route'ta replicas/image dogal olarak bostur.
-        - name: "List namespace objects in parallel"
+        - name: "Login and list namespace objects in parallel with isolated kubeconfigs"
           ansible.builtin.shell: |
             set -o pipefail
             umask 077
 
-            oturum={{ (logx_oturum.stdout ~ '/' ~ (resolved_clusters | map(attribute='cluster_name') | list).index(target.cluster_name)) | quote }}
-            if [ ! -f "${oturum}" ]; then
-              echo "LOGIN_FAILED: $(cat "${oturum}.hata")" >&2
+            session_dir="$(mktemp -d /tmp/logx-app.XXXXXXXXXX)" || exit 1
+            export KUBECONFIG="${session_dir}/config"
+
+            cleanup() {
+              rm -rf "${session_dir}"
+            }
+            trap cleanup EXIT
+
+            if ! login_err="$("{{ oc_bin }}" login \
+              --server={{ target.url | quote }} \
+              --username={{ target.username | quote }} \
+              --password={{ target.password | quote }} \
+              --insecure-skip-tls-verify=true \
+              2>&1 >/dev/null)"; then
+              echo "LOGIN_FAILED: ${login_err}" >&2
               exit 1
             fi
-            export KUBECONFIG="${oturum}"
 
             # DIKKAT: bu blok icindeki yorumlarda KESME ISARETI KULLANMAYIN. Ansible
             # argumanlari bolerken tek tirnaklari sayar; tek basina bir kesme isareti
@@ -579,16 +556,15 @@
             # BASARIYLA listelenmis tiplerin ciktisi da atilirdi. Betik bu yuzden 0 ile biter,
             # hata isaretli yazilir; asagida "satir geldi mi" olcutune bakilir. Kismi sonuc KAYBOLMAZ.
             # rc=0 ise liste eksiksizdir: stderr yalniz uyari tasir, satir yoksa namespace bostur.
-            exec 3>&1
             oc_rc=0
-            oc_err="$("{{ oc_bin }}" get {{ oc_object_kinds }} \
+            "{{ oc_bin }}" get {{ oc_object_kinds }} \
               -n {{ target.namespace | quote }} \
               --allow-missing-template-keys=true \
               -o jsonpath='{range .items[*]}{.kind}{"|"}{.metadata.name}{"|"}{.spec.replicas}{"|"}{.spec.template.spec.containers[0].image}{"|"}{.spec.containers[0].image}{"|"}{.metadata.labels.app}{"|"}{.metadata.creationTimestamp}{"\n"}{end}' \
-              2>&1 >&3)" || oc_rc=$?
+              2>"${session_dir}/err" || oc_rc=$?
 
             if [ "${oc_rc}" -ne 0 ]; then
-              echo "GET_FAILED oc get rc=${oc_rc}: ${oc_err}" >&2
+              echo "GET_FAILED oc get rc=${oc_rc}: $(cat "${session_dir}/err")" >&2
             fi
           args:
             executable: /bin/bash
@@ -691,15 +667,6 @@
           when: >-
             (item.cluster_name | default('')) not in
             (cluster_app_results | default([]) | map(attribute='cluster_name') | list)
-          changed_when: false
-
-      always:
-        - name: "Remove the cluster sessions"
-          ansible.builtin.file:
-            path: "{{ logx_oturum.stdout }}"
-            state: absent
-          when: logx_oturum.stdout | default('') | length > 0
-          failed_when: false
           changed_when: false
 
 

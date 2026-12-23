@@ -164,7 +164,6 @@ function kostur(senaryo, { runner = RUNNER, faz = 'precheck', modelEk = null } =
     env: {
       ...process.env,
       PATH: kabukPath(dir),
-      HOME: posixYol(dir),
       SAHTE_OC_MODEL: modelYolu,
       SAHTE_OC_LOG: log,
       SCALEX_PHASE: faz,
