@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { getPool, isAvailable, query, sql, poolStats } = require('./mssql.cjs');
 const { getRequestUser, getRequestRole } = require('../auth/index.cjs');
+const { istekJson } = require('../util/json-govde.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 // salt-okunur havuz tanimli degilse bu uyariyi SADECE BIR KEZ logla.
@@ -1485,7 +1486,7 @@ function initInventory(app) {
     let otherFilters = {};
     if (req.query.multiFilters) {
       try {
-        const parsed = JSON.parse(String(req.query.multiFilters));
+        const parsed = istekJson(req.query.multiFilters);
         if (parsed && typeof parsed === 'object') {
           otherFilters = parsed;
         }
@@ -1660,7 +1661,7 @@ function initInventory(app) {
     let filterGroup = null;
     if (req.query.filterGroup) {
       try {
-        filterGroup = JSON.parse(String(req.query.filterGroup));
+        filterGroup = istekJson(req.query.filterGroup);
       } catch {}
     }
 
@@ -1668,7 +1669,7 @@ function initInventory(app) {
     let multiFilters = {};
     if (req.query.multiFilters) {
       try {
-        multiFilters = JSON.parse(String(req.query.multiFilters));
+        multiFilters = istekJson(req.query.multiFilters);
       } catch {}
     }
 

@@ -30,6 +30,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const { istekJson } = require('../util/json-govde.cjs');
 const { kurumAyari, kurumAyariOnbellekSifirla } = require('../util/kurum-ayari.cjs');
 const {
   MAKS_DERINLIK,
@@ -70,6 +71,8 @@ class AyarHatasi extends Error {
     this.yollar = null;
   }
 }
+const derinlikHatasi = () =>
+  new AyarHatasi(400, 'derinlik', `İçerik en çok ${MAKS_DERINLIK} düzey iç içe olabilir.`);
 
 function dosyaYolu() {
   const ham = String(process.env[ENV_ADI] ?? '').trim();
@@ -98,11 +101,11 @@ const yedekDizini = (gercek) => path.join(path.dirname(gercek), `${path.basename
 
 /** JSON.parse hatasindan yalniz konum (mesaj icerikten parca alintilayabilir). */
 function jsonHataKonumu(e, metin) {
-  const m = /position (\d+)/.exec(String(e?.message || ''));
-  if (!m) {
+  const konum = e?.konum ?? /position (\d+)/.exec(String(e?.message || ''))?.[1];
+  if (konum === undefined) {
     return 'geçerli bir JSON değil';
   }
-  const once = metin.slice(0, Number(m[1])).split('\n');
+  const once = metin.slice(0, Number(konum)).split('\n');
   return `geçerli bir JSON değil (satır ${once.length}, sütun ${once.at(-1).length + 1})`;
 }
 
@@ -391,15 +394,17 @@ function govdeDogrula(b) {
   }
   let veri;
   try {
-    veri = JSON.parse(b.icerik);
+    veri = istekJson(b.icerik);
   } catch (e) {
-    throw new AyarHatasi(400, 'json', `İçerik ${jsonHataKonumu(e, b.icerik)}.`);
+    throw e.derin
+      ? derinlikHatasi()
+      : new AyarHatasi(400, 'json', `İçerik ${jsonHataKonumu(e, b.icerik)}.`);
   }
   if (!nesneMi(veri)) {
     throw new AyarHatasi(400, 'json', 'İçerik bir JSON nesnesi olmalı.');
   }
   if (derinlikAsildi(veri)) {
-    throw new AyarHatasi(400, 'derinlik', `İçerik en çok ${MAKS_DERINLIK} düzey iç içe olabilir.`);
+    throw derinlikHatasi();
   }
   return { buf, veri };
 }
