@@ -761,13 +761,21 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
     api.restoreCustomization.mockResolvedValueOnce({ ok: true });
     fireEvent.click(geriYukle());
     await waitFor(() => expect(api.surveySpecAdmin.mock.calls).toHaveLength(n + 1));
-    // Yeniden yuklemeden sonra gecmis kapali; yeniden acinca tekrar istenir (bu kez hata -> bos).
+    // Yeniden yuklemeden sonra gecmis kapali; yeniden acinca tekrar istenir. Okunamadi != yok: hata yazar.
     api.customizationHistory.mockRejectedValueOnce(new Error('x'));
     fireEvent.click(
       (
         (await screen.findByText(/Geçmiş sürümler/)).closest('details') as HTMLElement
       ).querySelector('summary') as HTMLElement
     );
+    expect(await screen.findByText('Geçmiş sürümler okunamadı')).toBeTruthy();
+    expect(screen.queryByText(/kayıtlı geçmiş yok/)).toBeNull();
+    api.customizationHistory.mockResolvedValueOnce({ ok: false, message: 'gecmis ucu dustu' });
+    fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
+    expect(await screen.findByText('gecmis ucu dustu')).toBeTruthy();
+    api.customizationHistory.mockResolvedValueOnce({ ok: true, items: [] });
+    fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
     expect(await screen.findByText(/Bu servis için kayıtlı geçmiş yok/)).toBeTruthy();
+    expect(screen.queryByText('Geçmiş sürümler okunamadı')).toBeNull();
   });
 });

@@ -144,17 +144,32 @@ describe('EnvanterDegisim', () => {
     await waitFor(() => expect(api.historyRuns.mock.calls).toHaveLength(n + 1));
   });
 
-  it('gecmis birikmedi: bos seri ve kosu yok; basarisiz yanitlar bos sayilir', async () => {
-    api.historySeries.mockResolvedValue({ ok: false, series: [] });
-    api.historyDiff.mockResolvedValue({ ok: false, added: [], removed: [], changed: [] });
-    api.historyRuns.mockResolvedValue({ ok: false, runs: [] });
+  it('gecmis birikmedi: bos seri ve kosu yok', async () => {
+    api.historySeries.mockResolvedValue({ ok: true, series: [] });
+    api.historyDiff.mockResolvedValue({ ok: true, added: [], removed: [], changed: [] });
+    api.historyRuns.mockResolvedValue({ ok: true, runs: [] });
     render(<EnvanterDegisim />);
     expect(await screen.findByText('Henüz geçmiş birikmedi.')).toBeTruthy();
-    expect(screen.queryByText('Gelen')).toBeNull();
     // Kosu yoksa saglik tablosu yine cizilir ama her hucre bos isareti tasir; sessiz liste yok.
     const satir = screen.getByText('Sunucular', { selector: 'td' }).closest('tr') as HTMLElement;
     expect(within(satir).getAllByText('—')).toHaveLength(4);
     expect(screen.queryByText('Sessiz tablolar')).toBeNull();
+  });
+
+  it('okunamayan parca "gecmis birikmedi" sayilmaz: sebep yazilir, okunan parcalar gorunur', async () => {
+    api.historyDiff.mockResolvedValueOnce({ ok: false, message: 'fark okunamadi' });
+    const { unmount } = render(<EnvanterDegisim />);
+    expect(await screen.findByText('fark okunamadi')).toBeTruthy();
+    expect(screen.getByText('en yüksek 120')).toBeTruthy();
+    expect(screen.queryByText('Gelen')).toBeNull();
+    unmount();
+    // Hepsi dustu: bos veri "birikmedi" diye sunulmaz.
+    for (const uc of [api.historySeries, api.historyDiff, api.historyRuns]) {
+      uc.mockResolvedValue({ ok: false });
+    }
+    render(<EnvanterDegisim />);
+    expect(await screen.findByText('Değişim verisi okunamadı.')).toBeTruthy();
+    expect(screen.queryByText('Henüz geçmiş birikmedi.')).toBeNull();
   });
 
   it('yukleme hatasi; tablo listesi hatasi; tablo yoksa yukleme biter', async () => {

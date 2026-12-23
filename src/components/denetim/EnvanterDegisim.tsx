@@ -143,6 +143,11 @@ export default function EnvanterDegisim() {
       setSeries(s.ok ? s.series : []);
       setDiff(d.ok ? d : null);
       setRuns(r.ok ? r.runs : []);
+      // OKUNAMADI != YOK: dusen parca "Henüz geçmiş birikmedi." diye gosterilmez.
+      const dusen = [s, d, r].find((x) => !x.ok);
+      if (dusen) {
+        setErr(dusen.message || 'Değişim verisi okunamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
