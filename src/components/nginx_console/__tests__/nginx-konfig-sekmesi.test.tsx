@@ -20,6 +20,7 @@
 //   NK17 kaynak notu dogrudan acilista da "son tarama" yazar; liste okunmadan "tarama kaydi yok" denmez
 //   NK18 yayin bitince: baska dosyaya gecildiyse acik dosya kalir; ayni dosyada yazmaya devam edildiyse taslak kalir
 //   NK19 Degisiklikler sekmesi: okunamayan liste "Kayıt yok." demez; suzgec degisince eski yanit yazilmaz
+//   NK20 publish penceresi: karsilastirma okunamazsa sebep yazilir; bu arada baska yer secilirse pencere acilmaz
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -121,6 +122,7 @@ const YUK = Array.from({ length: 21 }, (_, i) =>
 );
 
 const DOSYA = '/usr/nginx/conf.d/application-confs/odeme.conf';
+const NGINX_CONF = '/usr/nginx/conf/nginx.conf';
 const SHA = 'aaaaaaaaaa111111';
 const SHA_ESKI = 'bbbbbbbbbb222222';
 const SHA_ILK = 'cccccccccc333333';
@@ -592,7 +594,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.queryByText("değişti — push'lanmadı")).toBeNull();
   });
 
-  it('NK19 publish penceresi: karşılaştırma okunamazsa önceki sonuç kalmaz, sebep yazılır, tekrar denenir', async () => {
+  it('NK20 publish penceresi: karşılaştırma okunamazsa önceki sonuç kalmaz, sebep yazılır, tekrar denenir', async () => {
     const satirlar = {
       ok: true,
       path: DOSYA,
@@ -631,6 +633,40 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
     await waitFor(() => expect(ikinci(onay)).toBe('ORNGXP02farklı'));
     expect(within(onay).queryByTestId('yayin-karsilastirma-hatasi')).toBeNull();
+  });
+
+  it('NK20b publish penceresi: karşılaştırma sürerken başka dosya ya da sunucu seçilirse açılmaz', async () => {
+    let coz: (v: unknown) => void = () => {};
+    const yayinla = () => {
+      api.compare.mockImplementationOnce(() => new Promise((r) => (coz = r)));
+      yaz(ICERIK2);
+      fireEvent.click(dugme('Yayınla (Publish)'));
+    };
+    const yanitGelir = () =>
+      act(async () => coz({ ok: true, path: DOSYA, variants: 1, rows: [] }) as undefined);
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: `${h} ${p}` })
+    );
+    const acilir = (h: string, p: string) =>
+      waitFor(() => expect(editor().value).toBe(`${h} ${p}`));
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    fireEvent.click(await screen.findByRole('button', { name: /^application-confs/ }));
+    fireEvent.click(dugme(/^odeme\.conf/));
+    await acilir('ORNGXP01', DOSYA);
+    yayinla();
+    fireEvent.click(dugme(/^nginx\.conf/));
+    await acilir('ORNGXP01', NGINX_CONF);
+    await yanitGelir();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Baska sunucuda ayni yol: hedef sunucu eskisi olarak kalmasin.
+    yayinla();
+    await sunucuSec('ORNGXP02');
+    fireEvent.click(await screen.findByRole('button', { name: /^nginx\.conf/ }));
+    await acilir('ORNGXP02', NGINX_CONF);
+    await yanitGelir();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('NK5 publish hataları: ön kontrol çakışması (force), başlatılamadı, ağ hatası, büyük dosya farkı', async () => {
@@ -879,6 +915,52 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('NK6b yeni dosya: okunamayan kaynak seçili kalmaz ve yazılır, geç gelen eski yanıt atılır', async () => {
+    let coz: (v: unknown) => void = () => {};
+    const gecik = () => new Promise((r) => (coz = r));
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await screen.findByRole('button', { name: /^nginx\.conf/ });
+    fireEvent.click(dugme('Yeni dosya'));
+    const p = pencere('ORNGXP01 · yeni konfigürasyon dosyası');
+    const [kaynak, kaynakDosya] = within(p).getAllByRole('combobox') as HTMLSelectElement[];
+    const metin = within(p).getByPlaceholderText(/içerik/) as HTMLTextAreaElement;
+    const hata = () => within(p).queryByTestId('kaynak-okunamadi')?.textContent ?? null;
+    const sec = (kutu: HTMLSelectElement, value: string) =>
+      act(async () => {
+        fireEvent.change(kutu, { target: { value } });
+      });
+
+    api.tree.mockRejectedValueOnce(new Error('ağ yok'));
+    await sec(kaynak, 'ORNGXT05');
+    expect(hata()).toBe('Kaynak okunamadı: içerik değişmediağ yok');
+    expect(kaynak.value).toBe('');
+    api.tree.mockImplementationOnce(gecik);
+    await sec(kaynak, 'ORNGXP04');
+    expect(hata()).toBeNull();
+    await sec(kaynak, 'ORNGXT05');
+    expect(kaynakDosya.disabled).toBe(false);
+    await act(async () => coz({ ok: false, message: 'geç gelen' }) as undefined);
+    expect([hata(), kaynak.value, kaynakDosya.disabled]).toEqual([null, 'ORNGXT05', false]);
+
+    api.file.mockImplementationOnce(gecik);
+    await sec(kaynakDosya, NGINX_CONF);
+    await sec(kaynakDosya, DOSYA);
+    expect(metin.value).toBe(ICERIK);
+    await act(async () => coz(dosya({ path: NGINX_CONF, content: 'geç gelen' })) as undefined);
+    expect([metin.value, kaynakDosya.value]).toEqual([ICERIK, DOSYA]);
+    api.file.mockResolvedValueOnce({ ...dosya(), ok: false, message: 'dökümde yok' });
+    await sec(kaynakDosya, NGINX_CONF);
+    expect(hata()).toContain('dökümde yok');
+    expect([metin.value, kaynakDosya.value]).toEqual([ICERIK, '']);
+    api.file.mockResolvedValueOnce({ ...dosya(), content: null, tooLarge: true });
+    await sec(kaynakDosya, NGINX_CONF);
+    expect(hata()).toContain('512 KB üstü');
+    await sec(kaynak, '');
+    expect([hata(), kaynakDosya.disabled]).toEqual([null, true]);
+  });
+
   it('NK7 diğer sunucularda: karşılaştırma penceresi; okunamazsa bildirilir', async () => {
     await ac();
     grupAc('WEBFORMS');
@@ -1024,6 +1106,62 @@ describe('Nginx Hub › Konfigürasyon', () => {
     );
     expect(screen.queryByText('Portal publish')).toBeNull();
     expect(screen.getByText("değişti — push'lanmadı")).toBeTruthy();
+  });
+
+  it('NK8c geç gelen sürüm başka dosyanın taslağına, geç gelen fark başka seçimin altına yazılmaz', async () => {
+    api.history.mockResolvedValue({
+      ok: true,
+      versions: [
+        surum({ id: 2, oldSha256: SHA_ESKI, newSha256: SHA, hasOld: true, hasNew: true }),
+        surum({ id: 1, oldSha256: SHA_ILK, newSha256: SHA_ESKI, hasOld: true, hasNew: true })
+      ]
+    });
+    let coz: (v: unknown) => void = () => {};
+    const gecik = () => new Promise((r) => (coz = r));
+    api.blob.mockImplementation((sha: string) =>
+      sha === SHA_ILK
+        ? gecik()
+        : Promise.resolve({ ok: true, sha256: sha, content: sha === SHA ? ICERIK : ICERIK2 })
+    );
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await dosyaAc();
+    fireEvent.click(dugme('Geçmiş'));
+    const farklar = await screen.findAllByRole('button', { name: 'fark' });
+    fireEvent.click(farklar[1]);
+    await waitFor(() => expect(api.blob).toHaveBeenCalledWith(SHA_ILK));
+    fireEvent.click(farklar[0]);
+    expect(await screen.findByText('+ listen 80;')).toBeTruthy();
+    await act(async () => coz({ ok: true, sha256: SHA_ILK, content: 'geç gelen' }) as undefined);
+    expect(screen.queryByText('- geç gelen')).toBeNull();
+    expect(screen.getByText('+ listen 80;')).toBeTruthy();
+
+    api.blob.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.click(dugme('bu sürüme dön'));
+    await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('ağ yok'));
+    api.blob.mockImplementationOnce(gecik);
+    fireEvent.click(dugme('bu sürüme dön'));
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: 'başka dosya' })
+    );
+    fireEvent.click(dugme(/^nginx\.conf/));
+    await waitFor(() => expect(editor().value).toBe('başka dosya'));
+    await act(async () => coz({ ok: true, sha256: SHA_ESKI, content: ICERIK2 }) as undefined);
+    expect(editor().value).toBe('başka dosya');
+    // Baska sunucudaki ayni yol da baska dosyadir.
+    fireEvent.click(dugme('Geçmiş'));
+    api.blob.mockImplementationOnce(gecik);
+    fireEvent.click(await screen.findByRole('button', { name: 'bu sürüme dön' }));
+    await sunucuSec('ORNGXP02');
+    api.file.mockResolvedValue(
+      dosya({ host: 'ORNGXP02', path: NGINX_CONF, content: 'öteki sunucu' })
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^nginx\.conf/ }));
+    await waitFor(() => expect(editor().value).toBe('öteki sunucu'));
+    await act(async () => coz({ ok: true, sha256: SHA_ESKI, content: ICERIK2 }) as undefined);
+    expect(editor().value).toBe('öteki sunucu');
+    expect(api.toast.success).not.toHaveBeenCalled();
   });
 
   it('NK8b geçmiş boş, okunamadı (yetki / sunucu) ve ağ hatası', async () => {

@@ -19,6 +19,7 @@ const vh = (host: string, ip: string, site: string) => ({
   product: 'IHS',
   site
 });
+const PENDIK_VIP = '10.9.9.9';
 const DATA: WebAppResult = {
   ok: true,
   source: 'mw',
@@ -64,13 +65,13 @@ describe('Web-App DNS -> LB VIP', () => {
       ok: true,
       sonuc: {
         'dmz|crm.odmz.invalid': {
-          Pendik: { ips: ['10.9.9.9'], dnsSunucusu: '192.0.2.22' },
+          Pendik: { ips: [PENDIK_VIP], dnsSunucusu: '192.0.2.22' },
           Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' }
         }
       }
     });
     render(<WebApp />);
-    expect(await screen.findAllByText('10.9.9.9')).toHaveLength(2);
+    expect(await screen.findAllByText(PENDIK_VIP)).toHaveLength(2);
     expect(screen.getAllByText('20.9.9.9')).toHaveLength(1);
     expect(screen.getAllByText('VIP · 2 üye')).toHaveLength(2);
     expect(screen.getByText('VIP · 1 üye')).toBeInTheDocument();
@@ -99,7 +100,7 @@ describe('Web-App DNS -> LB VIP', () => {
       .mockRejectedValueOnce(new Error('ağ yok'))
       .mockResolvedValue({
         ok: true,
-        sonuc: { 'dmz|crm.odmz.invalid': { Pendik: { ips: ['10.9.9.9'] } } }
+        sonuc: { 'dmz|crm.odmz.invalid': { Pendik: { ips: [PENDIK_VIP] } } }
       });
     render(<WebApp />);
     const kutu = await screen.findByTestId('dns-okunamadi');
@@ -107,7 +108,7 @@ describe('Web-App DNS -> LB VIP', () => {
     fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
     await waitFor(() => expect(kutu).toHaveTextContent('ağ yok'));
     fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
-    expect(await screen.findAllByText('10.9.9.9')).toHaveLength(2);
+    expect(await screen.findAllByText(PENDIK_VIP)).toHaveLength(2);
     expect(screen.queryByTestId('dns-okunamadi')).toBeNull();
   });
 });

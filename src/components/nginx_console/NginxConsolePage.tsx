@@ -772,33 +772,43 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   };
 
   // Onay penceresi acilirken: hedef = acik sunucu; ayni servisin diger sunucularinda bu dosya var mi/sha ne?
+  // Donus false: bu arada baska sunucu ya da dosya secildi, sonuc ona ait degil.
   const pubKarsilastir = async (sunucu: string) => {
+    const yol = acikYol;
     const group = hosts
       .filter((h) => h.dumpedAt && groupKey(h) === groupKey(curHost))
       .map((h) => h.host);
-    // Onceki dosyanin aynı / farklı bilgisi bu dosyaya tasinmaz.
-    setPubShas({});
     setPubHata(null);
+    let shalar: typeof pubShas = {};
+    let hata: string | null = null;
     try {
-      const r = await nginxConsoleApi.compare(acikYol, group.length ? group : [sunucu]);
+      const r = await nginxConsoleApi.compare(yol, group.length ? group : [sunucu]);
       if (r.ok) {
-        setPubShas(
-          Object.fromEntries(r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }]))
+        shalar = Object.fromEntries(
+          r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }])
         );
       } else {
-        setPubHata(r.message || 'Sunucu hatası.');
+        hata = r.message || 'Sunucu hatası.';
       }
     } catch (e: unknown) {
-      setPubHata(e instanceof Error ? e.message : String(e));
+      hata = e instanceof Error ? e.message : String(e);
     }
+    if (curRef.current !== sunucu || acikYolRef.current !== yol) {
+      return false;
+    }
+    // Okunamadiysa bos yazilir: onceki dosyanin aynı / farklı bilgisi bu dosyaya tasinmaz.
+    setPubShas(shalar);
+    setPubHata(hata);
+    return true;
   };
   const openConfirm = async () => {
     if (!cur) {
       return;
     }
     setPubHosts(new Set([cur]));
-    await pubKarsilastir(cur);
-    setConfirm(true);
+    if (await pubKarsilastir(cur)) {
+      setConfirm(true);
+    }
   };
 
   const doPush = async (force = false) => {
@@ -1337,6 +1347,9 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                   currentSha={file.sha256}
                   isAdmin={isAdmin}
                   onRestore={(content) => {
+                    if (curRef.current !== cur || acikYolRef.current !== file.path) {
+                      return;
+                    }
                     setDraft(content);
                     setHistOpen(false);
                     toast.success('Sürüm editöre alındı — yayınlamak için "Yayınla (Publish)".');
@@ -1635,13 +1648,51 @@ function NewFileModalBody({
   const [srcTree, setSrcTree] = useState<NcTree | null>(null);
   const [srcPath, setSrcPath] = useState('');
   const [content, setContent] = useState('');
+  const [srcHata, setSrcHata] = useState('');
+  const srcSira = useRef(0);
+  // Kaynak secimi yalniz okunani gosterir: gec gelen eski yanit atilir; okunamayan kaynak secili kalmaz, sebebi yazilir.
+  const kaynakOku = async <T extends { ok: boolean; message?: string }>(
+    istek: Promise<T> | null
+  ) => {
+    const sira = ++srcSira.current;
+    setSrcHata('');
+    let yanit: T | null = null;
+    let hata = 'Sunucu hatası.';
+    try {
+      yanit = await istek;
+      hata = yanit?.message || hata;
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (!istek || srcSira.current !== sira) {
+      return { gecerli: false, yanit: null };
+    }
+    setSrcHata(yanit?.ok ? '' : hata);
+    return { gecerli: true, yanit: yanit?.ok ? yanit : null };
+  };
   const handleSrcHostChange = async (nextHost: string) => {
     setSrcHost(nextHost);
-    if (!nextHost) {
-      setSrcTree(null);
+    setSrcPath('');
+    setSrcTree(null);
+    const { gecerli, yanit } = await kaynakOku(nextHost ? nginxConsoleApi.tree(nextHost) : null);
+    if (gecerli) {
+      setSrcTree(yanit);
+      setSrcHost(yanit ? nextHost : '');
+    }
+  };
+  const handleSrcPathChange = async (yol: string) => {
+    setSrcPath(yol);
+    const { gecerli, yanit } = await kaynakOku(yol ? nginxConsoleApi.file(srcHost, yol) : null);
+    if (!gecerli) {
       return;
     }
-    setSrcTree(await nginxConsoleApi.tree(nextHost));
+    if (yanit?.content == null) {
+      setSrcPath('');
+      setSrcHata((h) => h || 'İçerik dökümde yok (512 KB üstü).');
+      return;
+    }
+    setContent(yanit.content);
+    setP((eski) => (eski.endsWith('/') ? eski + yol.split('/').pop() : eski));
   };
   const srcFiles = useMemo(() => {
     const out: string[] = [];
@@ -1720,17 +1771,8 @@ function NewFileModalBody({
             <select
               value={srcPath}
               disabled={!srcFiles.length}
-              onChange={async (e) => {
-                setSrcPath(e.target.value);
-                if (e.target.value && srcHost) {
-                  const f = await nginxConsoleApi.file(srcHost, e.target.value);
-                  if (f.ok && f.content != null) {
-                    setContent(f.content);
-                    if (p.endsWith('/')) {
-                      setP(p + e.target.value.split('/').pop());
-                    }
-                  }
-                }
+              onChange={(e) => {
+                void handleSrcPathChange(e.target.value);
               }}
               className="flex-1 px-2 py-1 border rounded-lg font-mono"
               style={{ borderColor: 'var(--border)' }}
@@ -1743,6 +1785,14 @@ function NewFileModalBody({
               ))}
             </select>
           </div>
+          {srcHata && (
+            <LoadError
+              compact
+              testId="kaynak-okunamadi"
+              title="Kaynak okunamadı: içerik değişmedi"
+              message={srcHata}
+            />
+          )}
         </div>
         <textarea
           value={content}
@@ -1781,27 +1831,34 @@ function DiffView({
 }>) {
   const [state, setState] = useState<{ a: string; b: string } | null>(null);
   const [err, setErr] = useState('');
-  useAsyncEffect(async () => {
-    setState(null);
-    setErr('');
-    try {
-      const [a, b] = await Promise.all([
-        oldSha ? nginxConsoleApi.blob(oldSha) : Promise.resolve({ ok: true, content: '' }),
-        newSha ? nginxConsoleApi.blob(newSha) : Promise.resolve({ ok: true, content: '' })
-      ]);
-      if (!a.ok || !b.ok) {
-        setErr(
-          (a as { message?: string }).message ||
-            (b as { message?: string }).message ||
-            'İçerik alınamadı.'
-        );
-        return;
+  useAsyncEffect(
+    async (alive) => {
+      setState(null);
+      setErr('');
+      const bos: { ok: boolean; content: string; message?: string } = { ok: true, content: '' };
+      let sonuc: { a: string; b: string } | null = null;
+      let hata = '';
+      try {
+        const [a, b] = await Promise.all([
+          oldSha ? nginxConsoleApi.blob(oldSha) : bos,
+          newSha ? nginxConsoleApi.blob(newSha) : bos
+        ]);
+        if (a.ok && b.ok) {
+          sonuc = { a: a.content || '', b: b.content || '' };
+        } else {
+          hata = a.message || b.message || 'İçerik alınamadı.';
+        }
+      } catch (e) {
+        hata = e instanceof Error ? e.message : String(e);
       }
-      setState({ a: a.content || '', b: b.content || '' });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    }
-  }, [oldSha, newSha]);
+      // Bu arada baska surum secildiyse fark ona ait degildir.
+      if (alive()) {
+        setState(sonuc);
+        setErr(hata);
+      }
+    },
+    [oldSha, newSha]
+  );
   if (err) {
     return <div className="text-xs text-amber-700">{err}</div>;
   }
@@ -1892,12 +1949,16 @@ function FileHistory({
     await yukle();
   }, [yukle]);
   const restore = async (sha: string) => {
-    const r = await nginxConsoleApi.blob(sha);
-    if (!r.ok) {
-      toast.error(r.message || 'İçerik yok.');
-      return;
+    try {
+      const r = await nginxConsoleApi.blob(sha);
+      if (r.ok) {
+        onRestore(r.content);
+      } else {
+        toast.error(r.message || 'İçerik yok.');
+      }
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : String(e));
     }
-    onRestore(r.content);
   };
   return (
     <div
