@@ -39,7 +39,6 @@ const JobProgress: React.FC<Props> = ({
 }) => {
   const [status, setStatus] = useState('pending');
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [errorCount, setErrorCount] = useState(0);
   const [showOutput, setShowOutput] = useState(false);
   const [output, setOutput] = useState('');
   // Canli cikti KALICI olarak alinamiyorsa sebebi EKRANA yazilir; bos bir
@@ -74,6 +73,7 @@ const JobProgress: React.FC<Props> = ({
   useEffect(() => {
     doneRef.current = false;
     let cancelled = false;
+    let ardisikHata = 0;
     const interval = setInterval(async () => {
       if (cancelled || doneRef.current) {
         return;
@@ -85,7 +85,7 @@ const JobProgress: React.FC<Props> = ({
         }
         setStatus(r.status);
         setElapsedSec(r.elapsedSec || 0);
-        setErrorCount(0);
+        ardisikHata = 0;
         if (['successful', 'failed', 'error', 'canceled'].includes(r.status)) {
           doneRef.current = true;
           onDoneRef.current({
@@ -96,18 +96,18 @@ const JobProgress: React.FC<Props> = ({
           });
         }
       } catch {
-        setErrorCount((prev) => {
-          const next = prev + 1;
-          if (next >= 5) {
-            doneRef.current = true;
-            onDoneRef.current({
-              status: 'error',
-              artifacts: null,
-              errorMessage: 'Durum sorgulanamadı (bağlantı sorunu).'
-            });
-          }
-          return next;
-        });
+        if (cancelled) {
+          return;
+        }
+        ardisikHata += 1;
+        if (ardisikHata >= 5) {
+          doneRef.current = true;
+          onDoneRef.current({
+            status: 'error',
+            artifacts: null,
+            errorMessage: 'Durum sorgulanamadı (bağlantı sorunu).'
+          });
+        }
       }
     }, 3000);
     return () => {

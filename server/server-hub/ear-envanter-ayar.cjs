@@ -586,11 +586,13 @@ function sonrakiZamanlamalar(plan, simdi = new Date(), n = 3) {
   }
   const k = sonK(plan, simdi);
   const out = [];
-  for (let i = k == null ? ilkK(plan) : k + 1; out.length < n; i += 1) {
+  let i = k == null ? ilkK(plan) : k + 1;
+  while (out.length < n) {
     const z = ornek(plan, i);
     if (z.getTime() > simdi.getTime()) {
       out.push(z);
     }
+    i += 1;
   }
   return out;
 }

@@ -759,8 +759,8 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
   const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
   return B.ozetKur({
     spa: B.spaGirdisi(okumalar.spa),
-    nd: B.ndGirdisi(okumalar.nd),
-    ocp: B.ocpGirdisi(okumalar.ocp),
+    nd: B.kosuluGirdi(okumalar.nd),
+    ocp: B.kosuluGirdi(okumalar.ocp),
     routeTrafik: B.routeTrafikGirdisi(okumalar.routeTrafik),
     routesuz: B.routesuzGirdisi(okumalar.routesuz),
     npSunucular: np,
@@ -1430,7 +1430,7 @@ async function spaKesfiUcu(req, res, opts = {}) {
     const B = require('./spa-envanter-birlestir.cjs');
     const govde = spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' });
     if (Array.isArray(govde.apps)) {
-      const nd = B.ndGirdisi(ndS);
+      const nd = B.kosuluGirdi(ndS);
       const kural = opts.kural || require('./spa-envanter-ozet.cjs').kuralKipiOku();
       const siniflar = B.listeAgSiniflari(govde.apps, nd, kural.kip);
       const anahtar = (a) =>

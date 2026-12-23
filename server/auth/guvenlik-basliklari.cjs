@@ -58,7 +58,8 @@ const CSP_BASE_DIRECTIVES = [
 ];
 
 function buildCsp(atalar, nonce) {
-  const parts = [...CSP_BASE_DIRECTIVES, `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}`];
+  const betikNonce = nonce ? ` 'nonce-${nonce}'` : '';
+  const parts = [...CSP_BASE_DIRECTIVES, `script-src 'self'${betikNonce}`];
   if (atalar) {
     parts.push(`frame-ancestors ${atalar}`);
   }

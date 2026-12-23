@@ -42,7 +42,7 @@ const W = (host, product = 'IHS', ek = {}) => ({
 const V = (host, server_name, ek = {}) => ({
   host,
   product: 'IHS',
-  listen: '10.0.0.1:443',
+  listen: '192.0.2.1:443',
   server_name,
   aliases: '',
   access_log: `/l/${server_name}`,
@@ -124,7 +124,7 @@ const ucKatman = () => ({
   jvms: [J(APP, 'oldapp'), J(APP, 'oldcrm')],
   web: [W(WEB)],
   vhosts: [V(WEB, 'oldapp.test.local'), V(WEB, 'oldcrm.test.local')],
-  ips: [IP(APP, '10.0.0.2'), IP(WEB, '10.0.0.1')],
+  ips: [IP(APP, '192.0.2.2'), IP(WEB, '192.0.2.1')],
   sshd: [],
   ear: {
     okunamadi: false,
@@ -139,7 +139,7 @@ const ikiKatman = () => ({
   jvms: [J(IKI, 'billing', { cfg_ports: '8180', cfg_ports_src: 'CLI' })],
   web: [W(IKI)],
   vhosts: [V(IKI, 'billing.test.local', { proxy_targets: 'localhost:8180' })],
-  ips: [IP(IKI, '10.0.0.1')],
+  ips: [IP(IKI, '192.0.2.1')],
   sshd: [],
   ear: { okunamadi: false, hostlar: [earHost(IKI, [U7('BILLING.ear', 'billing')])] }
 });

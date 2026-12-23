@@ -69,7 +69,6 @@ const DynamicTable: React.FC<Props> = ({
     col: string;
     anchorEl: HTMLElement | null;
   } | null>(null);
-  const openFilterCol = openFilter?.col ?? null;
 
   const serverMode = typeof onSort === 'function';
   const displayed = visibleCols.filter((c) => columns.includes(c));

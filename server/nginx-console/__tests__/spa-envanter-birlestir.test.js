@@ -36,7 +36,7 @@
 //        Nginx'te yok -> 404-riski; kartta ayri 'sinifBelirsiz' sayisi, kart = SORU_SUZGECI.s8); sinifi
 //        belirsiz satirin DNS kapsami olculemediyse 'dns-kapsami-olculemedi' (sessizce aday disi kalmaz)
 //   EB14 kaynaklariOku (adli okuyucu haritasi): her okuyucu tek kez ve paralel; basari {deger}, reddedilen ya
-//        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); ndGirdisi / spaGirdisi
+//        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); kosuluGirdi / spaGirdisi
 //        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
 //   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaVeriTazeligiSaf.ts
 //        VERI_KAYNAK_ADI, ayni sira; sayfa ustu veri tazeligi satiri), istemcide yetki suzgeci yok (SINIF_SORULARI / yetkiyeGore) ve S7
@@ -1296,15 +1296,18 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
   });
   assert.deepEqual(await B.kaynaklariOku({}), {});
 
-  assert.deepEqual(B.ndGirdisi({ okunamadi: 'nd yok' }), { okunamadi: 'nd yok', uygulamalar: [] });
-  assert.deepEqual(B.ndGirdisi({ deger: null }), {
+  assert.deepEqual(B.kosuluGirdi({ okunamadi: 'nd yok' }), {
+    okunamadi: 'nd yok',
+    uygulamalar: []
+  });
+  assert.deepEqual(B.kosuluGirdi({ deger: null }), {
     okunamadi: null,
     uygulamalar: [],
     sonKosu: null,
     kesildi: false
   });
   const u = [{ namespace: 'kart-prod', uygulama: 'kart-ui' }];
-  assert.deepEqual(B.ndGirdisi({ deger: { uygulamalar: u, sonKosu: TAZE, kesildi: 1 } }), {
+  assert.deepEqual(B.kosuluGirdi({ deger: { uygulamalar: u, sonKosu: TAZE, kesildi: 1 } }), {
     okunamadi: null,
     uygulamalar: u,
     sonKosu: TAZE,

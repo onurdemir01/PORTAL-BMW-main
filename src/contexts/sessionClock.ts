@@ -80,14 +80,13 @@ export function tarayiciKanali(): SaatKanali {
       kapat: () => bc.close()
     };
   }
+  let sira = 0;
   return {
     gonder: (m) => {
       try {
         // Ayni deger iki kez yazilirsa `storage` olayi tetiklenmez: damga eklenir.
-        localStorage.setItem(
-          DEPO_ANAHTARI,
-          JSON.stringify({ ...m, _t: Date.now() + Math.random() })
-        );
+        sira += 1;
+        localStorage.setItem(DEPO_ANAHTARI, JSON.stringify({ ...m, _t: `${Date.now()}-${sira}` }));
       } catch {
         /* gizli pencere / engellenmis depo */
       }

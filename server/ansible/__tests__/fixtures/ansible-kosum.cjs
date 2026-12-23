@@ -10,10 +10,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
-const { ansiblePythonu } = require('./python-bul.cjs');
+const { ansiblePythonu, pathteBul } = require('./python-bul.cjs');
 const { LOCAL_PLAYBOOKS } = require('../../paths.cjs');
 
-const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
+const ANSIBLE = pathteBul('ansible-playbook');
+const HAS_ANSIBLE =
+  !!ANSIBLE && spawnSync(ANSIBLE, ['--version'], { stdio: 'ignore' }).status === 0;
 const ATLA = { skip: !HAS_ANSIBLE && 'ansible-playbook yok' };
 
 const OLAY_EKLENTISI = `
@@ -95,7 +97,7 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
       ...ev
     };
     const c = spawn(
-      'ansible-playbook',
+      ANSIBLE,
       ['-i', ic('envanter.ini'), ic('agac', playbook), '-e', JSON.stringify(degiskenler)],
       {
         cwd: dizin,

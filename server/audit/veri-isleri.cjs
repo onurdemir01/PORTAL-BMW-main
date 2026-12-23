@@ -149,7 +149,8 @@ function isKarti(is) {
  * Kosu okunamadiysa ekran yine "okunamadi" der ("yok" demez), sebep sabit metindir. Saf islev.
  */
 function herkeseAcik(satir) {
-  const { sablon, kosuOkunamadi, zamanliOkunamadi: _adminTetigininMetni, ...geri } = satir;
+  const { sablon, kosuOkunamadi, ...geri } = satir;
+  delete geri.zamanliOkunamadi; // Admin tetiginin hata metni
   return {
     ...geri,
     sablon: sablon && { durum: sablon.durum },

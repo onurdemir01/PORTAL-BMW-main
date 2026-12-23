@@ -358,8 +358,10 @@ function hostZipGirisleri({
   for (const u of yuk?.uygulamalar || []) {
     const taban = `uygulamalar/${guvenliParca(String(u.kok || '').replace(/^\/+/, ''))}/${guvenliParca(u.ad)}`;
     let dizin = taban;
-    for (let i = 2; gorulen.has(dizin); i++) {
+    let i = 2;
+    while (gorulen.has(dizin)) {
       dizin = `${taban}_${i}`;
+      i += 1;
     }
     gorulen.add(dizin);
     const taranmaUtc = yuk.baslangic_utc || null;

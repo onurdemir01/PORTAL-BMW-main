@@ -129,7 +129,7 @@ function maskeliSon(satirlar) {
     uzunluk += maskedLines[0].length + 1;
     adet += totalMasked;
   }
-  const metin = son.reverse().join('\n');
+  const metin = son.toReversed().join('\n');
   return {
     metin: metin.slice(-LOG_RESULT_MAX),
     adet,

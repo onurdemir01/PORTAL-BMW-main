@@ -591,7 +591,7 @@ function siniflama(a, ndCtx, kip) {
  * okumasindan, kip ayni kurum ayarindan). networkDomain okunamadiysa her satir route yedegine / olculemedi'ye
  * duser (sebep 'nd-okunamadi'); sessizce 'internet' sayilmaz.
  * @param {object[]} apps  spa-discovery uygulama satirlari
- * @param {{okunamadi?: string|null, uygulamalar?: object[]}} nd  ndGirdisi bicimi
+ * @param {{okunamadi?: string|null, uygulamalar?: object[]}} nd  kosuluGirdi bicimi
  * @param {string} [kip]
  * @returns {Map<string, ReturnType<typeof OZ.agSinifi>>} anahtar 'ns|app' (kucuk harf) -> ag sinifi
  */
@@ -1898,22 +1898,8 @@ async function kaynaklariOku(okuyucular) {
 
 const okunamadiMi = (o) => Object.hasOwn(o || {}, 'okunamadi');
 
-/** networkDomain okumasi -> ozetKur girdisi. */
-function ndGirdisi(o) {
-  if (okunamadiMi(o)) {
-    return { okunamadi: o.okunamadi, uygulamalar: [] };
-  }
-  const v = o?.deger;
-  return {
-    okunamadi: null,
-    uygulamalar: v?.uygulamalar || [],
-    sonKosu: v?.sonKosu || null,
-    kesildi: !!v?.kesildi
-  };
-}
-
-/** OCP PROD imaj etiketi okumasi (app-hub/ocp-surum.cjs oku) -> ozetKur girdisi. */
-function ocpGirdisi(o) {
+/** networkDomain ya da OCP PROD imaj etiketi (app-hub/ocp-surum.cjs oku) okumasi -> ozetKur girdisi. */
+function kosuluGirdi(o) {
   if (okunamadiMi(o)) {
     return { okunamadi: o.okunamadi, uygulamalar: [] };
   }
@@ -2547,8 +2533,7 @@ module.exports = {
   veriSagligiKur,
   VERI_KAYNAK_ADLARI,
   kaynaklariOku,
-  ndGirdisi,
-  ocpGirdisi,
+  kosuluGirdi,
   routeTrafikGirdisi,
   routesuzGirdisi,
   npDizinGirdisi,

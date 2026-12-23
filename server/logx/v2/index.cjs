@@ -146,7 +146,6 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
     // zaten finalize edilmis veya henuz terminal degil
     return;
   }
-  const user = { username: requestRow.username };
   switch (jobAfter.jobType) {
     case 'legacy_discovery':
       await legacy.finalizeDiscovery(requestRow, jobAfter);
@@ -260,7 +259,6 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
     default:
       break;
   }
-  void user;
 }
 
 function initLogXv2(app) {

@@ -255,7 +255,7 @@ test('SR3f ortak kosullar: bayat, BLIND, fuse, sema bilinmiyor, birincil olmayan
   adayDegil({ ...ucKatman(), schemaUnknown: true }, APP, /şeması okunamadı/);
 
   const d5 = ucKatman();
-  d5.ips.push(IP(WEB, '10.0.0.9', { iface: 'eth0:1', is_primary: 0, used_by: 'vhost' }));
+  d5.ips.push(IP(WEB, '192.0.2.9', { iface: 'eth0:1', is_primary: 0, used_by: 'vhost' }));
   adayDegil(d5, WEB, /^birincil olmayan IP kullanımda$/);
 
   // Baska sunucudaki Nginx RP bu IHS'e trafik gonderiyor (olculmus, aktif)
@@ -276,15 +276,15 @@ test('SR3f ortak kosullar: bayat, BLIND, fuse, sema bilinmiyor, birincil olmayan
 
 test('SR4a IP envanteri: birincil satir yok, ikincil IP kullanimi olculmedi; kullanilmayan ikincil IP engel degil', () => {
   const d1 = ucKatman();
-  d1.ips = [IP(WEB, '10.0.0.1')];
+  d1.ips = [IP(WEB, '192.0.2.1')];
   adayDegil(d1, APP, /^IP envanteri yok \(birincil IP satırı yok\)$/);
 
   const d2 = ucKatman();
-  d2.ips.push(IP(WEB, '10.0.0.9', { iface: 'eth0:1', is_primary: 0, used_by: '' }));
+  d2.ips.push(IP(WEB, '192.0.2.9', { iface: 'eth0:1', is_primary: 0, used_by: '' }));
   adayDegil(d2, WEB, /^birincil olmayan IP kullanımı ölçülemedi$/);
 
   const d3 = ucKatman();
-  d3.ips.push(IP(WEB, '10.0.0.9', { iface: 'eth0:1', is_primary: 0, used_by: 'none' }));
+  d3.ips.push(IP(WEB, '192.0.2.9', { iface: 'eth0:1', is_primary: 0, used_by: 'none' }));
   assert.equal(aday(A(d3), WEB).length, 1, 'kullanilmayan ikincil IP aday olmayi engelledi');
 
   // Inceleme K1: baska sitedeki RP'nin IP hedefi bu sunucuya cozulur (IP satiri sayesinde)
@@ -294,7 +294,7 @@ test('SR4a IP envanteri: birincil satir yok, ikincil IP kullanimi olculmedi; kul
   d4.vhosts.push(
     V('ZZRPXT01', 'x.test.local', {
       product: 'NGINX',
-      proxy_targets: '10.0.0.1:443',
+      proxy_targets: '192.0.2.1:443',
       traffic_state: 'ACTIVE',
       req_7d: 5000
     })
@@ -485,11 +485,11 @@ test('SR4h engel bulgusu listesi birebir (tasarim + EAR_XML_OLCULEMEDI / DEPLOY_
 });
 
 test('SR4i web katmani: ayni ortam / sitedeki IHS hedefi bilinmeyen proxy trafigi alıyor; yalniz envanterde uygulama', () => {
-  for (const hedef of ['tsxxap09.test.local:8080', '~DYNAMIC', '10.0.0.77:8080']) {
+  for (const hedef of ['tsxxap09.test.local:8080', '~DYNAMIC', '192.0.2.77:8080']) {
     const d = ucKatman();
     d.hosts.push(H('TSJBWP02', 'IHS'));
     d.web.push(W('TSJBWP02'));
-    d.ips.push(IP('TSJBWP02', '10.0.0.5'));
+    d.ips.push(IP('TSJBWP02', '192.0.2.5'));
     d.vhosts.push(
       V('TSJBWP02', 'other.test.local', {
         proxy_targets: hedef,
