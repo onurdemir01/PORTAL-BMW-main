@@ -41,7 +41,7 @@ Sunucuda (RHEL 8/9; ilk kurulum özetini `deploy/setup-rhel.sh` sonunda yazar):
 ```bash
 ./deploy/release.sh prod          # yeni sürümü hazırlık dizininde kurar, sonra kısa kesintiyle değiştirir
 ./deploy/run.sh prod status       # start | stop | restart | status | logs
-./deploy/rollback.sh prod --list  # yedekler; argümansız en yeni yedeğe döner
+./deploy/rollback.sh prod         # bir önceki sürüme döner; --list yalnız gösterir
 ```
 
 - Kalıcı çalışma için ikisinden biri seçilir, ikisi birlikte kullanılmaz:
@@ -50,6 +50,26 @@ Sunucuda (RHEL 8/9; ilk kurulum özetini `deploy/setup-rhel.sh` sonunda yazar):
 - Node sürümü: `deploy/install-node.sh` root'suz resmi ikili kurar.
 - Dağıtım öncesi kontrol: `npm run preflight`.
 - Kurumsal nginx 443'ü :3000'e yönlendirir; referans `deploy/BMW_Portal-D.conf`.
+
+**Ortam dosyası ve parolalar**
+
+`.env.<ortam>` dosyasının sahibi portal kullanıcısı (`was`), izni 600 olur. Portal dosyayı okuyamazsa ya da
+şifreli bir ayarı açamazsa başlamaz ve sebebini yazar. `restart` ve dağıtım bunu önceden sorar: ayar bozuksa
+çalışan portala dokunulmaz.
+
+```bash
+./deploy/run.sh prod denetle      # izin, açık kalan parola, eski kopyalar; hiçbir şey değiştirmez
+./deploy/run.sh prod sifrele      # açık parolaları yerinde şifreler, ilk seferde anahtarı üretir
+./deploy/run.sh prod restart
+```
+
+- Komutlar `was` ile çalıştırılır. Portalın gördüğü tek bir ayar bile değişecekse dosyaya dokunulmaz.
+- Parola değiştirmek için satıra yeni değer açık yazılır, sonra `sifrele` ve `restart`.
+- Anahtar `<kurulum kökü>/anahtar/portal.key` dosyasındadır (izin 400), sürüm yedeğine girmez. Kaybolursa
+  parolalar kaynağından yeniden yazılır.
+- Portal gözetimsiz yeniden başladığı için anahtar aynı sunucudadır: `was` ya da root olabilen kişi parolaları
+  açabilir. Koruma dosyayı, yedeği ya da ekranı görene karşıdır.
+- Şifreli ayarı tanımayan eski bir sürüm kurulmadan önce `./deploy/run.sh prod coz`; unutulursa betikler durur.
 
 **Kurumsal Jenkins**
 

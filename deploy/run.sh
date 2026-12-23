@@ -3,6 +3,7 @@
 #
 # Kullanim:
 #   ./deploy/run.sh <dev|test|qa|prod> [start|stop|restart|status|logs]
+#   ./deploy/run.sh <dev|test|qa|prod> [denetle|sifrele|coz]     # ayar dosyasindaki parolalar
 #   (aksiyon verilmezse "start" varsayilir)
 #
 # Ornekler:
@@ -54,7 +55,7 @@ SISTEM_CA="/etc/pki/tls/certs/ca-bundle.crt"
 if [[ -z "${NODE_EXTRA_CA_CERTS:-}" && -r "$SISTEM_CA" ]]; then export NODE_EXTRA_CA_CERTS="$SISTEM_CA"; fi
 
 usage() {
-  echo "Kullanim: $0 <dev|test|qa|prod> [start|stop|restart|status|logs]" >&2
+  echo "Kullanim: $0 <dev|test|qa|prod> [start|stop|restart|status|logs|denetle|sifrele|coz]" >&2
   exit 2
 }
 
@@ -62,7 +63,7 @@ ENV_NAME="${1:-}"
 ACTION="${2:-start}"
 [[ -z "$ENV_NAME" ]] && usage
 case "$ENV_NAME" in dev|test|qa|prod) ;; *) echo "HATA: gecersiz ortam '$ENV_NAME' (dev|test|qa|prod)" >&2; usage ;; esac
-case "$ACTION"   in start|stop|restart|status|logs) ;; *) echo "HATA: gecersiz aksiyon '$ACTION'" >&2; usage ;; esac
+case "$ACTION"   in start|stop|restart|status|logs|denetle|sifrele|coz) ;; *) echo "HATA: gecersiz aksiyon '$ACTION'" >&2; usage ;; esac
 
 ENV_FILE="$ROOT_DIR/.env.$ENV_NAME"
 PID_FILE="$LOG_DIR/$ENV_NAME.pid"
@@ -217,6 +218,12 @@ ensure_dependencies_and_build() {
 # reddediliyordu.
 preflight_check_env_file() {
   [[ -f "$ENV_FILE" ]] || { echo "HATA: $ENV_FILE yok — once .env.example'dan turetin." >&2; exit 1; }
+  if [[ ! -r "$ENV_FILE" ]]; then
+    echo "HATA: $ENV_FILE okunamiyor; portal '$(id -un)' kullanicisiyla calisiyor:" >&2
+    ls -l "$ENV_FILE" >&2
+    echo "      Duzeltme (root ile): chown $(id -un) $ENV_FILE && chmod 600 $ENV_FILE" >&2
+    exit 1
+  fi
 
   local dbpass mssqlpass
   dbpass="$(read_env_key "$ENV_FILE" "PORTAL_DB_PASSWORD")"
@@ -227,10 +234,19 @@ preflight_check_env_file() {
   fi
 }
 
+# Portalin kendi yukleyicisi ayarlari okuyup sifreli degerleri acabiliyor mu? Calisan surec DURDURULMADAN
+# once sorulur: ayar bozuksa restart ayaktaki portali kapatmaz.
+ayarlar_yuklenir() {
+  [[ -d "$ROOT_DIR/node_modules" ]] || return 0 # ilk kurulum: bagimliliklar kurulduktan sonra sorulur
+  node "$ROOT_DIR/server/util/ortam-yukle.cjs" "$ENV_NAME" || {
+    echo "HATA: [$ENV_NAME] ayarlar yuklenemedi; calisan surece dokunulmadi." >&2; exit 1; }
+}
+
 start_env() {
   mkdir -p "$LOG_DIR"
   preflight_check_env_file
   ensure_dependencies_and_build
+  ayarlar_yuklenir
 
   # Ayni ortam zaten calisiyorsa uyar.
   local running; running="$(pid_of "$PID_FILE")"
@@ -306,6 +322,8 @@ start_env() {
 }
 
 restart_env() {
+  preflight_check_env_file
+  ayarlar_yuklenir
   stop_env "$ENV_NAME"
   start_env
 }
@@ -346,4 +364,5 @@ case "$ACTION" in
   restart) run_locked restart_env ;;
   status)  status_env ;;
   logs)    [[ -f "$OUT_FILE" ]] || { echo "log yok: $OUT_FILE"; exit 0; }; tail -f "$OUT_FILE" ;;
+  denetle|sifrele|coz) exec node "$ROOT_DIR/scripts/ortam-sirlari.cjs" "$ACTION" --ortam "$ENV_NAME" "${@:3}" ;;
 esac

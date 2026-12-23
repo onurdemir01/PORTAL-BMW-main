@@ -11,7 +11,9 @@
 //   SA3 APP_ENV ortamdan argumana ustun; acilis adimlarinin hatalari (tablo kurulumu, override,
 //       istege bagli modul) acilisi durdurmaz; uretimde TRUST_PROXY yoksa uyari; kurum ayari
 //       dosyasi okunamazsa sebep yazilir;
-//   SA4 kimlik dogrulama modulu baslatilamazsa sunucu ACILMAZ (cikis 1).
+//   SA4 kimlik dogrulama modulu baslatilamazsa sunucu ACILMAZ (cikis 1);
+//   SA5 ortam dosyasindaki sifreli ayar acilir; acilamazsa sunucu, migrate ve tls:dene cikis 1 verir
+//       (dosyanin okunmasi ve sifreleme: server/util/__tests__/ortam-sirlari.test.js).
 // Alt surec fixtures/acilis-on.cjs ile yuklenir: dotenv etkisiz (gelistiricinin .env'i gercek DB
 // adresi tasiyabilir), port 0, hata enjeksiyonu. SIGTERM'de duzgun cikis uygulamanindir (util/kapanis.cjs).
 // Ortamdan yalniz yol ve kapsam degiskenleri gecer; LOG_DIR gecici dizindir (depoya yazilmaz).
@@ -21,7 +23,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
-const { spawn } = require('node:child_process');
+const crypto = require('node:crypto');
+const { spawn, spawnSync } = require('node:child_process');
+const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const { sifrele } = require('../util/ortam-sirri.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
 const GIRIS = path.join(KOK, 'server', 'index.cjs');
@@ -265,4 +270,53 @@ test('SA4 kimlik dogrulama baslatilamazsa sunucu acilmaz', async (t) => {
   assert.equal(s.port, null, 'kimlik dogrulamasiz sunucu dinlemeye basladi');
   assert.equal(await s.bitti, 1);
   assert.match(s.cikti, /\[Server\] baslatma hatasi: Error: sahte initAuth hatasi/);
+});
+
+test('SA5 sifreli ayar acilir, acik parola uyarilir; acilamazsa hicbir giris noktasi calismaz', async (t) => {
+  const dizin = geciciDizin(t, 'acilis-anahtar');
+  const dosya = path.join(dizin, 'portal.key');
+  const anahtar = crypto.randomBytes(32);
+  fs.writeFileSync(dosya, anahtar.toString('base64'), { mode: 0o400 });
+  const [sifreliSir, acikSir] = [sahteSir('A'), sahteSir('B')];
+  const ayarlar = {
+    PORTAL_ANAHTAR_DOSYASI: dosya,
+    SMART_API_PASSWORD: sifrele(anahtar, 'SMART_API_PASSWORD', sifreliSir),
+    SMART_RFF_TOKEN: acikSir
+  };
+  const env = { NODE_ENV: 'production', LOG_TO_STDOUT: '1' };
+  const s = await ac(t, { argv: ['prod'], env, sahte: { dotenv: { '.env.prod': ayarlar } } });
+  assert.ok(s.port, s.cikti);
+  assert.match(s.cikti, /\[ortam\] 1 sifreli ayar acildi\./);
+  assert.match(s.cikti, /\[ortam\] \.env\.prod icinde 1 parola \/ anahtar acik duruyor/);
+  assert.ok(![sifreliSir, acikSir].some((x) => s.cikti.includes(x)), 'acilis parola yaziyor');
+  await kapat(s);
+
+  // Baska ayarin degeri: acilmaz.
+  const bozuk = { ...ayarlar, AWX_PASSWORD: ayarlar.SMART_API_PASSWORD };
+  const kapali = await ac(t, { argv: ['prod'], env, sahte: { dotenv: { '.env.prod': bozuk } } });
+  assert.equal(kapali.port, null, 'acilmayan ayarla dinlemeye basladi');
+  assert.equal(await kapali.bitti, 1);
+  assert.match(
+    kapali.cikti,
+    /\[ortam\] Portal BASLATILMADI: sifreli ayar acilamadi: AWX_PASSWORD\./
+  );
+  for (const [betik, argv, etiket] of [
+    ['server/db/migrate.cjs', ['prod'], 'migrate'],
+    ['scripts/test-tls.cjs', ['--ortam', 'prod'], 'tls']
+  ]) {
+    const r = spawnSync(process.execPath, ['-r', ON, path.join(KOK, betik), ...argv], {
+      cwd: KOK,
+      encoding: 'utf8',
+      timeout: ACILIS_SURESI_MS,
+      env: {
+        PATH: process.env.PATH,
+        // tls:dene sistem CA dosyasi varsa kendini onunla yeniden baslatir; tanimliysa baslatmaz.
+        NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS || path.join(dizin, 'yok.crt'),
+        ACILIS_SAHTE: JSON.stringify({ dotenv: { '.env.prod': bozuk } })
+      }
+    });
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, new RegExp(`\\[${etiket}\\] sifreli ayar acilamadi: AWX_PASSWORD\\.`));
+    assert.doesNotMatch(r.stdout, /APP_ENV=|DB=/, `${betik} ayarsiz devam etti`);
+  }
 });

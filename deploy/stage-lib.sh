@@ -15,7 +15,7 @@
 #   stage_bagimlilik_ve_build <agac>                  bagimliliklar + build; sonunda agacta
 #                                                      GELISTIRME PAKETI KALMAZ (asagida)
 #   stage_swap_and_start    <env> <eski_agac> <yeni_agac> <deploy_dir> <keep_prev>
-#                                                      stop → tasima → mv → start; eski agac
+#                                                      ayar denetimi → stop → tasima → mv → start; eski agac
 #                                                      <eski_agac>.prev-<ts> olarak KALIR (build'siz
 #                                                      geri donus: mv ile yer degistir)
 
@@ -43,17 +43,49 @@ stage_carry_persistent() {
   return 0
 }
 
+# Gelecek surum calisan surumun ayarlarini okuyabiliyor mu? Portal DURDURULMADAN once sorulur.
+stage_ayar_denetimi() {
+  local env="$1" old="$2" new="$3" ayar="$2/.env.$1"
+  [[ -e "$ayar" ]] || return 0 # ilk kurulum: run.sh start kendi mesajini verir
+  if [[ ! -f "$new/server/util/ortam-yukle.cjs" ]]; then
+    # Sifreli ayari tanimayan surum: sifreli metni parola diye gonderir, hesaplar kilitlenebilir.
+    ! grep -q 'sifreli:v1:' "$ayar" && return 0
+    echo "[stage] HATA: bu surum sifreli ayarlari acamaz. Once: $old/deploy/run.sh $env coz" >&2
+    return 1
+  fi
+  if ! cp -a "$ayar" "$new/"; then
+    echo "[stage] HATA: $ayar yeni surume kopyalanamadi (izin, sahip ya da disk):" >&2
+    ls -l "$ayar" >&2
+    return 1
+  fi
+  node "$new/server/util/ortam-yukle.cjs" "$env"
+}
+
+# Ayar dosyasi kopyalari (surum agaclari, yedekler) yalniz sahibince okunur: .env.<ortam> 600 iken
+# app.tar 644 idi ve ayni parolalari tasiyordu.
+stage_izinleri_daralt() {
+  local app="$1" deploy="$2" f
+  for f in "$app"/.env* "$app".prev-*/.env* "$app".failed-*/.env* \
+    "$deploy"/backup-*/app.tar "$deploy"/backup-*/.env* "$deploy"/rollback-oncesi-*/.env*; do
+    [[ -f "$f" && "${f##*/}" != .env.example ]] || continue
+    chmod go-rwx "$f" || echo "[stage] UYARI: izin daraltilamadi: $f" >&2
+  done
+}
+
 # stop → kalici dosyalari tasi → dizinleri degistir → start. Basarisiz baslatmada eski
 # dizin geri alinip yeniden baslatilir (otomatik geri donus).
 stage_swap_and_start() {
-  local env="$1" old="$2" new="$3" keep_prev="${5:-1}"  # $4 (deploy dizini) burada kullanilmaz
+  local env="$1" old="$2" new="$3" deploy="$4" keep_prev="${5:-1}"
   local ts; ts="$(date +%Y%m%d-%H%M%S)"
   local prev="${old}.prev-${ts}"
 
+  stage_ayar_denetimi "$env" "$old" "$new" || {
+    echo "[stage] DURDU: calisan surume dokunulmadi." >&2; return 1; }
   echo "[stage] yeni surum hazir: $new"
-  if [[ -x "$old/deploy/run.sh" ]]; then
+  # `bash` ile: calistirma izni yoksa durdurma sessizce atlaniyor, eski surec yeni dosyalarla kaliyordu.
+  if [[ -f "$old/deploy/run.sh" ]]; then
     echo "[stage] ortam durduruluyor (kesinti burada baslar)…"
-    "$old/deploy/run.sh" "$env" stop || true
+    bash "$old/deploy/run.sh" "$env" stop || true
   fi
   stage_carry_persistent "$old" "$new"
   if [[ -d "$old" ]]; then
@@ -61,13 +93,14 @@ stage_swap_and_start() {
   fi
   mv "$new" "$old"
   chmod +x "$old"/deploy/*.sh 2>/dev/null || true
+  stage_izinleri_daralt "$old" "$deploy"
 
   echo "[stage] baslatiliyor: $env"
-  if ! "$old/deploy/run.sh" "$env" start; then
+  if ! bash "$old/deploy/run.sh" "$env" start; then
     echo "[stage] HATA: yeni surum baslamadi — ESKI surume geri donuluyor." >&2
     mv "$old" "${old}.failed-${ts}"
     mv "$prev" "$old"
-    "$old/deploy/run.sh" "$env" start || true
+    bash "$old/deploy/run.sh" "$env" start || true
     return 1
   fi
   echo "[stage] tamam. Kesinti bitti. Eski agac: $prev (geri donus: stop → mv ile yer degistir → start)"
