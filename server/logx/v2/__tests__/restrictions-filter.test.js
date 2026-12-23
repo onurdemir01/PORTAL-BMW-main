@@ -1,6 +1,6 @@
 // server/logx/v2/__tests__/restrictions-filter.test.js
 //
-// `filterAllowed` liste uclari icindir (`GET /ocp/cache/namespaces`). Iki sey onemli:
+// `filterAllowed` liste uclari icindir (`GET /ocp/inventory/namespaces`). Iki sey onemli:
 //   1) VARSAYILAN-ACIK semantigi `isAllowed` ile BIREBIR ayni olmali — kisitlama satiri
 //      olmayan kaynak herkese acik, satiri olan yalniz grant sahiplerine.
 //   2) TEK sorgu ile calismali: 1000 namespace'lik bir cluster'da dongude `isAllowed`

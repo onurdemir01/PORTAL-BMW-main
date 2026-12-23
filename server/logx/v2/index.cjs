@@ -442,7 +442,7 @@ function initLogXv2(app) {
           : null;
       const downloadList =
         request.state === 'ready' ? await downloads.listDownloadsForRequest(row.request_id) : [];
-      // CANLI kesif sonucu da kisitlamalardan gecer. Onbellek ucu (`/ocp/cache/namespaces`)
+      // CANLI kesif sonucu da kisitlamalardan gecer. Liste ucu (`/ocp/inventory/namespaces`)
       // filtreliyordu ama AWX kesfinin sonucu ham donuyordu; kullanici kisitli bir
       // namespace'i "listele" diyerek gorebiliyordu. Filtre okuma anindadir cunku
       // discovery_result_json paylasimli degil kullaniciya ozeldir ve rol bilgisi
@@ -664,82 +664,12 @@ function initLogXv2(app) {
     })
   );
 
-  // ── Kesif onbellegi (kullanicilar arasi paylasimli) ─────────────────────────
-  // Sihirbaz ONCE buradan okur: liste aninda gelir, `stale` bayragi bayatligi gosterir.
-  // Bos veya bayatsa kullanici "Burada kesfet" ile taze tarama tetikler.
-  router.get(
-    '/ocp/cache/namespaces',
-    asyncRoute(async (req, res) => {
-      const { env, tenant, cluster } = req.query || {};
-      if (!env || !tenant || !cluster) {
-        return res.status(400).json({ ok: false, message: 'env, tenant ve cluster gerekli.' });
-      }
-      const out = await require('./ocp-cache.cjs').getNamespaces({
-        env,
-        tenant,
-        clusterName: cluster
-      });
-      // Ortam kapaliysa liste TAMAMEN gizli: adlar sizmaz, sayi + sebep soylenir.
-      const ortamRed = await ortamReddi(req, env);
-      if (ortamRed) {
-        return res.json({
-          ok: true,
-          ...out,
-          items: [],
-          sources: {},
-          counts: {},
-          clusters: {},
-          hiddenCount: out.items.length,
-          restriction: ortamRed,
-          message: restrictions.denyMessage(ortamRed)
-        });
-      }
-      // Kisitli namespace'ler listeden DUSURULUR. Tek bir on-kontrol mumkun degil (liste
-      // donuyoruz), bu yuzden filtreleme sonda yapilir — icerik ucuyla (`/cache/apps`) ayni
-      // kapi, farkli bicimde. Admin icin isAllowed her zaman true doner.
-      const prefix = `${tenant}/${env}/${cluster}/`;
-      const allowedKeys = new Set(
-        await restrictions.filterAllowed(
-          'ocp_namespace',
-          out.items.map((ns) => prefix + ns),
-          currentUser(req)
-        )
-      );
-      const items = out.items.filter((ns) => allowedKeys.has(prefix + ns));
-      // SESSIZ DUSURME YOK: ADLAR sizdirilmaz, yalnizca SAYI (bkz. hiddenCount notu).
-      res.json({ ok: true, ...out, items, hiddenCount: out.items.length - items.length });
-    })
-  );
-
-  router.get(
-    '/ocp/cache/apps',
-    asyncRoute(async (req, res) => {
-      const { env, tenant, cluster, namespace } = req.query || {};
-      if (!env || !tenant || !cluster || !namespace) {
-        return res
-          .status(400)
-          .json({ ok: false, message: 'env, tenant, cluster ve namespace gerekli.' });
-      }
-      const resourceKey = `${tenant}/${env}/${cluster}/${namespace}`;
-      await restrictions.assertEnvAllowed(env, currentUser(req));
-      await restrictions.assertAllowed('ocp_namespace', resourceKey, currentUser(req));
-      const out = await require('./ocp-cache.cjs').getApps({
-        env,
-        tenant,
-        clusterName: cluster,
-        namespace
-      });
-      res.json({ ok: true, ...out });
-    })
-  );
-
   // ── Bagimsiz zamanlanmis envanter (dbo.Openshift_Inventory) ─────────────────
-  // PROJE SAHIBININ KARARI: namespace/uygulama katalogunun BIRINCIL kaynagi artik yukaridaki
-  // kullanici-tetikli AWX kesif + TTL onbellegi (ocp/cache/*) DEGIL, portaldan bagimsiz
-  // zamanlanmis bir Ansible job'inin besledigi bu tablo (bkz. ocp-inventory.cjs basi).
-  // ocp/cache/* uclari SILINMEDI — sihirbazin "Yeniden tara"/"Bu namespace'i tara"
-  // canli-kesif fallback'i hala onlari kullanir. Bu mimariyi degistirmeden once ONUR
-  // ile konusulmasi gerekir.
+  // PROJE SAHIBININ KARARI: namespace/uygulama katalogunun BIRINCIL kaynagi portaldan bagimsiz
+  // zamanlanmis bir Ansible job'inin besledigi bu tablodur (bkz. ocp-inventory.cjs basi); kullanicinin
+  // baslattigi AWX kesfi DEGIL. Kesif ("Yeniden tara" / "Bu namespace'i tara") sonucunu onbellege yazar
+  // (ocp-cache.cjs), ocp-catalog.cjs ikisini birlestirir. Bu mimariyi degistirmeden once ONUR ile
+  // konusulmasi gerekir.
   router.get(
     '/ocp/inventory/namespaces',
     asyncRoute(async (req, res) => {

@@ -162,6 +162,20 @@ describe('Toplu Auto-Start sekmesi', () => {
     await screen.findByText('Plan okunuyor (salt okunur)');
   });
 
+  it('TT1d süren işin durumu okunamazsa iş ekrandan kaybolmaz: sebep yazılır, tekrar denenir', async () => {
+    m.topluAutoStartListe.mockResolvedValue({ ok: true, aktif: isSatiri('CALISIYOR'), son: [] });
+    m.topluAutoStartDurum
+      .mockResolvedValueOnce({ ok: false })
+      .mockResolvedValue({ ok: true, is: isSatiri('PLANLANIYOR'), ogeler: [] });
+    render(<TopluAutoStartTab />);
+    const kutu = await screen.findByTestId('toplu-is-okunamadi');
+    expect(kutu.textContent).toContain('Toplu iş #7 okunamadı');
+    expect(kutu.textContent).toContain('Sunucu hatası.');
+    fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    await screen.findByText('Plan okunuyor (salt okunur)');
+    expect(screen.queryByTestId('toplu-is-okunamadi')).toBeNull();
+  });
+
   it('TT1b limit aşılınca Planla kilitli ve neden yazılı', async () => {
     m.topluAutoStartAdaylar.mockResolvedValue({
       ok: true,

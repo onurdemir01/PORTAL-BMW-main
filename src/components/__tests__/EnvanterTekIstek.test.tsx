@@ -25,7 +25,9 @@ type Res = {
 
 const m = vi.hoisted(() => ({
   data: vi.fn(),
-  columns: vi.fn()
+  columns: vi.fn(),
+  savedQueries: vi.fn(),
+  runQuery: vi.fn()
 }));
 
 vi.mock('@/api/inventoryApi', () => ({
@@ -33,11 +35,11 @@ vi.mock('@/api/inventoryApi', () => ({
     health: () => Promise.resolve({ mssqlAvailable: true }),
     tables: () => Promise.resolve({ ok: true, tables: ['Inventory', 'Middleware'] }),
     tableAliases: () => Promise.resolve({ ok: true, aliases: {} }),
-    savedQueries: () => Promise.resolve({ ok: true, queries: [] }),
+    savedQueries: m.savedQueries,
     historyTables: () => Promise.resolve({ ok: true, tables: [] }),
     columns: m.columns,
     data: m.data,
-    runQuery: vi.fn()
+    runQuery: m.runQuery
   }
 }));
 vi.mock('@/api/prefsApi', () => ({
@@ -84,6 +86,8 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false });
   m.data.mockReset();
   m.columns.mockReset();
+  m.runQuery.mockReset();
+  m.savedQueries.mockReset().mockResolvedValue({ ok: true, queries: [] });
   m.columns.mockImplementation((t: string) =>
     Promise.resolve({ ok: true, columns: [{ COLUMN_NAME: `${t}_id` }, { COLUMN_NAME: 'ad' }] })
   );
@@ -156,5 +160,63 @@ describe('EnvanterPage tek veri istegi', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByTestId('satirlar').textContent).toBe('Middleware-1');
+  });
+});
+
+describe('EnvanterPage hazir sorgular', () => {
+  const sonuc = (ad: string) => ({ ok: true, columns: ['ad'], rows: [{ ad }], rowCount: 1 });
+  const ac = async () => {
+    m.savedQueries.mockResolvedValue({
+      ok: true,
+      queries: ['A', 'B'].map((name) => ({ name, sql: `sorgu-${name}`, isPublished: true }))
+    });
+    render(<EnvanterPage />);
+    await bekle(1000);
+  };
+  const calistir = async (ad: string) => {
+    fireEvent.click(screen.getByRole('button', { name: ad }));
+    await bekle(0);
+  };
+
+  it('okunamayan sorgu onceki sorgunun satirlariyla gorunmez: sebep yazilir, tekrar denenir', async () => {
+    m.runQuery
+      .mockResolvedValueOnce(sonuc('a-satiri'))
+      .mockResolvedValueOnce({ ok: false, message: 'Sorgu zaman aşımına uğradı.' })
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValueOnce(sonuc('b-satiri'));
+    await ac();
+    await calistir('A');
+    expect(screen.getByText('a-satiri')).toBeTruthy();
+    await calistir('B');
+    expect(screen.queryByText('a-satiri')).toBeNull();
+    expect(screen.getByTestId('hazir-sorgu-hatasi').textContent).toContain(
+      'Sorgu zaman aşımına uğradı.'
+    );
+    await calistir('Tekrar dene');
+    expect(screen.getByTestId('hazir-sorgu-hatasi').textContent).toContain('ağ yok');
+    await calistir('Tekrar dene');
+    expect(m.runQuery).toHaveBeenLastCalledWith('sorgu-B');
+    expect(screen.getByText('b-satiri')).toBeTruthy();
+    expect(screen.queryByTestId('hazir-sorgu-hatasi')).toBeNull();
+  });
+
+  it('gec gelen eski sorgu, sonra secilen sorgunun sonucunun yerini almaz', async () => {
+    let eskiyiCoz: (r: unknown) => void = () => {};
+    m.runQuery
+      .mockResolvedValueOnce(sonuc('ilk-satir'))
+      .mockImplementationOnce(() => new Promise((r) => (eskiyiCoz = r)))
+      .mockResolvedValueOnce(sonuc('b-satiri'));
+    await ac();
+    await calistir('B');
+    expect(screen.getByText('1 kayıt')).toBeTruthy();
+    await calistir('A');
+    // Sorgu surerken onceki sorgunun kayit sayisi yeni adin yaninda kalmaz.
+    expect(screen.queryByText('1 kayıt')).toBeNull();
+    await calistir('B');
+    expect(screen.getByText('b-satiri')).toBeTruthy();
+    eskiyiCoz(sonuc('a-satiri'));
+    await bekle(0);
+    expect(screen.getByText('b-satiri')).toBeTruthy();
+    expect(screen.queryByText('a-satiri')).toBeNull();
   });
 });

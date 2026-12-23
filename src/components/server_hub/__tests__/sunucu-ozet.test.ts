@@ -42,6 +42,14 @@ const kart = (d: ShHostDetail, e: ShRetireEtiketHer[] | null, id: string) =>
   ozetKartlari(d, e).find((k) => k.id === id)!;
 
 describe('sunucu özeti', () => {
+  it('etiket kartı: okunuyor, okunamadı ve yok ayrı yazılır', () => {
+    const deger = (e: Parameters<typeof ozetKartlari>[1], okunamadi?: boolean) =>
+      ozetKartlari(D(), e, okunamadi).find((k) => k.id === 'etiketler')!.deger;
+    expect(deger(null)).toBe('yükleniyor');
+    expect(deger(null, true)).toBe('okunamadı');
+    expect(deger([])).toBe('yok');
+  });
+
   it('SO1 özet kartları', () => {
     const F = (severity: string) => ({ severity }) as never;
     expect(

@@ -32,6 +32,8 @@ import SystemConfigTab from '@/components/admin/tabs/SystemConfigTab';
 import AnsiblePage from '@/components/ansible/AnsiblePage';
 import ScopeStep from '@/components/scalex/steps/ScopeStep';
 import DashboardPage from '@/components/DashboardPage';
+import HistoryScopePanel from '@/components/admin/tabs/HistoryScopePanel';
+import { ColumnFilterDropdown } from '@/components/envanter/ColumnFilterDropdown';
 
 type Yanit = () => Response | Promise<Response>;
 const json =
@@ -177,6 +179,25 @@ const SENARYOLAR: Senaryo[] = [
     yokMetni: /cluster seçildi/,
     bosYanit: { ok: true, tree: { PROD: { ARK: ['c1'] } } },
     bosMetni: /PROD/
+  },
+  {
+    ad: 'Envanter > kolon süzgeci',
+    ui: () => (
+      <ColumnFilterDropdown
+        table="Inventory"
+        col="env"
+        selected={[]}
+        activeFilters={{}}
+        anchorEl={document.body}
+        onApply={() => {}}
+        onClose={() => {}}
+      />
+    ),
+    uc: '/api/inventory/distinct/',
+    kutu: 'kolon-degerleri-hatasi',
+    yokMetni: /Değer bulunamadı/,
+    bosYanit: { ok: true, values: [] },
+    bosMetni: /Değer bulunamadı/
   }
 ];
 
@@ -224,6 +245,58 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(await screen.findByText('3000')).toBeTruthy();
     expect(screen.queryByTestId('sistem-ayar-hatasi')).toBeNull();
     expect(screen.queryByText('okunamadı')).toBeNull();
+  });
+});
+
+describe('Gecmis kapsami: anahtar kolonlari', () => {
+  const KAPSAM: [string, Yanit] = [
+    '/api/inventory/history/config',
+    json(200, { ok: true, configured: [], candidates: ['T1', 'T2'] })
+  ];
+  const kolonlar = (...columns: string[]) => json(200, { ok: true, columns });
+  const tabloSec = async (t: string) =>
+    fireEvent.change(await screen.findByLabelText('Kapsama eklenecek tablo'), {
+      target: { value: t }
+    });
+
+  it('HY15 kolonlar okunamazsa "okunuyor…" kalmaz: sebep yazilir, "Tekrar dene" yeniden ceker', async () => {
+    fetchKur([KAPSAM, ['/history/columns/T1', HATA('Şema okunamadı.')]]);
+    render(<HistoryScopePanel />);
+    expect(await screen.findByRole('option', { name: 'T1' })).toBeTruthy();
+    await tabloSec('T1');
+    const kutu = await screen.findByTestId('gecmis-kolon-hatasi');
+    expect(kutu.textContent).toMatch(/Kolonlar okunamadı/);
+    expect(kutu.textContent).toMatch(/Şema okunamadı\./);
+    expect(screen.queryByText('Kolonlar okunuyor…')).toBeNull();
+    fetchKur([KAPSAM, ['/history/columns/T1', kolonlar('host', 'app')]]);
+    fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    expect(await screen.findByRole('button', { name: 'host' })).toBeTruthy();
+    expect(screen.queryByTestId('gecmis-kolon-hatasi')).toBeNull();
+    // Kolonsuz yanit da "okunuyor…" diye beklemez.
+    fetchKur([KAPSAM, ['/history/columns/T2', kolonlar()]]);
+    await tabloSec('T2');
+    expect((await screen.findByTestId('gecmis-kolon-hatasi')).textContent).toMatch(
+      /Tabloda kolon bulunamadı/
+    );
+  });
+
+  it('HY16 gec gelen eski yanit, sonra secilen tablonun kolonlarinin yerini almaz', async () => {
+    let cevapla: (r: Response) => void = () => {};
+    fetchKur([
+      KAPSAM,
+      ['/history/columns/T1', () => new Promise<Response>((r) => (cevapla = r))],
+      ['/history/columns/T2', kolonlar('t2_kolonu')]
+    ]);
+    render(<HistoryScopePanel />);
+    expect(await screen.findByRole('option', { name: 'T1' })).toBeTruthy();
+    await tabloSec('T1');
+    expect(await screen.findByText('Kolonlar okunuyor…')).toBeTruthy();
+    await tabloSec('T2');
+    expect(await screen.findByRole('button', { name: 't2_kolonu' })).toBeTruthy();
+    cevapla((await kolonlar('t1_kolonu')()) as Response);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole('button', { name: 't1_kolonu' })).toBeNull();
+    expect(screen.getByRole('button', { name: 't2_kolonu' })).toBeTruthy();
   });
 });
 

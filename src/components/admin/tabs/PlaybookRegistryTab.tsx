@@ -402,6 +402,9 @@ export default function PlaybookRegistryTab() {
                 onChange={(e) => setForm((f) => ({ ...f, awxServerId: e.target.value }))}
               >
                 <option value="">Varsayılan (.env / ilk sunucu)</option>
+                {form.awxServerId && !servers.some((s) => String(s.id) === form.awxServerId) && (
+                  <option value={form.awxServerId}>#{form.awxServerId} (listede yok)</option>
+                )}
                 {servers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} (#{s.id})

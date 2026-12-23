@@ -1,9 +1,10 @@
 // src/components/server_hub/topluOrtak.tsx — Toplu Auto-Start ve Toplu Restart sekmelerinin ORTAK parcalari
 // (2026-11-24). Iki sekme ayni iskeleti (aday bolumu, secim tablosu, dislananlar, is basligi, yoklama) iki kopya
 // olarak tasiyordu (Sonar CPD ~350 satir). Sunucu tarafinin ortak cekirdegi: server/server-hub/toplu-cekirdek.cjs.
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 
 type SecimGuncelle = (f: (s: Set<string>) => Set<string>) => void;
@@ -300,6 +301,34 @@ export function TopluIsBasligi({
 }
 
 /**
+ * Izlenen isin ilk okumasi. Yoklama ancak okunmus isle basladigi icin okunamayan is ekrandan sessizce
+ * kaybolurdu: sebep `hata`da kalir, `yenidenOku` bir daha dener. durumOku hata metni doner (null: okundu).
+ */
+export function useIlkDurumOkuma(
+  izlenen: number | null,
+  durumOku: (id: number) => Promise<string | null>
+) {
+  const [hata, setHata] = useState<string | null>(null);
+  const [deneme, setDeneme] = useState(0);
+  useAsyncEffect(
+    async (alive) => {
+      if (izlenen == null) {
+        return;
+      }
+      setHata(null);
+      const sonuc = await durumOku(izlenen).catch((e: unknown) =>
+        e instanceof Error ? e.message : String(e)
+      );
+      if (alive()) {
+        setHata(sonuc);
+      }
+    },
+    [izlenen, durumOku, deneme]
+  );
+  return { hata, yenidenOku: () => setDeneme((n) => n + 1) };
+}
+
+/**
  * Izlenen isin yoklamasi: yalniz sekme gorunurken ve is yururken (sik) ya da onay beklerken (seyrek).
  */
 export function useTopluYoklama({
@@ -315,7 +344,7 @@ export function useTopluYoklama({
   izlenen: number | null;
   yuruyor: boolean;
   onayBekliyor: boolean;
-  durumOku: (id: number) => Promise<void>;
+  durumOku: (id: number) => Promise<unknown>;
   yoklamaMs: number;
   planYoklamaMs: number;
 }) {

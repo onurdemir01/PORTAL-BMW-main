@@ -11,11 +11,9 @@ import {
   serverHubApi,
   type Sh360Ayrinti,
   type Sh360Ozet,
-  type Sh360Sonuc,
-  type ShRetireSonuc
+  type Sh360Sonuc
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
-import { toast } from '@/hooks/useToast';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -23,6 +21,7 @@ import { EarTablo, type EarKolon } from './EarTablo';
 import { BTN, btnStil, EtiketRozeti } from './RetireEtiketleri';
 import { ETIKET_SEVIYE, KONTROL_DURUM, konuMetni, retirementMetni } from './retireEtiket';
 import SunucuPaneli from './SunucuPaneli';
+import { useRetireEtiketleri } from './useRetireEtiketleri';
 import { jvmNesilEtiketi } from './jvmNesil';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import { useOrtakGorunumler } from './ortakGorunumler';
@@ -339,7 +338,6 @@ function UygulamaAyrinti({
   const [hata, setHata] = useState('');
   const [tazele, setTazele] = useState(0);
   const [host, setHost] = useState<string | null>(null);
-  const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
   useAsyncEffect(
     async (alive) => {
       setHata('');
@@ -366,26 +364,7 @@ function UygulamaAyrinti({
     [anahtar, tazele]
   );
   // Sunucu paneli etiket verisini ister; yalnız bir sunucu açılınca indirilir.
-  const retireYukle = useCallback(async (fresh = false) => {
-    try {
-      const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) {
-        setRetire(r);
-      } else {
-        toast.error(r.message || 'Retirement etiketleri alınamadı.');
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-  useAsyncEffect(
-    async (alive) => {
-      if (host && !retire && alive()) {
-        await retireYukle();
-      }
-    },
-    [host, retire, retireYukle]
-  );
+  const { retire, retireHata, retireYukle } = useRetireEtiketleri(!!host);
 
   if (hata) {
     return (
@@ -469,6 +448,7 @@ function UygulamaAyrinti({
           <SunucuPaneli
             host={host}
             retire={retire}
+            retireHata={retireHata}
             onEtiketDegisti={() => void retireYukle(true)}
             onRetirementAc={onRetirementAc}
           />

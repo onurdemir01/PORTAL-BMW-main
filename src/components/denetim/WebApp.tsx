@@ -11,13 +11,15 @@ import {
   type WebAppResult,
   type WebAppRow,
   type WebAppVhost,
-  type WebAppDnsCevap
+  type WebAppDnsCevap,
+  type WebAppDnsResult
 } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
 import { fmtTime, fmtNumber } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import { grupla } from './webAppGrup';
 
 const nf = (n: number) => fmtNumber(n);
@@ -66,6 +68,8 @@ export default function WebApp() {
 
   const [dns, setDns] = useState<DnsDurum | null>(null);
   const [dnsYukleniyor, setDnsYukleniyor] = useState(false);
+  const [dnsHata, setDnsHata] = useState<string | null>(null);
+  const [dnsDeneme, setDnsDeneme] = useState(0);
 
   // Tablo geldikten SONRA DNS adlari 400'luk parcalar halinde cozulur (tabloyu bekletmez).
   // useAsyncEffect: ilk setState effect govdesinde senkron olmaz; `alive()` veri degisince
@@ -88,13 +92,21 @@ export default function WebApp() {
       const adlar = [...tekil.values()];
       if (!adlar.length) {
         setDns(null);
+        setDnsHata(null);
         return;
       }
       setDnsYukleniyor(true);
       const birlesik: DnsDurum = { sonuc: {} };
+      let hata: string | null = null;
       for (let i = 0; i < adlar.length && alive(); i += 400) {
-        const c = await denetimApi.webAppDns(adlar.slice(i, i + 400)).catch(() => null);
-        if (!c?.ok) {
+        const c = await denetimApi.webAppDns(adlar.slice(i, i + 400)).catch(
+          (e: unknown): WebAppDnsResult => ({
+            ok: false,
+            message: e instanceof Error ? e.message : String(e)
+          })
+        );
+        if (!c.ok) {
+          hata = c.message || 'Sunucu hatası.';
           continue;
         }
         Object.assign(birlesik.sonuc, c.sonuc || {});
@@ -103,10 +115,11 @@ export default function WebApp() {
         }
       }
       if (alive()) {
+        setDnsHata(hata);
         setDnsYukleniyor(false);
       }
     },
-    [data]
+    [data, dnsDeneme]
   );
 
   // POOL: ayni VIP'e (uyenin KENDI sitesinin cevabiyla) cozulen tum web sunuculari.
@@ -351,6 +364,16 @@ export default function WebApp() {
         </p>
       )}
 
+      {dnsHata && (
+        <LoadError
+          compact
+          testId="dns-okunamadi"
+          title="DNS cevapları eksik okundu: “—” yazması adres yok demek değil"
+          message={dnsHata}
+          retrying={dnsYukleniyor}
+          onRetry={() => setDnsDeneme((n) => n + 1)}
+        />
+      )}
       {dns && (
         <p className="text-[11px] text-[var(--text-muted)]">
           <b>DNS → LB VIP:</b> her web sunucusu kendi bölgesinin ve sitesinin DNS sunucusuyla

@@ -49,6 +49,7 @@ import { SsErisimBolumu, ssErisimModu } from './SsErisimBolumu';
 const fmtWhen = (iso: string) => fmtDateTime(iso);
 import { buildSuggestions, type SurveySuggestion } from '@/utils/surveySuggestions';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { useOnay } from '@/components/common/OnayPenceresi';
 
 // OCO'nun istenebilecegi ortam etiketleri. Portalin cluster katalogundaki `env`
@@ -492,6 +493,7 @@ export default function FieldOverridesModal({
   // "Kaydet" o bos hali DB'ye yazar - ayarlar "kaybolur". Okuma basarisizsa kaydetme kapali.
   const [loadFailed, setLoadFailed] = useState(false);
   const [history, setHistory] = useState<CustomizationHistoryItem[] | null>(null);
+  const [historyErr, setHistoryErr] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [restoring, setRestoring] = useState<number | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -620,12 +622,18 @@ export default function FieldOverridesModal({
       .finally(() => setLoading(false));
   }, [item, reloadTick, ocoAyarYoksaAcik]);
 
+  // OKUNAMADI != YOK: hata "kayıtlı geçmiş yok" diye gosterilmez (kaybolan ayarin yedegi yok sanilirdi).
   async function loadHistory() {
+    setHistoryErr('');
     try {
       const r = await ansibleApi.customizationHistory(item.awxServerId, item.awxTemplateId);
-      setHistory(r.ok ? r.items : []);
-    } catch {
-      setHistory([]);
+      if (r.ok) {
+        setHistory(r.items);
+      } else {
+        setHistoryErr(r.message || 'Geçmiş listesi alınamadı.');
+      }
+    } catch (e) {
+      setHistoryErr(e instanceof Error ? e.message : String(e));
     }
   }
   async function restore(h: CustomizationHistoryItem) {
@@ -1167,47 +1175,53 @@ export default function FieldOverridesModal({
               Geçmiş sürümler — bir ayar kaybolduysa buradan geri yükleyin
             </summary>
             <div className="mt-2 space-y-1">
-              {history === null ? (
-                <LoadingLogo compact />
-              ) : history.length === 0 ? (
+              {historyErr && (
+                <LoadError
+                  compact
+                  title="Geçmiş sürümler okunamadı"
+                  message={historyErr}
+                  onRetry={() => void loadHistory()}
+                />
+              )}
+              {history === null && !historyErr && <LoadingLogo compact />}
+              {history?.length === 0 && (
                 <p className="text-[11px] text-[var(--text-muted)]">
                   Bu servis için kayıtlı geçmiş yok (geçmiş, bu sürümden sonraki her kayıtta
                   birikir).
                 </p>
-              ) : (
-                history.map((h) => (
-                  <div
-                    key={h.id}
-                    className="flex items-center justify-between gap-2 text-[11px] border-t border-[var(--border-subtle)] py-1"
-                  >
-                    <span className="min-w-0">
-                      <b>{fmtWhen(h.savedAt)}</b>
-                      {h.savedBy ? ` · ${h.savedBy}` : ''}
-                      {h.reason && h.reason !== 'save' ? ` · ${h.reason}` : ''}
-                      {' · '}
-                      {h.customSurveyFields} tasarımcı alanı, {h.fieldOverrides} AWX alan ayarı
-                      {h.smart ? ' · Smart' : ''}
-                      {h.oco ? ' · OCO' : ''}
-                      {h.customFieldNames.length > 0 && (
-                        <span
-                          className="block font-mono text-[10px] text-[var(--text-muted)] truncate"
-                          title={h.customFieldNames.join(', ')}
-                        >
-                          {h.customFieldNames.join(', ')}
-                        </span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => restore(h)}
-                      disabled={restoring !== null}
-                      className="shrink-0 px-2 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--bg-elevated)]"
-                    >
-                      {restoring === h.id ? 'Yükleniyor…' : 'Geri yükle'}
-                    </button>
-                  </div>
-                ))
               )}
+              {history?.map((h) => (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between gap-2 text-[11px] border-t border-[var(--border-subtle)] py-1"
+                >
+                  <span className="min-w-0">
+                    <b>{fmtWhen(h.savedAt)}</b>
+                    {h.savedBy ? ` · ${h.savedBy}` : ''}
+                    {h.reason && h.reason !== 'save' ? ` · ${h.reason}` : ''}
+                    {' · '}
+                    {h.customSurveyFields} tasarımcı alanı, {h.fieldOverrides} AWX alan ayarı
+                    {h.smart ? ' · Smart' : ''}
+                    {h.oco ? ' · OCO' : ''}
+                    {h.customFieldNames.length > 0 && (
+                      <span
+                        className="block font-mono text-[10px] text-[var(--text-muted)] truncate"
+                        title={h.customFieldNames.join(', ')}
+                      >
+                        {h.customFieldNames.join(', ')}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => restore(h)}
+                    disabled={restoring !== null}
+                    className="shrink-0 px-2 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--bg-elevated)]"
+                  >
+                    {restoring === h.id ? 'Yükleniyor…' : 'Geri yükle'}
+                  </button>
+                </div>
+              ))}
             </div>
           </details>
         )}

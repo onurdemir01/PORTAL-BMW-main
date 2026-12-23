@@ -361,6 +361,22 @@ describe('NginxAudit', () => {
     expect(screen.getByText('Kabul edilen değer yok.')).toBeTruthy();
   });
 
+  it('kabul edilen degerler okunamazsa "yok" denmez: sebep yazilir, tekrar denenir', async () => {
+    api.nginxAuditAllowed
+      .mockResolvedValueOnce({ ok: false, message: 'tablo kilitli' })
+      .mockRejectedValueOnce(new Error('ağ yok'));
+    goster();
+    fireEvent.click(await screen.findByRole('button', { name: 'Göster (okunamadı)' }));
+    const kutu = () => screen.getByTestId('kabul-degerleri-hatasi');
+    expect(kutu().textContent).toContain('tablo kilitli');
+    expect(screen.queryByText('Kabul edilen değer yok.')).toBeNull();
+    fireEvent.click(within(kutu()).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(kutu().textContent).toContain('ağ yok'));
+    fireEvent.click(within(kutu()).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('yukleme')).toBeTruthy();
+    expect(screen.queryByTestId('kabul-degerleri-hatasi')).toBeNull();
+  });
+
   it('CSV suzulmus satirlari yazar; Yenile onbellegi atlar', async () => {
     goster();
     await screen.findByRole('link', { name: 'NGX01' });

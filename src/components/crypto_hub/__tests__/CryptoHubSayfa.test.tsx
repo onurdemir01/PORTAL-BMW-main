@@ -253,6 +253,28 @@ describe('kapsamlı görünüm', () => {
     expect(await screen.findByText('Metaco')).toBeTruthy();
   });
 
+  it('işlem listesi okunamazsa bölüm sessizce kaybolmaz: sebep yazılır, tekrar denenince kart gelir', async () => {
+    api.overview.mockResolvedValue({ ok: true, notes: [] });
+    api.actions
+      .mockResolvedValueOnce({ ok: false, message: 'islem katalogu kapali' })
+      .mockRejectedValueOnce(new Error('ag yok'))
+      .mockResolvedValue({
+        ok: true,
+        actions: [
+          { key: 'upgrade', label: 'Surum yukselt', hint: 'ipucu', writes: true, params: [] }
+        ]
+      });
+    ciz('/crypto-hub?t=wyd_test');
+    const kutu = await screen.findByTestId('islemler-okunamadi');
+    expect(kutu.textContent).toContain('islem katalogu kapali');
+    const tekrar = () => fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    tekrar();
+    await waitFor(() => expect(kutu.textContent).toContain('ag yok'));
+    tekrar();
+    expect(await screen.findByText('Surum yukselt')).toBeTruthy();
+    expect(screen.queryByTestId('islemler-okunamadi')).toBeNull();
+  });
+
   it('yükleme istisnası', async () => {
     api.overview.mockRejectedValueOnce(new Error('zaman asimi'));
     ciz('/crypto-hub?t=das_prod&s=node');

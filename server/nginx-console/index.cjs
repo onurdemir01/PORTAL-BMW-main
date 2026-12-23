@@ -26,7 +26,8 @@ const {
   buildTree,
   aggregateCerts,
   daysLeft,
-  orphansOf
+  orphansOf,
+  yuklenenler
 } = require('./dump-parse.cjs');
 const history = require('./history.cjs');
 const { computeDrift } = require('./drift.cjs');
@@ -1753,6 +1754,9 @@ function initNginxConsole(app) {
         message: 'Bu sunucu için henüz dokum yok — "Yenile" ile alın.'
       });
     }
+    // SUNUCU > NAMESPACE > UYGULAMA (kullanici, 2026-11-06): 'ns/app' -> o uygulamayi gosteren conf yollari. Conf icerigi
+    // okunamadiysa null + sebep (yok DEGIL); dosya agaci ozetten geldigi icin yine doner.
+    const servis = servisHaritasiOf(host);
     res.json({
       ok: true,
       host,
@@ -1761,7 +1765,9 @@ function initNginxConsole(app) {
       time: d.time,
       prefix: d.prefix,
       nginxT: d.nginxT,
-      tree: buildTree(d.tree, d.prefix),
+      tree: buildTree(d.tree, d.prefix, yuklenenler(d)),
+      uygulamalar: servis.harita?.dosyalar ?? null,
+      uygulamaHata: servis.hata,
       fileCount: d.tree.length,
       certs: d.certs.map((c) => ({ ...c, daysLeft: daysLeft(c.notAfter) })),
       certUses: d.certUses

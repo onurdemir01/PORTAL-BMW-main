@@ -8,16 +8,13 @@
 // Portal sunuculara YALNIZ Ansible ile ulasir: okuma = nginx_console_fetch.yml dokumu
 // (/sw'den okunur), yazma = nginx_console_push.yml (www, kilit, yedek, nginx -t, geri alma,
 // reload). Tum filo dokumu 30-40 dk surdugu icin "Yenile" yalniz secili sunuculari gonderir.
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  DocumentIcon,
   DocumentPlusIcon,
-  FolderIcon,
-  FolderOpenIcon,
   MagnifyingGlassIcon,
   PaperAirplaneIcon,
   ShieldCheckIcon,
@@ -48,6 +45,8 @@ import { RateLimitTab } from './RateLimitTab';
 import { RvpSecimTab } from './RvpSecimTab';
 import { SourceNote, type SourceKey } from './SourceNote';
 import { EskiSunucuNotu, EskiSunucuTemizligi } from './EskiSunucular';
+import { DosyaAgaci, UygulamaAgaci, fmtBytes, shortSha } from './KonfigAgaci';
+import { konfigAdresi, type KonfigYeri } from './konfigAdresi';
 import type { EskiKaynak } from '@/api/nginxEskiSunucuApi';
 // DENETIM'DEN TASINDI (kullanici, 2026-09-22): "Denetim'deki tum nginx sayfalarini Nginx Hub'a
 // gom." Bilesenler yerinde kaldi (denetim/), yalniz sekme burada. Denetim'de artik nginx sekmesi yok.
@@ -75,44 +74,8 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 
 // Agir sekmeler sayfayla degil, ilk acilislarinda iner.
 const CisTab = lazyWithRetry(() => import('./CisTab').then((m) => ({ default: m.CisTab })));
-const YukTestiTab = lazyWithRetry(() =>
-  import('./YukTestiTab').then((m) => ({ default: m.YukTestiTab }))
-);
 const NginxSpaBirlesik = lazyWithRetry(() => import('./NginxSpaBirlesik'));
 
-type Tab =
-  | 'dashboard'
-  | 'instances'
-  | 'config'
-  | 'certs'
-  | 'changes'
-  | 'orphans'
-  | 'drift'
-  | 'cis'
-  | 'ratelimit'
-  | 'rvpsecim'
-  | 'yuktesti'
-  | 'spadiscovery'
-  | 'api'
-  | 'envanter'
-  | 'audit';
-const TABS: readonly Tab[] = [
-  'dashboard',
-  'instances',
-  'config',
-  'changes',
-  'certs',
-  'orphans',
-  'drift',
-  'cis',
-  'ratelimit',
-  'rvpsecim',
-  'yuktesti',
-  'spadiscovery',
-  'api',
-  'envanter',
-  'audit'
-];
 // Panel basliklarindaki kucuk dugmeler: HEPSI ayni boyut/yazi (2026-09-19: btn-primary'nin buyuk
 // dolgusu "Sunucular" basligini eziyordu, iki dugmenin yazisi da farkli buyuklukteydi).
 const SM_BTN =
@@ -127,7 +90,7 @@ const smBtn = (primary = false): React.CSSProperties =>
       };
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
-// Sekme tanimlari TEK YERDE: hem sekme cubugu hem gorunurluk suzgeci (tab:nginx:<id>) bunu okur.
+// Sekme tanimlari TEK YERDE: sekme cubugu, ?tab= okumasi ve gorunurluk suzgeci (tab:nginx:<id>) bunu okur.
 const HUB_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: ChartBarIcon },
   // Envanter (2026-11-30, kullanici: "Envanter kismini hemen en basta Dashboard'dan sonra gormek
@@ -160,16 +123,8 @@ const HUB_AUDIT_TABS = [
   { id: 'api', label: 'API Envanteri' },
   { id: 'audit', label: 'Audit' }
 ] as const;
+type Tab = (typeof HUB_TABS | typeof HUB_AUDIT_TABS)[number]['id'];
 
-const fmtBytes = (n: number | null | undefined) =>
-  n == null
-    ? '—'
-    : n >= 1048576
-      ? `${(n / 1048576).toFixed(1)} MB`
-      : n >= 1024
-        ? `${(n / 1024).toFixed(1)} KB`
-        : `${n} B`;
-const shortSha = (s: string | null | undefined) => (s ? s.slice(0, 10) : '—');
 const ageOf = (iso: string | null | undefined) => {
   if (!iso) {
     return null;
@@ -266,24 +221,27 @@ function lineDiff(a: string, b: string): { added: number; removed: number; hunks
 export default function NginxConsolePage() {
   const { user, canSee } = useAuth();
   const isAdmin = user?.role === 'Admin';
-  // NIM benzeri Dashboard/Instances (2026-09-21) varsayilan acilis: once genel durum.
-  // ?tab=audit: Nginx Audit sunucu sayfasindan (/denetim/nginx-audit/:host) geri donus.
-  const [searchParams] = useSearchParams();
-  // ESKI BAGLANTILAR KIRILMAZ: ?tab=spa artik birlesik sayfaya gider. Kaldirilmis bir
-  // sekmeye giden bir link kullaniciyi sessizce Dashboard'a atardi.
-  const initialTab = ((): Tab => {
-    const raw = searchParams.get('tab');
-    // ESKI BAGLANTI TAKMA ADI: ?tab=spa artik birlesik sayfaya gider. 'spa' Tab tipinde
-    // DEGIL - render edilen bir sekme olmadigi icin orada durmasi yaniltici olurdu.
-    if (raw === 'spa') {
-      return 'spadiscovery';
-    }
-    const v = raw as Tab | null;
-    return v && TABS.includes(v) ? v : 'dashboard';
-  })();
-  const [tab, setTab] = useState<Tab>(initialTab);
+  // SEKME BAZLI GORUNURLUK (2026-09-23, kullanici: "istedigim kullanicilar yalniz istedigim
+  // sekmeleri gorsun"). Varsayilan ACIK; Admin > Nginx Hub Erisimi bir kisiyi/grubu secilen
+  // sekmelerle sinirlar. Sunucu tarafi da ayni kapiyi uygular (403), bu yalniz ekran tarafi.
+  const hubTabs = HUB_TABS.filter((x) => canSee(`tab:nginx:${x.id}`));
+  // 'spadiscovery' girisini eski 'spa' yetkisi de acar (iki anahtarin VEYA'si, bkz. spaGorunur).
+  const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');
+  const auditTabs = HUB_AUDIT_TABS.filter((x) =>
+    x.id === 'spadiscovery' ? spaGorunur : canSee(`tab:nginx:${x.id}`)
+  );
+  const visibleIds: Tab[] = [...hubTabs, ...auditTabs].map((x) => x.id);
+  // SEKME ADRESTE (?tab=): yenilenen sayfa, paylasilan baglanti ve menuden yeniden giris ayni yerden okunur. Taninmayan
+  // ya da kullaniciya kapali sekme ilk gorunur sekmeyi acar (once Dashboard: genel durum). Eski ?tab=spa baglantisi
+  // birlesik SPA sayfasina gider.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const istenen = searchParams.get('tab') === 'spa' ? 'spadiscovery' : searchParams.get('tab');
+  const tab = visibleIds.find((t) => t === istenen) ?? visibleIds[0] ?? 'dashboard';
+  // Yer verilmeyen geciste (sekme dugmesi) Konfigurasyon'daki son secim adreste kalir; geri donunce oradan surer.
+  const go = (t: Tab, yer?: KonfigYeri) =>
+    setSearchParams((p) => konfigAdresi(p, t, yer), { replace: true });
+  const sunucuAc = (host: string) => go('config', { host });
   const [showHelp, setShowHelp] = useState(false);
-  const [focusHost, setFocusHost] = useState<string | null>(null);
   const [hosts, setHosts] = useState<NcHost[]>([]);
   const [hostsLoading, setHostsLoading] = useState(false);
   // OKUNAMADI != YOK (2026-11-07): liste okunamazsa Dashboard "0 sunucu", Instances "Envanterde nginx
@@ -306,11 +264,6 @@ export default function NginxConsolePage() {
       setHostsLoading(false);
     }
   }, []);
-  useAsyncEffect(async () => {
-    if (tab === 'dashboard' || tab === 'instances') {
-      await loadHosts();
-    }
-  }, [tab, loadHosts]);
   const refreshHosts = async (list: string[]) => {
     if (!list.length) {
       return;
@@ -343,33 +296,6 @@ export default function NginxConsolePage() {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
-  const go = (t: Tab, host?: string) => {
-    if (host) {
-      setFocusHost(host.toUpperCase());
-    }
-    setTab(t);
-  };
-
-  // SEKME BAZLI GORUNURLUK (2026-09-23, kullanici: "istedigim kullanicilar yalniz istedigim
-  // sekmeleri gorsun"). Varsayilan ACIK; Admin > Nginx Hub Erisimi bir kisiyi/grubu secilen
-  // sekmelerle sinirlar. Sunucu tarafi da ayni kapiyi uygular (403), bu yalniz ekran tarafi.
-  const hubTabs = HUB_TABS.filter((x) => canSee(`tab:nginx:${x.id}`));
-  // 'spadiscovery' girisini eski 'spa' yetkisi de acar (iki anahtarin VEYA'si, bkz. spaGorunur).
-  const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');
-  const auditTabs = HUB_AUDIT_TABS.filter((x) =>
-    x.id === 'spadiscovery' ? spaGorunur : canSee(`tab:nginx:${x.id}`)
-  );
-  const visibleIds = [...hubTabs, ...auditTabs].map((x) => x.id) as Tab[];
-  // Acik sekme kapatildiysa ilk gorunur sekmeye gec (bos ekranda kalma).
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      if (visibleIds.length && !visibleIds.includes(tab)) {
-        setTab(visibleIds[0]);
-      }
-    }, 0);
-    return () => globalThis.clearTimeout(id);
-  }, [tab, visibleIds]);
-
   // HANGI IS BESLIYOR (kullanici, 2026-09-22): Nginx Hub'da uc ayri kaynak yan yana duruyor;
   // her sekmenin basinda kaynak isi, verinin tarihi ve nasil tazelenecegi yazar. SPA Uygulamalari (null)
   // kendi veri tazeligi satirini cizer (SpaVeriTazeligi: uc AWX isi + Nginx Hub dokumu; 2026-12-04, P1).
@@ -386,7 +312,6 @@ export default function NginxConsolePage() {
     cis: null,
     ratelimit: null,
     rvpsecim: 'rvpstatic',
-    yuktesti: 'yuktesti',
     spadiscovery: null,
     api: null,
     envanter: null
@@ -405,11 +330,18 @@ export default function NginxConsolePage() {
     cis: ['cis'],
     ratelimit: ['ratelimit'],
     rvpsecim: [],
-    yuktesti: [],
     spadiscovery: ['spaKesif'],
     api: ['api', 'apiLocations'],
     envanter: ['envanter', 'upstream']
   };
+  // Dashboard ve Instances her geciste taze liste ister; oteki dokum sekmeleri yalniz "son tarama" tarihi icin, bir kez.
+  const listeGerek =
+    tab === 'dashboard' || tab === 'instances' || (sekmeKaynagi === 'console' && !hosts.length);
+  useAsyncEffect(async () => {
+    if (listeGerek) {
+      await loadHosts();
+    }
+  }, [tab, loadHosts]);
   // Dokum tabanli sekmelerde "son tarama" = en yeni dokum/gorulme ani.
   const lastDump = useMemo(() => {
     const times = hosts.map((h) => h.seenAt || h.dumpedAt).filter(Boolean) as string[];
@@ -445,7 +377,7 @@ export default function NginxConsolePage() {
             {hubTabs.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => go(t.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
@@ -465,7 +397,7 @@ export default function NginxConsolePage() {
             {auditTabs.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => go(t.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
@@ -503,7 +435,7 @@ export default function NginxConsolePage() {
       {visibleIds.includes(tab) && sekmeKaynagi && (
         <SourceNote
           source={sekmeKaynagi}
-          scanDate={sekmeKaynagi === 'console' && !hostsErr ? lastDump : undefined}
+          scanDate={sekmeKaynagi === 'console' && hosts.length && !hostsErr ? lastDump : undefined}
         />
       )}
       {visibleIds.includes(tab) && <VeriKaynagi isler={nginxVeriIsleri(tab)} />}
@@ -522,7 +454,7 @@ export default function NginxConsolePage() {
           {tab === 'dashboard' && canSee('tab:nginx:dashboard') && (
             <DashboardTab
               hosts={hosts}
-              onGo={(t, h) => go(t, h)}
+              onGo={(t, h) => go(t, h ? { host: h } : undefined)}
               acik={(t) => visibleIds.includes(t)}
             />
           )}
@@ -531,7 +463,7 @@ export default function NginxConsolePage() {
               hosts={hosts}
               loading={hostsLoading}
               onRefreshHosts={isAdmin ? refreshHosts : undefined}
-              onOpen={(h) => go('config', h)}
+              onOpen={sunucuAc}
               onReload={loadHosts}
             />
           )}
@@ -541,25 +473,24 @@ export default function NginxConsolePage() {
           )}
         </>
       )}
-      {tab === 'config' && canSee('tab:nginx:config') && (
-        <ConfigTab isAdmin={isAdmin} initialHost={focusHost} />
-      )}
+      {tab === 'config' && canSee('tab:nginx:config') && <ConfigTab isAdmin={isAdmin} />}
       {tab === 'changes' && canSee('tab:nginx:changes') && <ChangesTab />}
       {tab === 'certs' && canSee('tab:nginx:certs') && <CertsTab />}
       {tab === 'orphans' && canSee('tab:nginx:orphans') && (
-        <OrphansTab isAdmin={isAdmin} onOpen={(h) => go('config', h)} />
+        <OrphansTab isAdmin={isAdmin} onOpen={sunucuAc} />
       )}
-      {tab === 'drift' && canSee('tab:nginx:drift') && <DriftTab onOpen={(h) => go('config', h)} />}
+      {tab === 'drift' && canSee('tab:nginx:drift') && <DriftTab onOpen={sunucuAc} />}
       {tab === 'rvpsecim' && canSee('tab:nginx:rvpsecim') && <RvpSecimTab />}
-      <Suspense fallback={<LoadingLogo compact />}>
+      {/* key: adres degisimi React gecisidir; sinir yenilenmezse agir sekme inerken eski sekme ekranda kalir. */}
+      <Suspense key={tab} fallback={<LoadingLogo compact />}>
         {tab === 'cis' && canSee('tab:nginx:cis') && (
-          <CisTab isAdmin={isAdmin} onOpenHost={(h) => go('config', h)} />
-        )}
-        {tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && (
-          <YukTestiTab isAdmin={isAdmin} kullaniciAdi={user?.username ?? null} />
+          <CisTab isAdmin={isAdmin} onOpenHost={sunucuAc} />
         )}
         {tab === 'spadiscovery' && spaGorunur && (
-          <NginxSpaBirlesik gorunur={spaGorunur} onOpen={(h) => go('config', h)} />
+          <NginxSpaBirlesik
+            gorunur={spaGorunur}
+            onOpen={(host, ns, app) => go('config', { host, ns, app })}
+          />
         )}
       </Suspense>
       {tab === 'ratelimit' && canSee('tab:nginx:ratelimit') && <RateLimitTab />}
@@ -577,24 +508,25 @@ export default function NginxConsolePage() {
 }
 
 // ── Konfigurasyon ─────────────────────────────────────────────────────────────────────
-function ConfigTab({
-  isAdmin,
-  initialHost = null
-}: Readonly<{
-  isAdmin: boolean;
-  initialHost?: string | null;
-}>) {
+function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const { addJob } = useJobTracker();
+  // SECIM ADRESTE: konfigurasyon > sunucu > namespace > uygulama (konfigAdresi). Baska sekmeden "ac" da, paylasilan
+  // baglanti da buraya ayni yoldan gelir.
+  const [adres, setAdres] = useSearchParams();
+  const cur = adres.get('host')?.toUpperCase() || null;
+  const ns = adres.get('ns');
+  const app = adres.get('app');
+  const yerSec = (yer: KonfigYeri) =>
+    setAdres((p) => konfigAdresi(p, 'config', yer), { replace: true });
   const [hosts, setHosts] = useState<NcHost[]>([]);
   const [hostsErr, setHostsErr] = useState('');
   const [q, setQ] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [openSvc, setOpenSvc] = useState<Set<string>>(new Set());
-  // ACILISTA GELEN SUNUCU (2026-11-27): Dashboard / Instances / Kullanilmayan / Tutarlilik / CIS'ten "ac"
-  // bu sekmeyi YENI baglar; sunucu ilk degerden gelir. 2026-11-14'te useEffect -> "onceki deger" kalibina
-  // gecilince yalniz DEGISIM yakalaniyordu ve gelinen sunucu hic secilmiyordu (sekme bos aciliyordu).
-  const [cur, setCur] = useState<string | null>(initialHost);
-  const [tree, setTree] = useState<NcTree | null>(null);
+  const [sonAgac, setTree] = useState<NcTree | null>(null);
+  // Baska sunucunun agaci bu sunucunun adi altinda gosterilmez (sunucu degisti, yenisi henuz gelmedi).
+  const tree = cur && sonAgac?.host === cur ? sonAgac : null;
+  const [gorunum, setGorunum] = useState<'uygulama' | 'dosya'>('uygulama');
   const [treeLoading, setTreeLoading] = useState(false);
   // OKUNAMADI != DOKUM YOK (2026-11-27): agac ucu duserse eskiden ONCEKI sunucunun agaci ekranda kaliyor,
   // tiklanan dosya yeni sunucudan isteniyordu. Hata ayri gosterilir, agac bosaltilir.
@@ -612,6 +544,7 @@ function ConfigTab({
   const [pubShas, setPubShas] = useState<
     Record<string, { sha256: string | null; exists: boolean }>
   >({});
+  const [pubHata, setPubHata] = useState<string | null>(null);
   const [histOpen, setHistOpen] = useState(false);
   const [compare, setCompare] = useState<{
     path: string;
@@ -640,15 +573,33 @@ function ConfigTab({
     await loadHosts();
   }, [loadHosts]);
 
+  // GEC GELEN YANIT: sunucu, dosya ya da secim bu arada degistiyse eskisinin yaniti ekrana yazilmaz.
+  const acikYol = mode === 'create' ? newPath.trim() : file?.path || '';
+  const curRef = useRef(cur);
+  const acikYolRef = useRef(acikYol);
+  useEffect(() => {
+    curRef.current = cur;
+    acikYolRef.current = acikYol;
+  }, [cur, acikYol]);
+  const dosyaIstegi = useRef(0);
+  const acilanUygulama = useRef('');
   const loadTree = useCallback(async (h: string) => {
+    if (curRef.current !== h) {
+      return;
+    }
     setTreeLoading(true);
     setTreeErr(null);
+    let t: NcTree | null = null;
+    let hata: string | null = null;
     try {
-      setTree(await nginxConsoleApi.tree(h));
+      t = await nginxConsoleApi.tree(h);
+      hata = t.ok ? null : t.message || 'Konfigürasyon ağacı alınamadı.';
     } catch (e) {
-      setTree(null);
-      setTreeErr(e instanceof Error ? e.message : String(e));
-    } finally {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (curRef.current === h) {
+      setTree(t);
+      setTreeErr(hata);
       setTreeLoading(false);
     }
   }, []);
@@ -659,32 +610,53 @@ function ConfigTab({
     setFile(null);
     setDraft('');
     setMode('update');
+    acilanUygulama.current = '';
     await loadTree(cur);
   }, [cur, loadTree]);
-  // Dashboard/Instances'tan gelen sunucu (2026-09-21)
-  const [prevInitialHost, setPrevInitialHost] = useState(initialHost);
-  if (initialHost !== prevInitialHost) {
-    setPrevInitialHost(initialHost);
-    if (initialHost) {
-      setCur(initialHost);
-    }
-  }
 
-  const openFile = async (p: string) => {
+  /** `yayinlanan`: yayin bitince yeniden okunan dosya; bu arada yazilmaya devam edildiyse taslak kalir. */
+  const openFile = async (p: string, yayinlanan?: string) => {
     if (!cur) {
       return;
     }
-    const f = await nginxConsoleApi.file(cur, p);
-    if (!f.ok) {
-      toast.error(f.message || 'Dosya okunamadı.');
+    dosyaIstegi.current += 1;
+    const istek = dosyaIstegi.current;
+    let f: NcFile | null = null;
+    let hata = 'Dosya okunamadı.';
+    try {
+      f = await nginxConsoleApi.file(cur, p);
+    } catch (e) {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (istek !== dosyaIstegi.current || curRef.current !== cur) {
       return;
     }
+    if (!f?.ok) {
+      toast.error(f?.message || hata);
+      return;
+    }
+    const icerik = f.content || '';
     setFile(f);
-    setDraft(f.content || '');
+    setDraft((d) => (yayinlanan === undefined || d === yayinlanan ? icerik : d));
     setMode('update');
     setNewPath('');
     setHistOpen(false);
   };
+
+  // SECILEN UYGULAMA: kendi conf'u editorde acilir (tiklamada da, baglantiyla gelince de). Secim basina BIR KEZ: dokum
+  // yenilenince acik dosyanin ve yazilan taslagin ustune yazilmaz.
+  const uygulamalar = tree?.uygulamalar || {};
+  const uygulamaDosyalari = uygulamalar[`${ns}/${app}`];
+  const uygulamaConfu = uygulamaDosyalari?.[0];
+  useAsyncEffect(async () => {
+    const secim = app ? `${ns}/${app}` : '';
+    if ((uygulamaConfu || !secim) && acilanUygulama.current !== secim) {
+      acilanUygulama.current = secim;
+      if (uygulamaConfu) {
+        await openFile(uygulamaConfu);
+      }
+    }
+  }, [cur, ns, app, uygulamaConfu]);
 
   // Servis -> sunucular
   const groups = useMemo(() => {
@@ -800,33 +772,50 @@ function ConfigTab({
   };
 
   // Onay penceresi acilirken: hedef = acik sunucu; ayni servisin diger sunucularinda bu dosya var mi/sha ne?
+  // Donus false: bu arada baska sunucu ya da dosya secildi, sonuc ona ait degil.
+  const pubKarsilastir = async (sunucu: string) => {
+    const yol = acikYol;
+    const group = hosts
+      .filter((h) => h.dumpedAt && groupKey(h) === groupKey(curHost))
+      .map((h) => h.host);
+    setPubHata(null);
+    let shalar: typeof pubShas = {};
+    let hata: string | null = null;
+    try {
+      const r = await nginxConsoleApi.compare(yol, group.length ? group : [sunucu]);
+      if (r.ok) {
+        shalar = Object.fromEntries(
+          r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }])
+        );
+      } else {
+        hata = r.message || 'Sunucu hatası.';
+      }
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (curRef.current !== sunucu || acikYolRef.current !== yol) {
+      return false;
+    }
+    // Okunamadiysa bos yazilir: onceki dosyanin aynı / farklı bilgisi bu dosyaya tasinmaz.
+    setPubShas(shalar);
+    setPubHata(hata);
+    return true;
+  };
   const openConfirm = async () => {
     if (!cur) {
       return;
     }
-    const p = mode === 'create' ? newPath.trim() : file?.path || '';
-    const group = hosts
-      .filter((h) => h.dumpedAt && groupKey(h) === groupKey(curHost))
-      .map((h) => h.host);
     setPubHosts(new Set([cur]));
-    try {
-      const r = await nginxConsoleApi.compare(p, group.length ? group : [cur]);
-      if (r.ok) {
-        setPubShas(
-          Object.fromEntries(r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }]))
-        );
-      }
-    } catch {
-      setPubShas({});
+    if (await pubKarsilastir(cur)) {
+      setConfirm(true);
     }
-    setConfirm(true);
   };
 
   const doPush = async (force = false) => {
     if (!cur) {
       return;
     }
-    const p = mode === 'create' ? newPath.trim() : file?.path || '';
+    const p = acikYol;
     const targets = [...pubHosts];
     const expectedSha: Record<string, string> = {};
     for (const h of targets) {
@@ -875,14 +864,12 @@ function ConfigTab({
         `Nginx publish · ${p.split('/').pop()} → ${targets.length === 1 ? targets[0] : targets.length + ' sunucu'} #${r.jobId}`,
         r,
         async () => {
-          await loadTree(cur);
-          if (mode === 'create') {
-            setMode('update');
-            await openFile(p);
-          } else {
-            await openFile(p);
-          }
           void loadHosts();
+          await loadTree(cur);
+          // Kullanici bu arada baska sunucuya ya da dosyaya gectiyse actigi dosyaya ve taslagina dokunulmaz.
+          if (curRef.current === cur && acikYolRef.current === p) {
+            await openFile(p, draft);
+          }
         }
       );
     } catch (e) {
@@ -899,6 +886,16 @@ function ConfigTab({
     [confirm, draft, file, mode]
   );
   const curHost = hosts.find((h) => h.host === cur) || null;
+  // Adresle gelinen sunucunun servis grubu acik gelir (secili sunucu listede gorunsun); sonra kapatilabilir.
+  const [grubuAcilan, setGrubuAcilan] = useState<string | null>(null);
+  if (curHost && grubuAcilan !== cur) {
+    setGrubuAcilan(cur);
+    setOpenSvc((s) => new Set(s).add(groupKey(curHost)));
+  }
+  const uygulamaSayisi = Object.keys(uygulamalar).length;
+  const uygulamaGorunumu = uygulamaSayisi > 0 && gorunum === 'uygulama';
+  const nsVar = !!ns && Object.keys(uygulamalar).some((k) => k.startsWith(`${ns}/`));
+  const yerYok = !!tree?.uygulamalar && (app ? !uygulamaDosyalari : !!ns && !nsVar);
   const groupHosts = useMemo(
     () => hosts.filter((h) => h.dumpedAt && h.host !== cur && groupKey(h) === groupKey(curHost)),
     [hosts, cur, curHost]
@@ -1044,7 +1041,7 @@ function ConfigTab({
                           type="button"
                           className="flex flex-1 min-w-0 items-center gap-1.5 py-1 pr-2 text-left cursor-pointer"
                           aria-current={cur === h.host ? 'true' : undefined}
-                          onClick={() => setCur(h.host)}
+                          onClick={() => yerSec({ host: h.host, ns, app })}
                         >
                           <span
                             className="font-mono flex-1 truncate"
@@ -1092,7 +1089,15 @@ function ConfigTab({
       {/* Orta: agac */}
       <Panel
         dense
-        title={cur ? <span className="font-mono">{cur}</span> : 'Konfigürasyon ağacı'}
+        title={
+          cur ? (
+            <span className="font-mono [overflow-wrap:anywhere]">
+              {[cur, nsVar && ns, uygulamaDosyalari && app].filter(Boolean).join(' › ')}
+            </span>
+          ) : (
+            'Konfigürasyon ağacı'
+          )
+        }
         actions={
           // Dokum yenileme ve yeni dosya yalniz Admin (2026-11-27): sunucu /refresh'i Admin disina 403 ile
           // kapatir; salt okunur kullaniciya her seferinde reddedilen bir "Yenile" gosteriliyordu.
@@ -1174,15 +1179,57 @@ function ConfigTab({
                   </span>
                 )}
               </div>
-              {tree.tree && (
-                <TreeNode
-                  node={tree.tree}
-                  depth={0}
-                  onOpen={openFile}
-                  current={file?.path || null}
-                  defaultOpen
-                />
+              {tree.uygulamaHata && (
+                <div className="mb-2" style={{ color: 'var(--status-warning-text)' }}>
+                  Namespace görünümü yok: {tree.uygulamaHata}
+                </div>
               )}
+              {yerYok && (
+                <div className="mb-2" style={{ color: 'var(--status-warning-text)' }}>
+                  Bu sunucunun conf dosyalarında {[ns, app].filter(Boolean).join(' › ')} yok.
+                </div>
+              )}
+              {uygulamaSayisi > 0 && (
+                <div
+                  className="mb-2 flex w-fit gap-1 rounded-lg p-0.5"
+                  style={{ background: 'var(--bg-elevated)' }}
+                >
+                  {(
+                    [
+                      ['uygulama', `Namespace › uygulama (${uygulamaSayisi})`],
+                      ['dosya', 'Dosya ağacı']
+                    ] as const
+                  ).map(([id, ad]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={gorunum === id}
+                      onClick={() => setGorunum(id)}
+                      className={`px-2 py-1 text-[11px] font-medium rounded-md ${gorunum === id ? 'shadow-sm' : ''}`}
+                      style={{
+                        background: gorunum === id ? 'var(--bg-surface)' : 'transparent',
+                        color: gorunum === id ? 'var(--text-primary)' : 'var(--text-muted)'
+                      }}
+                    >
+                      {ad}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {tree.tree &&
+                (uygulamaGorunumu ? (
+                  <UygulamaAgaci
+                    uygulamalar={uygulamalar}
+                    agac={tree.tree}
+                    ns={ns}
+                    app={app}
+                    onSec={(n, a) => yerSec({ host: cur, ns: n, app: a })}
+                    onOpen={openFile}
+                    current={file?.path || null}
+                  />
+                ) : (
+                  <DosyaAgaci node={tree.tree} onOpen={openFile} current={file?.path || null} />
+                ))}
             </>
           )}
         </div>
@@ -1197,7 +1244,7 @@ function ConfigTab({
               Yeni dosya · <span className="font-mono text-[11px]">{newPath.split('/').pop()}</span>
             </span>
           ) : file ? (
-            <span className="font-mono text-[12px]" title={file.path}>
+            <span className="block truncate font-mono text-[12px]" title={file.path}>
               {file.path.split('/').pop()}
             </span>
           ) : (
@@ -1300,6 +1347,9 @@ function ConfigTab({
                   currentSha={file.sha256}
                   isAdmin={isAdmin}
                   onRestore={(content) => {
+                    if (curRef.current !== cur || acikYolRef.current !== file.path) {
+                      return;
+                    }
                     setDraft(content);
                     setHistOpen(false);
                     toast.success('Sürüm editöre alındı — yayınlamak için "Yayınla (Publish)".');
@@ -1409,6 +1459,17 @@ function ConfigTab({
                 );
               })}
             </div>
+            {pubHata && groupHosts.length > 0 && cur && (
+              <div className="mt-2">
+                <LoadError
+                  compact
+                  testId="yayin-karsilastirma-hatasi"
+                  title="Diğer sunuculardaki sürüm okunamadı: aynı mı farklı mı bilinmiyor"
+                  message={pubHata}
+                  onRetry={() => void pubKarsilastir(cur)}
+                />
+              </div>
+            )}
             {groupHosts.length > 0 && (
               <div className="mt-1" style={{ color: 'var(--text-muted)' }}>
                 "farklı": o sunucudaki dosya buradakinden başka bir sürüm — üzerine yazılır. "yok":
@@ -1540,68 +1601,6 @@ function ConfigTab({
   );
 }
 
-function TreeNode({
-  node,
-  depth,
-  onOpen,
-  current,
-  defaultOpen = false
-}: Readonly<{
-  node: NcTreeDir;
-  depth: number;
-  onOpen: (p: string) => void;
-  current: string | null;
-  defaultOpen?: boolean;
-}>) {
-  const [open, setOpen] = useState(defaultOpen || depth < 2);
-  return (
-    <div>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 py-0.5 w-full text-left hover:underline"
-        style={{ paddingLeft: depth * 12 }}
-      >
-        {open ? (
-          <FolderOpenIcon className="w-3.5 h-3.5 text-amber-600" />
-        ) : (
-          <FolderIcon className="w-3.5 h-3.5 text-amber-600" />
-        )}
-        <span className="font-semibold">{node.name}</span>
-        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-          {node.files.length}
-        </span>
-      </button>
-      {open && (
-        <>
-          {node.dirs.map((d) => (
-            <TreeNode key={d.path} node={d} depth={depth + 1} onOpen={onOpen} current={current} />
-          ))}
-          {node.files.map((f) => (
-            <button
-              key={f.path}
-              onClick={() => onOpen(f.path)}
-              className={`flex items-center gap-1 py-0.5 w-full text-left rounded ${current === f.path ? 'font-semibold' : ''}`}
-              style={{
-                paddingLeft: (depth + 1) * 12,
-                background: current === f.path ? 'var(--bg-elevated)' : undefined
-              }}
-              title={`${fmtBytes(f.size)} · ${f.mtime} · sha ${shortSha(f.sha256)}`}
-            >
-              <DocumentIcon className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
-              <span className="font-mono truncate" title={f.name}>
-                {f.name}
-              </span>
-              <span className="ml-auto text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                {fmtBytes(f.size)}
-              </span>
-            </button>
-          ))}
-        </>
-      )}
-    </div>
-  );
-}
-
 function NewFileModal({
   open,
   onClose,
@@ -1649,13 +1648,51 @@ function NewFileModalBody({
   const [srcTree, setSrcTree] = useState<NcTree | null>(null);
   const [srcPath, setSrcPath] = useState('');
   const [content, setContent] = useState('');
+  const [srcHata, setSrcHata] = useState('');
+  const srcSira = useRef(0);
+  // Kaynak secimi yalniz okunani gosterir: gec gelen eski yanit atilir; okunamayan kaynak secili kalmaz, sebebi yazilir.
+  const kaynakOku = async <T extends { ok: boolean; message?: string }>(
+    istek: Promise<T> | null
+  ) => {
+    const sira = ++srcSira.current;
+    setSrcHata('');
+    let yanit: T | null = null;
+    let hata = 'Sunucu hatası.';
+    try {
+      yanit = await istek;
+      hata = yanit?.message || hata;
+    } catch (e: unknown) {
+      hata = e instanceof Error ? e.message : String(e);
+    }
+    if (!istek || srcSira.current !== sira) {
+      return { gecerli: false, yanit: null };
+    }
+    setSrcHata(yanit?.ok ? '' : hata);
+    return { gecerli: true, yanit: yanit?.ok ? yanit : null };
+  };
   const handleSrcHostChange = async (nextHost: string) => {
     setSrcHost(nextHost);
-    if (!nextHost) {
-      setSrcTree(null);
+    setSrcPath('');
+    setSrcTree(null);
+    const { gecerli, yanit } = await kaynakOku(nextHost ? nginxConsoleApi.tree(nextHost) : null);
+    if (gecerli) {
+      setSrcTree(yanit);
+      setSrcHost(yanit ? nextHost : '');
+    }
+  };
+  const handleSrcPathChange = async (yol: string) => {
+    setSrcPath(yol);
+    const { gecerli, yanit } = await kaynakOku(yol ? nginxConsoleApi.file(srcHost, yol) : null);
+    if (!gecerli) {
       return;
     }
-    setSrcTree(await nginxConsoleApi.tree(nextHost));
+    if (yanit?.content == null) {
+      setSrcPath('');
+      setSrcHata((h) => h || 'İçerik dökümde yok (512 KB üstü).');
+      return;
+    }
+    setContent(yanit.content);
+    setP((eski) => (eski.endsWith('/') ? eski + yol.split('/').pop() : eski));
   };
   const srcFiles = useMemo(() => {
     const out: string[] = [];
@@ -1734,17 +1771,8 @@ function NewFileModalBody({
             <select
               value={srcPath}
               disabled={!srcFiles.length}
-              onChange={async (e) => {
-                setSrcPath(e.target.value);
-                if (e.target.value && srcHost) {
-                  const f = await nginxConsoleApi.file(srcHost, e.target.value);
-                  if (f.ok && f.content != null) {
-                    setContent(f.content);
-                    if (p.endsWith('/')) {
-                      setP(p + e.target.value.split('/').pop());
-                    }
-                  }
-                }
+              onChange={(e) => {
+                void handleSrcPathChange(e.target.value);
               }}
               className="flex-1 px-2 py-1 border rounded-lg font-mono"
               style={{ borderColor: 'var(--border)' }}
@@ -1757,6 +1785,14 @@ function NewFileModalBody({
               ))}
             </select>
           </div>
+          {srcHata && (
+            <LoadError
+              compact
+              testId="kaynak-okunamadi"
+              title="Kaynak okunamadı: içerik değişmedi"
+              message={srcHata}
+            />
+          )}
         </div>
         <textarea
           value={content}
@@ -1795,27 +1831,34 @@ function DiffView({
 }>) {
   const [state, setState] = useState<{ a: string; b: string } | null>(null);
   const [err, setErr] = useState('');
-  useAsyncEffect(async () => {
-    setState(null);
-    setErr('');
-    try {
-      const [a, b] = await Promise.all([
-        oldSha ? nginxConsoleApi.blob(oldSha) : Promise.resolve({ ok: true, content: '' }),
-        newSha ? nginxConsoleApi.blob(newSha) : Promise.resolve({ ok: true, content: '' })
-      ]);
-      if (!a.ok || !b.ok) {
-        setErr(
-          (a as { message?: string }).message ||
-            (b as { message?: string }).message ||
-            'İçerik alınamadı.'
-        );
-        return;
+  useAsyncEffect(
+    async (alive) => {
+      setState(null);
+      setErr('');
+      const bos: { ok: boolean; content: string; message?: string } = { ok: true, content: '' };
+      let sonuc: { a: string; b: string } | null = null;
+      let hata = '';
+      try {
+        const [a, b] = await Promise.all([
+          oldSha ? nginxConsoleApi.blob(oldSha) : bos,
+          newSha ? nginxConsoleApi.blob(newSha) : bos
+        ]);
+        if (a.ok && b.ok) {
+          sonuc = { a: a.content || '', b: b.content || '' };
+        } else {
+          hata = a.message || b.message || 'İçerik alınamadı.';
+        }
+      } catch (e) {
+        hata = e instanceof Error ? e.message : String(e);
       }
-      setState({ a: a.content || '', b: b.content || '' });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    }
-  }, [oldSha, newSha]);
+      // Bu arada baska surum secildiyse fark ona ait degildir.
+      if (alive()) {
+        setState(sonuc);
+        setErr(hata);
+      }
+    },
+    [oldSha, newSha]
+  );
   if (err) {
     return <div className="text-xs text-amber-700">{err}</div>;
   }
@@ -1906,12 +1949,16 @@ function FileHistory({
     await yukle();
   }, [yukle]);
   const restore = async (sha: string) => {
-    const r = await nginxConsoleApi.blob(sha);
-    if (!r.ok) {
-      toast.error(r.message || 'İçerik yok.');
-      return;
+    try {
+      const r = await nginxConsoleApi.blob(sha);
+      if (r.ok) {
+        onRestore(r.content);
+      } else {
+        toast.error(r.message || 'İçerik yok.');
+      }
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : String(e));
     }
-    onRestore(r.content);
   };
   return (
     <div
@@ -2023,19 +2070,36 @@ function ChangesTab() {
   );
   const [days, setDays] = useState(7);
   const [sel, setSel] = useState<NcChange | null>(null);
-  const load = useCallback(async () => {
-    setRows(null);
-    const since = new Date(Date.now() - days * 86400000).toISOString();
-    const r = await nginxConsoleApi.changes({
-      source: src === 'all' ? undefined : src,
-      since,
-      limit: 500
-    });
-    setRows(r.ok ? r.changes : []);
-  }, [src, days]);
-  useAsyncEffect(async () => {
-    await load();
-  }, [load]);
+  // OKUNAMADI != YOK (2026-12-23): hata "Kayıt yok." diye, ag kopmasi sonsuz bekleme olarak gorunuyordu.
+  const [err, setErr] = useState('');
+  const [okuma, setOkuma] = useState(0);
+  const yenile = () => setOkuma((n) => n + 1);
+  useAsyncEffect(
+    async (alive) => {
+      setRows(null);
+      setErr('');
+      let r: Awaited<ReturnType<typeof nginxConsoleApi.changes>>;
+      try {
+        r = await nginxConsoleApi.changes({
+          source: src === 'all' ? undefined : src,
+          since: new Date(Date.now() - days * 86400000).toISOString(),
+          limit: 500
+        });
+      } catch (e) {
+        r = { ok: false, changes: [], message: e instanceof Error ? e.message : String(e) };
+      }
+      // Suzgec bu arada degistiyse eskisinin yaniti yazilmaz.
+      if (!alive()) {
+        return;
+      }
+      if (r.ok) {
+        setRows(r.changes);
+      } else {
+        setErr(r.message || 'Değişiklik kayıtları alınamadı.');
+      }
+    },
+    [src, days, okuma]
+  );
   const list = useMemo(() => {
     if (!rows) {
       return [];
@@ -2109,13 +2173,24 @@ function ChangesTab() {
             </option>
           ))}
         </select>
-        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          {list.length} kayıt
-        </span>
-        <button onClick={load} className={`${SM_BTN} ml-auto`} style={smBtn()}>
+        {rows && (
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            {list.length} kayıt
+          </span>
+        )}
+        <button onClick={yenile} className={`${SM_BTN} ml-auto`} style={smBtn()}>
           <ArrowPathIcon className="w-3.5 h-3.5" /> Yenile
         </button>
       </div>
+      {err && (
+        <LoadError
+          compact
+          title="Değişiklik kayıtları okunamadı"
+          message={err}
+          onRetry={yenile}
+          testId="nc-degisiklik-hata"
+        />
+      )}
       <div
         className="overflow-x-auto rounded-xl border"
         style={{ borderColor: 'var(--border-subtle)' }}
@@ -2179,7 +2254,7 @@ function ChangesTab() {
                 description="Değişiklik kayıtları ilk dokumdan sonra oluşur."
               />
             )}
-            {rows === null && (
+            {rows === null && !err && (
               <tr>
                 <td colSpan={7}>
                   <LoadingLogo compact />

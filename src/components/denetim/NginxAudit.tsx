@@ -30,6 +30,7 @@ import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/useToast';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { AuditGlossary, ReferenceValuesPanel, termHint } from './nginxAuditGlossary';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 
@@ -76,14 +77,17 @@ export function NginxAudit() {
   const [allowedOpen, setAllowedOpen] = useState(false);
   const [allowedForm, setAllowedForm] = useState({ directive: '', value: '', note: '' });
   const [allowedBusy, setAllowedBusy] = useState(false);
+  const [allowedHata, setAllowedHata] = useState<string | null>(null);
+  const allowedSayisi = allowedHata ? 'okunamadı' : allowed.length;
   const loadAllowed = useCallback(async () => {
     try {
       const r = await denetimApi.nginxAuditAllowed();
       if (r.ok) {
         setAllowed(r.rows || []);
       }
-    } catch {
-      /* panel bos kalir */
+      setAllowedHata(r.ok ? null : r.message || 'Sunucu hatası.');
+    } catch (e: unknown) {
+      setAllowedHata(e instanceof Error ? e.message : String(e));
     }
   }, []);
   useAsyncEffect(
@@ -522,12 +526,21 @@ export function NginxAudit() {
             className="px-2.5 py-1.5 text-xs border rounded-lg"
             style={{ borderColor: 'var(--border)' }}
           >
-            {allowedOpen ? 'Gizle' : `Göster (${allowed.length})`}
+            {allowedOpen ? 'Gizle' : `Göster (${allowedSayisi})`}
           </button>
         }
       >
         {allowedOpen && (
           <div className="space-y-2">
+            {allowedHata && (
+              <LoadError
+                compact
+                testId="kabul-degerleri-hatasi"
+                title="Kabul edilen değerler okunamadı"
+                message={allowedHata}
+                onRetry={() => void loadAllowed()}
+              />
+            )}
             {isAdmin && (
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -634,7 +647,7 @@ export function NginxAudit() {
                       )}
                     </tr>
                   ))}
-                  {allowed.length === 0 && (
+                  {allowed.length === 0 && !allowedHata && (
                     <TableEmptyRow
                       colSpan={isAdmin ? 6 : 5}
                       title="Kabul edilen değer yok."

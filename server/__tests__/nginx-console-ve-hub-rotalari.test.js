@@ -455,4 +455,51 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
     (await (await fetch(`${base}/api/nginx-console/job-status/0/8801`)).json()).result.changed,
     true
   );
+
+  // Konfigurasyon > sunucu > namespace > uygulama: agac ucu uygulamanin conf dosyalarini da verir.
+  const vhost = '/usr/nginx/conf.d/PORTAL-PROD.conf';
+  const uygConf = '/usr/nginx/conf.d/application-confs/portal-uyg-ns-prod.conf';
+  const spaDokum = (app) => {
+    const dosyalar = [
+      [vhost, `server { location /uyg/ { include ${uygConf}; } }`],
+      [uygConf, `alias /usr/nginx/applications/ns-prod/${app}/;`]
+    ];
+    return [
+      '@@HOST SPA01',
+      '@@TIME 2026-11-10T10:00:00Z',
+      '@@PREFIX /usr/nginx',
+      '@@NGINX_T ok',
+      '@@END',
+      '@@LOADED',
+      vhost,
+      '@@END',
+      '@@TREE',
+      ...dosyalar.map(([yol, m]) => `${m.length}\t2026-11-10T10:00:00Z\t${sha1}\twww\t${yol}`),
+      '@@END',
+      ...dosyalar.flatMap(([yol, m]) => [`@@FILE ${yol} ${sha1} ${m.length}`, m, '@@END'])
+    ].join('\n');
+  };
+  const spaYol = path.join(rawPath, 'SPA01.txt');
+  const agac = async (host) => (await fetch(`${base}/api/nginx-console/tree/${host}`)).json();
+  fs.writeFileSync(spaYol, spaDokum('uyg'), 'utf8');
+  const spa = await agac('spa01');
+  assert.deepEqual(spa.uygulamalar, { 'ns-prod/uyg': [uygConf, vhost] });
+  assert.equal(spa.uygulamaHata, null);
+  const spaConfd = spa.tree.dirs[0];
+  assert.equal(spaConfd.files[0].yuklenmiyor, undefined);
+  assert.equal(spaConfd.dirs[0].files[0].yuklenmiyor, true, "nginx -T'nin yuklemedigi conf");
+  // Uygulamasi olmayan sunucu: olculmus bos.
+  assert.deepEqual((await agac('WEB01')).uygulamalar, {});
+  // Yenilenen dokum: eski uygulama kalmaz.
+  fs.writeFileSync(spaYol, spaDokum('yeni'), 'utf8');
+  fs.utimesSync(spaYol, new Date(), new Date(Date.now() + 5000));
+  assert.deepEqual(Object.keys((await agac('SPA01')).uygulamalar), ['ns-prod/yeni']);
+  // Tavani asan dokum: dosya agaci ozetten gelir, uygulamalar "yok" degil okunamadi.
+  const dolgu = `${'x'.repeat(4095)}\n`.repeat(6200);
+  fs.writeFileSync(spaYol, `${spaDokum('uyg')}\n${dolgu}`, 'utf8');
+  fs.utimesSync(spaYol, new Date(), new Date(Date.now() + 10000));
+  const buyuk = await agac('SPA01');
+  assert.equal(buyuk.fileCount, 2);
+  assert.equal(buyuk.uygulamalar, null);
+  assert.match(buyuk.uygulamaHata, /çok büyük/);
 });

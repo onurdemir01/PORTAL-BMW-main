@@ -336,7 +336,21 @@ function Skeletons({ n = 3 }: Readonly<{ n?: number }>) {
 }
 
 // Bağlantı yok banner'ı — gerçek hata detayıyla
-function NotConfigured({ detail }: Readonly<{ detail?: string | null }>) {
+/** null: henüz yoklanıyor. */
+function baglantiMetni(bagli: boolean | null): string {
+  if (bagli === null) {
+    return 'Kontrol ediliyor…';
+  }
+  return bagli ? 'Bağlı' : 'Bağlantı yok';
+}
+
+function NotConfigured({
+  detail,
+  yoklaniyor
+}: Readonly<{ detail?: string | null; yoklaniyor?: boolean }>) {
+  if (yoklaniyor) {
+    return <LoadingLogo compact />;
+  }
   return (
     <div className="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-6 text-sm text-amber-800 flex flex-col gap-2">
       <div className="font-semibold text-amber-900">Dynatrace MCP sunucusuna ulaşılamıyor</div>
@@ -1451,7 +1465,7 @@ const DynatracePage: React.FC = () => {
   const effectiveTab: TabId = visibleTabs.some((t) => t.id === activeTab)
     ? activeTab
     : (visibleTabs[0]?.id ?? activeTab);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState<boolean | null>(null);
   const [healthDetail, setHealthDetail] = useState<string | null>(null);
   const [aliases, setAliases] = useState<string[]>([]);
   const [env, setEnv] = useState<string>('');
@@ -1475,7 +1489,10 @@ const DynatracePage: React.FC = () => {
             .catch(() => {});
         }
       })
-      .catch(() => {});
+      .catch((e: unknown) => {
+        setConnected(false);
+        setHealthDetail(e instanceof Error ? e.message : String(e));
+      });
   }, []);
 
   return (
@@ -1509,7 +1526,7 @@ const DynatracePage: React.FC = () => {
               <span
                 className={`w-2 h-2 rounded-full ${connected ? 'bg-green-400 animate-pulse' : 'bg-gray-300'}`}
               />
-              {connected ? 'Bağlı' : 'Bağlantı yok'}
+              {baglantiMetni(connected)}
             </div>
             <YardimDugmesi onClick={() => setShowHelp(true)} />
           </>
@@ -1566,7 +1583,7 @@ const DynatracePage: React.FC = () => {
             {effectiveTab === 'metrics' && <MetricsTab env={env} />}
           </div>
         ) : (
-          <NotConfigured detail={healthDetail} />
+          <NotConfigured yoklaniyor={connected === null} detail={healthDetail} />
         )}
       </div>
 

@@ -278,24 +278,10 @@ export const logxV2Api = {
       clusters
     }),
 
-  // ── Keşif önbelleği (kullanıcılar arası paylaşımlı) ────────────────────────
-  // Sihirbaz ÖNCE buradan okur: liste anında gelir. `stale` bayrağı verinin bayat
-  // olduğunu söyler — kullanıcı isterse "Burada keşfet" ile yeniden tarar.
-  cachedNamespaces: (env: string, tenant: string, cluster: string) =>
-    fetch(
-      `${BASE}/ocp/cache/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}`
-    ).then((r) => json<CachedList<string>>(r)),
-
-  cachedApps: (env: string, tenant: string, cluster: string, namespace: string) =>
-    fetch(
-      `${BASE}/ocp/cache/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}&namespace=${encodeURIComponent(namespace)}`
-    ).then((r) => json<CachedList<OcpAppItem>>(r)),
-
   // ── Bağımsız zamanlanmış envanter (dbo.Openshift_Inventory) — BİRİNCİL kaynak ──
   // Portaldan ayrı, zamanlanmış bir Ansible job'ı besler; portal burada sadece okur,
   // hiçbir AWX job'ı tetiklemez — bu yüzden yanıt her zaman anındadır (bkz. server
-  // ocp-inventory.cjs başlığı). cachedNamespaces/cachedApps yukarıda hâlâ dururlar
-  // (sihirbazın canlı-keşif fallback'i onları kullanır) ama artık ikincil.
+  // ocp-inventory.cjs başlığı). "Burada keşfet" sonucu da bu listeye birleşir (ocp-catalog.cjs).
   inventoryNamespaces: (env: string, tenant: string, clusters: string[]) =>
     fetch(
       `${BASE}/ocp/inventory/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&clusters=${encodeURIComponent(clusters.join(','))}`

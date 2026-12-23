@@ -145,6 +145,24 @@ describe('Toplu Restart sekmesi', () => {
     expect(m.topluRestartOnayla).not.toHaveBeenCalled();
   });
 
+  it('TRT1c açılan işin durumu okunamazsa iş ekrandan kaybolmaz: sebep yazılır, tekrar denenir', async () => {
+    m.topluRestartOlustur.mockResolvedValue({ ok: true, id: 9, adet: 3, hostSayisi: 2 });
+    m.topluRestartDurum
+      .mockResolvedValueOnce({ ok: false, message: 'durum okunamadı: HTTP 503' })
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValue({ ok: true, is: isSatiri('PLANLANIYOR'), ogeler: [] });
+    render(<TopluRestartTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' }));
+    const kutu = () => screen.getByTestId('toplu-is-okunamadi');
+    await waitFor(() => expect(kutu().textContent).toContain('durum okunamadı: HTTP 503'));
+    expect(kutu().textContent).toContain('Toplu restart #9 okunamadı');
+    fireEvent.click(kutu().querySelector('button') as HTMLButtonElement);
+    await waitFor(() => expect(kutu().textContent).toContain('ağ yok'));
+    fireEvent.click(kutu().querySelector('button') as HTMLButtonElement);
+    await screen.findByText('Önizleme taraması (salt okunur)');
+    expect(screen.queryByTestId('toplu-is-okunamadi')).toBeNull();
+  });
+
   it('TRT1b limit aşılınca düğme kilitli ve neden yazılı', async () => {
     m.topluRestartAdaylar.mockResolvedValue({
       ok: true,

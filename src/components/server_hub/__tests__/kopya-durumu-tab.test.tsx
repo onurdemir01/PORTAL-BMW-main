@@ -17,6 +17,7 @@
 //   KDT12 (2026-12-16) toplu: yalnız UYGUN satırda seçim kutusu; çubuk seçili grup / JVM / prod sayar; "Uygunların
 //         hepsini seç" süzülmüş satırları seçer; toplu düğme toplu paneli açar; JVM tavanı ve aktif iş düğmeyi kapatır;
 //         saf kdTopluSecim
+//   KDT13 sunucu paneli yalnız o sunucunun etiketlerini okur; okunamazsa sebebi panele geçer
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +28,8 @@ import type { ShKopyaGrubu, ShKopya } from '@/api/serverHubApi';
 const m = vi.hoisted(() => ({
   kopyaDurumu: vi.fn(),
   kopyaKapatListe: vi.fn(),
-  kopyaKapatDurum: vi.fn()
+  kopyaKapatDurum: vi.fn(),
+  retireEtiketleri: vi.fn()
 }));
 const csvM = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
@@ -39,7 +41,21 @@ vi.mock('@/utils/csv', async (orig) => ({
   downloadCsv: csvM.downloadCsv
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="sunucu-paneli">{host}</div>
+  default: ({
+    host,
+    retire,
+    retireHata,
+    onEtiketDegisti
+  }: React.ComponentProps<typeof import('@/components/server_hub/SunucuPaneli').default>) => (
+    <button
+      type="button"
+      data-testid="sunucu-paneli"
+      data-etiket={retireHata || (retire ? 'okundu' : 'okunuyor')}
+      onClick={onEtiketDegisti}
+    >
+      {host}
+    </button>
+  )
 }));
 
 import KopyaDurumuTab, {
@@ -50,6 +66,7 @@ import KopyaDurumuTab, {
   KK_TOPLU_JVM_AZAMI
 } from '@/components/server_hub/KopyaDurumuTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
+import { _sifirlaForTest } from '@/components/server_hub/shOnbellek';
 
 const kopya = (host: string, durum: ShKopya['durum'], ek: Partial<ShKopya> = {}): ShKopya => ({
   host,
@@ -166,9 +183,11 @@ const yanit = () => ({
 });
 
 beforeEach(() => {
+  _sifirlaForTest();
   m.kopyaDurumu.mockReset().mockResolvedValue(yanit());
   m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: null, son: [] });
   m.kopyaKapatDurum.mockReset();
+  m.retireEtiketleri.mockReset().mockResolvedValue({ ok: true, etiketler: [], kurallar: [] });
   csvM.downloadCsv.mockReset();
 });
 
@@ -373,6 +392,21 @@ describe('Kopya Durumu', () => {
     expect(screen.getByTestId('sunucu-paneli').textContent).toBe('A1');
     fireEvent.click(within(kar).getByRole('button', { name: 'A1' }));
     expect(screen.queryByTestId('sunucu-paneli')).toBeNull();
+  });
+
+  it('KDT13 sunucu paneli yalnız o sunucunun etiketlerini okur; okunamazsa sebebi panele geçer', async () => {
+    m.retireEtiketleri.mockResolvedValue({ ok: false, message: 'HTTP 503' });
+    render(<KopyaDurumuTab />);
+    const pay = (await screen.findAllByTestId('kopya-satiri'))[0];
+    expect(m.retireEtiketleri).not.toHaveBeenCalled();
+    fireEvent.click(within(pay).getByRole('button', { name: 'P3' }));
+    const panel = screen.getByTestId('sunucu-paneli');
+    await waitFor(() => expect(panel).toHaveAttribute('data-etiket', 'HTTP 503'));
+    expect(m.retireEtiketleri).toHaveBeenCalledWith(false, 'P3');
+    m.retireEtiketleri.mockResolvedValue({ ok: true, etiketler: [], kurallar: [] });
+    fireEvent.click(panel);
+    await waitFor(() => expect(panel).toHaveAttribute('data-etiket', 'okundu'));
+    expect(m.retireEtiketleri).toHaveBeenLastCalledWith(true, 'P3');
   });
 
   it('KDT9 düğme: UYGUN, 0/N metni, PASIF + neden, YOK ve karar yok', async () => {

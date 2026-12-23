@@ -6,15 +6,13 @@
 // İKİ MOTOR HÂLÂ AYRI: Analiz (senaryo.cjs, uygulama/kopya kararı) ve etiketler (retire-etiket.cjs, R1–R13,
 // Admin kural seviyesi, kanıt imzalı elle kontrol, KESIN + DOĞRULANDI kapısı). Motorların birleşmesi
 // ayrı bir iş; bu dosya yalnız yerleşimi birleştirir, hiçbir karar değiştirmez.
-import React, { useCallback, useState } from 'react';
-import { serverHubApi, type ShRetireSonuc } from '@/api/serverHubApi';
-import { toast } from '@/hooks/useToast';
-import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import React, { useState } from 'react';
 import { fmtNumber } from '@/utils/datetime';
 import RetirementAnaliziTab from './RetirementAnaliziTab';
 import RetireEtiketleriGorunum from './RetireEtiketleri';
 import KarsilastirmaRaporu from './KarsilastirmaRaporu';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
+import { useRetireEtiketleri } from './useRetireEtiketleri';
 
 type Gorunum = 'analiz' | 'etiketler' | 'karsilastirma';
 
@@ -33,29 +31,10 @@ export default function RetirementAnaliziSekmesi({
     setSonNo(baslangic.no);
     setGorunum('analiz');
   }
-  const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
-  const [retireYuk, setRetireYuk] = useState(false);
-  const retireYukle = useCallback(async (fresh = false) => {
-    setRetireYuk(true);
-    try {
-      const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) {
-        setRetire(r);
-      } else {
-        toast.error(r.message || 'Retirement etiketleri alınamadı.');
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setRetireYuk(false);
-    }
-  }, []);
   // Etiket verisi yalnız etiket görünümü açılınca (ve sekme görünürken) indirilir.
-  useAsyncEffect(async () => {
-    if (gorunur && gorunum === 'etiketler' && !retire) {
-      await retireYukle();
-    }
-  }, [gorunur, gorunum, retire, retireYukle]);
+  const { retire, retireHata, retireYuk, retireYukle } = useRetireEtiketleri(
+    gorunur && gorunum === 'etiketler'
+  );
 
   return (
     <div className="space-y-3">
@@ -101,6 +80,7 @@ export default function RetirementAnaliziSekmesi({
       {gorunum === 'etiketler' && (
         <RetireEtiketleriGorunum
           veri={retire}
+          hata={retireHata}
           yukleniyor={retireYuk}
           onYenile={retireYukle}
           onRetirementAc={onRetirementAc}

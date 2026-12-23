@@ -9,13 +9,25 @@
 //   NK7 diger sunucularda: karsilastirma penceresi; okunamazsa bildirilir
 //   NK8 gecmis: surumler, fark, su ankiyle, bu surume don; okunamayan gecmis "kayit yok" demez
 //   NK9 salt okunur kullanici: yenileme, yeni dosya, yayin ve geri donus yok
-//   NK10 Instances'tan acilan sunucu Konfigurasyon'da secili gelir
+//   NK10 Instances'tan acilan sunucu Konfigurasyon'da secili gelir (soldaki listede grubu acik)
+// Sunucu > namespace > uygulama (2026-12-23; kullanici: "konfigürasyon -> sunucu -> namespace -> uygulama adı"):
+//   NK11 uygulama secilince kendi conf'u acilir; yer adreste ve basliktadir; arama; dosya agacina gecis
+//   NK12 paylasilan baglanti ayni yeri acar; dokum yenilenince yazilan taslak kalir
+//   NK13 uygulama o sunucuda yoksa ve conf icerigi okunamadiysa ekran bunu yazar; sunucu degisince uygulama kalir
+//   NK14 gec gelen yanit baska sunucunun ya da uygulamanin altinda gosterilmez; okunamayan dosya bildirilir
+//   NK15 baska sekmeye gidip donunce secim kalir; SPA listesindeki sunucu adi uygulamanin yerini acar
+//   NK16 sekme adresten okunur: taninmayan / kapali sekme, eski ?tab=spa, menuden yeniden giris
+//   NK17 kaynak notu dogrudan acilista da "son tarama" yazar; liste okunmadan "tarama kaydi yok" denmez
+//   NK18 yayin bitince: baska dosyaya gecildiyse acik dosya kalir; ayni dosyada yazmaya devam edildiyse taslak kalir
+//   NK19 Degisiklikler sekmesi: okunamayan liste "Kayıt yok." demez; suzgec degisince eski yanit yazilmaz
+//   NK20 publish penceresi: karsilastirma okunamazsa sebep yazilir; bu arada baska yer secilirse pencere acilmaz
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { render } from '@/test/test-utils';
 import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
-import type { NcChange, NcFile, NcHost, NcTree } from '@/api/nginxConsoleApi';
+import type { NcChange, NcFile, NcHost, NcTree, NcTreeFile } from '@/api/nginxConsoleApi';
 
 const api = vi.hoisted(() => ({
   hosts: vi.fn(),
@@ -27,9 +39,11 @@ const api = vi.hoisted(() => ({
   jobStatus: vi.fn(),
   history: vi.fn(),
   blob: vi.fn(),
+  changes: vi.fn(),
   addJob: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
-  rol: 'Admin'
+  rol: 'Admin',
+  kapali: new Set<string>()
 }));
 vi.mock('@/api/nginxConsoleApi', async (orig) => {
   const gercek = await orig<typeof import('@/api/nginxConsoleApi')>();
@@ -45,12 +59,24 @@ vi.mock('@/api/nginxConsoleApi', async (orig) => {
       refresh: api.refresh,
       jobStatus: api.jobStatus,
       history: api.history,
-      blob: api.blob
+      blob: api.blob,
+      changes: api.changes
     }
   };
 });
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'yonetici', role: api.rol }, canSee: () => true })
+  useAuth: () => ({
+    user: { username: 'yonetici', role: api.rol },
+    canSee: (k: string) => !api.kapali.has(k)
+  })
+}));
+// SPA listesi agir ve kendi testleri var; burada yalniz sayfaya verdigi adres denenir.
+vi.mock('@/components/nginx_console/NginxSpaBirlesik', () => ({
+  default: ({ onOpen }: { onOpen: (host: string, ns?: string, app?: string) => void }) => (
+    <button type="button" onClick={() => onOpen('ORNGXP02', 'ns-prod', 'wf-b')}>
+      SPA satırındaki sunucu
+    </button>
+  )
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: api.addJob }) }));
 vi.mock('@/hooks/useToast', async (orig) => ({
@@ -96,6 +122,7 @@ const YUK = Array.from({ length: 21 }, (_, i) =>
 );
 
 const DOSYA = '/usr/nginx/conf.d/application-confs/odeme.conf';
+const NGINX_CONF = '/usr/nginx/conf/nginx.conf';
 const SHA = 'aaaaaaaaaa111111';
 const SHA_ESKI = 'bbbbbbbbbb222222';
 const SHA_ILK = 'cccccccccc333333';
@@ -205,6 +232,7 @@ const yaz = (deger: string) => fireEvent.change(editor(), { target: { value: deg
 beforeEach(() => {
   vi.clearAllMocks();
   api.rol = 'Admin';
+  api.kapali.clear();
   api.hosts.mockResolvedValue({
     ok: true,
     hosts: SUNUCULAR,
@@ -216,6 +244,7 @@ beforeEach(() => {
   api.compare.mockResolvedValue({ ok: true, path: DOSYA, rows: [], variants: 1 });
   api.jobStatus.mockResolvedValue({ ok: true, status: 'successful', output: '' });
   api.history.mockResolvedValue({ ok: true, versions: [] });
+  api.changes.mockResolvedValue({ ok: true, changes: [] });
 });
 
 describe('Nginx Hub › Konfigürasyon', () => {
@@ -430,8 +459,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(dugme(/^nginx\.conf/)).toBeTruthy();
     dugmeYok(/^odeme\.conf/);
     fireEvent.click(dugme(/^application-confs/));
-    expect(dugme(/^odeme\.conf/).getAttribute('title')).toBe(
-      '2.0 KB · 2026-11-20 · sha aaaaaaaaaa'
+    expect(within(dugme(/^odeme\.conf/)).getByText('odeme.conf').title).toBe(
+      `${DOSYA} · 2.0 KB · 2026-11-20 · sha aaaaaaaaaa`
     );
     fireEvent.click(dugme(/^application-confs/));
     dugmeYok(/^odeme\.conf/);
@@ -455,6 +484,12 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(within(hata).getByRole('button', { name: 'Tekrar dene' }));
     expect(await screen.findByRole('button', { name: /^nginx\.conf/ })).toBeTruthy();
     expect(screen.queryByTestId('nc-agac-hata')).toBeNull();
+    // Sunucunun reddi (yanıtta `host` yok) boş panel değil, sebebiyle hatadır.
+    api.tree.mockResolvedValueOnce({ ok: false, message: 'Geçersiz sunucu adı.' });
+    await sunucuSec('ORNGXP01');
+    expect((await screen.findByTestId('nc-agac-hata')).textContent).toContain(
+      'Geçersiz sunucu adı.'
+    );
   });
 
   it('NK4 publish: onay penceresinde hedefler ve fark, iki sunucuya yayın, iş bitince dosya yeniden okunur', async () => {
@@ -559,6 +594,81 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.queryByText("değişti — push'lanmadı")).toBeNull();
   });
 
+  it('NK20 publish penceresi: karşılaştırma okunamazsa önceki sonuç kalmaz, sebep yazılır, tekrar denenir', async () => {
+    const satirlar = {
+      ok: true,
+      path: DOSYA,
+      variants: 2,
+      rows: [
+        { host: 'ORNGXP01', exists: true, sha256: SHA, size: 2048, mtime: null },
+        { host: 'ORNGXP02', exists: true, sha256: SHA_ESKI, size: 2000, mtime: null }
+      ]
+    };
+    api.compare
+      .mockResolvedValueOnce(satirlar)
+      .mockResolvedValueOnce({ ok: false, message: 'HTTP 403' })
+      .mockResolvedValueOnce(satirlar);
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await dosyaAc();
+    yaz(ICERIK2);
+    const pencereAc = async () => {
+      fireEvent.click(dugme('Yayınla (Publish)'));
+      return screen.findByRole('dialog', { name: 'Publish · değişiklik' });
+    };
+    const ikinci = (p: HTMLElement) =>
+      within(p)
+        .getByRole('checkbox', { name: /^ORNGXP02/ })
+        .closest('label')!.textContent;
+    let onay = await pencereAc();
+    expect(ikinci(onay)).toBe('ORNGXP02farklı');
+    expect(within(onay).queryByTestId('yayin-karsilastirma-hatasi')).toBeNull();
+    fireEvent.click(within(onay).getByRole('button', { name: 'İptal' }));
+    onay = await pencereAc();
+    expect(ikinci(onay)).toBe('ORNGXP02');
+    const kutu = within(onay).getByTestId('yayin-karsilastirma-hatasi');
+    expect(kutu.textContent).toContain('aynı mı farklı mı bilinmiyor');
+    expect(kutu.textContent).toContain('HTTP 403');
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(ikinci(onay)).toBe('ORNGXP02farklı'));
+    expect(within(onay).queryByTestId('yayin-karsilastirma-hatasi')).toBeNull();
+  });
+
+  it('NK20b publish penceresi: karşılaştırma sürerken başka dosya ya da sunucu seçilirse açılmaz', async () => {
+    let coz: (v: unknown) => void = () => {};
+    const yayinla = () => {
+      api.compare.mockImplementationOnce(() => new Promise((r) => (coz = r)));
+      yaz(ICERIK2);
+      fireEvent.click(dugme('Yayınla (Publish)'));
+    };
+    const yanitGelir = () =>
+      act(async () => coz({ ok: true, path: DOSYA, variants: 1, rows: [] }) as undefined);
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: `${h} ${p}` })
+    );
+    const acilir = (h: string, p: string) =>
+      waitFor(() => expect(editor().value).toBe(`${h} ${p}`));
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    fireEvent.click(await screen.findByRole('button', { name: /^application-confs/ }));
+    fireEvent.click(dugme(/^odeme\.conf/));
+    await acilir('ORNGXP01', DOSYA);
+    yayinla();
+    fireEvent.click(dugme(/^nginx\.conf/));
+    await acilir('ORNGXP01', NGINX_CONF);
+    await yanitGelir();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Baska sunucuda ayni yol: hedef sunucu eskisi olarak kalmasin.
+    yayinla();
+    await sunucuSec('ORNGXP02');
+    fireEvent.click(await screen.findByRole('button', { name: /^nginx\.conf/ }));
+    await acilir('ORNGXP02', NGINX_CONF);
+    await yanitGelir();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('NK5 publish hataları: ön kontrol çakışması (force), başlatılamadı, ağ hatası, büyük dosya farkı', async () => {
     api.compare.mockRejectedValueOnce(new Error('karşılaştırma ucu düştü'));
     await ac();
@@ -568,7 +678,10 @@ describe('Nginx Hub › Konfigürasyon', () => {
     yaz(ICERIK2);
     fireEvent.click(dugme('Yayınla (Publish)'));
     const onay = await screen.findByRole('dialog', { name: 'Publish · değişiklik' });
-    // karsilastirma okunamadi: pencere yine acilir, diger sunucularda durum yazmaz
+    // karsilastirma okunamadi: pencere yine acilir, diger sunucularda durum yazmaz, sebep yazar
+    expect(within(onay).getByTestId('yayin-karsilastirma-hatasi').textContent).toContain(
+      'karşılaştırma ucu düştü'
+    );
     expect(
       within(onay)
         .getByRole('checkbox', { name: /^ORNGXP02/ })
@@ -802,6 +915,52 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('NK6b yeni dosya: okunamayan kaynak seçili kalmaz ve yazılır, geç gelen eski yanıt atılır', async () => {
+    let coz: (v: unknown) => void = () => {};
+    const gecik = () => new Promise((r) => (coz = r));
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await screen.findByRole('button', { name: /^nginx\.conf/ });
+    fireEvent.click(dugme('Yeni dosya'));
+    const p = pencere('ORNGXP01 · yeni konfigürasyon dosyası');
+    const [kaynak, kaynakDosya] = within(p).getAllByRole('combobox') as HTMLSelectElement[];
+    const metin = within(p).getByPlaceholderText(/içerik/) as HTMLTextAreaElement;
+    const hata = () => within(p).queryByTestId('kaynak-okunamadi')?.textContent ?? null;
+    const sec = (kutu: HTMLSelectElement, value: string) =>
+      act(async () => {
+        fireEvent.change(kutu, { target: { value } });
+      });
+
+    api.tree.mockRejectedValueOnce(new Error('ağ yok'));
+    await sec(kaynak, 'ORNGXT05');
+    expect(hata()).toBe('Kaynak okunamadı: içerik değişmediağ yok');
+    expect(kaynak.value).toBe('');
+    api.tree.mockImplementationOnce(gecik);
+    await sec(kaynak, 'ORNGXP04');
+    expect(hata()).toBeNull();
+    await sec(kaynak, 'ORNGXT05');
+    expect(kaynakDosya.disabled).toBe(false);
+    await act(async () => coz({ ok: false, message: 'geç gelen' }) as undefined);
+    expect([hata(), kaynak.value, kaynakDosya.disabled]).toEqual([null, 'ORNGXT05', false]);
+
+    api.file.mockImplementationOnce(gecik);
+    await sec(kaynakDosya, NGINX_CONF);
+    await sec(kaynakDosya, DOSYA);
+    expect(metin.value).toBe(ICERIK);
+    await act(async () => coz(dosya({ path: NGINX_CONF, content: 'geç gelen' })) as undefined);
+    expect([metin.value, kaynakDosya.value]).toEqual([ICERIK, DOSYA]);
+    api.file.mockResolvedValueOnce({ ...dosya(), ok: false, message: 'dökümde yok' });
+    await sec(kaynakDosya, NGINX_CONF);
+    expect(hata()).toContain('dökümde yok');
+    expect([metin.value, kaynakDosya.value]).toEqual([ICERIK, '']);
+    api.file.mockResolvedValueOnce({ ...dosya(), content: null, tooLarge: true });
+    await sec(kaynakDosya, NGINX_CONF);
+    expect(hata()).toContain('512 KB üstü');
+    await sec(kaynak, '');
+    expect([hata(), kaynakDosya.disabled]).toEqual([null, true]);
+  });
+
   it('NK7 diğer sunucularda: karşılaştırma penceresi; okunamazsa bildirilir', async () => {
     await ac();
     grupAc('WEBFORMS');
@@ -949,6 +1108,62 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(screen.getByText("değişti — push'lanmadı")).toBeTruthy();
   });
 
+  it('NK8c geç gelen sürüm başka dosyanın taslağına, geç gelen fark başka seçimin altına yazılmaz', async () => {
+    api.history.mockResolvedValue({
+      ok: true,
+      versions: [
+        surum({ id: 2, oldSha256: SHA_ESKI, newSha256: SHA, hasOld: true, hasNew: true }),
+        surum({ id: 1, oldSha256: SHA_ILK, newSha256: SHA_ESKI, hasOld: true, hasNew: true })
+      ]
+    });
+    let coz: (v: unknown) => void = () => {};
+    const gecik = () => new Promise((r) => (coz = r));
+    api.blob.mockImplementation((sha: string) =>
+      sha === SHA_ILK
+        ? gecik()
+        : Promise.resolve({ ok: true, sha256: sha, content: sha === SHA ? ICERIK : ICERIK2 })
+    );
+    await ac();
+    grupAc('WEBFORMS');
+    await sunucuSec('ORNGXP01');
+    await dosyaAc();
+    fireEvent.click(dugme('Geçmiş'));
+    const farklar = await screen.findAllByRole('button', { name: 'fark' });
+    fireEvent.click(farklar[1]);
+    await waitFor(() => expect(api.blob).toHaveBeenCalledWith(SHA_ILK));
+    fireEvent.click(farklar[0]);
+    expect(await screen.findByText('+ listen 80;')).toBeTruthy();
+    await act(async () => coz({ ok: true, sha256: SHA_ILK, content: 'geç gelen' }) as undefined);
+    expect(screen.queryByText('- geç gelen')).toBeNull();
+    expect(screen.getByText('+ listen 80;')).toBeTruthy();
+
+    api.blob.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.click(dugme('bu sürüme dön'));
+    await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('ağ yok'));
+    api.blob.mockImplementationOnce(gecik);
+    fireEvent.click(dugme('bu sürüme dön'));
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: 'başka dosya' })
+    );
+    fireEvent.click(dugme(/^nginx\.conf/));
+    await waitFor(() => expect(editor().value).toBe('başka dosya'));
+    await act(async () => coz({ ok: true, sha256: SHA_ESKI, content: ICERIK2 }) as undefined);
+    expect(editor().value).toBe('başka dosya');
+    // Baska sunucudaki ayni yol da baska dosyadir.
+    fireEvent.click(dugme('Geçmiş'));
+    api.blob.mockImplementationOnce(gecik);
+    fireEvent.click(await screen.findByRole('button', { name: 'bu sürüme dön' }));
+    await sunucuSec('ORNGXP02');
+    api.file.mockResolvedValue(
+      dosya({ host: 'ORNGXP02', path: NGINX_CONF, content: 'öteki sunucu' })
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^nginx\.conf/ }));
+    await waitFor(() => expect(editor().value).toBe('öteki sunucu'));
+    await act(async () => coz({ ok: true, sha256: SHA_ESKI, content: ICERIK2 }) as undefined);
+    expect(editor().value).toBe('öteki sunucu');
+    expect(api.toast.success).not.toHaveBeenCalled();
+  });
+
   it('NK8b geçmiş boş, okunamadı (yetki / sunucu) ve ağ hatası', async () => {
     await ac();
     grupAc('WEBFORMS');
@@ -1035,6 +1250,406 @@ describe('Nginx Hub › Konfigürasyon', () => {
     render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=instances'] });
     fireEvent.click(await screen.findByRole('button', { name: 'orngxp04' }));
     await waitFor(() => expect(api.tree).toHaveBeenCalledWith('ORNGXP04'));
-    expect(await screen.findByText('ORNGXP04', { selector: 'span.font-mono' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'ORNGXP04' })).toBeTruthy();
+    expect((await screen.findByRole('button', { name: /^ORNGXP04/ })).ariaCurrent).toBe('true');
+  });
+});
+
+describe('Nginx Hub › Konfigürasyon › sunucu › namespace › uygulama', () => {
+  const CONFD = '/usr/nginx/conf.d';
+  const A_CONF = `${CONFD}/application-confs/webforms-wf-a-ns-prod.conf`;
+  const B_CONF = `${CONFD}/application-confs/webforms-wf-b-ns-prod.conf`;
+  const ESKI_CONF = `${CONFD}/application-confs/eski-ns-test.conf`;
+  const VHOST = `${CONFD}/WEBFORMS-PROD.conf`;
+  const kayit = (path: string, o: Partial<NcTreeFile> = {}): NcTreeFile => ({
+    name: path.split('/').pop() as string,
+    path,
+    size: 100,
+    mtime: '2026-12-20',
+    sha256: SHA,
+    ...o
+  });
+  const spaAgaci = (host: string, o: Partial<NcTree> = {}) =>
+    agac(host, {
+      uygulamaHata: null,
+      uygulamalar: {
+        'ns-prod/wf-a': [A_CONF, VHOST],
+        'ns-prod/wf-b': [B_CONF, VHOST],
+        'ns-test/eski': [ESKI_CONF]
+      },
+      tree: {
+        name: '/usr/nginx',
+        path: '/usr/nginx',
+        files: [],
+        dirs: [
+          {
+            name: 'conf.d',
+            path: CONFD,
+            files: [kayit(VHOST)],
+            dirs: [
+              {
+                name: 'application-confs',
+                path: `${CONFD}/application-confs`,
+                dirs: [],
+                files: [kayit(A_CONF), kayit(B_CONF), kayit(ESKI_CONF, { yuklenmiyor: true })]
+              }
+            ]
+          }
+        ]
+      },
+      ...o
+    });
+  const icerik = (host: string, path: string) => `# ${host} ${path}`;
+  const Konum = () => (
+    <output data-testid="konum" data-gecis={useNavigationType()}>
+      {useLocation().search}
+    </output>
+  );
+  const adres = () =>
+    Object.fromEntries(new URLSearchParams(screen.getByTestId('konum').textContent!));
+  const goster = (giris: string) =>
+    render(
+      <>
+        <Link to="/nginx-console">Menü</Link>
+        <NginxConsolePage />
+        <Konum />
+      </>,
+      { initialEntries: [`/nginx-console${giris}`] }
+    );
+  const acilan = (host: string, path: string) =>
+    waitFor(() => expect(editor().value).toBe(icerik(host, path)));
+  const baslik = (ad: string) => screen.findByRole('heading', { name: ad });
+  const acikMi = (ad: RegExp) => dugme(ad).ariaExpanded;
+
+  beforeEach(() => {
+    api.tree.mockImplementation(async (h: string) => spaAgaci(h));
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: icerik(h, p) })
+    );
+  });
+
+  it('NK11 uygulama seçilince kendi conf’u açılır; yer adreste ve başlıkta', async () => {
+    goster('?tab=config&host=orngxp01');
+    await baslik('ORNGXP01');
+    // Açılış: namespace görünümü, namespace'ler kapalı.
+    expect(dugme('Namespace › uygulama (3)').ariaPressed).toBe('true');
+    expect(acikMi(/^ns-prod/)).toBe('false');
+    dugmeYok(/^wf-a/);
+    fireEvent.click(dugme(/^ns-prod/));
+    await baslik('ORNGXP01 › ns-prod');
+    expect(dugme(/^wf-b/)).toBeTruthy();
+    expect(api.file).not.toHaveBeenCalled();
+    fireEvent.click(dugme(/^wf-a/));
+    await baslik('ORNGXP01 › ns-prod › wf-a');
+    await acilan('ORNGXP01', A_CONF);
+    expect(adres()).toEqual({ tab: 'config', host: 'ORNGXP01', ns: 'ns-prod', app: 'wf-a' });
+    expect(screen.getByTestId('konum').dataset.gecis).toBe('REPLACE'); // geri tuşu seçimlerle dolmaz
+    expect(dugme(/^webforms-wf-a-ns-prod\.conf/).ariaCurrent).toBe('true');
+    // Onu yayınlayan vhost da uygulamanın altında.
+    fireEvent.click(dugme(/^WEBFORMS-PROD\.conf/));
+    await acilan('ORNGXP01', VHOST);
+    // Bir seferde bir uygulama; yeniden tıklanınca kapanır, bir daha seçilince conf'u yine açılır.
+    fireEvent.click(dugme(/^wf-b/));
+    await acilan('ORNGXP01', B_CONF);
+    dugmeYok(/^webforms-wf-a/);
+    fireEvent.click(dugme(/^wf-b/));
+    await baslik('ORNGXP01 › ns-prod');
+    fireEvent.click(dugme(/^wf-b/));
+    await waitFor(() => expect(api.file).toHaveBeenCalledTimes(4));
+    fireEvent.click(dugme(/^ns-prod/));
+    await baslik('ORNGXP01');
+    expect(adres()).toEqual({ tab: 'config', host: 'ORNGXP01' });
+    // Arama namespace'leri açar; nginx'in yüklemediği conf işaretlidir.
+    const ara = screen.getByLabelText('Uygulama ara');
+    fireEvent.change(ara, { target: { value: ' ESK' } });
+    dugmeYok(/^ns-prod/);
+    fireEvent.click(dugme(/^eski/));
+    await acilan('ORNGXP01', ESKI_CONF);
+    expect(within(dugme(/^eski-ns-test\.conf/)).getByText('yüklenmiyor')).toBeTruthy();
+    fireEvent.change(ara, { target: { value: 'yok-boyle' } });
+    expect(screen.getByText('Eşleşen uygulama yok.')).toBeTruthy();
+    fireEvent.click(dugme('Dosya ağacı'));
+    expect(acikMi(/^application-confs/)).toBe('false');
+    dugmeYok(/^eski1/);
+  });
+
+  it('NK12 paylaşılan bağlantı aynı yeri açar; döküm yenilenince yazılan taslak kalır', async () => {
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=wf-a');
+    await acilan('ORNGXP01', A_CONF);
+    await baslik('ORNGXP01 › ns-prod › wf-a');
+    expect((await screen.findByRole('button', { name: /^ORNGXP01/ })).ariaCurrent).toBe('true');
+    yaz('taslak');
+    api.refresh.mockResolvedValue({ ok: true, jobId: 7, awxServerId: 0 });
+    api.jobStatus.mockResolvedValue({ ok: true, status: 'successful', output: '' });
+    fireEvent.click(dugme('Yenile'));
+    await waitFor(() => expect(api.addJob).toHaveBeenCalled());
+    await act(async () => {
+      await sonIs().fetchStatus();
+    });
+    await waitFor(() => expect(api.tree).toHaveBeenCalledTimes(2));
+    expect(editor().value).toBe('taslak');
+    expect(api.file).toHaveBeenCalledTimes(1);
+    // Yenilenen ağaç okunamadı, sonra okundu: uygulamanın conf'u yeniden açılıp taslağı silmez.
+    api.tree.mockRejectedValueOnce(new Error('ağaç ucu düştü'));
+    fireEvent.click(dugme('Yenile'));
+    await waitFor(() => expect(api.addJob).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await sonIs().fetchStatus();
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Tekrar dene/ }));
+    await baslik('ORNGXP01 › ns-prod › wf-a');
+    await act(async () => {});
+    expect(editor().value).toBe('taslak');
+    expect(api.file).toHaveBeenCalledTimes(1);
+  });
+
+  it('NK13 uygulama o sunucuda yoksa ya da conf içeriği okunamadıysa ekran bunu yazar', async () => {
+    const farkli: Record<string, Partial<NcTree>> = {
+      ORNGXP02: { uygulamalar: { 'ns-prod/wf-b': [B_CONF] } },
+      ORNGXP04: { uygulamalar: null, uygulamaHata: 'döküm çok büyük' },
+      ORNGXP06: { uygulamalar: {} }
+    };
+    api.tree.mockImplementation(async (h: string) => spaAgaci(h, farkli[h]));
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=wf-a');
+    await acilan('ORNGXP01', A_CONF);
+    // Aynı uygulamaya öteki sunucuda bakılır: adres kalır, orada yoksa söylenir.
+    await sunucuSec('ORNGXP02');
+    expect(
+      await screen.findByText('Bu sunucunun conf dosyalarında ns-prod › wf-a yok.')
+    ).toBeTruthy();
+    await baslik('ORNGXP02 › ns-prod');
+    expect(adres()).toEqual({ tab: 'config', host: 'ORNGXP02', ns: 'ns-prod', app: 'wf-a' });
+    expect(api.file).toHaveBeenCalledTimes(1);
+    // İlk sunucuya dönünce conf yeniden açılır (sunucu değişince editör boşalmıştı).
+    await sunucuSec('ORNGXP01');
+    await acilan('ORNGXP01', A_CONF);
+    // Okunamadı ≠ yok: sebep yazar, dosya ağacı çalışır, "yok" denmez.
+    await sunucuSec('ORNGXP04');
+    expect(await screen.findByText('Namespace görünümü yok: döküm çok büyük')).toBeTruthy();
+    expect(screen.queryByText(/conf dosyalarında/)).toBeNull();
+    expect(dugme(/^application-confs/)).toBeTruthy();
+    dugmeYok('Dosya ağacı');
+    // Uygulaması olmayan sunucu: seçici yok, dosya ağacı.
+    await sunucuSec('ORNGXP06');
+    await baslik('ORNGXP06');
+    expect(await screen.findByRole('button', { name: /^application-confs/ })).toBeTruthy();
+    dugmeYok(/^Namespace › uygulama/);
+  });
+
+  it('NK13b yalnız namespace verilen adres: o sunucuda yoksa söylenir', async () => {
+    goster('?tab=config&host=ORNGXP01&ns=ns-baska');
+    expect(await screen.findByText('Bu sunucunun conf dosyalarında ns-baska yok.')).toBeTruthy();
+    await baslik('ORNGXP01');
+    fireEvent.click(dugme(/^ns-prod/));
+    await baslik('ORNGXP01 › ns-prod');
+    expect(screen.queryByText(/conf dosyalarında/)).toBeNull();
+  });
+
+  it('NK14 geç gelen yanıt başka sunucunun ya da uygulamanın altında gösterilmez', async () => {
+    const bekleyen: Record<string, () => void> = {};
+    const gecik = <T,>(ad: string, deger: T) =>
+      new Promise<T>((r) => {
+        bekleyen[ad] = () => r(deger);
+      });
+    api.tree.mockImplementation((h: string) =>
+      h === 'ORNGXP01' ? gecik('agac', spaAgaci(h)) : Promise.resolve(spaAgaci(h))
+    );
+    goster('?tab=config&host=ORNGXP01');
+    await screen.findByRole('button', { name: /^ORNGXP02/ });
+    await sunucuSec('ORNGXP02');
+    fireEvent.click(await screen.findByRole('button', { name: /^ns-prod/ }));
+    await act(async () => bekleyen.agac());
+    await baslik('ORNGXP02 › ns-prod');
+    expect(dugme(/^wf-a/)).toBeTruthy();
+    // İlk uygulamanın conf'u, ikincisi açıldıktan sonra gelir.
+    api.file.mockImplementationOnce((h: string, p: string) =>
+      gecik('dosya', dosya({ host: h, path: p, content: 'geç gelen' }))
+    );
+    fireEvent.click(dugme(/^wf-a/));
+    await waitFor(() => expect(api.file).toHaveBeenCalledWith('ORNGXP02', A_CONF));
+    fireEvent.click(dugme(/^wf-b/));
+    await acilan('ORNGXP02', B_CONF);
+    await act(async () => bekleyen.dosya());
+    expect(editor().value).toBe(icerik('ORNGXP02', B_CONF));
+    // Sunucu değiştikten sonra gelen dosya, yeni sunucunun adı altında açılmaz.
+    api.tree.mockImplementation(async (h: string) =>
+      spaAgaci(h, h === 'ORNGXP04' ? { uygulamalar: {} } : {})
+    );
+    api.file.mockImplementationOnce((h: string, p: string) =>
+      gecik('eski', dosya({ host: h, path: p, content: 'eski sunucudan' }))
+    );
+    fireEvent.click(dugme(/^wf-a/));
+    await waitFor(() => expect(api.file).toHaveBeenLastCalledWith('ORNGXP02', A_CONF));
+    await sunucuSec('ORNGXP04');
+    await screen.findByRole('button', { name: /^application-confs/ });
+    await act(async () => bekleyen.eski());
+    expect(document.querySelector('section textarea')).toBeNull();
+    await sunucuSec('ORNGXP02');
+    await acilan('ORNGXP02', A_CONF);
+    fireEvent.click(dugme(/^wf-b/));
+    await acilan('ORNGXP02', B_CONF);
+    // Okunamayan dosya sessiz kalmaz.
+    api.file.mockRejectedValueOnce(new Error('ağ hatası'));
+    fireEvent.click(dugme(/^WEBFORMS-PROD\.conf/));
+    await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('ağ hatası'));
+    expect(editor().value).toBe(icerik('ORNGXP02', B_CONF));
+  });
+
+  it('NK15 başka sekmeye gidip dönünce seçim kalır', async () => {
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=wf-b');
+    await acilan('ORNGXP01', B_CONF);
+    fireEvent.click(dugme('RP Seçimi'));
+    await waitFor(() => expect(adres().tab).toBe('rvpsecim'));
+    expect(screen.queryByRole('heading', { name: /^ORNGXP01/ })).toBeNull();
+    fireEvent.click(dugme('Konfigürasyon'));
+    await baslik('ORNGXP01 › ns-prod › wf-b');
+    await acilan('ORNGXP01', B_CONF);
+    // SPA listesi: sunucu adı o sunucudaki uygulamayı açar.
+    fireEvent.click(dugme('SPA Uygulamaları'));
+    fireEvent.click(await screen.findByRole('button', { name: 'SPA satırındaki sunucu' }));
+    await acilan('ORNGXP02', B_CONF);
+    expect(adres()).toEqual({ tab: 'config', host: 'ORNGXP02', ns: 'ns-prod', app: 'wf-b' });
+  });
+
+  it('NK16 sekme adresten okunur: tanınmayan / kapalı sekme, eski ?tab=spa, menüden yeniden giriş', async () => {
+    const acikSekme = () =>
+      [
+        'Dashboard',
+        'Envanter',
+        'Instances',
+        'Konfigürasyon',
+        'RP Seçimi',
+        'SPA Uygulamaları'
+      ].filter((ad) => screen.queryByRole('button', { name: ad })?.className.includes('shadow-sm'));
+    const { unmount } = goster('?tab=boyle-sekme-yok');
+    expect(acikSekme()).toEqual(['Dashboard']);
+    unmount();
+    const spa = goster('?tab=spa');
+    expect(acikSekme()).toEqual(['SPA Uygulamaları']);
+    spa.unmount();
+    // Kullanıcıya kapalı sekmenin bağlantısı: ilk görünür sekme açılır, kapalı sekmenin ucu çağrılmaz.
+    for (const k of ['dashboard', 'envanter', 'instances', 'config']) {
+      api.kapali.add(`tab:nginx:${k}`);
+    }
+    api.kapali.add('tab:nginx:changes');
+    api.kapali.add('tab:nginx:certs');
+    api.kapali.add('tab:nginx:orphans');
+    api.kapali.add('tab:nginx:drift');
+    api.kapali.add('tab:nginx:cis');
+    api.kapali.add('tab:nginx:ratelimit');
+    const kapali = goster('?tab=config&host=ORNGXP01');
+    expect(acikSekme()).toEqual(['RP Seçimi']);
+    expect(api.tree).not.toHaveBeenCalled();
+    kapali.unmount();
+    api.kapali.clear();
+    // Sol menüdeki "Nginx Hub": sayfa zaten açıkken de baştan (Dashboard) açılır.
+    goster('?tab=config&host=ORNGXP01');
+    await baslik('ORNGXP01');
+    fireEvent.click(screen.getByRole('link', { name: 'Menü' }));
+    await waitFor(() => expect(acikSekme()).toEqual(['Dashboard']));
+  });
+
+  it('NK17 kaynak notu doğrudan açılışta da "son tarama" yazar; liste okunmadan "tarama kaydı yok" denmez', async () => {
+    const bekleyen: (() => void)[] = [];
+    api.hosts.mockImplementation(
+      () =>
+        new Promise((r) => {
+          bekleyen.push(() =>
+            r({ ok: true, hosts: SUNUCULAR, consoleDir: '/sw', inventoryError: '' })
+          );
+        })
+    );
+    goster('?tab=config');
+    await waitFor(() => expect(bekleyen).toHaveLength(2)); // sayfa + Konfigürasyon'un kendi listesi
+    expect(screen.queryByText('tarama kaydı yok')).toBeNull();
+    expect(screen.queryByText(/son tarama/)).toBeNull();
+    await act(async () => bekleyen.forEach((b) => b()));
+    expect(await screen.findByText(/son tarama/)).toBeTruthy();
+    // Liste bir kez okunur: öteki döküm sekmesine geçiş onu yeniden istemez.
+    fireEvent.click(dugme('Değişiklikler'));
+    await waitFor(() => expect(adres().tab).toBe('changes'));
+    await act(async () => {});
+    expect(api.hosts).toHaveBeenCalledTimes(2);
+  });
+
+  it('NK18 yayın bitince: başka dosyaya geçildiyse açık dosya, yazmaya devam edildiyse taslak kalır', async () => {
+    api.push.mockResolvedValue({ ok: true, jobId: 5, status: 'pending', awxServerId: 0 });
+    const yayinla = async (metin: string) => {
+      yaz(metin);
+      fireEvent.click(dugme('Yayınla (Publish)'));
+      const onay = await screen.findByRole('dialog', { name: 'Publish · değişiklik' });
+      fireEvent.click(within(onay).getByRole('button', { name: 'Yayınla (1 sunucu)' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      return sonIs();
+    };
+    const bitir = (is: ReturnType<typeof sonIs>) =>
+      act(async () => {
+        await is.fetchStatus();
+      });
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=wf-a');
+    await acilan('ORNGXP01', A_CONF);
+
+    // 1) Yayından sonra başka uygulamaya geçildi: açık dosya ve taslağı yerinde kalır.
+    const ilk = await yayinla('yeni sürüm');
+    fireEvent.click(dugme(/^wf-b/));
+    await acilan('ORNGXP01', B_CONF);
+    yaz('b taslağı');
+    const once = api.file.mock.calls.length;
+    await bitir(ilk);
+    expect(editor().value).toBe('b taslağı');
+    expect(api.file.mock.calls).toHaveLength(once);
+
+    // 2) Aynı dosyada yazmaya devam edildi: dosya yeniden okunur (yeni sha), taslak kalır.
+    const ikinci = await yayinla('b sürümü');
+    yaz('b sürümü ve devamı');
+    api.file.mockResolvedValueOnce(dosya({ path: B_CONF, content: 'b sürümü', sha256: SHA_ESKI }));
+    await bitir(ikinci);
+    expect(await screen.findByText('sha bbbbbbbbbb')).toBeTruthy();
+    expect(editor().value).toBe('b sürümü ve devamı');
+
+    // 3) Dokunulmadı: sunucudaki hali gösterilir.
+    const ucuncu = await yayinla('son sürüm');
+    api.file.mockResolvedValueOnce(dosya({ path: B_CONF, content: 'son sürüm (sunucudan)' }));
+    await bitir(ucuncu);
+    await waitFor(() => expect(editor().value).toBe('son sürüm (sunucudan)'));
+
+    // 4) Başka sunucuya geçildi: onun ağacına ve editörüne dokunulmaz.
+    const dorduncu = await yayinla('dördüncü');
+    await sunucuSec('ORNGXP02');
+    await acilan('ORNGXP02', B_CONF);
+    const [agacSayisi, dosyaSayisi] = [api.tree.mock.calls.length, api.file.mock.calls.length];
+    await bitir(dorduncu);
+    expect(api.tree.mock.calls).toHaveLength(agacSayisi);
+    expect(api.file.mock.calls).toHaveLength(dosyaSayisi);
+    expect(editor().value).toBe(icerik('ORNGXP02', B_CONF));
+  });
+});
+
+describe('Nginx Hub › Değişiklikler', () => {
+  it('NK19 okunamayan liste "Kayıt yok." demez; süzgeç değişince eski yanıt yazılmaz', async () => {
+    const satir = (host: string) => surum({ host, hasOld: true, hasNew: true });
+    api.changes.mockResolvedValueOnce({ ok: false, changes: [], message: 'değişiklik ucu düştü' });
+    render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=changes'] });
+    expect(await screen.findByText('değişiklik ucu düştü')).toBeTruthy();
+    expect(screen.queryByText('Kayıt yok.')).toBeNull();
+    expect(screen.queryByText('0 kayıt')).toBeNull();
+    api.changes.mockRejectedValueOnce(new Error('ağ koptu'));
+    fireEvent.click(dugme(/Tekrar dene/));
+    expect(await screen.findByText('ağ koptu')).toBeTruthy();
+    // Yavaş yanıt: süzgeç değiştikten sonra gelirse yazılmaz.
+    let gec = () => {};
+    api.changes.mockImplementationOnce(
+      () => new Promise((r) => (gec = () => r({ ok: true, changes: [satir('ORNGXP01')] })))
+    );
+    fireEvent.click(dugme('Yenile'));
+    await waitFor(() => expect(api.changes).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText('ağ koptu')).toBeNull();
+    api.changes.mockResolvedValueOnce({ ok: true, changes: [satir('ORNGXP02')] });
+    fireEvent.click(dugme('Sunucuda değişti'));
+    expect(await screen.findByText('ORNGXP02')).toBeTruthy();
+    expect(screen.getByText('1 kayıt')).toBeTruthy();
+    await act(async () => gec());
+    expect(screen.queryByText('ORNGXP01')).toBeNull();
+    expect(screen.getByText('ORNGXP02')).toBeTruthy();
   });
 });

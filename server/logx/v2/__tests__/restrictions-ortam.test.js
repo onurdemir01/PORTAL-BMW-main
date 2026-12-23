@@ -124,9 +124,6 @@ before(async () => {
   });
   yedek.catApps = ocpCatalog.getApps;
   ocpCatalog.getApps = async () => ({ items: [{ name: 'a' }], cached: true });
-  const ocpCache = require('../ocp-cache.cjs');
-  yedek.cacheApps = ocpCache.getApps;
-  ocpCache.getApps = async () => ({ items: [{ name: 'a' }], cached: true });
   const requests = require('../requests.cjs');
   yedek.req = {
     row: requests.getRequestRow,
@@ -163,7 +160,6 @@ after(() => {
   const ocpCatalog = require('../ocp-catalog.cjs');
   ocpCatalog.getNamespaces = yedek.catNs;
   ocpCatalog.getApps = yedek.catApps;
-  require('../ocp-cache.cjs').getApps = yedek.cacheApps;
   const requests = require('../requests.cjs');
   requests.getRequestRow = yedek.req.row;
   requests.assertOwnership = yedek.req.own;
@@ -238,20 +234,17 @@ test('O3 cluster seciminde kapali ortam EN ERKEN reddedilir (+ denetim); acik or
   assert.equal(a.status, 200);
 });
 
-test('O4 AND: ortam acik ama namespace kapali -> 403; ikisi de acik -> 200', async () => {
-  const yol = '/ocp/cache/apps?env=prod&tenant=ark&cluster=c1&namespace=kisitli';
-  const a = await istek('GET', yol, prodcu);
-  reddedildi(a, 403);
+test('O4 AND: ortam acik ama namespace kapali -> uygulama listesi gizli; ikisi de acik -> liste', async () => {
+  const yol = (ns) => `/ocp/inventory/apps?env=prod&tenant=ark&clusters=c1&namespace=${ns}`;
+  const a = await istek('GET', yol('kisitli'), prodcu);
+  assert.deepEqual(a.body.items, []);
   assert.equal(a.body.restriction.resourceType, 'ocp_namespace');
-  const b = await istek('GET', yol, ikisi);
-  assert.equal(b.status, 200, JSON.stringify(b.body));
-  // Ortam kapali, namespace serbest -> yine 403 (ortam reddi).
-  const c = await istek(
-    'GET',
-    '/ocp/cache/apps?env=prod&tenant=ark&cluster=c1&namespace=acik',
-    yabanci
-  );
-  reddedildi(c, 403);
+  const b = await istek('GET', yol('kisitli'), ikisi);
+  assert.equal(b.body.items.length, 1, JSON.stringify(b.body));
+  assert.equal(b.body.restriction, undefined);
+  // Ortam kapali, namespace serbest -> yine gizli (ortam reddi).
+  const c = await istek('GET', yol('acik'), yabanci);
+  assert.deepEqual(c.body.items, []);
   assert.equal(c.body.restriction.resourceType, 'env');
 });
 
@@ -273,31 +266,11 @@ test('O5 ortam kapaliyken namespace listesi TAMAMEN gizli: sayi + sebep, ad yok'
     yabanci
   );
   assert.deepEqual(t.body.items, ['acik', 'kisitli']);
+  const p = await istek('GET', '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1', prodcu);
+  assert.deepEqual(p.body.items, ['acik'], 'ortam acik: yalnizca namespace kurali kalir');
 });
 
-test('O5b onbellek namespace listesi de ortam kapaliyken tamamen gizli', async () => {
-  const ocpCache = require('../ocp-cache.cjs');
-  const y = ocpCache.getNamespaces;
-  ocpCache.getNamespaces = async () => ({
-    items: ['acik', 'kisitli'],
-    cached: true,
-    fetchedAt: null,
-    stale: false,
-    source: 'x'
-  });
-  try {
-    const r = await istek('GET', '/ocp/cache/namespaces?env=prod&tenant=ark&cluster=c1', yabanci);
-    assert.deepEqual(r.body.items, []);
-    assert.equal(r.body.hiddenCount, 2);
-    assert.equal(r.body.restriction.resourceType, 'env');
-    const p = await istek('GET', '/ocp/cache/namespaces?env=prod&tenant=ark&cluster=c1', prodcu);
-    assert.deepEqual(p.body.items, ['acik'], 'ortam acik: yalnizca namespace kurali kalir');
-  } finally {
-    ocpCache.getNamespaces = y;
-  }
-});
-
-test('O5c CANLI kesif sonucu (kucuk harfli `prod` girdisi) ortam kapaliyken tamamen gizli', async () => {
+test('O5b CANLI kesif sonucu (kucuk harfli `prod` girdisi) ortam kapaliyken tamamen gizli', async () => {
   const requests = require('../requests.cjs');
   requests.getRequestRow = async () => ({ request_id: 'r3' });
   requests.normalizeRequest = () => ({

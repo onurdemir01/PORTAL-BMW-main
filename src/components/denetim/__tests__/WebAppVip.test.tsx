@@ -1,7 +1,7 @@
 // Denetim > Web-App: DNS -> LB VIP kolonu (2026-10-13). Her web sunucusu KENDI sitesinin DNS
 // cevabiyla gosterilir (Ankara VIP'i Pendik'ten farkli); ayni VIP'e dusenler havuz uyesi sayilir.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import WebApp from '@/components/denetim/WebApp';
 import type { WebAppResult } from '@/api/denetimApi';
@@ -19,6 +19,7 @@ const vh = (host: string, ip: string, site: string) => ({
   product: 'IHS',
   site
 });
+const PENDIK_VIP = '10.9.9.9';
 const DATA: WebAppResult = {
   ok: true,
   source: 'mw',
@@ -64,13 +65,13 @@ describe('Web-App DNS -> LB VIP', () => {
       ok: true,
       sonuc: {
         'dmz|crm.odmz.invalid': {
-          Pendik: { ips: ['10.9.9.9'], dnsSunucusu: '192.0.2.22' },
+          Pendik: { ips: [PENDIK_VIP], dnsSunucusu: '192.0.2.22' },
           Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' }
         }
       }
     });
     render(<WebApp />);
-    expect(await screen.findAllByText('10.9.9.9')).toHaveLength(2);
+    expect(await screen.findAllByText(PENDIK_VIP)).toHaveLength(2);
     expect(screen.getAllByText('20.9.9.9')).toHaveLength(1);
     expect(screen.getAllByText('VIP · 2 üye')).toHaveLength(2);
     expect(screen.getByText('VIP · 1 üye')).toBeInTheDocument();
@@ -90,5 +91,24 @@ describe('Web-App DNS -> LB VIP', () => {
     expect(await screen.findByText(/Ankara VIP'i farklı olabilir/)).toBeInTheDocument();
     expect(screen.getAllByText("sunucu IP'si · LB yok")).toHaveLength(1);
     void within;
+  });
+
+  it('DNS cevabi okunamazsa "—" aciklamasiz kalmaz: sebep yazilir, tekrar denenince VIP gelir', async () => {
+    mockWebApp.mockResolvedValue(DATA);
+    mockDns
+      .mockResolvedValueOnce({ ok: false, message: 'DNS ucu 503' })
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValue({
+        ok: true,
+        sonuc: { 'dmz|crm.odmz.invalid': { Pendik: { ips: [PENDIK_VIP] } } }
+      });
+    render(<WebApp />);
+    const kutu = await screen.findByTestId('dns-okunamadi');
+    expect(kutu).toHaveTextContent('DNS ucu 503');
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(kutu).toHaveTextContent('ağ yok'));
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findAllByText(PENDIK_VIP)).toHaveLength(2);
+    expect(screen.queryByTestId('dns-okunamadi')).toBeNull();
   });
 });
