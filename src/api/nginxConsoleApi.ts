@@ -42,6 +42,8 @@ export interface NcTreeFile {
   size: number;
   mtime: string;
   sha256: string;
+  /** nginx -T bu conf'u yüklemiyor (yüklenen liste bilinmiyorsa alan gelmez). */
+  yuklenmiyor?: boolean;
 }
 export interface NcTreeDir {
   name: string;
@@ -89,6 +91,9 @@ export interface NcTree {
   prefix?: string;
   nginxT?: { status: 'ok' | 'fail' | 'unknown'; output: string };
   tree?: NcTreeDir;
+  /** 'ns/app' → uygulamanın conf dosyaları (kendi conf'u, sonra vhost); null: conf içeriği okunamadı (uygulamaHata). */
+  uygulamalar?: Record<string, string[]> | null;
+  uygulamaHata?: string | null;
   fileCount?: number;
   certs?: NcCert[];
   certUses?: NcCertUse[];

@@ -48,6 +48,9 @@
 //   SE25 I38 yeni yer (denetim bulgusu 2026-12-04): eksik location'in uygulamasi yeni sunucuda kendi vhost'unda
 //        (host kipi) ya da baska servis / location'da tanimliysa yeniYer o yerleri sayar (location yine eksik);
 //        hedefi uygulama olmayan (proxy_pass) ya da hicbir yerde olmayan uygulamada yeniYer bos
+//   SE26 dosyalar: 'ns/app' -> once dizini gosteren conf, sonra ona ulasan vhost'lar; servis vhost'undan ulasilmayan
+//        conf da listelenir (kayitlara girmez); yorum satiri ve uygulamasiz sunucu dosya uretmez
+//   SE27 iki vhost'un include ettigi ORTAK dosya ikisine de yazilir: kayit, cok_servis, location hedefi, CORS kapsami
 'use strict';
 
 const { test } = require('node:test');
@@ -1182,4 +1185,78 @@ test('SE25 I38 yeniYer: eksik location in uygulamasi yeni sunucuda baska yerde t
   );
   // Host kipi location'i servis location listesine girmez (karsilastirma yalniz servis vhost'u).
   assert.equal(veriler.get('ORNGXP44').harita.locationlar[SE.HOST_KIPI], undefined);
+});
+
+test('SE26 dosyalar: uygulamanin conf dosyasi, sonra vhost; servis disi conf da; yorum satiri degil', () => {
+  const conf = (ad) => `${P}/conf.d/${ad}.conf`;
+  const ic = (ad) => conf(`application-confs/${ad}`);
+  const h = SE.servisHaritasi(
+    ozetOf({
+      ...standartDosyalar(),
+      // Host kipi: vhost dizini kendisi de gosteriyor, uzakligi 0 olur (yol sirasi).
+      [conf('hk-ns-prod')]:
+        `server {\n  root ${P}/applications/ns-prod/hk/;\n  include ${ic('hk-ns-prod')};\n}`,
+      [ic('hk-ns-prod')]: `location /a/ { alias ${P}/applications/ns-prod/hk/a/; }`,
+      // Ic ice include: vhost -> ortak -> uygulama.
+      // Ayni vhost baska bir uygulamayi hem kendisi hem include ettigi dosyayla gosteriyor: en yakin uzaklik (0) sayilir.
+      [conf('SAKLAMA-PROD')]:
+        `server {\n  root ${P}/applications/ns-prod/kok/;\n  include ${ic('saklama-kok')};\n` +
+        `  location /sk/ { include ${ic('saklama-ortak')}; }\n}`,
+      [ic('saklama-kok')]: `location /b/ { alias ${P}/applications/ns-prod/kok/b/; }`,
+      [ic('saklama-ortak')]: `include ${ic('saklama-sk-ns-prod')};`,
+      // Hicbir vhost'un include etmedigi dosya ve ad kurali disi vhost.
+      [ic('webforms-eski-ns-prod')]: appConf('ns-prod', 'eski'),
+      [conf('default')]: `server { location /d/ { ${appConf('d-ns', 'd').split('\n')[0]} } }`,
+      [conf('yorum')]: `# alias ${P}/applications/ns-prod/yorumda/;\nserver { listen 80; }`
+    })
+  );
+  assert.deepEqual(h.dosyalar, {
+    'd-ns/d': [conf('default')],
+    'ns-prod/eski': [ic('webforms-eski-ns-prod')],
+    'ns-prod/hk': [ic('hk-ns-prod'), conf('hk-ns-prod')],
+    'ns-prod/kok': [conf('SAKLAMA-PROD'), ic('saklama-kok')],
+    'ns-prod/sk': [ic('saklama-sk-ns-prod'), ic('saklama-ortak'), conf('SAKLAMA-PROD')],
+    'ns-prod/wf-a': [ic('webforms-wf-a-ns-prod'), conf('WEBFORMS-PROD')],
+    'ns-prod/wf-b': [ic('webforms-wf-b-ns-prod'), conf('WEBFORMS-PROD')]
+  });
+  // Servis envanteri degismez: ulasilmayan conf'un uygulamasi kayit almaz.
+  assert.equal(h.kayitlar['ns-prod/eski'], undefined);
+  assert.equal(h.kayitlar['d-ns/d'], undefined);
+  assert.deepEqual(
+    SE.servisHaritasi(ozetOf({ [conf('X-PROD')]: 'server { listen 80; }' })).dosyalar,
+    {}
+  );
+});
+
+test('SE27 iki vhost un include ettigi ortak dosya ikisine de yazilir', () => {
+  const ortakVhost = [
+    'server {',
+    `  include ${P}/conf.d/ortak/baslik.conf;`,
+    `  location /x/ { include ${P}/conf.d/application-confs/ortak-x.conf; }`,
+    '}'
+  ].join('\n');
+  const h = SE.servisHaritasi(
+    ozetOf({
+      [`${P}/conf.d/SAKLAMA-PROD.conf`]: ortakVhost,
+      [`${P}/conf.d/WEBFORMS-PROD.conf`]: ortakVhost,
+      [`${P}/conf.d/ortak/baslik.conf`]:
+        'add_header Access-Control-Allow-Origin $allowed_origin_ortak always;',
+      [`${P}/conf.d/application-confs/ortak-x.conf`]: appConf('ns-prod', 'x')
+    })
+  );
+  const servisler = ['SAKLAMA', 'WEBFORMS'];
+  assert.deepEqual(
+    h.kayitlar['ns-prod/x'].map((k) => k.servis),
+    servisler
+  );
+  assert.deepEqual(h.uyarilar, [{ kod: 'cok_servis', key: 'ns-prod/x', servisler }]);
+  assert.deepEqual(h.dosyalar['ns-prod/x'], [
+    `${P}/conf.d/application-confs/ortak-x.conf`,
+    `${P}/conf.d/SAKLAMA-PROD.conf`,
+    `${P}/conf.d/WEBFORMS-PROD.conf`
+  ]);
+  for (const s of servisler) {
+    assert.deepEqual(h.locationlar[s], [{ location: '/x/', hedefler: ['ns-prod/x'] }], s);
+    assert.deepEqual(h.corsBaslik[s], ['ortak'], s);
+  }
 });

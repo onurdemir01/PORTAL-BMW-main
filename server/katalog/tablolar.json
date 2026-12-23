@@ -184,7 +184,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:973",
+        "dosya": "server/nginx-console/index.cjs:983",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -1638,7 +1638,7 @@
       },
       {
         "ad": "LogX ret günlüğü /manage/denials",
-        "dosya": "server/logx/v2/index.cjs:1465",
+        "dosya": "server/logx/v2/index.cjs:1429",
         "uzerinden": "server/logx/audit.cjs"
       },
       {
@@ -2140,7 +2140,7 @@
         "ad": "Nginx Hub dokum isleme (history.ingestDump)",
         "dosya": "server/nginx-console/history.cjs:159",
         "nasil": "yalniz degisiklikte INSERT; bekleyen Portal yayini satirini UPDATE (:115)",
-        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1606)"
+        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/history.cjs:321)"
       },
       {
         "tur": "portal",
@@ -2452,8 +2452,8 @@
     ],
     "okuyanlar": [
       {
-        "ad": "LogX sihirbaz uygulama listesi (GET apps)",
-        "dosya": "server/logx/v2/index.cjs:701",
+        "ad": "LogX uygulama listesi (GET /ocp/inventory/apps)",
+        "dosya": "server/logx/v2/ocp-catalog.cjs:218",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {
@@ -2559,8 +2559,8 @@
     ],
     "okuyanlar": [
       {
-        "ad": "LogX namespace listesi",
-        "dosya": "server/logx/v2/index.cjs:652",
+        "ad": "LogX namespace listesi (GET /ocp/inventory/namespaces)",
+        "dosya": "server/logx/v2/ocp-catalog.cjs:148",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {
@@ -4434,7 +4434,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:862"
+        "dosya": "server/nginx-console/index.cjs:869"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4953,7 +4953,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:1106"
+        "dosya": "server/nginx-console/index.cjs:1116"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -4986,7 +4986,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:1154"
+        "dosya": "server/nginx-console/index.cjs:1164"
       },
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA capasi: son basarili kosu, routesuz / routesuz_kapsam)",
@@ -5273,7 +5273,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:1203"
+        "dosya": "server/nginx-console/index.cjs:1213"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5381,7 +5381,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1177"
+        "dosya": "server/nginx-console/index.cjs:1186"
       },
       {
         "ad": "non_prod_delete_spa (Portal path listesini buradan doldurur)",
@@ -5460,7 +5460,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:844"
+        "dosya": "server/nginx-console/index.cjs:864"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5560,7 +5560,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1223"
+        "dosya": "server/nginx-console/index.cjs:1232"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5633,7 +5633,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:1128"
+        "dosya": "server/nginx-console/index.cjs:1151"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5716,7 +5716,7 @@
       },
       {
         "ad": "Ozet okuyucu haritasi (spaRouteTrafikOku)",
-        "dosya": "server/nginx-console/index.cjs:593",
+        "dosya": "server/nginx-console/index.cjs:594",
         "uzerinden": "server/nginx-console/route-trafik.cjs"
       }
     ],

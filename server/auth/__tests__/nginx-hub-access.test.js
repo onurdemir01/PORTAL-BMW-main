@@ -23,7 +23,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', '..', '..', p), '
 // ile VEYA'lanir ve SPA Uygulamalari'nin tum bolumlerini acar (ekran + sunucu). Seed'den
 // silmek, o yetkiye sahip kullanicilarin erisimini sessizce kaldirirdi.
 //
-// Bu yuzden `TABS` (seed/yetki) ile `RENDER_TABS` (ekranda sekme olarak cizilen) AYRI.
+// Bu yuzden `TABS` (seed/yetki) ile ekranda sekme olarak cizilenler (uiTabs) AYRI.
 // Ikisini birlestirmek, 'spa' icin var olmayan bir render blogu aramak demekti.
 const TABS = [
   'dashboard',
@@ -38,13 +38,9 @@ const TABS = [
   'api',
   'envanter',
   'audit',
-  // Yuk Testi (2026-10-27): ayri router; seed varsayilani KAPALI, render kapisi canSee.
+  // Yuk Testi (2026-10-27): ayri router; seed varsayilani KAPALI. Ekrani /yuk-testi (2026-11-13), Nginx Hub sekmesi degil.
   'yuktesti'
 ];
-
-// Ekranda SEKME olarak cizilenler: 'spa' artik bir sekme DEGIL (birlesik sayfanin alt
-// bolumu). Render kapisi bu liste uzerinden olculur.
-const RENDER_TABS = TABS.filter((t) => t !== 'spa');
 
 // SEED ve EKRAN listeleri KAYNAKTAN TURETILIR (2026-10-08). Yukaridaki `TABS` elle
 // yazilmis bir KOPYAYDI ve 'spadiscovery' / 'ratelimit' / 'rvpsecim' ONDA HIC YOKTU -
@@ -70,9 +66,11 @@ function seedKeys() {
 }
 function uiTabs() {
   const src = read('src/components/nginx_console/NginxConsolePage.tsx');
-  const m = src.match(/const TABS: readonly Tab\[\] = \[([\s\S]*?)\];/);
-  assert.ok(m, 'NginxConsolePage TABS okunamadi');
-  return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  return ['HUB_TABS', 'HUB_AUDIT_TABS'].flatMap((ad) => {
+    const m = src.match(new RegExp(`const ${ad} = \\[([\\s\\S]*?)\\] as const;`));
+    assert.ok(m, `NginxConsolePage ${ad} okunamadi`);
+    return [...m[1].matchAll(/\{ id: '([^']+)'/g)].map((x) => x[1]);
+  });
 }
 
 test('NH-A1 seed: her sekme element olarak kayıtlı, parent NginxConsole, varsayılan KAPALI', () => {
@@ -231,38 +229,9 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
     /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,120}spaGorunur/.test(page),
     'birleşik sekme iki görünürlük anahtarından birini okumuyor'
   );
-  // Icerik de kapali olmali: gorunmeyen sekmenin bileseni render EDILMEMELI.
-  for (const t of RENDER_TABS) {
-    if (t === 'spadiscovery') {
-      // Birlesik sayfa: iki anahtardan biri yeterli, ama HICBIRI yoksa render EDILMEZ.
-      assert.ok(
-        page.includes("{tab === 'spadiscovery' && spaGorunur && ("),
-        'birleşik sayfa içeriği koşulsuz render ediliyor'
-      );
-      // Bolumler tek kapiya bagli (2026-12-01): iki anahtarin VEYA'si kabuga da gecer.
-      assert.ok(
-        /<NginxSpaBirlesik gorunur=\{spaGorunur\}/.test(page),
-        'birleşik sayfa görünürlük kapısını almıyor'
-      );
-      continue;
-    }
-    assert.ok(
-      page.includes(`{tab === '${t}' && canSee('tab:nginx:${t}')`),
-      `${t} içeriği koşulsuz render ediliyor`
-    );
-  }
-  // ESKI BAGLANTI: ?tab=spa sessizce Dashboard'a DUSMEMELI.
-  assert.ok(
-    esnek(/raw === 'spa'\) return 'spadiscovery'/).test(page),
-    'eski ?tab=spa bağlantısı yönlendirilmiyor'
-  );
+  // Gorunmeyen sekmenin iceriginin cizilmedigi NH-A5'te; kapali sekmenin ilk gorunur sekmeye ve eski ?tab=spa
+  // baglantisinin SPA Uygulamalari'na gittigi ekran testinde (nginx-konfig-sekmesi NK16).
   assert.ok(page.includes('Bu sayfada size açık bir bölüm yok'), 'boş durum mesajı yok');
-  assert.ok(
-    esnek(
-      /if \(visibleIds\.length && !visibleIds\.includes\(tab\)\) setTab\(visibleIds\[0\]\)/
-    ).test(page),
-    'kapalı sekmede kalınca ilk görünür sekmeye geçilmiyor'
-  );
 
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
@@ -293,7 +262,9 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
 const SEKME_OLMAYAN_ANAHTARLAR = new Set([
   // 'spa': 2026-10-08'de 'spadiscovery' ile birlesti. Sekme DEGIL ama yetki anahtari
   // olarak YASIYOR - 2026-12-01'den beri 'spadiscovery' ile VEYA'lanip SPA Uygulamalari'ni aciyor.
-  'spa'
+  'spa',
+  // 'yuktesti': ekrani 2026-11-13'te /yuk-testi oldu; eski sekme izni /api/nginx-loadtest'i acmaya devam eder.
+  'yuktesti'
 ]);
 
 test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var', () => {
@@ -328,11 +299,11 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
   }
 
   // Birlesik sayfa gorunurluk kapisini alir (bolumleri iki anahtarin VEYA'si acar, 2026-12-01).
-  assert.match(page, /<NginxSpaBirlesik gorunur=\{spaGorunur\}/, 'SPA Uygulamalari yetkisiz');
+  assert.match(page, /<NginxSpaBirlesik\s*gorunur=\{spaGorunur\}/, 'SPA Uygulamalari yetkisiz');
   // Envanter (Servisler / Paketler, 2026-11-30): sunucu bilgisi Konfigurasyon'da acilir.
   assert.match(
     page,
-    /<NginxSpaBirlesik gorunur=\{spaGorunur\}\s*onOpen=\{\(h\) => go\('config', h\)\}/,
+    /<NginxSpaBirlesik\s*gorunur=\{spaGorunur\}\s*onOpen=\{\(host, ns, app\) => go\('config', \{ host, ns, app \}\)\}/,
     'SPA Uygulamalari Envanter sunucu baglantisi Konfigurasyon sekmesine gitmiyor'
   );
 });

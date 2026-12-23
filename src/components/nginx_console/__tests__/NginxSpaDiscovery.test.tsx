@@ -2855,8 +2855,20 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         rol: 'prod-yeni',
         servis: 'GLOMO',
         vhost: 'kart-ui-odeme-prod',
-        location: '/',
+        location: 'odeme-prod/kart-ui',
         yol: 'dizin',
+        status: 'OK',
+        esles: 'kesin',
+        trafik: null
+      },
+      {
+        host: 'ORRVPP01',
+        env: 'PROD',
+        rol: 'prod-eski',
+        servis: 'GLOMO',
+        vhost: 'GLOMO-PROD',
+        location: '/kart-ui/',
+        yol: 'proxy',
         status: 'OK',
         esles: 'kesin',
         trafik: null
@@ -2876,18 +2888,22 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     ).toEqual(['TEST Nginx’te · Int 1/2 · Intra 0/1', 'QA Nginx’te yok']);
     // Neden cümleleri (eski Bulgular satır ayrıntısı): deploy hükmü.
     expect(container.querySelector('[data-neden="Deploy"]')?.textContent).toContain("Nginx'te yok");
-    // RP tanımındaki sunucu adı Konfigürasyon'da açılır (satırı kapatmaz).
-    const sunucu = await waitFor(() => {
-      const b = [...container.querySelectorAll('tr.ng-ayrinti button')].find(
-        (x) => x.textContent === 'ORNGXP40'
-      );
-      if (!b) {
-        throw new Error('sunucu düğmesi yok');
-      }
-      return b as HTMLButtonElement;
-    });
-    fireEvent.click(sunucu);
-    expect(onOpen).toHaveBeenCalledWith('ORNGXP40');
+    // RP tanımındaki sunucu adı Konfigürasyon'da açılır (satırı kapatmaz): dizin tanımında uygulamasıyla,
+    // proxy_pass tanımında yalnız sunucu.
+    const sunucu = (host: string) =>
+      waitFor(() => {
+        const b = [...container.querySelectorAll('tr.ng-ayrinti button')].find(
+          (x) => x.textContent === host
+        );
+        if (!b) {
+          throw new Error('sunucu düğmesi yok');
+        }
+        return b as HTMLButtonElement;
+      });
+    fireEvent.click(await sunucu('ORNGXP40'));
+    expect(onOpen).toHaveBeenLastCalledWith('ORNGXP40', 'odeme-prod', 'kart-ui');
+    fireEvent.click(await sunucu('ORRVPP01'));
+    expect(onOpen).toHaveBeenLastCalledWith('ORRVPP01', undefined, undefined);
     expect(container.querySelector('tr.ng-ayrinti')).not.toBeNull();
     // Eşleşmeyen PROD uygulaması: "eşlenemedi" (non-PROD'da yok DENMEZ).
     ac(container, 'yalniz-ui');

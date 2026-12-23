@@ -307,7 +307,7 @@ function daysLeft(notAfterIso, now = Date.now()) {
 }
 
 /** Agac: duz yol listesinden ic ice dizin yapisi (Portal agaci). */
-function buildTree(entries, prefix) {
+function buildTree(entries, prefix, yuklenen = null) {
   const root = { name: prefix, path: prefix, dirs: new Map(), files: [] };
   for (const e of entries) {
     if (!e.path.startsWith(prefix + '/')) {
@@ -327,7 +327,8 @@ function buildTree(entries, prefix) {
       path: e.path,
       size: e.size,
       mtime: e.mtime,
-      sha256: e.sha256
+      sha256: e.sha256,
+      ...(yuklenen && !yuklenen.has(e.path) ? { yuklenmiyor: true } : {})
     });
   }
   const toJson = (nd) => ({
@@ -412,6 +413,16 @@ const BACKUP_RE = new RegExp(
 );
 
 /**
+ * nginx -T'nin yukledigi dosyalar; BILINMIYORSA null (eski dokumde liste yok ya da nginx -T basarisiz ve liste bos):
+ * o zaman hicbir dosyaya "yuklenmiyor" denmez.
+ * @returns {Set<string>|null}
+ */
+function yuklenenler(summary) {
+  const loaded = Array.isArray(summary.loaded) ? new Set(summary.loaded) : null;
+  return loaded && (summary.nginxT?.status !== 'fail' || loaded.size > 0) ? loaded : null;
+}
+
+/**
  * "Kullanilmayan" (2026-09-22): kullanici "sertifika hicbir konfigurasyonda kullanilmiyor ama
  * listede" dedi - cunku dokum conf.d/conf altindaki HER dosyayi alir, nginx'in yukledigine bakmaz.
  * Tek sunucu ozeti + nginx -T yuklenen listesinden: yuklenmeyen conf dosyalari (yedek kalibi ayri),
@@ -419,8 +430,8 @@ const BACKUP_RE = new RegExp(
  * summary: { host, tree, certUses, certs[], loaded, sslFiles, nginxT }
  */
 function orphansOf(summary, now = Date.now()) {
-  const loaded = Array.isArray(summary.loaded) ? new Set(summary.loaded) : null;
-  const known = !!loaded && (summary.nginxT?.status !== 'fail' || loaded.size > 0);
+  const loaded = yuklenenler(summary);
+  const known = !!loaded;
   const out = {
     host: summary.host,
     known,
@@ -501,5 +512,6 @@ module.exports = {
   cnOf,
   parseOpensslDate,
   orphansOf,
+  yuklenenler,
   BACKUP_RE
 };

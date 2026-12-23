@@ -9,7 +9,14 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { parseDump, buildTree, aggregateCerts, daysLeft, cnOf } = require('../dump-parse.cjs');
+const {
+  parseDump,
+  buildTree,
+  aggregateCerts,
+  daysLeft,
+  cnOf,
+  yuklenenler
+} = require('../dump-parse.cjs');
 const { ALLOWED_PATH_RE, HOST_RE, REGISTRY_KEYS } = require('../index.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -94,6 +101,22 @@ test('NH2 buildTree: prefix altinda ic ice dizinler, dosyalar sirali', () => {
   );
   assert.equal(confd.dirs[0].name, 'application-confs');
   assert.equal(confd.dirs[0].files[0].path, '/usr/nginx/conf.d/application-confs/glomo-x-y.conf');
+});
+
+test('NH2b yuklenmeyen conf agacta isaretli; yuklenen liste bilinmiyorsa hicbiri degil', () => {
+  const VHOST = '/usr/nginx/conf.d/GLOMO-PROD.conf';
+  const d = parseDump(SAMPLE);
+  const isaretli = (ozet) => {
+    const confd = buildTree(ozet.tree, ozet.prefix, yuklenenler(ozet)).dirs.find(
+      (x) => x.name === 'conf.d'
+    );
+    return [...confd.files, ...confd.dirs[0].files].filter((f) => f.yuklenmiyor).map((f) => f.name);
+  };
+  assert.deepEqual(isaretli({ ...d, loaded: [VHOST] }), ['glomo-x-y.conf']);
+  assert.deepEqual(isaretli({ ...d, loaded: null }), [], 'eski dokum: liste yok');
+  const basarisiz = { status: 'fail', output: '' };
+  assert.deepEqual(isaretli({ ...d, loaded: [], nginxT: basarisiz }), [], 'nginx -T basarisiz');
+  assert.deepEqual(isaretli({ ...d, loaded: [VHOST], nginxT: basarisiz }), ['glomo-x-y.conf']);
 });
 
 test('NH3 aggregateCerts: ayni parmak izi iki sunucuda TEK satir; hostCount/useCount; en yakin bitis once', () => {

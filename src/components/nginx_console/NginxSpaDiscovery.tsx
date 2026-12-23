@@ -142,6 +142,11 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 const nf = (n: number) => fmtNumber(n);
 
 // ── AĞ / RP / RP İSTEĞİ ETİKETLERİ ─────────────────────────────────────────────────────
+/** Konfigürasyon'da sunucuyu (dizini biliniyorsa namespace ve uygulamayı da) açar. */
+type SunucuAc = (host: string, ns?: string, app?: string) => void;
+/** Dizin tanımının location'ı sunucudaki <namespace>/<uygulama> dizinidir; ötekilerde yalnız sunucu bilinir. */
+const tanimYeri = (t: Pick<NgSpaRpTanim, 'yol' | 'location'>) =>
+  t.yol === 'dizin' ? t.location.split('/') : [];
 const MUTED = 'var(--text-muted)';
 /**
  * TABLODA ikincil ama ANLAM taşıyan metin (namespace, "Hayır", "kapsam dışı", "—" ...).
@@ -976,8 +981,8 @@ function RpAyrinti({
   surum: number;
   tabloHesap?: string;
   onYenile: () => void;
-  /** Sunucu adı: Konfigürasyon sekmesinde o sunucuyu açar (sayfa verdiyse). */
-  onOpen?: (host: string) => void;
+  /** Sunucu adı: Konfigürasyon'da o sunucuyu, dizin tanımında uygulamayı da açar (sayfa verdiyse). */
+  onOpen?: SunucuAc;
 }>) {
   // Yanit HANGI tablo surumu icin cekildi: eski surumun yaniti yenisi gelene kadar GOSTERILMEZ
   // ("Yükleniyor…"), yoksa Yenile sonrasi bir an eski tanimlar yeni satirin altinda kalirdi.
@@ -1128,10 +1133,11 @@ function RpAyrinti({
                         <button
                           type="button"
                           className="underline"
-                          title="Konfigürasyon sekmesinde bu sunucuyu aç"
+                          title="Konfigürasyon sekmesinde aç"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpen(t.host);
+                            const [ns, app] = tanimYeri(t);
+                            onOpen(t.host, ns, app);
                           }}
                         >
                           {t.host}
@@ -2049,7 +2055,7 @@ interface SpaSatirProps extends SatirGirdisi {
   servis: ServisDurumu;
   npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>;
   baglar: ReadonlyMap<string, OzetBagi>;
-  onOpen?: (host: string) => void;
+  onOpen?: SunucuAc;
 }
 
 /**
@@ -2403,8 +2409,8 @@ function csvSatiri(
 }
 
 interface Props {
-  /** Reverse proxy tanımındaki sunucu adı: Konfigürasyon sekmesinde o sunucuyu açar (Nginx Hub verir). */
-  onOpen?: (host: string) => void;
+  /** Reverse proxy tanımındaki sunucu adı: Konfigürasyon sekmesinde o yeri açar (Nginx Hub verir). */
+  onOpen?: SunucuAc;
 }
 
 /** Servis envanterinin ham yüklenme durumu (uygulamalara bağlanmadan önce). */
@@ -2455,7 +2461,7 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
   useEffect(() => {
     onOpenRef.current = onOpen;
   }, [onOpen]);
-  const sunucuAc = useCallback((h: string) => onOpenRef.current?.(h), []);
+  const sunucuAc = useCallback<SunucuAc>((h, ns, app) => onOpenRef.current?.(h, ns, app), []);
   // TABLO SURUMU: her basarili yuklemede artar; acik ayrinti paneli buna bagli olarak
   // YENIDEN cekilir ("Yenile" sonrasi satir yeni, panel eski hesabi gostermesin).
   const [surum, setSurum] = useState(0);

@@ -58,13 +58,9 @@ test('sunucu satiri kendi sayfasina gider; rota tanimli; geri donus Nginx Audit 
     'geri baglantisi Nginx Hub > Audit sekmesine gitmeli (2026-09-22)'
   );
   // 2026-09-22: Nginx Audit sekmesi Nginx Hub'a tasindi; ?tab=audit'i NginxConsolePage okur,
-  // taninmayan deger Dashboard'a duser. Denetim'in ilk sekmesi artik 'ocp'.
+  // taninmayan deger Dashboard'a duser (nginx-konfig-sekmesi NK16). Denetim'in ilk sekmesi artik 'ocp'.
   const hub = read('components/nginx_console/NginxConsolePage.tsx');
   assert.ok(hub.includes("searchParams.get('tab')"), 'NginxConsolePage ?tab= okumali');
-  assert.ok(
-    /TABS\.includes\(v\) \? v : 'dashboard'/.test(hub),
-    "taninmayan tab Dashboard'a dusmeli"
-  );
   // 2026-09-23: sekme icerigi ayrica GORUNURLUK kapisindan gecer (tab:nginx:<id>) -
   // kural "audit sekmesi NginxAudit cizer", yazim degil.
   assert.ok(

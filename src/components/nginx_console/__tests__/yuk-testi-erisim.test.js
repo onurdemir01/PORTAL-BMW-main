@@ -25,22 +25,9 @@ function blok(metin, bas, son, ad) {
   return metin.slice(i, j);
 }
 
-test('YTE-1 sayfa: Tab birlesimi, TABS, HUB_TABS, kaynak notu ve gorunurluk kapisi', () => {
-  const page = oku(...NGINX, 'NginxConsolePage.tsx');
-  // Birlesim tek ya da cok satirda olabilir (Prettier): bildirim ';'e kadar okunur.
-  const tabTipi = blok(page, 'type Tab =', ';', 'Tab');
-  assert.ok(tabTipi && tabTipi.includes("'yuktesti'"), 'Tab birlesiminde yuktesti yok');
-  const tabs = blok(page, 'const TABS: readonly Tab[] = [', '];', 'TABS');
-  assert.ok(
-    tabs && tabs.includes("'yuktesti'"),
-    "TABS dizisinde yuktesti yok (?tab=yuktesti baglantisi Dashboard'a duser)"
-  );
-  // 2026-11-13: Yuk Testi BMW Hub menusune tasindi (/yuk-testi); Nginx Hub sekme seridinde ARTIK YOK, eski
-  // ?tab=yuktesti adresi App.tsx'te TasinanSekme ile yeni sayfaya yonlenir (bmw-hub-sekmeler BS6 da bakar).
-  assert.ok(
-    !blok(page, 'const HUB_TABS = [', '] as const;', 'HUB_TABS').includes("id: 'yuktesti'"),
-    'Yuk Testi Nginx Hub seridinde hala var'
-  );
+test('YTE-1 ekran: BMW Hub sayfasi (/yuk-testi); eski Nginx Hub sekmesinin adresi oraya yonlenir', () => {
+  // 2026-11-13: Yuk Testi BMW Hub menusune tasindi; eski ?tab=yuktesti adresi App.tsx'te TasinanSekme ile yeni
+  // sayfaya yonlenir (bmw-hub-sekmeler BS6 da bakar). Nginx Hub sayfasinda parcasi kalmadi (2026-12-23).
   assert.match(
     oku('src', 'App.tsx'),
     esnek(
@@ -48,25 +35,10 @@ test('YTE-1 sayfa: Tab birlesimi, TABS, HUB_TABS, kaynak notu ve gorunurluk kapi
     ),
     'eski ?tab=yuktesti yonlenmiyor'
   );
-  // Onek eslesmesi: kapi + isAdmin sart; sonradan eklenen prop'lar (kullaniciAdi, 2026-11) bekciyi bozmasin.
   assert.ok(
-    iceriyor(
-      page,
-      "{tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && (<YukTestiTab isAdmin={isAdmin}"
-    ) ||
-      iceriyor(
-        page,
-        "{tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && <YukTestiTab isAdmin={isAdmin}"
-      ),
-    'sekme icerigi gorunurluk kapisindan gecmiyor ya da isAdmin verilmiyor'
+    !oku(...NGINX, 'NginxConsolePage.tsx').includes('YukTestiTab'),
+    'Yuk Testi ekrani Nginx Hub sayfasinda da ciziliyor'
   );
-  assert.ok(
-    blok(page, 'const SOURCE_OF: Record<Tab, SourceKey | null> = {', '};', 'SOURCE_OF').includes(
-      "yuktesti: 'yuktesti'"
-    ),
-    'SOURCE_OF kaydi yok ya da baska kaynaga bagli'
-  );
-  assert.match(page, /const YukTestiTab = lazyWithRetry\(/, 'YukTestiTab ilk acilista inmiyor');
 });
 
 test('YTE-2 sunucu: NGINX_TAB_KEYS ve DB seed (varsayilan KAPALI, ebeveyn NginxConsole)', () => {
@@ -84,42 +56,6 @@ test('YTE-2 sunucu: NGINX_TAB_KEYS ve DB seed (varsayilan KAPALI, ebeveyn NginxC
   assert.ok(
     blok(db, 'const NGINX_TAB_KEYS_SEED = [', '];', 'NGINX_TAB_KEYS_SEED').includes("'yuktesti'"),
     "NGINX_TAB_KEYS_SEED'te yok"
-  );
-});
-
-test('YTE-3 kaynak notu: kendi kaynak anahtari; var olan bir AWX isini sahiplenmez', () => {
-  const note = oku(...NGINX, 'SourceNote.tsx');
-  const tip = blok(note, 'export type SourceKey =', ';', 'SourceKey');
-  assert.ok(tip && tip.includes("'yuktesti'"), 'SourceKey birlesiminde yuktesti yok');
-  const kaynaklar = blok(note, 'const SOURCES: Record<SourceKey', '\n};', 'SOURCES');
-  // Son kayit: kapanis virgulsuz (trailingComma: none); blok, kaydin kendi girintisindeki `}`ye kadar.
-  const yuk = blok(kaynaklar, 'yuktesti: {', '\n  }', 'yuktesti kaynagi');
-  // Diger kaynaklarin is adlari (nginx_console_fetch, nginx_audit, nginx_cis, ...) bu notta GECMEZ.
-  const digerIsler = [...kaynaklar.replace(yuk, '').matchAll(/job: '([^']+)'/g)]
-    .flatMap((m) => m[1].split(/[^a-z_]+/))
-    .filter((x) => /^[a-z]+_[a-z_]+$/.test(x));
-  // Okuma bekcisi: bilinen dokum / denetim islerinin HEPSI okunmus olmali (sayi degil ad; 2026-12-04'te SPA
-  // Uygulamalari'nin nginx_config_audit + route_inventory notu kalkti, sayi 7'den 5'e indi).
-  for (const is of [
-    'nginx_console_fetch',
-    'nginx_audit',
-    'nginx_cis',
-    'nginx_ratelimit_inventory',
-    'nginx_metadata'
-  ]) {
-    assert.ok(
-      digerIsler.includes(is),
-      `diger kaynaklarin is adlari okunamadi: ${is} :: ${digerIsler.join(',')}`
-    );
-  }
-  for (const ad of digerIsler) {
-    assert.ok(!yuk.includes(ad), `yuktesti notu var olan '${ad}' isini sahipleniyor`);
-  }
-  assert.match(yuk, /job: '[^']*nginx_loadtest/, "notta yuk testi playbook'u yazmiyor");
-  assert.match(
-    yuk,
-    /Zamanlanmış tarama yok/,
-    'notta verinin zamanlanmis taramadan gelmedigi yazmiyor'
   );
 });
 
