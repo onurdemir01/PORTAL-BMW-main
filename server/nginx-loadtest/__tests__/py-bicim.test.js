@@ -32,7 +32,7 @@ const EL = [
   '1.2.3',
   '1e2e3',
   ' 1',
-  '1 '
+  '1\u2028'
 ];
 
 function* tumDizgiler(alfabe, maks) {

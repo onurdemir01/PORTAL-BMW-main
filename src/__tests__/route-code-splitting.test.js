@@ -20,7 +20,8 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'App.tsx'), 'utf8');
 const ALLOWED_EAGER = ['LoginPage', 'DashboardPage', 'ForbiddenPage'];
 
 test('sayfa bilesenleri lazy yuklenir (izin verilenler haric)', () => {
-  const eager = [...SRC.matchAll(/^import (\w+Page) from "@\/components\//gm)].map((m) => m[1]);
+  const eager = [...SRC.matchAll(/^import (\w+Page) from ['"]@\/components\//gm)].map((m) => m[1]);
+  assert.ok(eager.length > 0, 'eager sayfa bulunamadi: desen App.tsx bicimine uymuyor');
   const unexpected = eager.filter((n) => !ALLOWED_EAGER.includes(n));
   assert.deepEqual(
     unexpected,

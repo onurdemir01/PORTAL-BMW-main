@@ -50,10 +50,8 @@ import { useNavigate } from 'react-router-dom';
 import KurallarTab from './KurallarTab';
 import TopluAutoStartTab from './TopluAutoStartTab';
 import TopluRestartTab from './TopluRestartTab';
-import EarTemizlikTab from './EarTemizlikTab';
 import KopyaDurumuTab from './KopyaDurumuTab';
 import { useAuth } from '@/contexts/AuthContext';
-import EarEnvanterTab from './EarEnvanterTab';
 import Uygulama360Tab from './Uygulama360Tab';
 import RetirementAnaliziSekmesi from './RetirementAnaliziSekmesi';
 import {
@@ -96,6 +94,11 @@ import {
 } from './autoStartIsi';
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { lazyWithRetry } from '@/utils/lazyWithRetry';
+
+// Agir sekmeler sayfayla degil, ilk acilislarinda iner (sinir: SekmeKabi).
+const EarEnvanterTab = lazyWithRetry(() => import('./EarEnvanterTab'));
+const EarTemizlikTab = lazyWithRetry(() => import('./EarTemizlikTab'));
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';

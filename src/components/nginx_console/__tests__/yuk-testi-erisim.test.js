@@ -66,10 +66,7 @@ test('YTE-1 sayfa: Tab birlesimi, TABS, HUB_TABS, kaynak notu ve gorunurluk kapi
     ),
     'SOURCE_OF kaydi yok ya da baska kaynaga bagli'
   );
-  assert.ok(
-    page.includes("import { YukTestiTab } from './YukTestiTab';"),
-    'YukTestiTab ice aktarilmiyor'
-  );
+  assert.match(page, /const YukTestiTab = lazyWithRetry\(/, 'YukTestiTab ilk acilista inmiyor');
 });
 
 test('YTE-2 sunucu: NGINX_TAB_KEYS ve DB seed (varsayilan KAPALI, ebeveyn NginxConsole)', () => {

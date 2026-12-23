@@ -1166,7 +1166,7 @@ test(
   () =>
     sahteIle([], (d) => {
       const icerik = Buffer.from(
-        '﻿{\r\n  "baslik": "Gelir özeti",\r\n  "liste": [1, 2],\r\n  "ic": {"x": null}\r\n}',
+        '\uFEFF{\r\n  "baslik": "Gelir özeti",\r\n  "liste": [1, 2],\r\n  "ic": {"x": null}\r\n}',
         'utf8'
       );
       const ikinci = path.join(d.govde, 'ikinci.json');

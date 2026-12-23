@@ -39,7 +39,7 @@ const TUR_TABAN = 'application/vnd.openxmlformats-officedocument';
 const XML_BASI = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 // XML 1.0'da gecersiz karakterler (denetim karakterleri, eslesmemis vekiller): atilir, dosya bozulmasin.
-const YASAK_XML = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
+const YASAK_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const XML_KACIS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 // Sayfa adinda Excel'in reddettigi karakterler.
 const AD_YASAK = /[\\/?*[\]:]/g;

@@ -102,7 +102,7 @@ async function queryWithGrants(buildSql, params) {
     console.warn(
       '[restrictions] logx_v2_restriction_group_grants bulunamadi — ' +
         "grup grant'lari DEVRE DISI, kullanici adi grant'lari calismaya devam ediyor. " +
-        'Tabloyu olusturmak icin sunucuyu yeniden baslatin veya deploy/sql betigini calistirin.'
+        'Tabloyu olusturmak icin sunucuyu yeniden baslatin.'
     );
     _groupGrantsAvailable = false;
     return db.query(buildSql(grantsSource()), params);

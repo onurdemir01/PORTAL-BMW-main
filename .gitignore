@@ -73,6 +73,7 @@ coverage/
 # dosya olarak kalinca paket manifesti agaci "kirli" gosteriyordu (kurumsal is #52).
 .npm-cache/
 .jfrog/
+jf_npm_install_output.txt
 
 # Kurumsal Jenkins isinin paket ciktisi (npm run paket -- --cikti build/...)
 /build
