@@ -120,6 +120,7 @@ function sahteOcKur({
   yasak = false,
   loginHata = false,
   bozukNs = '',
+  stsYasak = false,
   cm = false,
   cmYasak = false
 } = {}) {
@@ -207,6 +208,7 @@ function sahteOcKur({
       '      pods) cat "$D/pods.txt" ;;',
       `      configmap) ${cmDal} ;;`,
       '      projects) printf "musteri\\nodeme\\nopenshift-monitoring\\n" ;;',
+      `      statefulset) ${stsYasak ? 'echo "Error from server (Forbidden): statefulsets.apps is forbidden" >&2; exit 1' : ':'} ;;`,
       '      *) : ;;',
       '    esac ;;',
       '  *) echo "beklenmeyen: $*" >&2; exit 9 ;;',
@@ -446,7 +448,7 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
 const dbDurum = { satirlar: [], sorgular: [], sonId: 0, yanit: null };
 function filoDb(sql, p) {
   const t = String(sql);
-  if (t.startsWith('SELECT id, namespace, uygulama, ozet_sha FROM app_hub_ocp_filo')) {
+  if (t.startsWith('SELECT id, namespace, uygulama, ozet_sha, tur FROM app_hub_ocp_filo')) {
     return { rows: dbDurum.satirlar.filter((r) => r.cluster === p[0]) };
   }
   if (t.trim().startsWith('INSERT INTO app_hub_ocp_filo ')) {
@@ -458,6 +460,7 @@ function filoDb(sql, p) {
         uygulama: p[i + 2],
         sonuc_json: p[i + 3],
         ozet_sha: p[i + 4],
+        tur: p[i + 5],
         pod_toplam: p[i + 8],
         kosu_id: p[i + 10],
         alinma: p[i + 11],
@@ -471,6 +474,7 @@ function filoDb(sql, p) {
     Object.assign(r, {
       sonuc_json: p[0],
       ozet_sha: p[1],
+      tur: p[2],
       pod_toplam: p[5],
       kosu_id: p[7],
       alinma: p[9],
@@ -740,25 +744,88 @@ test('AF8 DB farki: ekle / ayni / guncelle / sil; okunamayan kapsam silinmez', a
   assert.equal(u.guncellenen, 1);
   assert.equal(dbDurum.satirlar.find((r) => r.uygulama === 'api').pod_toplam, 2);
   const ns2Yok = kayitlar().filter((l) => !/^(OBJ|POD)\tns2\t/.test(l));
+  const okunamayan = ['NSFAIL\tdeploymentconfig\tns2', 'KINDFAIL\tstatefulset'];
   const korunan = await F.clusterYaz(
     'c1',
-    F.kumele([...ns2Yok.slice(0, -1), 'NSFAIL\tdeployment\tns2', 'END\t2\t4']),
+    F.kumele([...ns2Yok.slice(0, -1), ...okunamayan, 'END\t2\t4']),
     4
   );
-  assert.equal(korunan.silinen, 0, 'okunamayan namespace satirlari silindi');
-  assert.equal(korunan.korunan, 2);
-  const turYok = await F.clusterYaz(
-    'c1',
-    F.kumele([...ns2Yok.slice(0, -1), 'KINDFAIL\tstatefulset', 'END\t2\t4']),
-    5
-  );
-  assert.equal(turYok.silinen, 0, 'okunamayan tur varken satir silindi');
+  assert.deepEqual([korunan.silinen, korunan.korunan], [0, 2], 'okunamayan turdeki satir silindi');
   const sil = await F.clusterYaz('c1', F.kumele(ns2Yok), 6);
   assert.equal(sil.silinen, 2);
   assert.deepEqual(dbDurum.satirlar.map((r) => r.uygulama).sort(), ['api', 'web']);
   const baska = await F.clusterYaz('c2', F.kumele(kayitlar()), 6);
   assert.equal(baska.eklenen, 4, 'cluster ayrimi yok');
 });
+
+const objSatiri = (ns, kind, ad) =>
+  ['OBJ', ns, kind, ad, '1', '1', '1', '1', '', '', 'x'].join(T);
+
+test('AF8b silme: satiri yalniz kendi turunun okunamamasi korur', async () => {
+  const KAYNAK = {
+    Deployment: 'deployment',
+    DeploymentConfig: 'deploymentconfig',
+    StatefulSet: 'statefulset',
+    Rollout: 'rollouts.argoproj.io'
+  };
+  for (const kind of Object.keys(KAYNAK)) {
+    for (const [okunamayan, kaynak] of Object.entries(KAYNAK)) {
+      for (const [hata, buKapsam] of [
+        [`KINDFAIL\t${kaynak}`, true],
+        [`NSFAIL\t${kaynak}\tns1`, true],
+        [`NSFAIL\t${kaynak}\tns9`, false]
+      ]) {
+        dbDurum.satirlar = [];
+        await F.clusterYaz('c1', F.kumele([objSatiri('ns1', kind, 'giden')]), 1);
+        const r = await F.clusterYaz('c1', F.kumele([hata]), 2);
+        const beklenen = kind === okunamayan && buKapsam ? [1, 0] : [0, 1];
+        assert.deepEqual([r.korunan, r.silinen], beklenen, `${kind} / ${hata}`);
+      }
+    }
+  }
+});
+
+test('AF8c silme: okunamayan bir ture gecen uygulama pod varken kalir', async () => {
+  const POD = 'POD\tns1\tStatefulSet\ttasinan\t-\t-\t-\ttasinan-0\tRunning\tw1\t1/1\t0\tt';
+  const RED = 'NSFAIL\tstatefulset\tns1';
+  for (const [ad, satirlar, tur, beklenen] of [
+    ['pod var, bir tur okunamadi', [POD, RED], 'Deployment', [1, 0]],
+    ['pod yok, bir tur okunamadi', [RED], 'Deployment', [0, 1]],
+    ['pod var, her tur okundu', [POD], 'Deployment', [0, 1]],
+    ['satirin turu bos, bir tur okunamadi', [RED], null, [1, 0]],
+    ['satirin turu bos, her tur okundu', [], null, [0, 1]]
+  ]) {
+    dbDurum.satirlar = [];
+    await F.clusterYaz('c1', F.kumele([objSatiri('ns1', 'Deployment', 'tasinan')]), 1);
+    dbDurum.satirlar[0].tur = tur;
+    const r = await F.clusterYaz('c1', F.kumele(satirlar), 2);
+    assert.deepEqual([r.korunan, r.silinen], beklenen, ad);
+  }
+});
+
+test(
+  "AF8d betik + DB: StatefulSet'e yetki olmayan cluster'da silinen Deployment listeden duser",
+  { skip: !bashVar && 'bash/awk/gzip yok' },
+  async () => {
+    const ekler = [
+      objSatiri('odeme', 'Deployment', 'silinen'),
+      objSatiri('odeme', 'StatefulSet', 'okunamayan')
+    ];
+    dbDurum.satirlar = [];
+    await F.clusterYaz('c1', F.kumele([...betikKos().kayit.split('\n'), ...ekler]), 1);
+    const r = betikKos({ stsYasak: true });
+    assert.equal(r.status, 0, r.stderr);
+    const kayit = r.kayit.split('\n');
+    assert.deepEqual(
+      kayit.filter((l) => /^(ERR|KINDFAIL|NSFAIL)\t/.test(l)).sort(),
+      ['NSFAIL\tstatefulset\tmusteri', 'NSFAIL\tstatefulset\todeme'],
+      'reddedilen tur diger turleri etkiledi'
+    );
+    const y = await F.clusterYaz('c1', F.kumele(kayit), 2);
+    assert.deepEqual([y.silinen, y.korunan], [1, 1]);
+    assert.deepEqual(dbDurum.satirlar.map((x) => x.uygulama).sort(), ['api', 'okunamayan']);
+  }
+);
 
 test('AF9 birlestirme: daha yeni okuma kazanir, kaynak etiketi', () => {
   const canli = [{ cluster: 'C1', namespace: 'ns1', alinma: '2026-11-18T10:00:00.000Z', ok: true }];
@@ -1241,7 +1308,10 @@ test(
     assert.match(r.kayit, /^ERR\tdeployment was not read: scan budget/m);
     assert.ok(!r.calls.includes('get deployment'), 'butce bittigi halde okuma yapildi');
     const k = F.kumele(r.kayit.split('\n'));
-    assert.equal(F.korunur(k, 'musteri'), true, 'butce bitince satirlar silinebilir');
+    for (const tur of ['Deployment', 'DeploymentConfig', 'StatefulSet', 'Argo Rollout']) {
+      const satir = { namespace: 'musteri', uygulama: 'x', tur };
+      assert.equal(F.korunur(k, satir), true, `butce bitince satir silinebilir: ${tur}`);
+    }
   }
 );
 
@@ -1676,9 +1746,8 @@ test('AF21b ayristirici networkDomain: okunamadi / belirsiz / bilinmeyen; satir 
     'configmap_yok'
   );
   // configmap okunamamasi satir silme kararini degistirmez (yalniz nesne turleri korur).
-  assert.equal(F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'KINDFAIL\tconfigmap'])), 'ns1'), false);
-  assert.equal(
-    F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'NSFAIL\tconfigmap\tns1'])), 'ns1'),
-    false
-  );
+  for (const hata of ['KINDFAIL\tconfigmap', 'NSFAIL\tconfigmap\tns1']) {
+    const k = F.kumele(kayitlar([...ND_TEMEL, hata]));
+    assert.equal(F.korunur(k, { namespace: 'ns1', uygulama: 'giden', tur: null }), false, hata);
+  }
 });

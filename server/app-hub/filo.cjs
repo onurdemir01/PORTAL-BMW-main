@@ -13,8 +13,8 @@
 //   3. pod'u sahibine (ReplicaSet -> Deployment/Rollout, RC -> DeploymentConfig, StatefulSet) baglar,
 //   4. app_hub_ocp_filo tablosuna cluster basina FARK yazar (yeni / degisen / silinen; degismeyenin yalniz zamani).
 //
-// OKUNAMADI != YOK: okunamayan namespace (NSFAIL) ya da tur (KINDFAIL) varsa o kapsamda SATIR SILINMEZ (eski satir
-// eski zamaniyla kalir, ekran "bayat" der); pod listesi okunamayan kapsamda pod sayisi "olculemedi" isaretlenir,
+// OKUNAMADI != YOK: satirin kendi turu okunamadiysa (NSFAIL / KINDFAIL) SATIR SILINMEZ (eski satir eski zamaniyla
+// kalir, ekran "bayat" der; bkz. korunur); pod listesi okunamayan kapsamda pod sayisi "olculemedi" isaretlenir,
 // 0 yazilmaz. END gelmeyen dosya hic yazilmaz.
 //
 // networkDomain (2026-11-28): betik pod sablonunun mount ettigi ConfigMap adlarini (VOL) ve ConfigMap'lerin
@@ -140,8 +140,9 @@ function nesneSatiri(f) {
 
 /**
  * Kayit satirlari -> { gruplar: Map(ns|ad -> grup), nsHata: Map(ns -> Set(tur)), turHata: Set, notlar, hatalar, bitti,
- *   yetenek: Set (CAP), cm: Map(ns|configmap -> [{ anahtar, durum, deger, bicim }]) }.
- * Pod'lar yalniz OBJ'si olan gruba baglanir (Job / CronJob / sahipsiz pod'lar uygulama degildir).
+ *   yetenek: Set (CAP), cm: Map(ns|configmap -> [{ anahtar, durum, deger, bicim }]), nesnesiz: Set(ns|ad) }.
+ * Pod'lar yalniz OBJ'si olan gruba baglanir (Job / CronJob / sahipsiz pod'lar uygulama degildir); sahibi belli ama
+ * OBJ'si gelmeyen uygulama `nesnesiz`e yazilir.
  */
 function kumele(satirlar) {
   const out = {
@@ -152,7 +153,8 @@ function kumele(satirlar) {
     hatalar: [],
     bitti: false,
     yetenek: new Set(),
-    cm: new Map()
+    cm: new Map(),
+    nesnesiz: new Set()
   };
   const bekleyen = { podlar: [], hpalar: [], vol: [] };
   for (const ham of satirlar || []) {
@@ -264,6 +266,8 @@ function podVeHpaBagla(out, bekleyen) {
     const g = ad ? out.gruplar.get(anahtar(f[1], ad)) : null;
     if (g) {
       g.podlar.push(f);
+    } else if (ad) {
+      out.nesnesiz.add(anahtar(f[1], ad));
     }
   }
   for (const f of bekleyen.hpalar) {
@@ -453,14 +457,29 @@ function ozetAlanlari(govde) {
   };
 }
 
-/** Bu cluster taramasinda SILINEMEZ satir mi? (tur ya da namespace okunamadi) */
-function korunur(kume, ns) {
-  const nesneTurleri = ['deployment', 'deploymentconfig', 'statefulset', 'rollouts.argoproj.io'];
-  if (nesneTurleri.some((t) => kume.turHata.has(t))) {
-    return true;
+// Tablodaki `tur` (canli.cjs TUR_AD) -> taramadaki kaynak adi.
+const TUR_KAYNAGI = new Map([
+  ['Deployment', 'deployment'],
+  ['DeploymentConfig', 'deploymentconfig'],
+  ['StatefulSet', 'statefulset'],
+  ['Argo Rollout', 'rollouts.argoproj.io']
+]);
+
+/**
+ * Taramada gorulmeyen satir SILINEMEZ mi? Satirin kendi turu okunduysa uygulama o turde gercekten yoktur; servis
+ * hesabinin hic goremedigi baska bir tur satiri tutmaz (yoksa o cluster'da silinen uygulamalar listeden hic dusmez).
+ * Istisna: pod'u duran ama nesnesi gelmeyen uygulama okunamayan bir ture gecmis olabilir, satir kalir.
+ */
+function korunur(kume, { namespace, uygulama, tur }) {
+  const ns = L(namespace);
+  const okunamayan = [...TUR_KAYNAGI.values()].filter(
+    (t) => kume.turHata.has(t) || kume.nsHata.get(ns)?.has(t)
+  );
+  if (!okunamayan.length) {
+    return false;
   }
-  const h = kume.nsHata.get(ns);
-  return !!(h && nesneTurleri.some((t) => h.has(t)));
+  const kendi = TUR_KAYNAGI.get(tur);
+  return !kendi || okunamayan.includes(kendi) || kume.nesnesiz.has(anahtar(ns, L(uygulama)));
 }
 
 function parcala(liste, n) {
@@ -518,7 +537,7 @@ async function idleIle(db, sql, ids, onParam = []) {
 async function clusterYaz(cluster, kume, kosuId, zaman = new Date()) {
   const db = require('../db/index.cjs');
   const { rows } = await db.query(
-    'SELECT id, namespace, uygulama, ozet_sha FROM app_hub_ocp_filo WHERE cluster = $1',
+    'SELECT id, namespace, uygulama, ozet_sha, tur FROM app_hub_ocp_filo WHERE cluster = $1',
     [cluster]
   );
   const mevcut = new Map(rows.map((r) => [anahtar(L(r.namespace), L(r.uygulama)), r]));
@@ -579,7 +598,7 @@ async function clusterYaz(cluster, kume, kosuId, zaman = new Date()) {
     if (gorulen.has(k)) {
       continue;
     }
-    if (korunur(kume, L(r.namespace))) {
+    if (korunur(kume, r)) {
       sonuc.korunan++;
     } else {
       silinecek.push(r.id);
