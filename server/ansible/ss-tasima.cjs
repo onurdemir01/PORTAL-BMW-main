@@ -899,7 +899,8 @@ async function surveyKapat(istek, templateId) {
 }
 
 // ---------------------------------------------------------------------------
-// Tek transaction SQL'leri (parametreli; sayi SQL metnine yazilmaz)
+// Tek transaction SQL'leri (parametreli; sayi SQL metnine yazilmaz). XACT_ABORT: istek zaman asimina ugrarsa CATCH
+// calismaz, acik islemi yalniz bu ayar geri alir (db/__tests__/acik-islem.test.js AI3).
 // ---------------------------------------------------------------------------
 // Hedef ayar satiri HER ZAMAN kaynagin birebir kopyasi olur: kaynakta satir yoksa hedefteki
 // (bayat sahneleme / baska servisin geri alinmis tasimasi) satir arsivlenip SILINIR. Kaynak
@@ -907,7 +908,8 @@ async function surveyKapat(istek, templateId) {
 // $1 from, $2 fromT, $3 to, $4 toT, $5 itemId, $6 kaynakVar(0/1), $7 data (kaynak satirin DB'deki
 // HAM metni), $8 by, $9 reason,
 // $10 onceki_json, $11 uygulanan_json, $12 gerekce, $13 fromAd, $14 toAd, $15 eslesme
-const TASIMA_SQL = `BEGIN TRY
+const TASIMA_SQL = `SET XACT_ABORT ON;
+BEGIN TRY
   BEGIN TRAN;
   IF EXISTS (SELECT 1 FROM smart_tickets WITH (UPDLOCK, HOLDLOCK)
               WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ('PENDING','LAUNCHING'))
@@ -962,7 +964,8 @@ BEGIN CATCH
 END CATCH`;
 
 // $1 to, $2 toT, $3 from, $4 fromT, $5 itemId, $6 migrationId, $7 by, $8 not
-const GERI_AL_SQL = `BEGIN TRY
+const GERI_AL_SQL = `SET XACT_ABORT ON;
+BEGIN TRY
   BEGIN TRAN;
   IF EXISTS (SELECT 1 FROM smart_tickets WITH (UPDLOCK, HOLDLOCK)
               WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ('PENDING','LAUNCHING'))

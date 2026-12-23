@@ -3298,7 +3298,8 @@ function initAnsibleRunner(app) {
       return `INSERT INTO ansible_ss_items (id, title, description, awx_server_id, awx_template_id, enabled, sort_order, access_mode, access_groups) VALUES (${p});`;
     });
     await dbx.query(
-      `BEGIN TRY
+      `SET XACT_ABORT ON;
+       BEGIN TRY
          BEGIN TRAN;
          DELETE FROM ansible_ss_items;
          ${ekle.join('\n         ')}
