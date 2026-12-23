@@ -37,8 +37,7 @@ function closeQuietly(pool) {
 }
 
 // db/portal-mssql.cjs'teki AYRI havuzda da ayni desen — DB gercekten ulasilamazken her
-// cagrinin hemen yeniden baglanmayi denemesini onler (kurumsal AI kod incelemesi,
-// review.md #18b). Cooldown penceresinde sessizce null doner.
+// cagrinin hemen yeniden baglanmayi denemesini onler. Cooldown penceresinde sessizce null doner.
 //
 // Tek-ucus (single-flight): baglanti kurulurken gelen eszamanli cagrilar AYNI connect
 // sozunu (_connecting) bekler. Hata olursa _connecting temizlenir (cooldown korunur).

@@ -43,8 +43,8 @@ function activeModel() {
 // orchestrator.cjs VE server/logx/ai-analyzer.cjs, API anahtarlarini (process.env.
 // ANTHROPIC_API_KEY/OPENAI_API_KEY) getProvider() ile ayni dallanmayi TEKRARLAYARAK
 // dogrudan okuyup kendi header nesnelerini kuruyordu — anahtar yonetimi burada (tek
-// dogruluk kaynagi) ama gercek kullanim iki ayri yerde ikiye bolunmustu (kurumsal AI
-// kod incelemesi, review.md #22). Artik her iki cagiran da bu fonksiyonu kullanir.
+// dogruluk kaynagi) ama gercek kullanim iki ayri yerde ikiye bolunmustu. Artik her iki cagiran da bu
+// fonksiyonu kullanir.
 function getApiHeaders() {
   return getProvider() === 'openai'
     ? { authorization: `Bearer ${process.env.OPENAI_API_KEY}` }

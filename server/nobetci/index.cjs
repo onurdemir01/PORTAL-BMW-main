@@ -5,7 +5,7 @@
 // cagirmiyor (tek tuketici oturum sonrasi kabuk: AppContext, Nobet sayfasi) ve /list yuzlerce
 // kisinin adini, e-postasini, cep ve dahili numarasini agdaki herkese veriyordu. "Nobet" SAYFA
 // gorunurlugu muafiyeti aynen durur: oturumu olan her kullanici gorur.
-// Admin cache-temizleme uclari (Finding 15) requireAdmin ile korunur.
+// Admin cache-temizleme uclari requireAdmin ile korunur.
 'use strict';
 
 const https = require('node:https');
@@ -364,7 +364,7 @@ function initNobetci(app) {
   });
 
   // K-08: Admin cache-clear endpoints — eskiden manuel req.session?.user?.role kontrolu
-  // yapiyordu (Finding 15); artik paylasilan requireAdmin middleware'i kullanir (secret-kapili
+  // yapiyordu; artik paylasilan requireAdmin middleware'i kullanir (secret-kapili
   // trusted-header auth yolunu da destekler, diger moduller ile tutarli).
   app.post('/api/admin/cache/nobetci', requireAdmin, (req, res) => {
     NOBETCI_TODAY_CACHE.data = null;

@@ -149,7 +149,7 @@ test('setEnvOverride(): beyaz liste disi anahtar reddedilir', async (t) => {
   await assert.rejects(() => setEnvOverride('LD_PRELOAD', '/evil.so', 'adm'), /duzenlenemez/);
 });
 
-// Kurumsal AI kod incelemesi Finding 24: NODE_ENV DB'den hot-swap edilebilseydi, DB yazma
+// NODE_ENV DB'den hot-swap edilebilseydi, DB yazma
 // erisimi olan biri restart'siz secure-cookie'yi devre disi birakabilirdi (auth/index.cjs
 // NODE_ENV'i her istekte canli okuyor). NODE_ENV bilerek SYSTEM_CONFIG_KEYS disinda tutulur.
 test('SYSTEM_CONFIG_KEYS: NODE_ENV listede DEGIL (DB uzerinden degistirilemez)', () => {
@@ -243,7 +243,7 @@ test('setEnvOverride(): DEV/test ortaminda (production DEGIL) anahtarsiz yazim h
   }
 });
 
-// ── env-overrides sifreli gizli-anahtar saklama (review.md #7) ─────────────────
+// ── env-overrides sifreli gizli-anahtar saklama ─────────────────
 test("setEnvOverride(): ENV_OVERRIDES_ENCRYPTION_KEY tanimliyken ANTHROPIC_API_KEY DB'ye sifreli (enc:v1: onekli) yazilir", async (t) => {
   const savedKey = process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
   process.env.ENV_OVERRIDES_ENCRYPTION_KEY = 'a'.repeat(64); // 32 byte hex

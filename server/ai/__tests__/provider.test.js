@@ -1,6 +1,5 @@
 // server/ai/__tests__/provider.test.js — checkRateLimit + _rateMap sizinti duzeltmesinin
-// (kurumsal AI kod incelemesi Finding 6) regresyon testleri. Gercek HTTPS/API cagrisi
-// gerektirmez.
+// regresyon testleri. Gercek HTTPS/API cagrisi gerektirmez.
 'use strict';
 
 const { test } = require('node:test');
@@ -29,7 +28,7 @@ test('checkRateLimit(): farkli feature ayni kullanici icin BAGIMSIZ kota tutar',
   assert.equal(provider.checkRateLimit(user, 'logs'), false);
 });
 
-// ── Finding 6: sizinti onlemi — pencere disina dusen anahtarlar supurulmeli ────────────
+// ── sizinti onlemi — pencere disina dusen anahtarlar supurulmeli ────────────
 test("_sweepRateMap(): tum zaman damgalari eskimis anahtarlar Map'ten silinir", () => {
   const user = `test-user-${Date.now()}-c`;
   provider.checkRateLimit(user, 'logs'); // anahtari olustur

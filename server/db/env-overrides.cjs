@@ -37,7 +37,7 @@ function getEncryptionKey() {
 }
 
 // Anahtar tanimliysa sifreler. PRODUCTION'da anahtar tanimli DEGILSE artik sessizce duz
-// metin DONMEZ — firlatir (kurumsal AI kod incelemesi, review.md #17): eskiden
+// metin DONMEZ — firlatir: eskiden
 // ENV_OVERRIDES_ENCRYPTION_KEY unutulmus bir production dagitiminda ANTHROPIC_API_KEY/
 // OPENAI_API_KEY gibi degerler farkina varilmadan DB'ye duz metin yaziliyordu. Dev/test'te
 // (NODE_ENV !== 'production') sifir-kurulum deneyimi icin graceful-degrade korunur.
@@ -93,9 +93,9 @@ function decryptSecretValue(stored) {
 
 // server/admin/system-config.cjs ile paylasilir (tek dogruluk kaynagi burasi).
 //
-// GUVENLIK NOTU (kurumsal AI kod incelemesi Finding 24): NODE_ENV BILEREK bu listede
-// DEGIL. NODE_ENV, secure-cookie davranisini (server/auth/index.cjs) HER ISTEKTE canli
-// okunarak belirliyor — DB'den hot-swap edilebilir olsaydi, DB'ye yazma erisimi olan biri
+// GUVENLIK NOTU: NODE_ENV BILEREK bu listede DEGIL. NODE_ENV, secure-cookie davranisini
+// (server/auth/index.cjs) HER ISTEKTE canli okunarak belirliyor — DB'den hot-swap edilebilir
+// olsaydi, DB'ye yazma erisimi olan biri
 // (veya calinmis bir Admin oturumu) restart'a gerek KALMADAN NODE_ENV=development yazip
 // production'da secure cookie'yi devre disi birakabilirdi. NODE_ENV zaten deploy/run.sh +
 // .env.<ortam> tarafindan yonetiliyor — DB'den degistirilebilir
@@ -105,9 +105,8 @@ function decryptSecretValue(stored) {
 // BILINCLI OLARAK listede KALDI — projenin "her sey admin panelinden DB'ye yazilsin"
 // gereksinimi bunlari kapsiyor; yalniz requireAdmin gorebiliyor/degistirebiliyor ve her
 // degisiklik auditPortal ile denetim kaydina yaziliyor (server/admin/system-config.cjs).
-// Bu, kod incelemesinin "hepsini cikar" onerisinden BILINCLI bir sapmadir.
 //
-// GUVENLIK NOTU (2. tur kurumsal AI kod incelemesi, review.md #7): SECRET_PATTERN'e
+// GUVENLIK NOTU: SECRET_PATTERN'e
 // uyan anahtarlar (…_KEY, …_SECRET, …_TOKEN, …_PASSWORD, …_WEBHOOK_URL — 2026-10-15
 // itibariyla MSSQL_RO_PASSWORD, AWX_PASSWORD, ANTHROPIC_API_KEY, OPENAI_API_KEY,
 // SMART_API_PASSWORD, SMART_RFF_TOKEN, OPSX_SMART_INTEGRATION_KEY ve imza (sig=) tasiyan

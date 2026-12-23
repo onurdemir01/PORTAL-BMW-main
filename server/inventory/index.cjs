@@ -445,7 +445,7 @@ function calisanKosulMetni(where, parametreler) {
 
 // ── Advanced filter WHERE builder ─────────────────────────────────────────────
 // Onceden "WHERE " onekli string donuyordu; caller .startsWith("WHERE ")/.slice(6) ile
-// bunu tekrar cikariyordu — kirilgan coupling (kurumsal AI kod incelemesi, review.md #8).
+// bunu tekrar cikariyordu — kirilgan coupling.
 // Artik yalniz kosul metnini (onek YOK) veya bos string doner; WHERE eklemek TEK yerde
 // (buildWhere) yapilir. filterGroup gecerliligi burada kontrol edilir; caller tekrar
 // kontrol ETMEZ (tek dogruluk kaynagi burasi).
@@ -619,7 +619,7 @@ async function upsertSavedQuery(q) {
 // silinir. Tipik tek-satir mutasyonlarda (publish toggle, set-default, tek kayit) N yerine
 // 1-2 DB yazimi olur; hicbir asamada mevcut veri once silinip sonra yeniden eklenmiyor —
 // yarida kesilen bir cagri en kotu ihtimalle bazi satirlari guncellemeden birakir, hicbir
-// zaman tum listeyi kaybettirmez (kurumsal AI kod incelemesi, review.md #12/#13).
+// zaman tum listeyi kaybettirmez.
 async function writeSavedQueries(data) {
   const queries = (data || []).map(normalizeSavedQuery);
   const prevByName = new Map((_sqCache || []).map((q) => [q.name, q]));
@@ -766,7 +766,7 @@ function isSelectOnly(sqlText) {
   // OPENDATASOURCE disindaki tek linked-server erisim yolu; extractReferencedTables'in
   // tablo-whitelist'i bunu yakalayamaz (son segment tesaduefen izinli bir tabloyla
   // eslesebilir). Yerel referanslar en fazla tek nokta icerir (dbo.Tablo) — 3+ nokta
-  // hep linked-server'dir (kurumsal AI kod incelemesi, review.md #6).
+  // hep linked-server'dir.
   if (linkedServerAdiVar(cleaned)) {
     return false;
   }
@@ -830,8 +830,8 @@ async function isAllowedTable(tableName) {
 
 // Tablo/kolon adlarini SQL kimlik-tirnagi ile sarar — bu dosyadaki tum `[${name}]`
 // interpolasyon siteleri (isAllowedTable/allCols.includes kontrolunden SONRA cagrilir)
-// tek bir yerden gecsin diye (kopyala-yapistir riski — kurumsal AI kod incelemesi,
-// review.md #10). MSSQL tablo/kolon adini parametrize edemedigi icin whitelist kontrolu
+// tek bir yerden gecsin diye (kopyala-yapistir riski). MSSQL tablo/kolon adini parametrize edemedigi
+// icin whitelist kontrolu
 // (isAllowedTable / allCols.includes) TEK savunma katmanidir; bu fonksiyon yalniz
 // bicimlendirme yapar, kendisi bir guvenlik kontrolu DEGILDIR.
 function quoteIdent(name) {
@@ -987,7 +987,7 @@ async function getColTypes(table) {
 }
 
 // search parametresi artik TUM kolonlara degil, yalniz metin-tipi kolonlara CAST+LIKE
-// uygular (kurumsal AI kod incelemesi, review.md #5) — sayisal/tarih kolonlarda CAST+LIKE
+// uygular — sayisal/tarih kolonlarda CAST+LIKE
 // index kullanamayan, anlamsiz bir tarama zaten (ayrica yanlis-pozitif riski de tasir).
 // Tip bilgisi getColumns() ile ayni cache girdisinde tutulur, ek sorgu gerekmez.
 async function getSearchableColumns(table) {
@@ -1688,7 +1688,7 @@ function initInventory(app) {
       const colTypes = await getColTypes(table);
       // search yalniz metin-tipi kolonlara uygulanir + minimum 3 karakter zorunlu —
       // kucuk aramalar (1-2 karakter) her satirda TUM kolonlarda CAST+LIKE tetikleyip
-      // indexsiz full-scan yaratiyordu (kurumsal AI kod incelemesi, review.md #5).
+      // indexsiz full-scan yaratiyordu.
       const searchCols =
         search.length >= 3
           ? (await getSearchableColumns(table)).filter((c) => !gizli.has(c))
@@ -1865,8 +1865,7 @@ function initInventory(app) {
   // ── Custom query (SELECT-only, limit-capped, Admin-only) ─────────────────────
   // Onceden herhangi bir oturum-acmis kullanici (User rolu dahil) ham SQL calistirabiliyordu;
   // sadece SORGU KAYDETME Admin-only'idi. isSelectOnly + tablo-whitelist'i (asagida) atlatmanin
-  // teorik bir yolu bulunursa bile bu, saldiri yuzeyini onemli olcude daraltir (kurumsal AI
-  // kod incelemesi, review.md #3).
+  // teorik bir yolu bulunursa bile bu, saldiri yuzeyini onemli olcude daraltir.
   router.post('/query', async (req, res) => {
     const startedAt = Date.now();
     const username = getRequestUser(req)?.username || 'system';
@@ -1918,7 +1917,7 @@ function initInventory(app) {
     }
     // /data/:table, /columns/:table gibi diger route'larla ayni tablo whitelist'i:
     // referans edilen tum tablolar engelli tablo listesi/mevcut-tablo listesinden gecmeli
-    // (kurumsal AI kod incelemesi, review.md #3 — onceden bu route whitelist'i atliyordu).
+    // (onceden bu route whitelist'i atliyordu).
     const referencedTables = extractReferencedTables(sqlText);
     const allowedFlags = await Promise.all(referencedTables.map((t) => isAllowedTable(t)));
     const blockedTable = referencedTables.find((_, i) => !allowedFlags[i]);
@@ -2539,8 +2538,8 @@ function initInventory(app) {
 // AI Analist portal-tools.cjs icin: uygulama envanteri tablosundan (env, host, app)
 // ham satirlari doner. Tablo adi env'den okunur — bkz. server/config/apps-table.cjs.
 // Eskiden ai-analyst/portal-tools.cjs bu tabloyu inventory katmanini atlayip dogrudan
-// mssql.cjs'in pool'una `pool.request().query(...)` ile erisiyordu — katman ihlali
-// (kurumsal AI kod incelemesi, review.md #16). AI araclari artik yalnizca bu fonksiyonu cagirir.
+// mssql.cjs'in pool'una `pool.request().query(...)` ile erisiyordu — katman ihlali. AI araclari artik
+// yalnizca bu fonksiyonu cagirir.
 async function getHostsForAiTools() {
   const result = await query(
     `SELECT env, host, app FROM ${require('../config/apps-table.cjs').getAppsTable()}`

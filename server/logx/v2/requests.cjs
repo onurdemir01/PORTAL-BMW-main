@@ -125,8 +125,7 @@ async function expireOldRequests(deleteStagedFileFn) {
     seen.add(row.request_id);
   }
   // Dosya temizligi per-row kalir (farkli staged_path'ler), ama state guncellemesi
-  // dongu disina alinir — N+1 UPDATE yerine parca basina 1 UPDATE (kurumsal AI kod
-  // incelemesi, review.md #9).
+  // dongu disina alinir — N+1 UPDATE yerine parca basina 1 UPDATE.
   //
   // GORULEN SATIRLARI HEDEFLER (2026-09-23): eskiden UPDATE ayni WHERE predikatiyla
   // TOPLU kosuyordu. Yukariya tavan konulunca bu SESSIZ BIR TUZAGA donusurdu:
@@ -145,9 +144,9 @@ async function expireOldRequests(deleteStagedFileFn) {
   return seen.size;
 }
 
-// Admin istek listesi — route handler'in ham SQL calistirmasi yerine burada kapsullenir
-// (kurumsal AI kod incelemesi, review.md #12). limit adaptSql'in $n → OFFSET/FETCH NEXT
-// cevrimiyle parametrize edilir (review.md #13 — TOP() string-interpolasyonu yerine).
+// Admin istek listesi — route handler'in ham SQL calistirmasi yerine burada kapsullenir. limit
+// adaptSql'in $n → OFFSET/FETCH NEXT
+// cevrimiyle parametrize edilir (TOP() string-interpolasyonu yerine).
 async function listRequestsForAdmin({ state, platform, limit = 100 } = {}) {
   const conditions = [];
   const params = [];

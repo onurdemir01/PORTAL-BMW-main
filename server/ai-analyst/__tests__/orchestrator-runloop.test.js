@@ -1,6 +1,5 @@
 // server/ai-analyst/__tests__/orchestrator-runloop.test.js — runAnthropic/runOpenAI'nin
-// ortak cikarilan runLoop() cekirdeginin izole davranis testleri (DB/gercek API gerektirmez).
-// Kurumsal AI kod incelemesinin Finding 23 (kod tekrari) duzeltmesinin regresyon kilidi:
+// ortak cikarilan runLoop() cekirdeginin izole davranis testleri (DB/gercek API gerektirmez):
 // deadline kontrolu, isDone kisa-devresi, arac basari/hata yollari, azami-iterasyon mesaji.
 'use strict';
 

@@ -1,6 +1,6 @@
 // server/auth/visibility-routes.cjs — Sayfa/element gorunurlugu route'lari
 // (server/auth/visibility.cjs + elements.cjs'in HTTP yuzeyi). server/auth/index.cjs'ten
-// ayristirildi (SRP — kurumsal AI kod incelemesi, review.md #19); /api/visibility mount
+// ayristirildi; /api/visibility mount
 // noktasinda yasar.
 'use strict';
 

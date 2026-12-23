@@ -1,10 +1,10 @@
 // server/auth/presence-routes.cjs — Cevrimici kullanici takibi + avatar servisi.
 //
-// server/auth/index.cjs'ten ayristirildi (SRP — kurumsal AI kod incelemesi, review.md #19):
+// server/auth/index.cjs'ten ayristirildi:
 // eskiden tum bu mantik session/login/roller/gorunurluk ile ayni 430+ satirlik dosyada, ayni
 // /api/auth mount noktasinda yasiyordu. Presence + avatar artik ayri bir mount noktasinda
 // (/api/users), kendi dosyasinda, kendi Map'inde yasar — _onlineUsers ARTIK photoUrl
-// TASIMIYOR (bkz. avatar-cache.cjs, review.md #18).
+// TASIMIYOR (bkz. avatar-cache.cjs).
 'use strict';
 
 const express = require('express');

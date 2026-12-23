@@ -1,6 +1,5 @@
 // server/auth/roles-routes.cjs — Rol override CRUD route'lari (server/auth/role-store.cjs'in
-// HTTP yuzeyi). server/auth/index.cjs'ten ayristirildi (SRP — kurumsal AI kod incelemesi,
-// review.md #19); /api/roles mount noktasinda yasar.
+// HTTP yuzeyi). server/auth/index.cjs'ten ayristirildi; /api/roles mount noktasinda yasar.
 'use strict';
 
 const express = require('express');

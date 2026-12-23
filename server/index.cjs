@@ -119,8 +119,8 @@ async function main() {
   // kayitli (app.disable("x-powered-by") + express.json({limit:"2mb"})) — burada TEKRAR
   // kaydetmek hem gereksiz (x-powered-by) hem OLU KOD idi: body-parser bir kez tuketilen
   // stream'i tekrar okumadigi icin buradaki (eskiden 5mb) limit HICBIR ZAMAN devreye
-  // girmiyordu, gercek limit her zaman service.cjs'teki 2mb'di (kurumsal AI kod incelemesi,
-  // review.md #7 — dogrulandi, hicbir route 2mb'yi asan govde talep etmiyor).
+  // girmiyordu, gercek limit her zaman service.cjs'teki 2mb'di (dogrulandi, hicbir route 2mb'yi asan
+  // govde talep etmiyor).
   //
   // Prod'da nginx arkasinda calisir - X-Forwarded-* header'larina guven (secure cookie ve
   // dogru client IP icin gerekli). Sabit ic IP kaynak kodda tutulmaz; TRUST_PROXY env
@@ -137,7 +137,7 @@ async function main() {
 
   // Her initX(app) kendi try/catch'i ile izole edilir — eskiden yalniz initMetrics/
   // initPortalAudit korunuyordu, digerlerinin (13+) beklenmedik hatasi butun main() zincirini
-  // durduruyordu (kurumsal AI kod incelemesi, review.md #9). auth HARIC hepsi "optional":
+  // durduruyordu. auth HARIC hepsi "optional":
   // auth basarisiz olursa oturum/yetki temeli olmadan hicbir route guvenli calismaz, bu
   // yuzden fatal kalir; digerleri (dynatrace/instana/splunk gibi harici entegrasyonlar
   // dahil) basarisiz olursa uygulamanin geri kalani acilmaya devam eder.

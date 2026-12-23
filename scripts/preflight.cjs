@@ -156,31 +156,30 @@ function checkPlaybookRevisions() {
 // Kodun okudugu bir degisken orada belgeli degilse, yeni bir kurulum onu HIC
 // bilmez ve varsayilanla calisir — ki bu sessizce yanlis bir yapilandirmadir.
 function checkEnvExample() {
-  const example = read('.env.example');
-  const prefixes = ['SCALEX_', 'LOG_'];
+  const example = new Set(read('.env.example').match(/[A-Z][A-Z0-9_]+/g));
   const used = new Set();
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git') {
-        continue;
-      }
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
-        walk(p);
-      } else if (/\.(cjs|mjs)$/.test(e.name)) {
+        if (e.name !== '__tests__') {
+          walk(p);
+        }
+      } else if (e.name.endsWith('.cjs')) {
         const src = fs.readFileSync(p, 'utf8');
-        for (const m of src.matchAll(/process\.env\.([A-Z0-9_]+)/g)) {
-          if (prefixes.some((pre) => m[1].startsWith(pre))) {
-            used.add(m[1]);
-          }
+        // Ikinci bicim: Admin > Sistem anahtar listesi (server/db/env-overrides.cjs).
+        const adlar =
+          e.name === 'env-overrides.cjs'
+            ? /\benv\.([A-Z][A-Z0-9_]+)|^ {2}'([A-Z0-9_]+)',?$/gm
+            : /\benv\.([A-Z][A-Z0-9_]+)/g;
+        for (const m of src.matchAll(adlar)) {
+          used.add(m[1] || m[2]);
         }
       }
     }
   };
   walk(path.join(ROOT, 'server'));
-  const missing = [...used]
-    .filter((v) => !new RegExp(`^${v}=`, 'm').test(example))
-    .sort(varsayilanSira);
+  const missing = [...used].filter((v) => !example.has(v)).sort(varsayilanSira);
   if (missing.length) {
     fail(
       '.env.example EKSIK degisken tasiyor',

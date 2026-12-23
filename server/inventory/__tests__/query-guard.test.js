@@ -1,5 +1,5 @@
 // server/inventory/__tests__/query-guard.test.js — /api/inventory/query'nin SQL
-// sertlestirmesi (kurumsal AI kod incelemesi, review.md #3/#4). DB gerektirmeyen SAF
+// sertlestirmesi. DB gerektirmeyen SAF
 // fonksiyon testleri: isSelectOnly (banned-keyword + coklu-ifade reddi) ve
 // extractReferencedTables (FROM/JOIN sonrasi tablo adi cikarimi — /query route'unun
 // tablo-whitelist uygulamasinin girdisi).
@@ -27,7 +27,7 @@ test('isSelectOnly(): banned-list icindeki anahtar kelimeler (SELECT icinde bile
   assert.equal(isSelectOnly("SELECT * FROM OPENQUERY(srv, 'SELECT 1')"), false);
 });
 
-test('isSelectOnly(): coklu ifade (noktali virgul) reddedilir — tek-ifade zorunlulugu (review.md #4)', () => {
+test('isSelectOnly(): coklu ifade (noktali virgul) reddedilir — tek-ifade zorunlulugu', () => {
   assert.equal(isSelectOnly('SELECT * FROM users; SELECT * FROM secrets'), false);
 });
 
@@ -78,7 +78,7 @@ test('extractReferencedTables(): FROM/JOIN yoksa bos liste doner (ör. SELECT 1)
   assert.deepEqual(extractReferencedTables('SELECT 1 AS ok'), []);
 });
 
-// ── buildAdvancedWhereClause(): artik WHERE oneki YOK (review.md #8) ──────────────────
+// ── buildAdvancedWhereClause(): artik WHERE oneki YOK ──────────────────
 test('buildAdvancedWhereClause(): WHERE oneki olmadan yalniz kosul metnini doner', () => {
   const fakeReq = { input: () => {} };
   const clause = buildAdvancedWhereClause(
@@ -96,7 +96,7 @@ test('buildAdvancedWhereClause(): filterGroup boşsa bos string doner', () => {
   assert.equal(buildAdvancedWhereClause({ filters: [] }, [], fakeReq), '');
 });
 
-// ── writeSavedQueries(): delete-all+reinsert yerine fark-bazli UPSERT (review.md #12/#13) ──
+// ── writeSavedQueries(): delete-all+reinsert yerine fark-bazli UPSERT ──
 test('writeSavedQueries(): sadece DEGISEN kayitlar UPSERT edilir, degismeyenler atlanir', async (t) => {
   setSqCache([
     {

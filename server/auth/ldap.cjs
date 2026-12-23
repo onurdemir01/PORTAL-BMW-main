@@ -23,7 +23,7 @@ function escapeFilter(str) {
 // Guvenli varsayilan: sertifika dogrulamasi ACIK. Sadece bilincli bir opt-out
 // (LDAP_REJECT_UNAUTHORIZED=false, dev/self-signed ortamlar icin) bunu kapatir.
 // CA yolu tanimliysa ama okunamiyorsa BAGLANMAYI REDDET — sessizce dogrulamasiz
-// baglanti kurmak MITM'e acik kapi birakir (kurumsal AI kod incelemesi, review.md #1).
+// baglanti kurmak MITM'e acik kapi birakir.
 function buildTlsOpts() {
   const opts = { rejectUnauthorized: process.env.LDAP_REJECT_UNAUTHORIZED !== 'false' };
   const certPath = process.env.LDAP_CA_CERT_PATH;
@@ -675,7 +675,7 @@ async function authenticate(username, password, lookup) {
       // LDAP'ta yok" ile "LDAP'a ulasilamiyor" ayni fallback davranisini paylasiyordu — bu,
       // yukaridaki bypass kontrolu (satir 204-208) ile authenticateLocal'in kendi ic kontrolu
       // arasindaki degisken-okuma farkina (?? vs ||) bagli olarak istenmeyen bir yerel-hesap
-      // deneme yolu acabiliyordu (kurumsal AI kod incelemesi, review.md #14). Artik SADECE
+      // deneme yolu acabiliyordu. Artik SADECE
       // gercek ag erisilemezligi (isNetworkErr) yerel hesaba dusuyor; kullanici-yok sinyali
       // KESIN kabul edilip dogrudan reddedilir.
       if (isNotFound) {

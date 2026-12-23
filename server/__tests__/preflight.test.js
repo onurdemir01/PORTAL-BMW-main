@@ -134,6 +134,20 @@ test('PF6 `.env.example` eksik degisken tasiyorsa DUSER', () => {
   assert.match(r.out, /LOG_KEEP/);
 });
 
+test('PF6b `.env.example` okunmayan degisken tasimaz (AWX_<no>_* adi kodda kurulur)', () => {
+  const kaynak = fs
+    .readdirSync(path.join(ROOT, 'server'), { recursive: true })
+    .filter((f) => f.endsWith('.cjs') && !f.includes('__tests__'))
+    .map((f) => fs.readFileSync(path.join(ROOT, 'server', f), 'utf8'))
+    .join('\n');
+  const kodda = new Set(kaynak.match(/[A-Z][A-Z0-9_]+/g));
+  const belgeli = fs
+    .readFileSync(path.join(ROOT, '.env.example'), 'utf8')
+    .matchAll(/^(?:# )?([A-Z][A-Z0-9_]+)=/gm);
+  const fazla = [...belgeli].map((m) => m[1]).filter((v) => !kodda.has(v) && !/^AWX_\d_/.test(v));
+  assert.deepEqual(fazla, []);
+});
+
 test('PF9 npm scripti olarak BAGLI (yazilip cagrilmayan betik olmasin)', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.preflight, 'node scripts/preflight.cjs');

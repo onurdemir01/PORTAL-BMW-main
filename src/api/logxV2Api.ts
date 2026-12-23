@@ -1,8 +1,6 @@
 // src/api/logxV2Api.ts — LogX v2 (güvenli dosya indirme yeniden tasarımı) API client.
 import { safeJson } from './http';
 import type { AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
-// src/api/logxApi.ts (eski port-1111 proxy client'ı) ile İLGİSİZDİR — bu, tamamen ayrı,
-// dosya-indirmeye dayalı yeni akışın client'ıdır.
 
 const BASE = '/api/logx/v2';
 

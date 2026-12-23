@@ -43,7 +43,7 @@ test('UPDATE ... RETURNING * (WHERE YOK) → OUTPUT sorgu SONUNA eklenir (sessiz
   assert.doesNotMatch(out, /RETURNING/i);
 });
 
-// DUZELTILDI (kurumsal AI kod incelemesi, review.md #20): eski regex `[\w\s,*]+\s*$` sonda
+// DUZELTILDI: eski regex `[\w\s,*]+\s*$` sonda
 // noktali virgul olunca hic eslesmiyordu (RETURNING oldugu gibi kalip MSSQL syntax hatasi
 // veriyordu). Yeni regex `[^;]+?\s*(?:;\s*)?$` trailing noktali virguli ACIKCA tuketir.
 test('RETURNING sonrası noktalı virgül olsa bile OUTPUT doğru eklenir', () => {
@@ -52,7 +52,7 @@ test('RETURNING sonrası noktalı virgül olsa bile OUTPUT doğru eklenir', () =
   assert.doesNotMatch(out, /RETURNING/i);
 });
 
-// DUZELTILDI (review.md #20): koseli-parantezli ve tablo-nitelikli kolon adlari artik
+// DUZELTILDI: koseli-parantezli ve tablo-nitelikli kolon adlari artik
 // dogru yakalanip OUTPUT'a cevriliyor. Tablo-nitelikli durumda (RETURNING t.id) OUTPUT
 // INSERTED/DELETED pseudo-tablosuna gore SADECE kolon adini kullanir — `INSERTED.t.id`
 // GECERSIZ T-SQL olurdu, son "." sonrasi segment alinir.

@@ -1,4 +1,4 @@
-// src/components/crypto_hub/BrandIcons.tsx — Crypto Hub / Hub menüsü simgeleri (2026-09-26).
+// src/components/common/BrandIcons.tsx — Crypto Hub / Hub menüsü simgeleri (2026-09-26).
 //
 // Kullanıcı: "yan barda Crypto Hub'ın yanında Bitcoin, Nginx Hub'ın yanında Nginx, Server
 // Hub'ın yanında Tux; Crypto Hub içinde Metaco'nun yanında Ripple, Wyden'ın yanında Wyden
