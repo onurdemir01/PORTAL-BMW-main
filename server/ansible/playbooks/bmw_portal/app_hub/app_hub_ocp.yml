@@ -236,7 +236,6 @@
           loop: "{{ app_hub_runs.results | default([]) }}"
           loop_control:
             label: "{{ item.item.cluster | default('?') }}/{{ item.item.namespace | default('?') }}"
-          # Oge, ustteki gorevin sonucudur: eski ansible-core surumlerinde stdin degerini de tasir.
           no_log: true
           changed_when: false
           when: my_targets | length > 0

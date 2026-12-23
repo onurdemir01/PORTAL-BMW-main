@@ -337,6 +337,10 @@ for (const [ad, { giris, yayin, beklenen, kod = 0 }] of Object.entries(SENARYOLA
       assert.deepEqual(argumanlar(r, 'oc', 'get'), [], 'giris dustu, listeleme denenmez');
     }
     const oturumAcma = r.cagrilar.find((c) => c.arg.includes('login'));
+    assert.deepEqual(
+      oturumAcma.arg.filter((a) => /^--(server|username)=/.test(a)),
+      [`--server=${KUME.api_url}`, `--username=${KUME.username}`]
+    );
     assert.deepEqual(argumanlar(r, 'oc-girdi'), [[DEGER]], 'deger oc login komutuna ulasmadi');
     const komutlar = r.cagrilar.filter((c) => c.betik !== 'oc-girdi');
     assert.ok(!JSON.stringify(komutlar).includes(DEGER), 'deger komut satirinda');
