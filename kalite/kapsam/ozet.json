@@ -1,8 +1,8 @@
 {
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
-    "toplam": 231822,
-    "kapsanan": 210260,
+    "toplam": 231840,
+    "kapsanan": 210302,
     "oran": 90.7
   },
   "dosyalar": {
@@ -62,14 +62,14 @@
     "server/ansible/playbook-kayit-rotalari.cjs": "8d8517a180ee1d0f",
     "server/ansible/playbook-kullanim.cjs": "8b517b91ac09c87c",
     "server/ansible/playbook-registry.cjs": "3807e8f1341cef7e",
-    "server/ansible/runner.cjs": "30fcfb8beac073ba",
+    "server/ansible/runner.cjs": "888bda0be9a4dcc6",
     "server/ansible/smart-gate.cjs": "07fd43706e246294",
     "server/ansible/ss-customizations.cjs": "8b0e566100c4a423",
     "server/ansible/ss-erisim.cjs": "d858f80d7a6c5b66",
     "server/ansible/ss-kaynak-erisimi.cjs": "d2f1048139b6331a",
     "server/ansible/ss-ozellestirme-dogrulama.cjs": "393d412b03ed17c3",
     "server/ansible/ss-tasima-rotalari.cjs": "268b51ddfd914b71",
-    "server/ansible/ss-tasima.cjs": "e1f9fb7cb11c08ed",
+    "server/ansible/ss-tasima.cjs": "ea8d4ffa4b1251cb",
     "server/ansible/template-preflight.cjs": "f7492ed8e677e465",
     "server/app-hub/canli.cjs": "af66ae8ff689b6a8",
     "server/app-hub/filo-poller.cjs": "445f3262083a31d0",
@@ -153,7 +153,7 @@
     "server/db/external-indexes.cjs": "6a44a5fac0d0ca40",
     "server/db/full-backup.cjs": "1501fd8db7a8db05",
     "server/db/housekeeping.cjs": "f2e3e72a97b39548",
-    "server/db/index.cjs": "2b74b858f2c68916",
+    "server/db/index.cjs": "3b5e2fbbf8bcea4d",
     "server/db/migrate.cjs": "67e3d92fcd91df3a",
     "server/db/mssql-setup.cjs": "952e084d7d824f26",
     "server/db/ocp-bootstrap-seed.cjs": "9a06c2874e8ba6f9",
