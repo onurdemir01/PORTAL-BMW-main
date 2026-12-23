@@ -18,6 +18,7 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -209,9 +210,10 @@ test('SS7 token ucu kirpmada ASILMAZ (`destroy` sonrasi `end` GELMEZ)', async ()
 
 test('SS8 NORMAL token yaniti bozulmadan gecer', async () => {
   const fn = gercekTokenFn();
+  const verilen = sahteSir();
   const srv = http.createServer((q, s) => {
     s.writeHead(200, { 'content-type': 'application/json' });
-    s.end(JSON.stringify({ access_token: 'abc123' }));
+    s.end(JSON.stringify({ access_token: verilen }));
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   try {
@@ -225,7 +227,7 @@ test('SS8 NORMAL token yaniti bozulmadan gecer', async () => {
       10000,
       'SS8'
     );
-    assert.equal(t.token, 'abc123', 'mesru token yolu bozuldu');
+    assert.equal(t.token, verilen, 'mesru token yolu bozuldu');
     assert.ok(t.expires, 'son kullanma damgasi kayboldu');
   } finally {
     srv.close();

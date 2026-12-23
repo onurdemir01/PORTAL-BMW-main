@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const RUNNER_SRC = fs.readFileSync(path.join(ROOT, 'server/ansible/runner.cjs'), 'utf8');
@@ -221,7 +221,7 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
     summarizeAwxErrorBody: () => null,
     _tokenCache: { token: null, expiresAt: null },
     getConfig: () => ({ url: TEST_AWX_URL }),
-    getToken: async () => 'test-token',
+    getToken: async () => sahteSir(),
     // 401 yenileme katmani bu dosyanin konusu degil (awx-token-401-yenile.test.js): aynen gecir.
     tokenYenileyerek: (_s, t, istek) => istek(t),
     // GERCEK TLS yardimcisi (stok degil): http: hedefte bos secenek, https'te dogrulama.

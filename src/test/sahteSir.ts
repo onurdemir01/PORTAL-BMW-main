@@ -1,8 +1,7 @@
 // src/test/sahteSir.ts — Vitest testlerinin sir bicimli girdilerini CALISMA ANINDA uretir (2026-12-02).
 //
-// Repoda sabit parola / belirtec durmaz; testte de (sunucu tarafi: server/__tests__/fixtures/sahte-sir.cjs,
-// sir taramasi K0 / K18 her dosyayi tarar). Deger her cagrida yeniden uretilir; test "deger ekranda /
-// istekte YOK" diye de bakar.
+// Repoda sabit parola / belirtec durmaz; testte de (sunucu tarafi: server/__tests__/fixtures/sahte-sir.cjs).
+// Deger her cagrida yeniden uretilir; test "deger ekranda / istekte YOK" diye de bakar.
 
 const HARF_RAKAM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 

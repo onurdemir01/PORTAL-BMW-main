@@ -19,7 +19,8 @@ const { execFileSync } = require('node:child_process');
 const result = require('../../scalex/result.cjs');
 
 const { SCALEX_PKG: PKG } = require('../paths.cjs');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
+
 const APP = path.join(PKG, 'scalex_app');
 const RUNNER = path.join(APP, 'files', 'scalex_runner.sh');
 const read = (p) => fs.readFileSync(p, 'utf8');
@@ -689,7 +690,7 @@ function runDiscovery(mode, apps = '') {
       JUMP_SERVER: 'orjump1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'svcac',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'odeme-lab',
       APP_RAW: apps,
@@ -763,7 +764,7 @@ function runDiscoveryCounting(appCount) {
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'ns1',
       APP_RAW: '',
@@ -882,7 +883,7 @@ function runRawCounting(groupCount, mode = 'capabilities') {
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'ns1',
       APP_RAW: '',
@@ -1074,7 +1075,7 @@ test('D4 keşif HICBIR MUTASYON komutu calistirmiyor', () => {
       JUMP_SERVER: 'j',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'odeme-lab',
       APP_RAW: '',
@@ -1319,7 +1320,7 @@ function runDiscoveryWithStub(mutate) {
       JUMP_SERVER: 'j',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'odeme-lab',
       APP_RAW: '',
@@ -1604,7 +1605,7 @@ function runDiscoveryRaw(overrides) {
       JUMP_SERVER: 'orjump1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'svcac',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'odeme-lab',
       APP_RAW: '',
@@ -1766,7 +1767,7 @@ test('T1d setup ve kesif sureleri GERCEK gecen sureyi olcuyor', () => {
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'ns1',
       APP_RAW: '',
@@ -1812,7 +1813,7 @@ function kesifCagrilari({ extraKinds = '', scanned = 'no', nsList = '', mutate =
       JUMP_SERVER: 'j',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: 'odeme-lab',
       APP_RAW: '',
@@ -2236,7 +2237,7 @@ test('H3b `capabilities` `apps` grubunun tiplerini ekstra diye YAYINLAMAZ', () =
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: path.join(dir, 'oc'),
       NS: '',
       APP_RAW: '',
@@ -2359,7 +2360,7 @@ test('H7 kesifte curl yalnizca login dusunce kosar (teshis korunur)', () => {
         JUMP_SERVER: 'j',
         API_URL: 'https://api.lab:6443',
         OCP_USERNAME: 'u',
-        OCP_PASSWORD: sahteSir(),
+        ...sirAyari('OCP_PASSWORD'),
         OCP_OC_PATHS: path.join(dir, 'oc'),
         NS: 'odeme-lab',
         APP_RAW: '',

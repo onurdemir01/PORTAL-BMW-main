@@ -5,11 +5,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_GERCEK_GUCLU_SIFRE = sahteSir('gercek-guclu');
-const SAHTE_BASKA_SIFRE = sahteSir('baska');
-const SAHTE_DOGRU_SIFRE = sahteSir('dogru');
-const SAHTE_GERCEK_SIFRE = sahteSir('gercek');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 // authenticateLocal ve determineRole process.env okuyor — her testte izole env.
 // fn() bir Promise donerse (async authenticate() testleri) restore, promise COZULENE
@@ -67,24 +63,17 @@ test('authenticateLocal(): sifre env bossa (set edilmemis) hesap hicbir sifreyle
 });
 
 test('authenticateLocal(): sifre env DOLUYSA ve eslesiyorsa giris calisir (dogru rolle)', () => {
-  withEnv(
-    {
-      LOCAL_ADMIN_USER: 'admin',
-      LOCAL_ADMIN_PASS: SAHTE_GERCEK_GUCLU_SIFRE,
-      LOCAL_USER: 'user',
-      LOCAL_USER_PASS: SAHTE_BASKA_SIFRE
-    },
-    () => {
-      const admin = ldap.authenticateLocal('admin', SAHTE_GERCEK_GUCLU_SIFRE);
-      assert.equal(admin.role, 'Admin');
-      const user = ldap.authenticateLocal('user', SAHTE_BASKA_SIFRE);
-      assert.equal(user.role, 'User');
-    }
-  );
+  const yerel = sirAyari('LOCAL_ADMIN_PASS', 'LOCAL_USER_PASS');
+  withEnv({ LOCAL_ADMIN_USER: 'admin', LOCAL_USER: 'user', ...yerel }, () => {
+    const admin = ldap.authenticateLocal('admin', yerel.LOCAL_ADMIN_PASS);
+    assert.equal(admin.role, 'Admin');
+    const user = ldap.authenticateLocal('user', yerel.LOCAL_USER_PASS);
+    assert.equal(user.role, 'User');
+  });
 });
 
 test('authenticateLocal(): dolu sifreyle bile YANLIS sifre reddedilir', () => {
-  withEnv({ LOCAL_ADMIN_USER: 'admin', LOCAL_ADMIN_PASS: SAHTE_DOGRU_SIFRE }, () => {
+  withEnv({ LOCAL_ADMIN_USER: 'admin', ...sirAyari('LOCAL_ADMIN_PASS') }, () => {
     assert.throws(
       () => ldap.authenticateLocal('admin', 'yanlis-sifre'),
       /Kullanıcı adı veya şifre hatalı/
@@ -165,17 +154,18 @@ test('authenticate(): LDAP "ldap_user_not_found" durumunda yerel hesaba DUSMEZ (
   t.mock.method(ldap, 'authenticateLdap', async () => {
     throw new Error('ldap_user_not_found');
   });
+  const yerel = sirAyari('LOCAL_ADMIN_PASS');
   await withEnv(
     {
       LDAP_URL: 'ldaps://fake',
       LDAP_BASE_DN: 'dc=corp',
       LDAP_BIND_DN: 'cn=svc',
       LOCAL_ADMIN_USER: '',
-      LOCAL_ADMIN_PASS: SAHTE_GERCEK_SIFRE
+      ...yerel
     },
     async () => {
       await assert.rejects(
-        () => ldap.authenticate('admin', SAHTE_GERCEK_SIFRE),
+        () => ldap.authenticate('admin', yerel.LOCAL_ADMIN_PASS),
         /Kullanıcı adı veya şifre hatalı/
       );
     }
@@ -188,16 +178,17 @@ test('authenticate(): LDAP AG HATASI (ECONNREFUSED) durumunda yerel hesaba DUSER
     err.code = 'ECONNREFUSED';
     throw err;
   });
+  const yerel = sirAyari('LOCAL_ADMIN_PASS');
   await withEnv(
     {
       LDAP_URL: 'ldaps://fake',
       LDAP_BASE_DN: 'dc=corp',
       LDAP_BIND_DN: 'cn=svc',
       LOCAL_ADMIN_USER: '',
-      LOCAL_ADMIN_PASS: SAHTE_GERCEK_SIFRE
+      ...yerel
     },
     async () => {
-      const result = await ldap.authenticate('admin', SAHTE_GERCEK_SIFRE);
+      const result = await ldap.authenticate('admin', yerel.LOCAL_ADMIN_PASS);
       assert.equal(result.role, 'Admin');
     }
   );

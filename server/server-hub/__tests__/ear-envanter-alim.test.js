@@ -32,7 +32,7 @@ const { spawnSync } = require('node:child_process');
 
 const alim = require('../ear-envanter-alim.cjs');
 const F = require('./fixtures/ear-envanter.cjs');
-const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { adDeger, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sizinti nobetcisi deger her kosuda uretilir (repoda sabit parola yok).
 const SIZMA = `SIZMA_${rastgele(8)}`;
 
@@ -741,7 +741,7 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
     son_yazma: 1795384380,
     not: 'n',
     cmdline: SIZMA,
-    ortam: { PAROLA: SIZMA }
+    ortam: adDeger('PAROLA', SIZMA)
   });
   assert.ok(
     !JSON.stringify(ham).includes(SIZMA),

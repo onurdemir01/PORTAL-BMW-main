@@ -17,7 +17,7 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const SIFRE = sahteSir('pw');
 const STATIK_TOKEN = sahteSir('statik');
@@ -106,13 +106,13 @@ before(async () => {
   // 1: AAP 2.5+ (gateway tabanli), 2: klasik /api/v2, 3: statik token
   process.env.AWX_1_URL = URL_TABAN;
   process.env.AWX_1_USER = 'portal';
-  process.env.AWX_1_PASSWORD = SIFRE;
+  Object.assign(process.env, adDeger('AWX_1_PASSWORD', SIFRE));
   process.env.AWX_1_API_BASE = '/api/controller/v2';
   process.env.AWX_2_URL = URL_TABAN;
   process.env.AWX_2_USER = 'portal';
-  process.env.AWX_2_PASSWORD = SIFRE;
+  Object.assign(process.env, adDeger('AWX_2_PASSWORD', SIFRE));
   process.env.AWX_3_URL = URL_TABAN;
-  process.env.AWX_3_TOKEN = STATIK_TOKEN;
+  Object.assign(process.env, adDeger('AWX_3_TOKEN', STATIK_TOKEN));
 });
 
 after(async () => {

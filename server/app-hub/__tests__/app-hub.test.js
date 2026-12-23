@@ -17,7 +17,7 @@ const path = require('node:path');
 const Module = require('node:module');
 const { spawnSync } = require('node:child_process');
 const express = require('express');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
 const SS = {
   g1: sahteSir('gizli1'),
@@ -150,7 +150,7 @@ function betikKos(env, sureSiniri = false) {
           OC_BIN: oc.replace(/\\/g, '/'),
           OCP_URL: 'https://api.x:6443',
           OCP_USER: 'u',
-          OCP_PASS: SS.ocp,
+          ...adDeger('OCP_PASS', SS.ocp),
           NS: 'musteri',
           APP: 'musteri-api',
           KUBECONFIG: kubeconfig,

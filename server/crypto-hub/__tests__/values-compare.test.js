@@ -11,6 +11,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -108,13 +109,14 @@ test('VC2: eksik anahtar fark sayilir, okunamayan dosya karsilastirmaya girmez',
 
 test('VC3: MASKE TUZAGI - iki farkli parola maskelenince "ayni" gorunmemeli', () => {
   const LF = String.fromCharCode(10);
+  const [birinci, ikinci] = [sahteSir('birinci'), sahteSir('ikinci')];
   const a = {
     path: '/vhosting/wyden/1.8.2/cldev1/v.yaml',
-    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1')
+    lines: satirlar('db:' + LF + `  password: ${birinci}` + LF + '  host: h1')
   };
   const b = {
     path: '/vhosting/wyden/1.8.2/cldev2/v.yaml',
-    lines: satirlar('db:' + LF + '  password: IKINCI' + LF + '  host: h1')
+    lines: satirlar('db:' + LF + `  password: ${ikinci}` + LF + '  host: h1')
   };
 
   const r = karsilastir([a, b], SIR);
@@ -129,12 +131,12 @@ test('VC3: MASKE TUZAGI - iki farkli parola maskelenince "ayni" gorunmemeli', ()
   // AYNI parola: fark YOK (maske yanlis alarm uretmemeli).
   const c = {
     path: '/vhosting/wyden/1.8.2/cldev2/v.yaml',
-    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1')
+    lines: satirlar('db:' + LF + `  password: ${birinci}` + LF + '  host: h1')
   };
   assert.equal(karsilastir([a, c], SIR).farkliSayi, 0, 'ayni parola fark olarak raporlandi');
 
   // reveal: sirRe yoksa gercek degerler doner.
-  assert.deepEqual(karsilastir([a, b], null).satirlar[0].degerler, ['birinci', 'IKINCI']);
+  assert.deepEqual(karsilastir([a, b], null).satirlar[0].degerler, [birinci, ikinci]);
 });
 
 test('VC4: sunucu sozlesmesi - yol kapilari, salt okunurluk, maskeleme sirasi', () => {

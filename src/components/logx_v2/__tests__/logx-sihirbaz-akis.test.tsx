@@ -13,6 +13,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { sahteSir } from '@/test/sahteSir';
 import { render } from '@/test/test-utils';
 import LogXWizardPage from '@/components/logx_v2/LogXWizardPage';
 
@@ -210,7 +211,7 @@ const ilerlet = (o: Json, yeniIs?: string) => {
   }
 };
 const INDIR = {
-  token: 't1',
+  token: sahteSir(),
   filename: 'logx-r1.zip',
   sizeBytes: 1024,
   expiresAt: '2026-11-28T10:00:00Z'

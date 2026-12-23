@@ -9,6 +9,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { adDeger } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const db = require('../../../db/index.cjs');
 const cfgMod = require('../ocp-runtime-config.cjs');
 const requests = require('../requests.cjs');
@@ -109,7 +110,7 @@ test('OS1 tur: bastion basina tek job, cluster basina durum, namespace onbellegi
   assert.deepEqual(h.yazilan[0].slice(2), ['prod', 'bmw', 'c1']);
   assert.equal(h.nsKesif.mock.callCount(), 2, 'iki bastion: iki job');
   assert.deepEqual(h.olustur.mock.calls[0].arguments, [
-    { username: 'system:ocp-sync', sessionToken: 'ocp-sync', role: 'System' },
+    { username: 'system:ocp-sync', ...adDeger('sessionToken', 'ocp-sync'), role: 'System' },
     'openshift'
   ]);
   assert.deepEqual(

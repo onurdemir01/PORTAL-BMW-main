@@ -29,6 +29,11 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
 import { diffLines, ValuesEditor } from '../ValuesEditor';
+import { sahteSir } from '@/test/sahteSir';
+
+/** Dosyadaki gercek (maskesiz) deger; satirlari `ad: deger` bicimindedir. */
+const ACIK = sahteSir();
+const GIZLI_SATIR = `token: ${ACIK}`;
 
 const okuma = (values: string[], ek: Record<string, unknown> = {}) => ({
   ok: true,
@@ -59,7 +64,9 @@ describe('ValuesEditor', () => {
         results: [],
         errors: [{ stage: 'helm', message: 'release yok' }]
       })
-      .mockResolvedValueOnce(okuma(['replicas: 2', 'db:', '  password: gizli'], { masked: false }))
+      .mockResolvedValueOnce(
+        okuma(['replicas: 2', 'db:', `  password: ${ACIK}`], { masked: false })
+      )
       .mockResolvedValueOnce(okuma(['replicas: 2', 'image: x'], { masked: false }));
     render(<ValuesEditor tenantKey="t1" tenantLabel="Kart" release="metaco" />);
     expect(await screen.findByText(/password: \*\*\*\*/)).toBeTruthy();
@@ -77,7 +84,7 @@ describe('ValuesEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     expect(await screen.findByText('helm: release yok')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Gerçek değerleri göster/ }));
-    expect(await screen.findByText(/password: gizli/)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`password: ${ACIK}`))).toBeTruthy();
     expect(screen.getByText(/Gerçek değerler görünüyor/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/chart varsayılanları dahil/));
     await waitFor(() =>
@@ -92,7 +99,7 @@ describe('ValuesEditor', () => {
     const kaydedildi = vi.fn();
     ops.run
       .mockResolvedValueOnce(okuma(['replicas: 2']))
-      .mockResolvedValueOnce(okuma(['replicas: 2', 'token: abc'], { masked: false }));
+      .mockResolvedValueOnce(okuma(['replicas: 2', GIZLI_SATIR], { masked: false }));
     render(
       <ValuesEditor
         tenantKey="t1"
@@ -104,11 +111,11 @@ describe('ValuesEditor', () => {
     );
     await screen.findByText(/replicas: 2/);
     fireEvent.click(screen.getByRole('button', { name: /Düzenle/ }));
-    const alan = (await screen.findByDisplayValue(/token: abc/)) as HTMLTextAreaElement;
+    const alan = (await screen.findByDisplayValue(new RegExp(GIZLI_SATIR))) as HTMLTextAreaElement;
     expect(screen.getByText('Henüz değişiklik yok.')).toBeTruthy();
     const kaydet = () => screen.getByRole('button', { name: /Kaydet/ }) as HTMLButtonElement;
     expect(kaydet().disabled).toBe(true);
-    fireEvent.change(alan, { target: { value: 'replicas: 3\ntoken: abc' } });
+    fireEvent.change(alan, { target: { value: `replicas: 3\n${GIZLI_SATIR}` } });
     expect(screen.getByText('- replicas: 2')).toBeTruthy();
     expect(screen.getByText('+ replicas: 3')).toBeTruthy();
     expect(kaydet().textContent).toContain('2 satır');
@@ -118,7 +125,7 @@ describe('ValuesEditor', () => {
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining('maskelenmiş (****) değer var')
     );
-    fireEvent.change(alan, { target: { value: 'replicas: 3\ntoken: abc' } });
+    fireEvent.change(alan, { target: { value: `replicas: 3\n${GIZLI_SATIR}` } });
     // Hedef secilmeden kaydet kapali.
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
     expect(kaydet().disabled).toBe(true);
@@ -140,7 +147,7 @@ describe('ValuesEditor', () => {
       action: 'values_put',
       targets: [],
       valuesPath: DOSYALAR[1].path,
-      content: 'replicas: 3\ntoken: abc'
+      content: `replicas: 3\n${GIZLI_SATIR}`
     });
 
     fireEvent.click(kaydet());
@@ -198,10 +205,10 @@ describe('ValuesEditor guvenlik kilitleri', () => {
 
   it('maskeli satir metnin ortasinda da yakalanir', async () => {
     ops.run
-      .mockResolvedValueOnce(okuma(['token: abc']))
-      .mockResolvedValueOnce(okuma(['token: abc', 'replicas: 2'], { masked: false }));
+      .mockResolvedValueOnce(okuma([GIZLI_SATIR]))
+      .mockResolvedValueOnce(okuma([GIZLI_SATIR, 'replicas: 2'], { masked: false }));
     render(<ValuesEditor tenantKey="t1" tenantLabel="Kart" release="metaco" files={DOSYALAR} />);
-    await screen.findByText(/token: abc/);
+    await screen.findByText(new RegExp(GIZLI_SATIR));
     fireEvent.click(screen.getByRole('button', { name: /Düzenle/ }));
     fireEvent.change(await screen.findByDisplayValue(/replicas: 2/), {
       target: { value: 'token: ****\nreplicas: 3' }

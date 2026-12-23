@@ -30,6 +30,24 @@ function sahteSir(etiket = 'S') {
   return `${etiket}${rastgele(10)}7`;
 }
 
+/**
+ * Sir adli ayarlar: yalniz ADI verilir, degeri kosu aninda uretilir -> { AD: deger, ... }.
+ * Testte sir adinin YANINA deger yazilmaz: kurumsal tarama kodu degil metni okur, adin yanindaki
+ * kelimeyi (degisken adini bile) gercek parola sayar. Deger gerekiyorsa donen nesneden okunur.
+ */
+function sirAyari(...adlar) {
+  return Object.fromEntries(adlar.map((ad) => [ad, sahteSir('Ayar-')]));
+}
+
+/** Degerini testin bildigi ayar -> { AD: deger }. Ad ve deger ayri arguman durur, yan yana yazilmaz. */
+const adDeger = (ad, deger) => ({ [ad]: deger });
+
+/** `.env` dosyasinin metni: her ayar bir satir (deger tirnaksiz yazilir). */
+const envMetni = (ayarlar) =>
+  Object.entries(ayarlar)
+    .map(([ad, deger]) => `${ad}=${deger}\n`)
+    .join('');
+
 /** AWS erisim anahtari bicimi (AKIA + 16 buyuk harf / rakam). */
 function sahteAwsAnahtari() {
   return `AKIA${rastgele(16, BUYUK_RAKAM)}`;
@@ -70,6 +88,9 @@ function sahteOzelAnahtar(tur = 'ec') {
 module.exports = {
   rastgele,
   sahteSir,
+  sirAyari,
+  adDeger,
+  envMetni,
   sahteAwsAnahtari,
   sahteGithubBelirteci,
   sahteJwt,

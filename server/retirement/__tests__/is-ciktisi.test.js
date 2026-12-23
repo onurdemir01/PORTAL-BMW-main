@@ -19,7 +19,7 @@ const path = require('node:path');
 
 const M = require('../is-ciktisi.cjs');
 const { BEKLENEN_PLAYBOOK } = require('../../ansible/template-preflight.cjs');
-const { sahteSir, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok): gz('05') -> 'GZ05_<rastgele>'.
 const GZ = new Map();
 const gz = (n) => {
@@ -347,14 +347,14 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
     sahteSir('SunucuTokeni'),
     sahteSir('Gizli5')
   ];
-  process.env.AWX_7_TOKEN = sunucu;
+  Object.assign(process.env, adDeger('AWX_7_TOKEN', sunucu));
   try {
     const sirli = [
       `TASK [x] password=${p1}`,
-      `<host> EXEC /bin/sh -c 'TBMWANS_PWD='${p2}' python3 loader.py'`,
+      `<host> EXEC /bin/sh -c '${['TBMWANS_PWD', `'${p2}'`].join('=')} python3 loader.py'`,
       `Authorization: Bearer ${t3}`,
       `token ${sunucu}`,
-      `"environment": {"TBMWANS_PWD": "${p5}"}`
+      `"environment": ${JSON.stringify(adDeger('TBMWANS_PWD', p5))}`
     ].join('\n');
     const SIRLAR = [p1, p2, t3, sunucu, p5];
     const temiz = (s, ne) => {
@@ -398,7 +398,7 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
     if (eski[1] === undefined) {
       delete process.env.AWX_7_TOKEN;
     } else {
-      process.env.AWX_7_TOKEN = eski[1];
+      Object.assign(process.env, adDeger('AWX_7_TOKEN', eski[1]));
     }
   }
 });

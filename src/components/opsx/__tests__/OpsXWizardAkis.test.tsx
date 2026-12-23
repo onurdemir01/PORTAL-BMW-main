@@ -6,6 +6,9 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sahteSir } from '@/test/sahteSir';
+
+const INDIRME = sahteSir('indirme');
 
 const api = vi.hoisted(() => ({
   run: vi.fn(),
@@ -287,7 +290,7 @@ describe('OpsXWizardPage akislar', () => {
         ok: true,
         status: 'successful',
         results: [
-          { ok: true, host: 'APP01', pid: 4242, downloadToken: 'tok1' },
+          { ok: true, host: 'APP01', pid: 4242, downloadToken: INDIRME },
           { ok: false, host: 'APP02', error: 'jstack yok' }
         ]
       });
@@ -316,7 +319,7 @@ describe('OpsXWizardPage akislar', () => {
       vi.advanceTimersByTime(3000);
     });
     const indir = await screen.findByRole('link', { name: 'İndir' });
-    expect(indir.getAttribute('href')).toBe('/indir/tok1');
+    expect(indir.getAttribute('href')).toBe(`/indir/${INDIRME}`);
     expect(screen.getByText('APP01 · PID 4242')).toBeTruthy();
     expect(screen.getByText(/jstack yok/)).toBeTruthy();
     expect(screen.queryByText(/"operation"/), 'dump akisinda ham govde gosterildi').toBeNull();

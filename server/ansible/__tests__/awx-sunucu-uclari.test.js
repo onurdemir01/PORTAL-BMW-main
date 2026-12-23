@@ -129,6 +129,8 @@ function cagir(uc, { params = {}, body = {} } = {}) {
   });
 }
 
+// Veritabaninda kayitli belirtec: yanita hic girmemeli (AS1).
+const KAYITLI = sahteSir('tok-');
 let runner;
 let bagimlilik;
 let url;
@@ -137,7 +139,7 @@ const tabanSatirlar = () => [
     server_no: 1,
     name: 'AWX Ana',
     url,
-    token: 'tok-1',
+    token: KAYITLI,
     enabled: 1,
     last_status: 'ok',
     last_checked_at: null
@@ -151,7 +153,7 @@ const tabanSatirlar = () => [
     enabled: 1
   },
   { server_no: 3, name: 'AWX Eksik', url, enabled: 1 },
-  { server_no: 4, name: 'AWX Eski', url, token: 'tok-4', enabled: 0 }
+  { server_no: 4, name: 'AWX Eski', url, token: sahteSir('tok-'), enabled: 0 }
 ];
 // AWX sunucu ad onekleri kurum ayarindan (awx-adlari.cjs): ornek dosya acikca baglanir.
 const ORNEK_KURUM_AYARI = path.join(
@@ -224,7 +226,7 @@ test('AS1 saglik: erisilebilir, kimlik dogrulanamayan, kimlik bilgisi eksik', as
     [1, 'ok'],
     [2, 'auth_failed']
   ]);
-  assert.ok(!JSON.stringify(r.body).includes('tok-1'), 'token istemciye gitti');
+  assert.ok(!JSON.stringify(r.body).includes(KAYITLI), 'token istemciye gitti');
 });
 
 test('AS2 sunucu listesi ve yonetim listesi', async () => {

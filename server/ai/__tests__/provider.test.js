@@ -4,6 +4,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const provider = require('../provider.cjs');
 
 test('checkRateLimit(): limit altinda false doner, limite ulasinca true', () => {
@@ -78,16 +79,20 @@ function withEnv(vars, fn) {
 }
 
 test('getApiHeaders(): anthropic icin x-api-key + anthropic-version doner', () => {
-  withEnv({ AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' }, () => {
+  const anahtar = sirAyari('ANTHROPIC_API_KEY');
+  withEnv({ AI_PROVIDER: 'anthropic', ...anahtar }, () => {
     assert.deepEqual(provider.getApiHeaders(), {
-      'x-api-key': 'sk-ant-test',
+      'x-api-key': anahtar.ANTHROPIC_API_KEY,
       'anthropic-version': '2023-06-01'
     });
   });
 });
 
 test('getApiHeaders(): openai icin Bearer authorization doner', () => {
-  withEnv({ AI_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-oai-test' }, () => {
-    assert.deepEqual(provider.getApiHeaders(), { authorization: 'Bearer sk-oai-test' });
+  const anahtar = sirAyari('OPENAI_API_KEY');
+  withEnv({ AI_PROVIDER: 'openai', ...anahtar }, () => {
+    assert.deepEqual(provider.getApiHeaders(), {
+      authorization: `Bearer ${anahtar.OPENAI_API_KEY}`
+    });
   });
 });

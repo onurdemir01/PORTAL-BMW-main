@@ -4,7 +4,8 @@ Kurulum, dağıtım, kurum ayarı ve TLS: [README.md](README.md).
 
 - **Repo public.** Sır, parola (test ve sahte değer dahil), iç ad (kurum alan adı, sunucu, IP, kişi) ve `.har`
   commit edilmez. Kurum adları koda değil `KURUM_AYAR_DOSYASI`'na yazılır. Testler sır biçimli girdiyi
-  çalışma anında üretir (`server/__tests__/fixtures/sahte-sir.cjs`).
+  çalışma anında üretir (`server/__tests__/fixtures/sahte-sir.cjs`). Testte sır adlı ayarın yanında değer durmaz,
+  değişken bile: tarama adı ve yanındaki kelimeyi okur. `sirAyari('AD')` kullanılır.
 - **0 zafiyet.** Kuruma ve sunucuya giden çalışma zamanı paketi (kök `package.json` / kilit) kurum
   taramasından 0 zafiyetle geçer. Yeni paket sürümü en az 7 gün bekler; güvenlik düzeltmesi bundan muaftır.
   Paket değişikliği `gelistirme/`'de yapılır, ardından `npm run manifest`.

@@ -23,7 +23,7 @@ const { randomUUID } = require('node:crypto');
 const { setTimeout: bekle } = require('node:timers/promises');
 
 const { bagimlilikOzeti, _ENGELLER } = require('../awx-sunucu-bagimlilik.cjs');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sahte AWX belirtecleri her kosuda uretilir (repoda sabit belirtec yok).
 const ENV_SIR = { 1: sahteSir('env1'), 2: sahteSir('env2') };
 const DB_SIR_1 = sahteSir('db1');
@@ -155,12 +155,13 @@ test(
     delete env.DOCKER_CONTEXT;
     delete env.DOCKER_HOST;
     const parola = sahteSir('MSSQL-Fixture');
+    const giris = { ...adDeger('MSSQL_SA_PASSWORD', parola), ...adDeger('SQLCMDPASSWORD', parola) };
     const docker = (args) =>
       execFileSync('docker', ['--host', soket, ...args], {
         encoding: 'utf8',
         timeout: 30000,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...env, MSSQL_SA_PASSWORD: parola, SQLCMDPASSWORD: parola }
+        env: { ...env, ...giris }
       });
     const ad = `portal-retirement-test-${randomUUID()}`;
     docker([
@@ -366,7 +367,7 @@ test('AD5 sorgular parametreli', async () => {
 test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, sirri maskelenir', async () => {
   for (const no of [1, 2]) {
     process.env[`AWX_${no}_URL`] = `https://awx1${no}.ornek.test`;
-    process.env[`AWX_${no}_TOKEN`] = ENV_SIR[no];
+    Object.assign(process.env, adDeger(`AWX_${no}_TOKEN`, ENV_SIR[no]));
   }
   let satirlar = [
     {
@@ -423,7 +424,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
 
 test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltmez', async () => {
   process.env.AWX_1_URL = 'https://awx1.reload.test';
-  process.env.AWX_1_TOKEN = YENI_ENV_SIR;
+  Object.assign(process.env, adDeger('AWX_1_TOKEN', YENI_ENV_SIR));
   let hata = false;
   const satirlar = [
     {

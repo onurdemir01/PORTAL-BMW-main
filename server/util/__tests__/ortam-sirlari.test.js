@@ -15,7 +15,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari, adDeger, envMetni } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const S = require('../ortam-sirri.cjs');
 const { ortamAdi, ortamDosyalari, ortamYukle } = require('../ortam-yukle.cjs');
 const { calistir, acikSirlar } = require('../../../scripts/ortam-sirlari.cjs');
@@ -25,6 +25,8 @@ const REPO = path.join(__dirname, '..', '..', '..');
 const SABLON = fs.readFileSync(path.join(REPO, '.env.example'), 'utf8');
 const ROOT = process.getuid?.() === 0;
 const izin = (yol) => (fs.statSync(yol).mode & 0o777).toString(8);
+/** Ozel yazimli ayar satiri (tirnak, yorum, ayrac); ad ve deger kaynakta yan yana durmaz. */
+const ata = (ad, deger, ayrac = '=') => `${ad}${ayrac}${deger}`;
 
 /** <kok>/app/PORTAL duzeninde bos kurulum. */
 function kurulum(t, dosyalar = {}) {
@@ -101,16 +103,11 @@ test(
 
 test('OY3 sifreli deger acilir; acilamazsa adlar soylenir, deger ve sifreli metin soylenmez', (t) => {
   const k = kurulum(t);
-  const [bir, iki] = [sahteSir('A'), sahteSir('B')];
-  k.yaz('.env.prod', `PORT=3000\nAWX_PASSWORD=${bir}\nAPI_TOKEN=${iki}\n`);
+  const sirlar = sirAyari('AWX_PASSWORD', 'API_TOKEN');
+  k.yaz('.env.prod', envMetni({ PORT: 3000, ...sirlar }));
   assert.equal(k.komut('sifrele'), 0);
   assert.equal(ortamYukle({ ortam: 'prod', sessiz: true, env: {}, kok: k.kok }).sifreli, 2);
-  assert.deepEqual(k.portal(), {
-    APP_ENV: 'prod',
-    PORT: '3000',
-    AWX_PASSWORD: bir,
-    API_TOKEN: iki
-  });
+  assert.deepEqual(k.portal(), { APP_ENV: 'prod', PORT: '3000', ...sirlar });
 
   const sifreli = k.oku('.env.prod');
   const hata = (metin) => {
@@ -118,7 +115,8 @@ test('OY3 sifreli deger acilir; acilamazsa adlar soylenir, deger ve sifreli meti
     try {
       k.portal();
     } catch (e) {
-      assert.ok(!e.message.includes(S.ON_EK) && !e.message.includes(bir), 'hata deger sizdiriyor');
+      const gizli = [S.ON_EK, ...Object.values(sirlar)];
+      assert.ok(!gizli.some((x) => e.message.includes(x)), 'hata deger sizdiriyor');
       return e.message;
     }
     return assert.fail('acilmayan ayarla acildi');
@@ -132,9 +130,7 @@ test('OY3 sifreli deger acilir; acilamazsa adlar soylenir, deger ve sifreli meti
     /anahtar dosyasi okunamadi \(ENOENT\)/
   );
   // Degerler yer degistirdi: ikisi de baska ayarin degeri.
-  const [a, b] = ['AWX_PASSWORD', 'API_TOKEN'].map(
-    (ad) => new RegExp(`^${ad}=(.*)$`, 'm').exec(sifreli)[1]
-  );
+  const [a, b] = Object.keys(sirlar).map((ad) => new RegExp(`^${ad}=(.*)$`, 'm').exec(sifreli)[1]);
   assert.match(
     hata(sifreli.replace(a, '<bos>').replace(b, a).replace('<bos>', b)),
     /sifreli ayar acilamadi: AWX_PASSWORD, API_TOKEN\./
@@ -150,7 +146,7 @@ test('OY4 uretimde genis izin ve acik parola uyarisi; gelistirmede yok', (t) => 
   const k = kurulum(t);
   k.yaz(
     '.env.prod',
-    `NODE_ENV=production\nAWX_PASSWORD=${sahteSir()}\nLDAP_URL=ldaps://x\n`,
+    envMetni({ NODE_ENV: 'production', ...sirAyari('AWX_PASSWORD'), LDAP_URL: 'ldaps://x' }),
     0o644
   );
   const uyarilar = () => ortamYukle({ ortam: 'prod', sessiz: true, env: {}, kok: k.kok }).uyarilar;
@@ -160,7 +156,7 @@ test('OY4 uretimde genis izin ve acik parola uyarisi; gelistirmede yok', (t) => 
   ]);
   k.komut('sifrele');
   assert.deepEqual(uyarilar(), []);
-  k.yaz('.env.prod', `AWX_PASSWORD=${sahteSir()}\n`, 0o644);
+  k.yaz('.env.prod', envMetni(sirAyari('AWX_PASSWORD')), 0o644);
   assert.deepEqual(uyarilar(), []);
 });
 
@@ -235,22 +231,22 @@ function zorDosya() {
   const metin = [
     '# Baslik: dokunulmaz',
     'PORT=3000   # port',
-    `AWX_PASSWORD=${s[0]}`,
-    `LDAP_BIND_PASSWORD='${s[1]}#dizi "ic"'   # servis hesabi`,
-    `export API_TOKEN="${s[2]}'x"`,
-    `X_SECRET = \`${s[3]}'"\``,
-    `Y_KEY: ${s[4]}   # not`,
-    `COK_SATIR_KEY="${s[5]}\n${s[6]}"`,
-    `KACIS_PASSWORD="${s[7]}\\n${s[8]}"`,
-    `SON_PASSWORD=${s[9]}\\`,
-    `TIRNAKLA_BASLAYAN_PASSWORD="'${s[14]}"`,
-    `TIRNAKLA_BITEN_PASSWORD=${s[15]}'`,
-    `SATIR_BASI_PASSWORD="${s[16]}\\r"`,
-    `GORUNMEZ_AYRAC_PASSWORD="${s[17]}"\u2028"`,
+    ata('AWX_PASSWORD', s[0]),
+    ata('SERVIS_PASSWORD', `'${s[1]}#dizi "ic"'   # servis hesabi`),
+    ata('export API_TOKEN', `"${s[2]}'x"`),
+    ata('X_SECRET', `\`${s[3]}'"\``, ' = '),
+    ata('Y_KEY', `${s[4]}   # not`, ': '),
+    ata('COK_SATIR_KEY', `"${s[5]}\n${s[6]}"`),
+    ata('KACIS_PASSWORD', `"${s[7]}\\n${s[8]}"`),
+    ata('SON_PASSWORD', `${s[9]}\\`),
+    ata('TIRNAKLA_BASLAYAN_PASSWORD', `"'${s[14]}"`),
+    ata('TIRNAKLA_BITEN_PASSWORD', `${s[15]}'`),
+    ata('SATIR_BASI_PASSWORD', `"${s[16]}\\r"`),
+    ata('GORUNMEZ_AYRAC_PASSWORD', `"${s[17]}"\u2028"`),
     `SMART_PROXY_URL=http://ad:${s[10]}@vekil:8080`,
-    `TEKRAR_TOKEN=${s[11]}`,
-    `TEKRAR_TOKEN=${s[12]}`,
-    `#  ESKI_PASSWORD=${s[13]}`,
+    ata('TEKRAR_TOKEN', s[11]),
+    ata('TEKRAR_TOKEN', s[12]),
+    ata('#  ESKI_PASSWORD', s[13]),
     'LOCAL_ADMIN_PASS=',
     'ALLOW_WEAK_LOCAL_PASS=false',
     "LDAP_URL='ldaps://x:636'",
@@ -286,27 +282,31 @@ test('OA1 sifrele: portalin gordugu ayar ayni, dosyada acik parola yok, izinler 
   ]) {
     assert.ok(yeni.split(/\r?\n/).includes(satir), satir);
   }
-  assert.match(yeni, /^LDAP_BIND_PASSWORD=sifreli:v1:[\w-]+ {3}# servis hesabi\r$/m);
-  assert.match(yeni, /^Y_KEY: sifreli:v1:[\w-]+ {3}# not\r$/m);
-  assert.match(yeni, /^# {2}ESKI_PASSWORD=sifreli:v1:[\w-]+\r$/m);
+  for (const [bas, son] of [
+    ['SERVIS_PASSWORD=', '   # servis hesabi'],
+    ['Y_KEY: ', '   # not'],
+    ['#  ESKI_PASSWORD=', '']
+  ]) {
+    assert.match(yeni, new RegExp(`^${bas}sifreli:v1:[\\w-]+${son}\\r$`, 'm'));
+  }
   assert.ok(yeni.endsWith(`\nPORTAL_ANAHTAR_DOSYASI=${k.anahtar}\n`));
 });
 
 test('OA2 ikinci sifrele dosyayi degistirmez; sonradan acik yazilan deger ayni anahtarla sifrelenir', (t) => {
   const k = kurulum(t, {
-    '.env.prod': `A=1\nPORTAL_ANAHTAR_DOSYASI=\nAWX_PASSWORD=${sahteSir()}\n`
+    '.env.prod': envMetni({ A: 1, PORTAL_ANAHTAR_DOSYASI: '', ...sirAyari('AWX_PASSWORD') })
   });
   k.komut('sifrele');
   const ilk = k.oku('.env.prod');
   assert.match(
     ilk,
-    new RegExp(`^A=1\\nPORTAL_ANAHTAR_DOSYASI=${k.anahtar}\\nAWX_PASSWORD=sifreli:`)
+    new RegExp(`^A=1\\nPORTAL_ANAHTAR_DOSYASI=${k.anahtar}\\n${ata('AWX_PASSWORD', 'sifreli:')}`)
   );
   const anahtar = fs.readFileSync(k.anahtar, 'utf8');
   k.komut('sifrele');
   assert.equal(k.oku('.env.prod'), ilk);
   const yeni = sahteSir();
-  k.yaz('.env.prod', ilk.replace(/^AWX_PASSWORD=.*$/m, `AWX_PASSWORD=${yeni}`));
+  k.yaz('.env.prod', ilk.replace(/^AWX_PASSWORD=.*$/m, ata('AWX_PASSWORD', yeni)));
   k.komut('sifrele');
   assert.equal(k.portal().AWX_PASSWORD, yeni);
   assert.ok(!k.oku('.env.prod').includes(yeni));
@@ -325,7 +325,7 @@ test('OA3 coz: dosya bayt bayt eski haline gelir (yoruma alinmislar ve tirnaklar
   }
   assert.equal(izin(path.join(k.kok, '.env.prod')), '600');
   // Sonradan eklenen satirin tirnagi geri gelecek parolanin tirnagini kapatir, iki ayar birlesirdi: ret.
-  k.yaz('.env.prod', `AWX_PASSWORD='${sahteSir()}\n`);
+  k.yaz('.env.prod', ata('AWX_PASSWORD', `'${sahteSir()}\n`));
   k.komut('sifrele');
   const eklenmis = `${k.oku('.env.prod')}SONRADAN=x'\n`;
   k.yaz('.env.prod', eklenmis);
@@ -337,18 +337,20 @@ test('OA3 coz: dosya bayt bayt eski haline gelir (yoruma alinmislar ve tirnaklar
 });
 
 test('OA4 portalin okudugu butun dosyalar; anahtarin yerini ilk yuklenen soyler', (t) => {
-  const [a, b] = [sahteSir('A'), sahteSir('B')];
-  const k = kurulum(t, { '.env.prod': `AWX_PASSWORD=${a}\n`, '.env.local': `API_TOKEN=${b}\n` });
+  const [genel, yerel] = [sirAyari('AWX_PASSWORD'), sirAyari('API_TOKEN')];
+  const sirlar = { ...genel, ...yerel };
+  const k = kurulum(t, { '.env.prod': envMetni(genel), '.env.local': envMetni(yerel) });
   const yer = path.join(k.taban, 'baska', 'x.key');
   k.komut('sifrele', '--anahtar', yer);
   assert.ok(fs.existsSync(yer) && !fs.existsSync(k.anahtar));
-  assert.ok(!`${k.oku('.env.prod')}${k.oku('.env.local')}`.match(new RegExp(`${a}|${b}`)));
-  assert.deepEqual(k.portal(), { APP_ENV: 'prod', AWX_PASSWORD: a, API_TOKEN: b });
+  const metinler = `${k.oku('.env.prod')}${k.oku('.env.local')}`;
+  assert.ok(!Object.values(sirlar).some((x) => metinler.includes(x)));
+  assert.deepEqual(k.portal(), { APP_ENV: 'prod', ...sirlar });
   // Sonradan acik yazilan .env.local degeri .env.prod'un anahtariyla sifrelenir.
-  k.yaz('.env.local', `API_TOKEN=${b}\n`);
+  k.yaz('.env.local', envMetni(yerel));
   k.komut('sifrele');
   assert.ok(!fs.existsSync(k.anahtar));
-  assert.equal(k.portal().API_TOKEN, b);
+  assert.equal(k.portal().API_TOKEN, yerel.API_TOKEN);
   // Yer degistirme, mesajin soyledigi sirayla: coz, satiri bosalt, yeni yer.
   const tasi = () => k.komut('sifrele', '--anahtar', k.anahtar);
   assert.throws(tasi, /once `coz` .*, sonra PORTAL_ANAHTAR_DOSYASI satirini bosaltin/);
@@ -358,12 +360,12 @@ test('OA4 portalin okudugu butun dosyalar; anahtarin yerini ilk yuklenen soyler'
   }
   tasi();
   assert.ok(k.oku('.env.prod').includes(`PORTAL_ANAHTAR_DOSYASI=${k.anahtar}\n`));
-  assert.deepEqual(k.portal(), { APP_ENV: 'prod', AWX_PASSWORD: a, API_TOKEN: b });
+  assert.deepEqual(k.portal(), { APP_ENV: 'prod', ...sirlar });
 });
 
 test('OA5 yazma ya da dogrulama basarisizsa dosyalar eski halinde kalir', (t) => {
-  const metin = `AWX_PASSWORD=${sahteSir()}\n`;
-  const k = kurulum(t, { '.env.prod': metin, '.env.local': `API_TOKEN=${sahteSir()}\n` });
+  const metin = envMetni(sirAyari('AWX_PASSWORD'));
+  const k = kurulum(t, { '.env.prod': metin, '.env.local': envMetni(sirAyari('API_TOKEN')) });
   const yerel = k.oku('.env.local');
   const ayni = () => {
     assert.equal(k.oku('.env.prod'), metin);
@@ -398,14 +400,14 @@ test('OA5 yazma ya da dogrulama basarisizsa dosyalar eski halinde kalir', (t) =>
 });
 
 test('OA5b kapanmamis tirnak: ayar anlami degisecekse ret, dosya aynen kalir', (t) => {
-  const metin = `A='\n# X_TOKEN='\nAWX_PASSWORD=${sahteSir()}\n`;
+  const metin = `A='\n# X_TOKEN='\n${envMetni(sirAyari('AWX_PASSWORD'))}`;
   const k = kurulum(t, { '.env.prod': metin });
   assert.throws(() => k.komut('sifrele'), /sifrelenemedi, dosyaya dokunulmadi\. .*tek tirnak/);
   assert.equal(k.oku('.env.prod'), metin);
 });
 
 test('OA6 anahtarin yeri: agacin icinde, goreli ya da tuhaf adli olamaz; kayip anahtar soylenir', (t) => {
-  const metin = `AWX_PASSWORD=${sahteSir()}\n`;
+  const metin = envMetni(sirAyari('AWX_PASSWORD'));
   const k = kurulum(t, { '.env.prod': metin });
   const ret = (yol, desen) => assert.throws(() => k.komut('sifrele', '--anahtar', yol), desen);
   ret(path.join(k.kok, 'server', 'certs', 'x.key'), /agacinin icinde olamaz/);
@@ -430,10 +432,10 @@ test('OA6 anahtarin yeri: agacin icinde, goreli ya da tuhaf adli olamaz; kayip a
   // Butun parolalar yeniden acik yazildi: ayni yerde yeni anahtar uretilir.
   k.yaz('.env.prod', `PORTAL_ANAHTAR_DOSYASI=${k.anahtar}\n${metin}`);
   k.komut('sifrele');
-  assert.equal(`AWX_PASSWORD=${k.portal().AWX_PASSWORD}\n`, metin);
+  assert.equal(envMetni(adDeger('AWX_PASSWORD', k.portal().AWX_PASSWORD)), metin);
   // Yalniz yorumda kalan sifreli satir varken yeni anahtar uretilmez.
   fs.rmSync(k.anahtar);
-  k.yaz('.env.prod', `${k.oku('.env.prod').replace('AWX_PASSWORD=', '# AWX_PASSWORD=')}${metin}`);
+  k.yaz('.env.prod', `${k.oku('.env.prod').replace('AWX_PASSWORD', '# AWX_PASSWORD')}${metin}`);
   assert.throws(() => k.komut('sifrele'), /sifreli ayar var ama anahtari yok/);
 });
 
@@ -444,7 +446,7 @@ test('OA7 yanlis kullanim ve yanlis kullanici', (t) => {
   assert.throws(() => calistir(['sifrele'], { kok: k.kok }), /Kullanim: /);
   assert.throws(() => calistir(['sifrele', '--ortam', '../x'], { kok: k.kok }), /Kullanim: /);
   assert.throws(() => k.komut('sifrele', '--hepsi', 'x'), /bilinmeyen arguman: --hepsi/);
-  const metin = `AWX_PASSWORD=${sahteSir()}\n`;
+  const metin = envMetni(sirAyari('AWX_PASSWORD'));
   k.yaz('.env.prod', metin);
   const uid = process.getuid?.();
   if (uid !== undefined) {
@@ -475,7 +477,9 @@ test('OA8 denetle: izin, acik parola, ayar disi metin, eski kopyalar; deger yazm
     assert.ok(![a, b, c].some((s) => metin.includes(s)), 'denetim parola yaziyor');
     return [kod, metin.split('\n').filter((s) => s.startsWith('BAKIN'))];
   };
-  k.yaz('.env.prod', `AWX_PASSWORD=${a}\n# servis parolasi: ${b}\nX_PASSWORD:${c}\n`, 0o640);
+  const acik = adDeger('AWX_PASSWORD', a);
+  const disari = [`# servis parolasi: ${b}`, ata('X_PASSWORD', c, ':'), ''].join('\n');
+  k.yaz('.env.prod', `${envMetni(acik)}${disari}`, 0o640);
   assert.deepEqual(rapor(), [
     1,
     [
@@ -484,7 +488,7 @@ test('OA8 denetle: izin, acik parola, ayar disi metin, eski kopyalar; deger yazm
       'BAKIN  .env.prod: ayar disi metinde parola olabilir, satir 2, 3'
     ]
   ]);
-  k.yaz('.env.prod', `AWX_PASSWORD=${a}\nB_TOKEN=${b}#${c}\n`);
+  k.yaz('.env.prod', envMetni({ ...acik, ...adDeger('B_TOKEN', `${b}#${c}`) }));
   k.komut('sifrele');
   assert.match(rapor()[1].join('\n'), /satir 2$/, 'kesilen degerin kalani');
   k.yaz('.env.prod', k.oku('.env.prod').replace(`#${c}`, ''));
@@ -494,9 +498,9 @@ test('OA8 denetle: izin, acik parola, ayar disi metin, eski kopyalar; deger yazm
   const eski = path.join(k.taban, 'app', 'PORTAL.prev-1');
   const yedek = path.join(k.taban, 'deploy', 'backup-1');
   [eski, yedek].forEach((d) => fs.mkdirSync(d, { recursive: true }));
-  k.yaz('.env.prod.bak', `AWX_PASSWORD=${a}\n`, 0o644);
-  k.yaz('.env.example', `AWX_PASSWORD=${a}\n`);
-  fs.writeFileSync(path.join(eski, '.env.prod'), `AWX_PASSWORD=${a}\nB_TOKEN=${b}\n`, {
+  k.yaz('.env.prod.bak', envMetni(acik), 0o644);
+  k.yaz('.env.example', envMetni(acik));
+  fs.writeFileSync(path.join(eski, '.env.prod'), envMetni({ ...acik, ...adDeger('B_TOKEN', b) }), {
     mode: 0o600
   });
   fs.writeFileSync(path.join(eski, '.env.qa'), 'PORT=1\n');
@@ -527,7 +531,7 @@ test('OA9 sablon: denetimden temiz gecer, anahtar satirini komut doldurur', (t) 
   const k = kurulum(t, { '.env.prod': SABLON });
   assert.equal(k.komut('denetle'), 0);
   const sir = sahteSir();
-  k.yaz('.env.prod', SABLON.replace(/^AWX_1_PASSWORD=.*$/m, `AWX_1_PASSWORD=${sir}`));
+  k.yaz('.env.prod', SABLON.replace(/^AWX_1_PASSWORD=.*$/m, ata('AWX_1_PASSWORD', sir)));
   k.komut('sifrele');
   const yeni = k.oku('.env.prod');
   assert.equal(yeni.match(/^PORTAL_ANAHTAR_DOSYASI=/gm).length, 1);

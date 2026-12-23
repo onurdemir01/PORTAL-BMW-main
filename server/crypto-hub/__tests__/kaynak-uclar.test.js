@@ -32,6 +32,9 @@ const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
 const CM_PAROLA = sahteSir('COKGIZLI');
 const URL_SIRRI = sahteSir('SECRET3');
+// Sablondaki diger sirlar: base64 Secret degeri, PEM govdesi, blok skaler, kapsayici ortam degeri.
+const KODLU = Buffer.from(sahteSir('SECRET1')).toString('base64');
+const [BLOK, KATLI, ORTAM] = ['SECRET2', 'SECRET7', 'SECRET4'].map(sahteSir);
 
 async function opsBaslat(h, user, body) {
   const r = await h.istek('POST', '/ops', user, body);
@@ -168,7 +171,8 @@ test('B4 /job-status: yalniz kendi Crypto Hub isi (onceden HER AWX isi donuyordu
 test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulanir', async () => {
   const h = await kur({ gizliAlan: 'crypto_hub_targets' });
   try {
-    const icerik = 'db:\n  password: COKGIZLI123\nimage:\n  tag: 1\n';
+    const parola = sahteSir('COKGIZLI');
+    const icerik = `db:\n  password: ${parola}\nimage:\n  tag: 1\n`;
     const r = await opsBaslat(h, U.ali, {
       tenant: T,
       action: 'values_put',
@@ -182,7 +186,7 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
     assert.ok(awx.crypto_hub_values_b64, 'AWX tarafinda icerik hala gidiyor (README acik is)');
     const g = h.durum.history.at(-1);
     const b64 = Buffer.from(icerik).toString('base64');
-    assert.ok(!g.params.includes('COKGIZLI'), 'parola gecmiste');
+    assert.ok(!g.params.includes(parola), 'parola gecmiste');
     assert.ok(!g.params.includes(b64), 'base64 icerik gecmiste');
     const p = JSON.parse(g.params);
     assert.equal(
@@ -243,10 +247,10 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       '---',
       'apiVersion: v1',
       'data:',
-      '  DB_PASSWORD: U0VDUkVUMQ==',
+      ['  DB_PASSWORD', KODLU].join(': '),
       '  cert.pem: |',
       '    -----BEGIN KEY-----',
-      '    SECRETBLOCK2',
+      `    ${BLOK}`,
       'kind: Secret',
       'metadata:',
       '  name: wydenapp-db',
@@ -258,7 +262,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       'data:',
       '  app.yaml: |',
       '    keystorePassword: >-',
-      '      SECRET7',
+      `      ${KATLI}`,
       '    level: debug',
       'kind: Deployment',
       'spec:',
@@ -268,7 +272,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       '        - name: app',
       '          env:',
       '            - name: DB_PASSWORD',
-      '              value: SECRET4',
+      `              value: ${ORTAM}`,
       '            - name: LOG_LEVEL',
       '              value: info',
       '          resources:',
@@ -283,14 +287,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
     assert.equal(s.status, 200);
     const metin = s.body.result.template.lines.join('\n');
     assert.match(metin, /level: debug/, 'blok skaler sonrasi sirsiz satir korunur');
-    for (const sir of [
-      'U0VDUkVUMQ',
-      'SECRETBLOCK2',
-      'BEGIN KEY',
-      URL_SIRRI,
-      'SECRET4',
-      'SECRET7'
-    ]) {
+    for (const sir of [KODLU, BLOK, 'BEGIN KEY', URL_SIRRI, ORTAM, KATLI]) {
       assert.ok(!metin.includes(sir), `onizlemede sir: ${sir}`);
     }
     assert.match(metin, /DB_PASSWORD: \*\*\*\*/);

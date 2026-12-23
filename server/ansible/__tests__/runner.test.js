@@ -7,6 +7,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('http');
 
 let server;
@@ -39,7 +40,7 @@ before(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   process.env.AWX_URL = baseUrl;
-  process.env.AWX_TOKEN = 'test-token';
+  Object.assign(process.env, sirAyari('AWX_TOKEN'));
 });
 
 after(async () => {

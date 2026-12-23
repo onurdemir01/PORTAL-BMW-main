@@ -7,7 +7,7 @@
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const sql = require('mssql');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const METRICS = require.resolve('../../metrics.cjs');
 const PORTAL = require.resolve('../portal-mssql.cjs');
@@ -78,13 +78,11 @@ function sahteHavuz(ayar = {}) {
 
 beforeEach(() => {
   eskiEnv = { ...process.env };
-  Object.assign(process.env, {
+  Object.assign(process.env, sirAyari('MSSQL_PASSWORD', 'MSSQL_RO_PASSWORD'), {
     MSSQL_SERVER: 'sunucu',
     MSSQL_DATABASE: 'db',
     MSSQL_USER: 'u',
-    MSSQL_PASSWORD: sahteSir(),
-    MSSQL_RO_USER: 'ro',
-    MSSQL_RO_PASSWORD: sahteSir()
+    MSSQL_RO_USER: 'ro'
   });
   delete process.env.SLOW_QUERY_MS;
   delete process.env.TBMWANS_DB_POOL_MIN;
@@ -371,7 +369,7 @@ function sahteIstek({ baseUrl, routePath, originalUrl, method = 'GET' }) {
     originalUrl,
     url: originalUrl,
     route: routePath ? { path: routePath } : undefined,
-    query: { token: 'GIZLI' }
+    query: { token: sahteSir('GIZLI') }
   };
   return { req, res };
 }
@@ -383,7 +381,7 @@ test('SH1 yavas istek: rota KALIBI yazilir; ham URL / query string / deger yazil
   const { req, res } = sahteIstek({
     baseUrl: '/api/oco',
     routePath: '/calendar',
-    originalUrl: '/api/oco/calendar?token=GIZLI&group=6203'
+    originalUrl: `/api/oco/calendar?token=${sahteSir('GIZLI')}&group=6203`
   });
   await new Promise((r) => m.middleware(req, res, r));
   await new Promise((r) => setTimeout(r, 3));

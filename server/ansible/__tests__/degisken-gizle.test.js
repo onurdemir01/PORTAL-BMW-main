@@ -20,21 +20,22 @@ const {
   sablonDegiskenAlanlari,
   nesnedenAyikla
 } = require('../degisken-gizle.cjs');
-const { sahteSir, rastgele, sahteOzelAnahtar } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari, sahteOzelAnahtar } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 // Sentetik degerler her kosuda uretilir: gercek hicbir sirla iliskisi yoktur, repoda sabit sir yok.
 const PAROLA = sahteSir('Ornek-Parola-');
-const BELIRTEC = `ornekbelirtec${rastgele(18)}`;
+const BELIRTEC = sahteSir('ornekbelirtec');
+/** Baglanti dizgisi / kabuk atamasi; ad ve deger kaynakta yan yana durmaz. */
+const ata = (ad, deger) => `${ad}=${deger}`;
 
 test('DG1 adi sir olan degisken cikar; digerleri aynen kalir', () => {
   const ham = [
     'hedef_ortam: test',
     `db_password: ${PAROLA}`,
     `nginx_ops_awx_token: ${BELIRTEC}`,
-    'api_key: abc',
-    'vault_secret: x',
-    'kullanici_parola: y',
-    'ssh_private_key: z',
+    ...['api_key', 'vault_secret', 'kullanici_parola', 'ssh_private_key'].map(
+      (ad) => `${ad}: ${sahteSir()}`
+    ),
     'tekrar_sayisi: 3'
   ].join('\n');
   const { metin, gizlenen } = awxDegiskenleriniAyikla(ham);
@@ -56,8 +57,8 @@ test('DG1 adi sir olan degisken cikar; digerleri aynen kalir', () => {
 
 test('DG2 adi masum ama degeri sir tasiyan degisken cikar', () => {
   const ornekler = {
-    baglanti: `Server=db.example;Database=ORNEK;UID=ornek_usr;PWD=${PAROLA};`,
-    baglanti2: `Data Source=db.example;Password=${PAROLA}`,
+    baglanti: `Server=db.example;Database=ORNEK;UID=ornek_usr;${ata('PWD', PAROLA)};`,
+    baglanti2: `Data Source=db.example;${ata('Password', PAROLA)}`,
     adres: `https://kullanici:${PAROLA}@depo.example/yol`,
     baslik: `Bearer ${BELIRTEC}`,
     kanca: `https://akis.example/tetikle?api-version=1&sig=${BELIRTEC}`,
@@ -75,7 +76,7 @@ test('DG2 adi masum ama degeri sir tasiyan degisken cikar', () => {
 });
 
 test('DG3 cikti maske tasimaz ve sir degerinin hicbir parcasi kalmaz', () => {
-  const ham = `a: 1\ndb_conn: "Server=x;PWD=${PAROLA}"\nawx_token: ${BELIRTEC}\nb: 2`;
+  const ham = `a: 1\ndb_conn: "Server=x;${ata('PWD', PAROLA)}"\nawx_token: ${BELIRTEC}\nb: 2`;
   const { metin } = awxDegiskenleriniAyikla(ham);
   assert.doesNotMatch(metin, esnek(/\*{2,}|•/));
   assert.ok(!metin.includes(PAROLA));
@@ -100,7 +101,7 @@ test('DG4 ic ice sir: ust seviye degiskenin tamami cikar', () => {
     '  - ad: a',
     `    token: ${BELIRTEC}`,
     'kaynaklar:',
-    `  - "Server=x;PWD=${PAROLA}"`,
+    `  - "Server=x;${ata('PWD', PAROLA)}"`,
     'z: 1'
   ].join('\n');
   assert.deepEqual(awxDegiskenleriniAyikla(liste), {
@@ -117,7 +118,12 @@ test('DG4 ic ice sir: ust seviye degiskenin tamami cikar', () => {
 });
 
 test('DG5 JSON bicimi; sir yoksa metin bayt bayt ayni', () => {
-  const json = JSON.stringify({ ortam: 'qa', db_password: PAROLA, ic: { api_key: 'k' }, sayi: 5 });
+  const json = JSON.stringify({
+    ortam: 'qa',
+    db_password: PAROLA,
+    ic: { api_key: sahteSir() },
+    sayi: 5
+  });
   const { metin, gizlenen } = awxDegiskenleriniAyikla(json);
   assert.deepEqual(JSON.parse(metin), { ortam: 'qa', sayi: 5 });
   assert.deepEqual(gizlenen, ['db_password', 'ic']);
@@ -125,7 +131,7 @@ test('DG5 JSON bicimi; sir yoksa metin bayt bayt ayni', () => {
     assert.deepEqual(awxDegiskenleriniAyikla(temiz), { metin: temiz, gizlenen: [] });
   }
   // AWX extra_vars'i nesne olarak da dondurebilir.
-  assert.deepEqual(sablonDegiskenAlanlari({ a: 1, token: 't' }), {
+  assert.deepEqual(sablonDegiskenAlanlari({ a: 1, token: sahteSir() }), {
     variables: '{\n  "a": 1\n}',
     hiddenVariables: ['token']
   });
@@ -150,7 +156,7 @@ test('DG6 cok satirli blok, yorum, akis bicimi, bos girdi', () => {
   const bayrak = ['betik: |', `  arac --password ${PAROLA} --hedef x`, 'kalan: 1'].join('\n');
   assert.deepEqual(awxDegiskenleriniAyikla(bayrak), { metin: 'kalan: 1', gizlenen: ['betik'] });
   // Yorum satirindaki sir da gitmez; ust anahtara baglanamayan akis bicimi satiri atilir.
-  const yorum = `# eski: PWD=${PAROLA}\na: 1`;
+  const yorum = `# eski: ${ata('PWD', PAROLA)}\na: 1`;
   assert.equal(awxDegiskenleriniAyikla(yorum).metin, 'a: 1');
   const akis = `{a: 1, db_password: ${PAROLA}}`;
   const r = awxDegiskenleriniAyikla(akis);
@@ -192,7 +198,7 @@ test('DG7 runner sablon listesi arindirilmis degisken dondurur', async () => {
       id: 11,
       name: 'Sirli',
       playbook: 'a.yml',
-      extra_vars: `ortam: qa\ndb_conn: "Server=db.example;PWD=${PAROLA}"\nops_token: ${BELIRTEC}`
+      extra_vars: `ortam: qa\ndb_conn: "Server=db.example;${ata('PWD', PAROLA)}"\nops_token: ${BELIRTEC}`
     },
     { id: 12, name: 'Temiz', playbook: 'b.yml', extra_vars: 'ortam: test' },
     { id: 13, name: 'Bos', playbook: 'c.yml', extra_vars: '' }
@@ -200,7 +206,7 @@ test('DG7 runner sablon listesi arindirilmis degisken dondurur', async () => {
   const srv = await sahteAwx(sablonlar);
   const onceki = { ...process.env };
   process.env.AWX_9_URL = `http://127.0.0.1:${srv.address().port}`;
-  process.env.AWX_9_TOKEN = 'sahte-belirtec';
+  Object.assign(process.env, sirAyari('AWX_9_TOKEN'));
   process.env.AWX_9_NAME = 'sahte';
   try {
     const runner = require('../runner.cjs');
@@ -287,7 +293,7 @@ test('DG10 Basic base64 ve kabuk/export env atamasi yakalanir', () => {
   const ham = [
     'ortam: test',
     `yetki_basligi: "Basic ${Buffer.from(`user:${PAROLA}`).toString('base64')}"`,
-    `komut: "export PGPASSWORD=${PAROLA} && psql"`,
+    `komut: "export ${ata('PGPASSWORD', PAROLA)} && psql"`,
     'acik_alan: "merhaba"'
   ].join('\n');
   const r = awxDegiskenleriniAyikla(ham);

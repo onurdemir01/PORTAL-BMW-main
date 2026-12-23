@@ -17,6 +17,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -103,6 +104,7 @@ function sarmalayiciKostur(clusters, { zamanAsimi = 30, tmpdir, sinyal } = {}) {
   const kok = tmpdir || path.join(tmp, 'tmpdir');
   fs.mkdirSync(kok, { recursive: true });
   const iz = path.join(tmp, 'iz.log');
+  const parolalar = {};
   try {
     const env = {
       PATH: kabukPath(),
@@ -112,10 +114,11 @@ function sarmalayiciKostur(clusters, { zamanAsimi = 30, tmpdir, sinyal } = {}) {
       SCALEX_BATCH_IDX: clusters.map((_, i) => i).join(' ')
     };
     clusters.forEach((c, i) => {
+      parolalar[c] = sahteSir(c);
       env[`SCALEX_T${i}_CLUSTER`] = c;
       env[`SCALEX_T${i}_JUMP_LABEL`] = `jump-${c}`;
       env[`SCALEX_T${i}_JUMP_SERVER`] = `jump-${c}`;
-      env[`SCALEX_T${i}_OCP_PASSWORD`] = `gizli-${c}-parola`;
+      Object.assign(env, adDeger(`SCALEX_T${i}_OCP_PASSWORD`, parolalar[c]));
     });
     const r = sinyal
       ? termGonder(tmp, env, iz)
@@ -132,7 +135,7 @@ function sarmalayiciKostur(clusters, { zamanAsimi = 30, tmpdir, sinyal } = {}) {
     }
     const trace = fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : [];
     const kalan = fs.readdirSync(kok).filter((x) => x.startsWith('scalex_batch_'));
-    return { status: r.status, out: r.stdout || '', err: r.stderr || '', trace, kalan };
+    return { status: r.status, out: r.stdout || '', err: r.stderr || '', trace, kalan, parolalar };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -224,8 +227,8 @@ test(
       `ps argv'ye bakamadi: ${JSON.stringify(r.trace)}`
     );
     assert.ok(!r.trace.some((x) => x.startsWith('ARGV_SIZINTI')), JSON.stringify(r.trace));
-    assert.ok(r.trace.includes('PW c1 gizli-c1-parola'), JSON.stringify(r.trace));
-    assert.ok(r.trace.includes('PW c2 gizli-c2-parola'), JSON.stringify(r.trace));
+    assert.ok(r.trace.includes(`PW c1 ${r.parolalar.c1}`), JSON.stringify(r.trace));
+    assert.ok(r.trace.includes(`PW c2 ${r.parolalar.c2}`), JSON.stringify(r.trace));
     // Runner'in ortaminda HIC `SCALEX_T*` kalmaz: oteki cluster'in parolasi da gitti.
     assert.ok(r.trace.includes('ENV c1 0'), JSON.stringify(r.trace));
     assert.ok(r.trace.includes('ENV c2 0'), JSON.stringify(r.trace));
@@ -311,7 +314,7 @@ function ansibleKostur({
       discovery_async_seconds_effective: '60',
       discovery_mode_effective: 'workloads',
       username: 'svcac',
-      pw: 'gizli',
+      pw: sahteSir(),
       oc_namespace: 'ns1',
       oc_namespaces_effective: ['ns1'],
       target_app_list: [],

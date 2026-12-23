@@ -10,6 +10,7 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 const path = require('node:path');
 
@@ -174,7 +175,7 @@ before(async () => {
     eskiEnv[k] = process.env[k];
   }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
-  process.env.AWX_1_TOKEN = 'test-token';
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
   require('../runner.cjs').initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();

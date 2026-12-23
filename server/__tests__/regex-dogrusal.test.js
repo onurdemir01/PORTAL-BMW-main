@@ -13,7 +13,7 @@ const H = require('./fixtures/regex-esdeger.cjs');
 const { hostOf } = require('../audit/nginx-app-routes.cjs');
 
 const ORIGIN = H.kaynak('server/auth/origin-kontrolu.cjs');
-const BELIRTEC = H.kaynak('server/auth/oturum-belirteci.cjs');
+const OTURUM = H.kaynak('server/auth/oturum-belirteci.cjs');
 const MCP = H.kaynak('server/mcp/client.cjs');
 const NGINX = H.kaynak('server/nginx-console/index.cjs');
 const DYNA = H.kaynak('server/dynatrace/index.cjs');
@@ -22,7 +22,7 @@ test('SV1 sondaki dizi kirpma: 5 nokta eskisiyle ayni, kotu girdide hizli', () =
   const noktalar = [
     [ORIGIN, 's.trim().toLowerCase().replace(', /\/+$/, '/'],
     [ORIGIN, "'http://localhost:3000').toLowerCase().replace(", /\/+$/, '/'],
-    [BELIRTEC, ".digest('base64').replace(", /=+$/, '='],
+    [OTURUM, ".digest('base64').replace(", /=+$/, '='],
     [MCP, 'const base = url.replace(', /\/+$/, '/'],
     [NGINX, 'return dizin.replace(', /\/+$/, '/']
   ];

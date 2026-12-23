@@ -12,8 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_DENEME_DEGERI = sahteSir('deneme-deger');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ORNEK = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
 
@@ -78,7 +77,7 @@ test('SD2 ikisi de yoksa domain bos; createTicket istek atmadan 503', async () =
         KURUM_AYAR_DOSYASI: ayar,
         SMART_API_URL: 'https://smart.sirket.invalid:8443',
         SMART_API_USERNAME: 'kullanici',
-        SMART_API_PASSWORD: SAHTE_DENEME_DEGERI
+        ...sirAyari('SMART_API_PASSWORD')
       },
       async () => {
         assert.equal(getConfig().domain, '');

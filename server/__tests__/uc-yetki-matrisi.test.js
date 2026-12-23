@@ -25,9 +25,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
-const crypto = require('node:crypto');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { sirAyari } = require('./fixtures/sahte-sir.cjs');
 const { _ELEMENT_SEED } = require('../db/mssql-setup.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
@@ -137,7 +137,8 @@ function gorunurlukVerisi() {
 }
 
 // Guvenilir baslik kapisinin (auth/utils.cjs trustedHeaderUser) kosuya ozel anahtari.
-const BASLIK_ANAHTARI = crypto.randomBytes(24).toString('hex');
+const BASLIK_AYARI = sirAyari('PORTAL_TRUSTED_HEADER_SECRET');
+const [BASLIK_ANAHTARI] = Object.values(BASLIK_AYARI);
 
 // Kor kalma korumasi (boyut kapisi degil): yigin gezintisi bozulursa test bos gecmesin.
 const EN_AZ_UC = 500;
@@ -160,7 +161,7 @@ test.before(async () => {
     KURUM_AYAR_DOSYASI: path.join(KOK, 'deploy', 'kurum-ayari.ornek.json'),
     UC_LISTESI_DOSYA: listeDosyasi,
     GORUNURLUK_DOSYA: gorunurlukDosyasi,
-    PORTAL_TRUSTED_HEADER_SECRET: BASLIK_ANAHTARI
+    ...BASLIK_AYARI
   };
   for (const ad of GECEN.filter((a) => process.env[a] !== undefined)) {
     ortam[ad] = process.env[ad];

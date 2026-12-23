@@ -13,6 +13,7 @@
 //       basarisiz biterse hemen, 30 denemede bitmezse 502.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 const { once } = require('node:events');
 
@@ -152,7 +153,7 @@ const SATIR = {
   tenant: 'ana',
   cluster_name: 'ocp-a',
   api_url: null,
-  token: 'b1',
+  token: sahteSir('kayitli'),
   terminal_host: null,
   default_namespace: 'varsayilan-ns'
 };
@@ -179,7 +180,7 @@ test('OH2 baglanti denemesi ve durum yazimi', async (t) => {
   assert.equal(r.message, undefined);
   assert.equal(typeof r.responseTimeMs, 'number');
   assert.deepEqual(d.yazilan, [['ok', 4]]);
-  assert.equal(a.istekler[0].yetki, 'Bearer b1');
+  assert.equal(a.istekler[0].yetki, `Bearer ${SATIR.token}`);
 
   const b = await api(t, yanitla(500, 'olmadi'));
   d = sahteDb(t, { ...SATIR, api_url: b.url }, { yazimHatasi: new Error('kilit') });

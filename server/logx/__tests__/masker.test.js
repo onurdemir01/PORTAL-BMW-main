@@ -155,11 +155,12 @@ test('maskLines: coklu PII ayni satirda hepsi maskelenir', () => {
 
 // ── Sabit sir katmani: kural listesinden bagimsiz ─────────────────────────────
 test('maskLines: adi belli sir degeri hicbir bicimde acik kalmaz, satirin gerisi korunur', () => {
+  const KACISLI = `a\\"${PAROLA}`;
   for (const [satir, beklenen] of [
     [`java -Dornek.token=${PAROLA} -Xmx2g`, 'java -Dornek.token=*** -Xmx2g'],
     [`komut --password ${PAROLA} --tekrar`, 'komut --password *** --tekrar'],
     [`{"access_token":"${PAROLA}","hata":"x"}`, '{"access_token":"***","hata":"x"}'],
-    [`{"client_secret" : "a\\"${PAROLA}","son":1}`, '{"client_secret" : "***","son":1}'],
+    [`{"client_secret" : "${KACISLI}","son":1}`, '{"client_secret" : "***","son":1}'],
     [`msg="{\\"api_key\\":\\"${PAROLA}\\"}"`, 'msg="{\\"api_key\\":\\"***"'],
     [`amqp://kul:${PAROLA}@ornek.com/yol`, 'amqp://kul:***@ornek.com/yol'],
     [`token: Bearer ${PAROLA}`, 'token: *** [TOKEN]'],
