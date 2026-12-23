@@ -2169,7 +2169,10 @@ export default function ServerHubPage() {
             isler={tab === 'envanter' ? ['server_hub_ear_envanter'] : ['server_hub_scan']}
           />
         </div>
-        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'var(--bg-elevated)' }}>
+        <div
+          className="flex flex-wrap gap-1 rounded-lg p-0.5"
+          style={{ background: 'var(--bg-elevated)' }}
+        >
           {(
             [
               { id: 'hosts', label: 'Sunucular' },

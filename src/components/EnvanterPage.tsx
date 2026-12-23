@@ -510,16 +510,15 @@ const EnvanterPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Envanter</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             TBMWANS veritabanı — {fmtNumber(pagination.total)}
             {pagination.exact ? '' : '+'} kayıt
           </p>
-          <VeriKaynagi className="mt-1.5" isler={ENVANTER_VERI_ISLERI} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <YardimDugmesi onClick={() => setShowHelp(true)} />
           <select
             value={limit}
@@ -573,6 +572,8 @@ const EnvanterPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <VeriKaynagi isler={ENVANTER_VERI_ISLERI} />
 
       {/* DB unavailable warning */}
       {dbAvailable === false && (
