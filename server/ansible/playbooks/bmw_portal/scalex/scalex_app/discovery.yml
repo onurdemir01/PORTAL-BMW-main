@@ -62,32 +62,9 @@
             # Hazirlik burada biter, tasima (SSH + runner) burada baslar.
             _t_transport_start_ms: "{{ (now().timestamp() * 1000) | int }}"
 
-        # ── CLUSTER'LAR PARALEL ya da SERI ───────────────────────────────────
-        #
-        # PLAY SAYISI 1'DE KALIR: ikinci bir play, `vars:` kapsaminin sonraki
-        # play'e TASINMAMASI (ansible-play-vars-kapsami) ve TUZAK 3/4 demekti.
-        #
-        # SERI YOL SILINMEDI. Paralel yol `async` kullaniyor ve bir jump
-        # sunucusunda async dizini yazilamazsa calismaz; o durumda tek cikis
-        # yolu `scalex_discovery_parallel: false` ile eski yola donmek.
-        # TEK TUR (varsayilan): jump basina bir SSH oturumu, runner STDIN ile.
-        - name: "DISCOVER | Read every selected cluster (one session per jump server)"
-          ansible.builtin.include_tasks: tasks/discovery/10_discover_batch.yml
-          when: discovery_transport_effective == 'batch'
-
-        - name: "DISCOVER | Read every selected cluster (parallel)"
-          ansible.builtin.include_tasks: tasks/discovery/10_discover_parallel.yml
-          vars:
-            _disc_runner_path: "/tmp/scalex_runner_{{ job_id }}.sh"
-          when: discovery_parallel_effective | bool and discovery_transport_effective == 'async'
-
-        - name: "DISCOVER | Read every selected cluster (serial)"
+        # PLAY SAYISI 1'DE KALIR: play `vars:`i sonraki play'e tasinmaz.
+        - name: "DISCOVER | Read every selected cluster"
           ansible.builtin.include_tasks: tasks/discovery/10_discover.yml
-          loop: "{{ target_matrix }}"
-          loop_control:
-            loop_var: scalex_target
-            label: "{{ scalex_target.cluster }} via {{ scalex_target.physical_host }}"
-          when: not (discovery_parallel_effective | bool)
 
         - name: "Record discovery transport end"
           ansible.builtin.set_fact:

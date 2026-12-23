@@ -33,7 +33,7 @@ const kod = (s) =>
     .filter((l) => !/^\s*#/.test(l))
     .join('\n');
 
-test('O1 damgalar dogru sirada: oyun basi < tasima basi < tasima include`lari < tasima sonu < yayin', () => {
+test('O1 damgalar dogru sirada: oyun basi < tasima basi < tasima < tasima sonu < yayin', () => {
   const d = kod(DISCOVERY);
   const yer = (s) => {
     const i = d.indexOf(s);
@@ -42,14 +42,12 @@ test('O1 damgalar dogru sirada: oyun basi < tasima basi < tasima include`lari < 
   };
   const oyun = yer('_t_play_start_ms:');
   const basla = yer('_t_transport_start_ms:');
-  const batch = yer('tasks/discovery/10_discover_batch.yml');
-  const paralel = yer('tasks/discovery/10_discover_parallel.yml');
-  const seri = yer('tasks/discovery/10_discover.yml');
+  const tasima = yer('tasks/discovery/10_discover.yml');
   const bitti = yer('_t_transport_end_ms:');
   const yayin = yer('tasks/discovery/25_publish_result.yml');
   assert.ok(oyun < basla, 'oyun damgasi tasimadan sonra');
-  assert.ok(basla < Math.min(batch, paralel, seri), 'tasima damgasi include`lardan sonra');
-  assert.ok(Math.max(batch, paralel, seri) < bitti, 'tasima sonu bir include`dan once');
+  assert.ok(basla < tasima, 'tasima damgasi tasimadan sonra');
+  assert.ok(tasima < bitti, 'tasima sonu tasimadan once');
   assert.ok(bitti < yayin, 'tasima sonu yayindan sonra');
   // Oyun damgasi `block`un DISINDA ilk gorevde: hazirlik payi eksik kalmasin.
   assert.ok(oyun < d.indexOf('block:'), 'oyun damgasi block icinde (hazirlik eksik olculur)');

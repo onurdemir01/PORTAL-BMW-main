@@ -192,9 +192,11 @@
       # capraz carpimini kurar (logx_ocp_discover_fetch.yml'deki "cluster × hedef" AYNI
       # desen) — item.0 = cluster kaydi, item.1 = namespace string'i.
       - name: "Login and list namespace pods per cluster"
+        # Parola betige STDIN'den gelir, `oc login`e de oyle gider: gorev metninde ve komut satirinda yer almaz.
         ansible.builtin.shell: |
           set -o pipefail
           umask 077
+          IFS= read -r parola
           session_dir="$(mktemp -d /tmp/opsx-pods.XXXXXXXXXX)" || exit 1
           export KUBECONFIG="${session_dir}/config"
           trap 'rm -rf "${session_dir}"' EXIT
@@ -202,15 +204,14 @@
             echo "Cluster için API URL/kimlik bilgisi çözülemedi." >&2
             exit 1
           fi
-          parola={{ item.0.password | quote }}
-          "{{ oc_bin }}" login \
+          printf '%s\n' "${parola}" | "{{ oc_bin }}" login \
             --server={{ item.0.url | quote }} \
             --username={{ item.0.username | quote }} \
-            --password="${parola}" \
             --insecure-skip-tls-verify=true >/dev/null || exit 1
           "{{ oc_bin }}" get pods -n {{ item.1 | quote }} --no-headers
         args:
           executable: /bin/bash
+          stdin: "{{ item.0.password }}"
         loop: "{{ resolved_clusters | default([]) | product(namespaces | default([])) | list }}"
         loop_control:
           label: "{{ item.0.cluster_name }}/{{ item.1 }}"

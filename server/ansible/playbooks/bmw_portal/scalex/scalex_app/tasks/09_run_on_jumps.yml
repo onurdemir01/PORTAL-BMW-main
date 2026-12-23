@@ -1,0 +1,203 @@
+---
+# JUMP SUNUCUSU BASINA TEK SSH TURU: precheck, execute ve kesif ayni yolu kullanir.
+#
+# Olculdu (AWX 3365168/81/88): runner 3-8 sn surerken is 40+ sn suruyordu; fark cluster BASINA ayri SSH turlariydi.
+# Burada runner STDIN ile gider (jump'a betik kopyalanmaz), jump'in cluster'larini sarmalayici (files/scalex_batch.sh)
+# arka planda AYNI ANDA kosar. Cagiran dosya sunlari verir:
+#   _run_name     gorev adlarinin basi (PRECHECK / EXECUTE / DISCOVER)
+#   _run_label    hata satirinin oznesi (Runner / Discovery)
+#   _run_seconds  cluster basina sure siniri
+#   _run_async    is arka planda mi kossun
+#   _run_common   butun cluster'larda ayni olan runner degiskenleri
+#   _run_own      cluster'a ozgu degiskenler; `scalex_target` ile yazilir, her cluster icin ayri hesaplanir
+# Sonuc `_run_rows`: runner'in yedi alanli satirlari + sonucu gelmeyen cluster'larin tasima hatasi satirlari.
+#
+# PAROLA ORTAMDA VE KOMUT SATIRINDA YOKTUR: Ansible ortam degiskenlerini de uzak komut satirinda tasir, onu sunucudaki
+# herkes gorur. Parolalar STDIN'in basindadir (cluster basina bir satir, SCALEX_BATCH_IDX sirasiyla), kalani runner'dir.
+# Arka plan isinde Ansible STDIN'i sonuc dosyasina yazabilir; orada girdi ONCE ozel bir dizine birakilir, sarmalayici
+# okumaya baslayinca siler. Hic baslamadiysa asagidaki adim, o da kosamadiysa 3 saat sonraki ilk is siler.
+
+# PAKET ELLE KOPYALANIR. Eski bir sarmalayici, basinda parolalar olan bu girdinin TAMAMINI betik diye kosar ve parola hata
+# satirina dusurdu; surum tutmuyorsa hicbir sunucuya hicbir sey gonderilmez.
+- name: "{{ _run_name }} | Package files belong to the same version"
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.file', playbook_dir ~ '/files/scalex_batch.sh') is search(_run_package)
+      - lookup('ansible.builtin.file', playbook_dir ~ '/files/scalex_runner.sh') is search(_run_package)
+    fail_msg: >-
+      ScaleX paketi eksik kopyalanmis: files/ klasoru gorevlerle ayni surumde degil. scalex_app klasorunu butunuyle
+      kopyalayin.
+    quiet: true
+  vars:
+    _run_package: 'PACKAGE_VERSION="26"'
+
+- name: "{{ _run_name }} | Group clusters by jump server"
+  ansible.builtin.set_fact:
+    _run_hosts: "{{ target_matrix | map(attribute='runtime_host') | unique | list }}"
+    _run_env: {}
+    _run_results: []
+  changed_when: false
+
+# Cluster'a ozgu degerler `SCALEX_T<sira>_<AD>` adiyla gider; sarmalayici her runner'a yalniz KENDI degerlerini verir.
+- name: "{{ _run_name }} | Build per-jump environment"
+  ansible.builtin.set_fact:
+    _run_env: >-
+      {{ _run_env | combine({ scalex_target.runtime_host: _env | combine(
+           dict(_own.keys() | map('regex_replace', '^', 'SCALEX_T' ~ _i ~ '_') | zip(_own.values())),
+           { 'SCALEX_BATCH_KEYS': _own.keys() | join(' '),
+             'SCALEX_BATCH_IDX': (_env.SCALEX_BATCH_IDX | default('') ~ ' ' ~ _i) | trim }) }) }}
+  vars:
+    _env: >-
+      {{ _run_env[scalex_target.runtime_host] | default(_run_common | combine({
+           'SCALEX_BATCH_TIMEOUT': _run_seconds | int, 'SCALEX_BATCH_LABEL': _run_label })) }}
+    _own: >-
+      {{ { 'CLUSTER': scalex_target.cluster,
+           'JUMP_LABEL': scalex_target.jump_label,
+           'JUMP_SERVER': scalex_target.jump_label ~ (' -> ' ~ scalex_target.physical_host
+                          if scalex_target.physical_host != scalex_target.jump_label else ''),
+           'API_URL': scalex_target.api_url,
+           'OCP_OC_PATHS': scalex_target.oc_paths | join(':'),
+           'TLS_VERIFY': scalex_target.tls_verify | bool | string | lower } | combine(_run_own) }}
+  loop: "{{ target_matrix }}"
+  loop_control:
+    loop_var: scalex_target
+    index_var: _i
+    label: "{{ scalex_target.cluster }}"
+  changed_when: false
+
+- name: "{{ _run_name }} | Run the clusters of every jump server"
+  vars:
+    _input: "{% for t in target_matrix if t.runtime_host == _run_host %}{{ lookup('ansible.builtin.vars', t.credential) }}\n{% endfor %}{{ lookup('ansible.builtin.file', playbook_dir ~ '/files/scalex_runner.sh') }}"
+  block:
+    - name: "{{ _run_name }} | Hand the input over to every jump server"
+      ansible.builtin.shell:
+        cmd: |
+          umask 077
+          t="${TMPDIR:-/tmp}"
+          find "$t/" -maxdepth 1 -type d -name 'scalex_batch_*' -user "$(id -un)" -mmin +180 -exec rm -rf {} + 2>/dev/null
+          d="$(mktemp -d "$t/scalex_batch_XXXXXX")" || { cat >/dev/null; exit 1; }
+          cat >"$d/input" && printf '%s\n' "$d"
+        stdin: "{{ _input }}"
+        executable: /bin/bash
+      delegate_to: "{{ _run_host }}"
+      loop: "{{ _run_hosts }}"
+      loop_control:
+        loop_var: _run_host
+      when: _run_async | bool
+      register: _run_handed
+      changed_when: false
+      failed_when: false
+      ignore_unreachable: true
+      no_log: true
+
+    - name: "{{ _run_name }} | Run every cluster of each jump server in one session"
+      ansible.builtin.shell:
+        cmd: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/files/scalex_batch.sh') }}"
+        stdin: "{{ omit if (_run_async | bool) else _input }}"
+        executable: /bin/bash
+      environment: >-
+        {{ _run_env[_run_host] | combine({ 'SCALEX_BATCH_DIR': _run_handed.results[_h].stdout | default('-', true) }
+           if (_run_async | bool) else {}) }}
+      delegate_to: "{{ _run_host }}"
+      loop: "{{ _run_hosts }}"
+      loop_control:
+        loop_var: _run_host
+        index_var: _h
+      async: "{{ ((_run_seconds | int) + 60) if (_run_async | bool) else 0 }}"
+      poll: 0
+      register: _run_jobs
+      changed_when: false
+      failed_when: false
+      ignore_unreachable: true
+      no_log: true
+
+# Delegasyon SART: arka plan isinin dosyasi jump'tadir; delegasyonsuz `async_status` "finished: true, rc YOK" doner.
+- name: "{{ _run_name }} | Collect results from every jump server"
+  ansible.builtin.async_status:
+    jid: "{{ item.ansible_job_id }}"
+  delegate_to: "{{ item._run_host }}"
+  loop: "{{ _run_jobs.results }}"
+  loop_control:
+    label: "{{ item._run_host }}"
+  when: item.ansible_job_id is defined
+  register: _run_done
+  until: _run_done.finished is defined and _run_done.finished
+  retries: "{{ (((_run_seconds | int) + 60) / 2) | round(0, 'ceil') | int }}"
+  delay: 2
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true
+  no_log: true
+
+# Ansible, `no_log` altinda ssh'in hata metnini de gizler. Ulasilamayan jump'a sir tasimayan bir komutla yeniden sorulur.
+- name: "{{ _run_name }} | Ask why a jump server is unreachable"
+  ansible.builtin.raw: "true"
+  delegate_to: "{{ _run_host }}"
+  loop: "{{ _run_hosts }}"
+  loop_control:
+    loop_var: _run_host
+    index_var: _h
+  when: _run_jobs.results[_h].unreachable | default(false)
+  register: _run_asked
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true
+
+# Sonucun tamami girdiyi de tasiyabilir; yalniz rapora giren alanlar alinir.
+- name: "{{ _run_name }} | Keep the fields the report needs"
+  ansible.builtin.set_fact:
+    _run_results: >-
+      {{ _run_results + [{ 'lines': _result.stdout_lines | default([]), 'rc': _result.rc | default('-'),
+                           'error': (_result.stderr | default('')) ~ ' '
+                                    ~ (_run_asked.results[_h].msg | default(_result.msg) | default('did not finish in time')) }] }}
+  vars:
+    _result: "{{ _run_done.results[_h] if (item.ansible_job_id is defined) else item }}"
+  loop: "{{ _run_jobs.results }}"
+  loop_control:
+    index_var: _h
+    label: "{{ item._run_host }}"
+  changed_when: false
+  no_log: true
+
+# Bitti isareti yoksa sarmalayici hic baslamamis, girdiyi okuyup silmemis olabilir.
+- name: "{{ _run_name }} | Remove input that was never read"
+  ansible.builtin.file:
+    path: "{{ _run_handed.results[_h].stdout }}"
+    state: absent
+  delegate_to: "{{ _run_host }}"
+  loop: "{{ _run_hosts }}"
+  loop_control:
+    loop_var: _run_host
+    index_var: _h
+  when:
+    - _run_handed.results[_h].stdout | default('') is search('/scalex_batch_\w+$')
+    - _run_results[_h].lines | select('match', '__SCALEX_DONE__;') | list | length == 0
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true
+
+- name: "{{ _run_name }} | Collect sanitized rows"
+  ansible.builtin.set_fact:
+    _run_rows: >-
+      {{ _run_results | map(attribute='lines') | flatten
+         | select('match', '^[^;]*;[^;]*;[^;]*;[^;]*;[^;]*;[^;]*;.*$') | list }}
+  changed_when: false
+
+# BITTI ISARETI: sarmalayici her cluster'in sonunda `__SCALEX_DONE__;<cluster>` yazar. Isareti gelmeyen cluster'in (SSH
+# koptu, sarmalayici olduruldu, jump'a ulasilamadi) sonucu guvenilmez: kismi satir gelse bile tasima hatasi sayilir.
+- name: "{{ _run_name }} | Record transport failure for clusters without a completion mark"
+  ansible.builtin.set_fact:
+    _run_rows: >-
+      {{ _run_rows + [
+        scalex_target.cluster ~ ';' ~ scalex_target.jump_label ~ ';-;-;RUNNER;FAIL;' ~ _run_label
+        ~ ' could not complete because of SSH/transport/shell/runtime failure (rc=' ~ _result.rc ~ ': '
+        ~ ((_result.error | regex_replace('[;\r\n\t]+', ' ') | trim)[:200]) ~ ')'
+      ] }}
+  vars:
+    _result: "{{ _run_results[_run_hosts.index(scalex_target.runtime_host)] }}"
+  loop: "{{ target_matrix }}"
+  loop_control:
+    loop_var: scalex_target
+    label: "{{ scalex_target.cluster }}"
+  when: ('__SCALEX_DONE__;' ~ scalex_target.cluster) not in (_run_results | map(attribute='lines') | flatten)
+  changed_when: false

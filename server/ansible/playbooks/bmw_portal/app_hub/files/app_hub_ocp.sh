@@ -3,8 +3,9 @@
 #
 # SALT OKUNUR: yalniz `oc login` + `oc get`. Hicbir nesneye yazmaz, scale / rollout yapmaz.
 #
-# Girdi (ortam degiskeni; komut satirina SIR konmaz):
-#   OC_BIN  oc ikilisi          OCP_URL  API adresi       OCP_USER / OCP_PASS  kimlik
+# Parola STDIN'den okunur ve `oc login`e stdin'den verilir: komut satirinda ve ortamda yer almaz.
+# Girdi (ortam degiskeni):
+#   OC_BIN  oc ikilisi          OCP_URL  API adresi       OCP_USER  kullanici
 #   NS      namespace           APP      nesne adi (Openshift_Inventory.application)
 #   KUBECONFIG  kosuya ozel 0700 dizindeki gecici dosya (dizini cagiran olusturur ve siler)
 #
@@ -26,6 +27,7 @@
 set -u
 export LC_ALL=C
 
+IFS= read -r OCP_PASS || true
 : "${OC_BIN:?}" "${NS:?}" "${APP:?}" "${KUBECONFIG:?}"
 
 err() { printf 'ERR\t%s\n' "$*" | tr -d '\r' | head -c 600; echo; }
@@ -37,12 +39,12 @@ if [[ ! "$KUBECONFIG" =~ ^/tmp/app-hub-[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.kubeconf
 if [[ -z "${OCP_URL:-}" ]]; then err "Cluster icin API adresi / kimlik bilgisi cozulemedi."; exit 3; fi
 
 HATA="$KUBECONFIG.hata"
-OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>"$HATA" </dev/null; }
+OC() { timeout -k 5 60 "$OC_BIN" "$@" 2>"$HATA" <"${OC_IN:-/dev/null}"; }
 temizle() { rm -f -- "$HATA" "$KUBECONFIG"; }
 trap temizle EXIT
 trap 'exit 143' TERM INT
 
-if ! OC login --server="$OCP_URL" --username="${OCP_USER:-}" --password="${OCP_PASS:-}" \
+if ! printf '%s\n' "$OCP_PASS" | OC_IN=/dev/stdin OC login --server="$OCP_URL" --username="${OCP_USER:-}" \
      --insecure-skip-tls-verify=true >/dev/null; then
   err "oc login basarisiz: $(head -c 300 "$HATA" | tr '\n\t' '  ')"
   exit 4

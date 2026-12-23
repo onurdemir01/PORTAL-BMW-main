@@ -9,7 +9,7 @@ umask 077
 # "playbook'un guncel surumu kopyalanmamis olabilir" diye TAHMIN ediyordu; artik
 # calistirici surumu bildiriyor ve portal kendi bekledigi surumle karsilastirip
 # SOYLUYOR. Bu dosya `scalex_app/VERSION` ile ayni sayiyi tasimali (test kilitler).
-PACKAGE_VERSION="25"
+PACKAGE_VERSION="26"
 
 PHASE="${SCALEX_PHASE:-${CHAOS_PHASE:-precheck}}"
 CLUSTER="${CLUSTER:-}"
@@ -721,13 +721,11 @@ if [ -z "$KUBECONFIG_FILE" ]; then
 fi
 export KUBECONFIG="$KUBECONFIG_FILE"
 
-if [ "$TLS_VERIFY" = "true" ]; then
-  oc login "$API_URL" -u "$OCP_USERNAME" -p "$OCP_PASSWORD" --kubeconfig="$KUBECONFIG_FILE" >/dev/null 2>&1
-  LOGIN_RC=$?
-else
-  oc login "$API_URL" -u "$OCP_USERNAME" -p "$OCP_PASSWORD" --insecure-skip-tls-verify=true --kubeconfig="$KUBECONFIG_FILE" >/dev/null 2>&1
-  LOGIN_RC=$?
-fi
+# Parola STDIN'den verilir: komut satirini (`-p`) sunucudaki herkes surec listesinde gorur.
+LOGIN_TLS_ARGS="--insecure-skip-tls-verify=true"
+[ "$TLS_VERIFY" = "true" ] && LOGIN_TLS_ARGS=""
+printf '%s\n' "$OCP_PASSWORD" | oc login "$API_URL" -u "$OCP_USERNAME" $LOGIN_TLS_ARGS --kubeconfig="$KUBECONFIG_FILE" >/dev/null 2>&1
+LOGIN_RC=$?
 if [ "$LOGIN_RC" -ne 0 ]; then
   # Kesifte teshis simdi: API'ye ulasilamiyorsa `api_check` kendi FAIL satirini
   # basip cikar; ulasiliyorsa sorun kimlikte.

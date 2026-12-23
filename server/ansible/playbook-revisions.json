@@ -1,14 +1,14 @@
 {
   "logx/ocp/logx_ocp_namespace_discovery.yml": {
-    "revision": "3a66185da2",
-    "hash": "3a66185da2217697f0f7a95ea55032a62b918d9e0c1731c57a2afaa51df477e1"
+    "revision": "f63095836a",
+    "hash": "f63095836a2b4ffe9636967621250813f908d1a0e2ae6888e36f250763579591"
   },
   "logx/ocp/logx_ocp_app_discovery.yml": {
-    "revision": "cf092593da",
-    "hash": "cf092593daf52f609a4174e7002a266efee804a5b2ca7d041557dbaa894fc4d1"
+    "revision": "b396584ec8",
+    "hash": "b396584ec87585b67218d74085ad4dd27db2927c1079ffa72ab165b9e60bcc27"
   },
   "logx/ocp/logx_ocp_discover_fetch.yml": {
-    "revision": "fe6acece4d",
-    "hash": "fe6acece4dda2902d927d6e5afc20ef9629ecdc23fbece70dd5c52b5c3a5b516"
+    "revision": "d966845517",
+    "hash": "d9668455176d7609f0fbefe2e53369b1b4d116542c39fb5588622a52bc71a4f8"
   }
 }

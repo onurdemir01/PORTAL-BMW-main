@@ -1,13 +1,6 @@
-# Paket kimligi — SURUM SESSIZCE AYRISMASIN DIYE VAR.
-#
-# NE OLDU: 2026-09-04'te runner'a dinamik tip kesfi eklendi (oc api-resources, WARN
-# satirina resource= alani, api_absent/no_permission ayriminin yeniden tanimlanmasi)
-# ama VERSION 3'te kaldi. Sonuc: IKI FARKLI paket ayni surum numarasini tasidi.
-# AWX'te eski v3 kosarken portal da 3 bekledigi icin uyusmazlik uyarisi CIKMAZDI —
-# damganin var olus sebebi ilk gercek sinavinda islemiyordu.
-#
-# KURAL: runner degistiyse VERSION artar ve asagidaki ozet guncellenir. Bekci
-# (scalex-awx-package.test.cjs, S9) ikisini birden kilitler; ozeti guncelleyip
-# surumu artirmayi unutmak da kirmizi doner.
-version=25
-runner_sha256=fee22aeb08b5f590c1a6386d827591832ceeee8d5d0c12db1536113d046bf6b0
+# Paket kimligi: iki farkli paket ayni surum numarasini tasimasin. Bu klasorde BIR dosya degistiyse surum artar (VERSION,
+# files/scalex_batch.sh, files/scalex_runner.sh, tasks/09_run_on_jumps.yml ve portalda EXPECTED_PACKAGE_VERSION) ve
+# `npm run playbook:rev` ozeti yeniler. AWX'teki kopyanin ayni olup olmadigi klasorun icinde su komutla gorulur:
+#   find . -type f ! -name PACKAGE_MANIFEST ! -name openshift_inventory_scalex.yaml | LC_ALL=C sort | xargs sha256sum | sha256sum
+version=26
+package_sha256=5618b8194f95380aad9d8e0c1510b28a09106c527baa5cc89119a5362413b3d9

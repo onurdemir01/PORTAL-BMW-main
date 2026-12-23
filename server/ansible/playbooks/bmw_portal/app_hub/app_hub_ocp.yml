@@ -198,11 +198,11 @@
         - name: "Hedef basina okuma"
           ansible.builtin.command:
             cmd: "timeout -k 10 300 bash {{ app_hub_script }}"
+            stdin: "{{ resolved_clusters[item.cluster].password | default('') }}"
           environment:
             OC_BIN: "{{ oc_bin }}"
             OCP_URL: "{{ resolved_clusters[item.cluster].url | default('') }}"
             OCP_USER: "{{ resolved_clusters[item.cluster].username | default('') }}"
-            OCP_PASS: "{{ resolved_clusters[item.cluster].password | default('') }}"
             NS: "{{ item.namespace }}"
             APP: "{{ app_hub_app }}"
             KUBECONFIG: "{{ app_hub_oturum_dizini }}/{{ item.cluster | regex_replace('[^A-Za-z0-9._-]', '-') }}-{{ item.namespace }}.kubeconfig"

@@ -2,6 +2,7 @@
 //
 // Playbook agaci gecici dizine kopyalanir, sahte komutlar PATH'in basina konur. Her gorev / dongu ogesi sonucu, AWX'in is
 // olaylari gibi, bir geri cagirma eklentisiyle; sahte komutlarin aldigi argumanlar da tek tek toplanir.
+// `gizli` verilirse deger kosular boyunca surec listesinde aranir.
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -11,6 +12,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const { ansiblePythonu } = require('./python-bul.cjs');
+const { BASH, PS_ARGV_KOMUTU } = require('./kabuk.cjs');
 const { LOCAL_PLAYBOOKS } = require('../../paths.cjs');
 
 const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
@@ -49,21 +51,57 @@ class CallbackModule(CallbackBase):
     v2_runner_on_async_failed = yazar('runner_on_async_failed')
 `;
 
-// Kayit: betik adi, KUBECONFIG, dizininin izni, argumanlar (alan ayraci 0x1f, kayit ayraci 0x1e).
-const KAYDET = `izin=$(ls -ld "\${KUBECONFIG%/*}" 2>/dev/null | cut -c1-10)
-{ printf '%s\\x1f' "\${0##*/}" "$KUBECONFIG" "$izin" "$@"; printf '\\x1e'; } >> "$ARGUMAN_GUNLUGU"`;
+// Kayit: betik adi, KUBECONFIG, dizininin izni, argumanlar (alan ayraci 0x1f, kayit ayraci 0x1e). Ayni anda kosan
+// komutlarin kayitlari karismasin: her kayit once kendi dosyasina, oradan TEK yazmayla gunluge gider.
+const YAZ = `yaz() {
+  local k; printf -v k '%s\\x1f' "$@"; printf '%s\\x1e' "$k" >"$ARGUMAN_GUNLUGU.$$"
+  cat "$ARGUMAN_GUNLUGU.$$" >>"$ARGUMAN_GUNLUGU"; rm -f "$ARGUMAN_GUNLUGU.$$"
+}`;
+const KAYDET = `${YAZ}
+yaz "\${0##*/}" "$KUBECONFIG" "$(ls -ld "\${KUBECONFIG%/*}" 2>/dev/null | cut -c1-10)" "$@"`;
+
+/**
+ * Surec listesini 50 ms arayla okur. Donen islev gozlemi bitirir ve `gizli`nin goruldugunu soyler. `kontrol` listede hep
+ * bulunan bir surecin argumanidir: gorulmediyse gozlem gecersizdir.
+ */
+function surecGozcusu(gizli) {
+  const kontrol = `gozcu-${process.pid}-${Date.now()}`;
+  const nobetci = spawn(BASH, ['-c', 'while :; do sleep 1; done', kontrol], { stdio: 'ignore' });
+  const gorulen = { [kontrol]: false, [gizli]: false };
+  let calisiyor = true;
+  const dongu = (async () => {
+    while (calisiyor) {
+      const c = spawn(BASH, ['-c', PS_ARGV_KOMUTU], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let liste = '';
+      c.stdout.on('data', (d) => (liste += d));
+      await once(c, 'close');
+      for (const deger of Object.keys(gorulen)) {
+        gorulen[deger] ||= liste.includes(deger);
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  })();
+  return async () => {
+    calisiyor = false;
+    await dongu;
+    nobetci.kill('SIGKILL');
+    assert.ok(gorulen[kontrol], 'surec listesi okunamadi');
+    return gorulen[gizli];
+  };
+}
 
 /** Bu surece ozgu is numarasi (AWX'in tower_job_id degeri). */
 const isNo = (ad) => `is${process.pid}-${ad}`;
 
 /**
  * @param {object} s
- * @param {Record<string, string>} s.betikler sahte komut adi -> bash govdesi
+ * @param {Record<string, string>} s.betikler sahte komut adi -> bash govdesi (`yaz ad oturum izin arg...` kayit ekler)
  * @param {string[]} s.yerel bu makinede kosan sunucu adlari
  * @param {string[]} [s.kapali] ulasilamayan sunucu adlari
  * @param {(kok: string) => void} [s.hazirla] kopya agac uzerinde son hazirlik
+ * @param {string} [s.gizli] surec listesinde gorunmemesi gereken deger
  */
-function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
+function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {}, gizli }) {
   const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'ansible-kosum-'));
   const ic = (...parca) => path.join(kok, ...parca);
   fs.cpSync(LOCAL_PLAYBOOKS, ic('agac'), { recursive: true });
@@ -83,7 +121,7 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
   );
   hazirla(kok);
 
-  /** Tek kosu: cikis kodu, cikti, set_stats verisi, olaylar ve sahte komut cagrilari. */
+  /** Tek kosu: cikis kodu, cikti, set_stats verisi, olaylar, arka plan islerinden kalan dosyalar, komut cagrilari. */
   async function oynat(ad, { playbook, ev, ortam = {} }) {
     const dizin = ic(ad);
     fs.mkdirSync(dizin);
@@ -115,6 +153,7 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
           ANSIBLE_SHELL_ALLOW_WORLD_READABLE_TEMP: 'True',
           ANSIBLE_LOCAL_TEMP: dosya('yerel'),
           ANSIBLE_REMOTE_TEMP: dosya('uzak'),
+          ANSIBLE_ASYNC_DIR: dosya('arkaplan'),
           ...ortam
         }
       }
@@ -129,6 +168,7 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
       cikti,
       yayin: satir ? JSON.parse(satir.slice(satir.indexOf('{'))) : {},
       olaylar: oku('olaylar').split('\n').filter(Boolean).map(JSON.parse),
+      kalan: fs.existsSync(dosya('arkaplan')) ? fs.readdirSync(dosya('arkaplan')) : [],
       cagrilar: oku('argumanlar')
         .split('\x1e')
         .filter(Boolean)
@@ -137,9 +177,10 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
     };
   }
 
-  /** Senaryolari ayni anda en cok `kol` kosuyla oynatir. */
+  /** Senaryolari ayni anda en cok `kol` kosuyla oynatir; `gizli` surec listesinde gorulduyse `surecte` true olur. */
   async function hepsiniOynat(senaryolar, kol = 4) {
     const sonuc = {};
+    const goruldu = gizli ? surecGozcusu(gizli) : async () => false;
     const kuyruk = Object.entries(senaryolar);
     await Promise.all(
       Array.from({ length: kol }, async () => {
@@ -148,7 +189,7 @@ function duzenekKur({ betikler, yerel, kapali = [], hazirla = () => {} }) {
         }
       })
     );
-    return sonuc;
+    return { sonuc, surecte: await goruldu() };
   }
 
   return {
@@ -177,6 +218,7 @@ const mesaj = (r, gorev) => [].concat(sonuclar(r, gorev).find((s) => s.msg).msg)
 module.exports = {
   HAS_ANSIBLE,
   ATLA,
+  YAZ,
   isNo,
   duzenekKur,
   ozelVeSilinmis,

@@ -38,9 +38,7 @@ function withBrokenCopy(mutate, fn) {
     '.env.example',
     'scripts/preflight.cjs',
     'server/scalex/result.cjs',
-    'server/ansible/playbooks/bmw_portal/scalex/scalex_app/VERSION',
-    'server/ansible/playbooks/bmw_portal/scalex/scalex_app/PACKAGE_MANIFEST',
-    'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+    'server/ansible/playbooks/bmw_portal/scalex/scalex_app',
     'server/log.cjs',
     // Damga kontrolu icin gereken makine. Kopyalanmazsa preflight bu bolumu
     // "DOGRULANAMADI" diye gecer ve mutasyon testleri farkli bir sey olcmus olur.
@@ -56,7 +54,7 @@ function withBrokenCopy(mutate, fn) {
   ]) {
     const dst = path.join(tmp, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, rel), dst);
+    fs.cpSync(path.join(ROOT, rel), dst, { recursive: true });
   }
   try {
     mutate(tmp);
@@ -89,32 +87,39 @@ test('PF3 ELLE adimlar cikis kodunu DUSURMEZ (CI makinesinde AWX yok)', () => {
   assert.match(r.out, /Cikis kodunu DUSURMEZLER/);
 });
 
-test('PF4 surum ucluSU ayrisirsa DUSER', () => {
+const PAKET = 'server/ansible/playbooks/bmw_portal/scalex/scalex_app';
+
+test('PF4 ScaleX surumu ayrisirsa DUSER', () => {
   const r = withBrokenCopy(
-    (tmp) =>
-      fs.writeFileSync(
-        path.join(tmp, 'server/ansible/playbooks/bmw_portal/scalex/scalex_app/VERSION'),
-        '4\n'
-      ),
+    (tmp) => fs.writeFileSync(path.join(tmp, PAKET, 'VERSION'), '4\n'),
     (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'surum ayrismasi yakalanmadi');
-  assert.match(r.out, /surum ucluSU AYRISMIS/);
+  assert.match(r.out, /ScaleX surumu AYRISMIS/);
 });
 
-test('PF5 runner ozeti manifest ile uyusmazsa DUSER', () => {
-  const r = withBrokenCopy(
-    (tmp) => {
-      const f = path.join(
-        tmp,
-        'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
-      );
-      fs.appendFileSync(f, '\n# degistirildi\n');
-    },
-    (tmp) => run(tmp)
-  );
-  assert.equal(r.code, 1, 'ozet uyusmazligi yakalanmadi');
-  assert.match(r.out, /ozeti MANIFEST ile uyusmuyor/);
+test('PF5 ScaleX paketinde HERHANGI bir dosya degistiyse manifest DUSER', () => {
+  for (const dosya of ['files/scalex_runner.sh', 'tasks/20_build_report.yml', 'main.yml']) {
+    const r = withBrokenCopy(
+      (tmp) => fs.appendFileSync(path.join(tmp, PAKET, dosya), '\n# degistirildi\n'),
+      (tmp) => run(tmp)
+    );
+    assert.equal(r.code, 1, `${dosya}: degisiklik yakalanmadi`);
+    assert.match(r.out, /ScaleX paketi PACKAGE_MANIFEST ile uyusmuyor/);
+  }
+});
+
+test('PF5b manifest`in basindaki kabuk komutu ayni ozeti verir (AWX kopyasi onunla denetlenir)', () => {
+  const metin = fs.readFileSync(path.join(ROOT, PAKET, 'PACKAGE_MANIFEST'), 'utf8');
+  const komut = /^# {3}(find .+)$/m.exec(metin)[1];
+  // macOS'ta `sha256sum` olmayabilir; `shasum -a 256` ayni bicimi yazar.
+  const kabuk = `command -v sha256sum >/dev/null || sha256sum() { shasum -a 256 "$@"; }
+${komut.replace('xargs sha256sum', 'while read -r d; do sha256sum "$d"; done')}`;
+  const ozet = execFileSync('bash', ['-c', kabuk], {
+    cwd: path.join(ROOT, PAKET),
+    encoding: 'utf8'
+  });
+  assert.equal(/^package_sha256=(\w+)$/m.exec(metin)[1], ozet.split(' ')[0]);
 });
 
 test('PF6 `.env.example` eksik degisken tasiyorsa DUSER', () => {

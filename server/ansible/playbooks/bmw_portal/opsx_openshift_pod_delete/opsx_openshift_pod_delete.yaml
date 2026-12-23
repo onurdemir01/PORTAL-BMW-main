@@ -209,8 +209,10 @@
       # pod adı TAM eşleşmeyle okunur (grep -i benzer adlı ikinci pod'u da sayıyordu).
       # stdout tek satır: EXISTENCE|OK|MESAJ. failed_when:false — bir pod patlarsa diğerleri sürer.
       - name: "Login and delete each pod owned by this bastion"
+        # Parola betige STDIN'den gelir, `oc login`e de oyle gider: gorev metninde ve komut satirinda yer almaz.
         ansible.builtin.shell: |
           set -u
+          IFS= read -r parola
           session_dir="$(mktemp -d /tmp/opsx-poddel.XXXXXXXXXX)" || exit 1
           export KUBECONFIG="${session_dir}/config"
           trap 'rm -rf "${session_dir}"' EXIT
@@ -218,11 +220,9 @@
             echo "Not Exist|false|Cluster için API URL/kimlik bilgisi çözülemedi: "{{ item.cluster_name | quote }}
             exit 0
           fi
-          parola={{ item.password | quote }}
-          if ! "{{ oc_bin }}" login \
+          if ! printf '%s\n' "${parola}" | "{{ oc_bin }}" login \
             --server={{ item.url | quote }} \
             --username={{ item.username | quote }} \
-            --password="${parola}" \
             --insecure-skip-tls-verify=true >/dev/null 2>&1; then
             echo "Not Exist|false|Cluster'a login olunamadı: "{{ item.cluster_name | quote }}
             exit 0
@@ -243,6 +243,7 @@
           fi
         args:
           executable: /bin/bash
+          stdin: "{{ item.password }}"
         loop: "{{ pod_units | default([]) }}"
         loop_control:
           label: "{{ item.cluster_name }}/{{ item.namespace }}/{{ item.pod }}"
