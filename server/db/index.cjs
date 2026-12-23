@@ -180,6 +180,20 @@ async function query(pgSql, params = [], opts = {}) {
   }
 }
 
+// Surucu commit / rollback hata verince baglantiyi oldugu gibi havuza geri verir (mssql 12.8.5; 12.8.6'dan itibaren
+// kendisi kapatir). Yanit gelmediyse islem sunucuda ACIK kalmis olabilir: sonraki yazmalar ona girer, baglanti
+// kapaninca kaybolur. Boyle biten baglanti kapatilir; sunucu islemi geri alir, havuz yenisini acar (acik-islem AI1).
+// Baglanti istekten HEMEN ONCE okunur: islemi sunucu kendisi geri aldiysa alan bostur, baglanti artik baskasinin (AI2).
+async function islemiBitir(tx, istek) {
+  const baglanti = tx._acquiredConnection;
+  try {
+    await istek();
+  } catch (err) {
+    baglanti?.close();
+    throw err;
+  }
+}
+
 // Ayni fiziksel connection'i transaction boyunca rezerve eder. Query timeout/client cancel
 // batch icindeki T-SQL CATCH'e dusmeyebilir; rollback bu nedenle uygulama katmanindadir.
 async function transaction(work) {
@@ -204,15 +218,15 @@ async function transaction(work) {
       return { rows, rowCount };
     };
     const sonuc = await work({ query: txQuery });
-    await tx.commit();
+    await islemiBitir(tx, () => tx.commit());
     active = false;
     return sonuc;
   } catch (err) {
     if (active) {
       try {
-        await tx.rollback();
+        await islemiBitir(tx, () => tx.rollback());
       } catch {
-        // Broken connection pool tarafindan atilir; asil query/cancel hatasi korunur.
+        // Baglanti kapatildi, islemi sunucu geri alir; asil query/cancel hatasi korunur.
       }
     }
     throw err;
