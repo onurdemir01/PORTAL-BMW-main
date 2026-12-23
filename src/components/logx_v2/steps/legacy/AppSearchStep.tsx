@@ -11,6 +11,7 @@ import {
 import { logxV2Api } from '@/api/logxV2Api';
 import { tekTamEslesme } from '@/utils/derinBaglanti';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
+import AramaListesiNotu, { type AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 // Sunucudaki `SAFE_MANUAL_APP_RE` ile AYNI (server/logx/v2/legacy.cjs). Eskiden
 // istemci yalnizca uzunluga bakiyordu; kotu bicimli bir ad (bosluk iceren gibi)
@@ -38,7 +39,7 @@ const AppSearchStep: React.FC<{
     onSelectRef.current = onSelect;
   }, [onSelect]);
   const [apps, setApps] = useState<string[]>([]);
-  const [fallbackMode, setFallbackMode] = useState(false);
+  const [durum, setDurum] = useState<AramaDurumu>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +52,7 @@ const AppSearchStep: React.FC<{
         .then((r) => {
           const liste = r.apps ?? [];
           setApps(liste);
-          setFallbackMode(!!r.fallbackMode);
+          setDurum(r);
           const hedef = otomatikRef.current;
           if (hedef === null) {
             return;
@@ -96,15 +97,7 @@ const AppSearchStep: React.FC<{
           <span>{onDolumNotu}</span>
         </div>
       )}
-      {fallbackMode && (
-        <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-          <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            Envanter veritabanına şu an erişilemiyor — son bilinen uygulama listesi (snapshot)
-            gösteriliyor.
-          </span>
-        </div>
-      )}
+      <AramaListesiNotu durum={durum} />
       <div className="relative">
         <MagnifyingGlassIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
@@ -134,6 +127,7 @@ const AppSearchStep: React.FC<{
             e.preventDefault();
           }}
           placeholder="Uygulama adı ara ya da yazın (Enter ile devam)..."
+          aria-label="Uygulama adı ara ya da yazın"
           className="w-full pl-9 pr-3 py-2.5 text-sm border border-[var(--border)] rounded-xl outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition"
         />
       </div>
@@ -186,6 +180,8 @@ const AppSearchStep: React.FC<{
       <div className="max-h-72 overflow-y-auto border border-[var(--border)] rounded-xl divide-y divide-[var(--border)]">
         {loading ? (
           <p className="text-sm text-[var(--text-muted)] text-center py-6">Aranıyor...</p>
+        ) : error ? (
+          <p className="text-sm text-[var(--text-muted)] text-center py-6">Liste okunamadı.</p>
         ) : apps.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)] text-center py-6">Sonuç yok.</p>
         ) : (

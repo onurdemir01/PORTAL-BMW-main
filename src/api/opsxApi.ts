@@ -4,6 +4,7 @@
 // Uygulama listesi ve cluster kataloğu LogX ile AYNI kaynaktan gelir (backend
 // server/opsx/index.cjs bunları yeniden kullanır) — burada ayrı bir gerçek yok.
 import { okJson, safeJson } from './http';
+import type { AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
 
 const BASE = '/api/opsx';
 
@@ -521,7 +522,7 @@ export const opsxApi = {
 
   // Uygulama arama — LogX legacy ile aynı kaynak; DB erişilemezse fallbackMode=true
   // ile son bilinen snapshot döner.
-  searchApps: (search: string): Promise<{ ok: boolean; apps: string[]; fallbackMode: boolean }> =>
+  searchApps: (search: string): Promise<{ ok: boolean; apps: string[] } & AramaDurumu> =>
     fetch(`${BASE}/apps?search=${encodeURIComponent(search)}`).then(okJson),
 
   // Seçilen uygulamanın bulunduğu sunucular (host + ortam). Kısıtlı uygulamada ret: kimin izinli olduğu yazar.

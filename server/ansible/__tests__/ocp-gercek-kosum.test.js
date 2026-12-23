@@ -6,7 +6,8 @@
 //       komutu olse de boyledir, sonrasinda listeleme denenmez. Parola `oc login`e STDIN'den ulasir: hicbir komutun
 //       argumaninda ve surec listesinde yer almaz; arka plan islerinin sonuc dosyalari bastion'da kalmaz
 //   OG2 telnet: hedef ve port tek arguman; giris reddinde sebep gorunur; gecici pod her durumda silinir; baglanti
-//       bilgisi eksikse hicbir komut calismaz, eksik olan sonucta yazar
+//       bilgisi eksikse hicbir komut calismaz, eksik olan sonucta yazar. Cozulemeyen hedef adi, imajda olmayan komut
+//       ve kaybolan pod "kapali port" degildir; portal her birini kendi sebebiyle gosterir
 //   OG3 pod durumu: namespace ve etiket secici tek arguman; secici namespace bosken de uygulanir; sorunlu pod secilir,
 //       liste okunamadiysa "yok" denmez, sebep yazar
 //   OG4 ag baglantisi: hedef ve port tek arguman; acik ve kapali port ayirt edilir
@@ -28,6 +29,7 @@ const { spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const { PLAYBOOKS } = require('../paths.cjs');
+const { explainTelnetRow } = require('../../telnet/index.cjs');
 const { parseAppDiscoveryResult } = require('../../logx/v2/ocp-app-parse.cjs');
 const {
   HAS_ANSIBLE,
@@ -55,7 +57,9 @@ case "$*" in
     yaz oc-girdi "$KUBECONFIG" - "$girdi"
     : > "$KUBECONFIG"; [ "$SAHTE_GIRIS" != olum ] || kill -9 $$
     case "$SAHTE_GIRIS $*" in "red "*|"ilki "*//ornek.invalid:*) echo "error: Unauthorized" >&2; exit 1 ;; esac ;;
-  "exec "*telnet*) while [ "$1" != "--" ]; do shift; done; shift; exec "$@" ;;
+  "exec "*telnet*)
+    [ "$SAHTE_LISTE" != podsuz ] || { echo 'Error from server (NotFound): pods "x" not found' >&2; exit 1; }
+    while [ "$1" != "--" ]; do shift; done; shift; exec "$@" ;;
   "exec "*Thread.print*) echo "Full thread dump" ;;
   *"get projects"*) echo "project.project.openshift.io/ornek-ns" ;;
   *"get pods"*"--output=name"*) echo "pod/${POD}" ;;
@@ -69,7 +73,14 @@ case "$*" in
     [ "$SAHTE_LISTE" = tam ] || { echo "${YETKISIZ}" >&2; exit 1; } ;;
   *logs*) echo "ornek gunluk satiri" ;;
 esac`,
-  telnet: 'echo Connected',
+  telnet: `
+case "$SAHTE_LISTE" in
+  adsiz) echo "telnet: bad address '$1'" >&2; exit 1 ;;
+  adsiz2) echo "telnet: could not resolve $1: Name or service not found" >&2; exit 1 ;;
+  komutsuz) echo "sh: telnet: not found" >&2; exit 127 ;;
+  ret) echo "telnet: can't connect to remote host: Connection refused" >&2; exit 1 ;;
+esac
+echo Connected`,
   getent: 'echo 127.0.0.1',
   timeout: '[ "$1" = -k ] && shift 2; shift; exec "$@"'
 };
@@ -139,6 +150,20 @@ const SENARYOLAR = {
     beklenen: ['error', 'error'],
     kod: 2
   },
+  ...Object.fromEntries(
+    ['adsiz', 'adsiz2', 'komutsuz', 'podsuz', 'ret'].map((liste) => [
+      `telnet-${liste}`,
+      {
+        playbook: awx('telnetOpenshift'),
+        ev: TELNET,
+        liste,
+        yayin: 'telnet_result',
+        ...(liste === 'ret'
+          ? { beklenen: ['closed', 'closed'] }
+          : { beklenen: ['error', 'error'], kod: 2 })
+      }
+    ])
+  ),
   telnetEksik: {
     playbook: awx('telnetOpenshift'),
     ev: { ...TELNET, ocp_clusters: [{ ...KUME, credential_key: 'olmayan_anahtar' }] }
@@ -344,6 +369,16 @@ test('OG2 telnet: hedef ve port tek arguman, ret sebebi gorunur, gecici pod sili
   const [eksik] = SONUC.telnetEksik.yayin.telnet_result.targets;
   assert.equal(eksik.state, 'error');
   assert.match(eksik.detail, /vault parolası çözülemedi: c1 \|/);
+  for (const [ad, ipucu] of [
+    ['adsiz', /^hedef adi cozulemedi \(DNS\)/],
+    ['adsiz2', /^hedef adi cozulemedi \(DNS\)/],
+    ['komutsuz', /^test imajinda telnet komutu yok/],
+    ['podsuz', /^test pod’u ayaga kalkmadi ya da kayboldu/],
+    ['ret', /^baglanti reddedildi$/]
+  ]) {
+    const [satir] = SONUC[`telnet-${ad}`].yayin.telnet_result.targets;
+    assert.match(explainTelnetRow(satir), ipucu, ad);
+  }
 });
 
 test('OG3 pod durumu: namespace ve etiket secici tek arguman', ATLA, () => {
@@ -443,28 +478,32 @@ test(
   }
 );
 
-test('OG8 LogX: kume basina tek giris; girilemeyen kumenin hedefleri sebebiyle hatali, otekiler okunur', ATLA, () => {
-  for (const [ad, hedefSayisi] of [
-    ['ikiKumeNamespaceler', 1],
-    ['ikiKumeUygulamalar', 2],
-    ['ikiKumeLoglar', 2]
-  ]) {
-    const { overall_status: genel, clusters, results } = SONUC[ad].yayin.logx_result;
-    assert.equal(genel, 'partial', ad);
-    const beklenen = [
-      ['c1', 'error', 'LOGIN_FAILED: error: Unauthorized'],
-      ['c2', 'ok', '']
-    ];
-    assert.deepEqual(
-      (clusters || results).map((h) => [h.cluster_name, h.status, h.error]),
-      beklenen.flatMap((h) => Array(hedefSayisi).fill(h)),
-      ad
-    );
-    assert.equal(argumanlar(SONUC[ad], 'oc', 'login').length, 2, `${ad}: kume basina tek giris`);
+test(
+  'OG8 LogX: kume basina tek giris; girilemeyen kumenin hedefleri sebebiyle hatali, otekiler okunur',
+  ATLA,
+  () => {
+    for (const [ad, hedefSayisi] of [
+      ['ikiKumeNamespaceler', 1],
+      ['ikiKumeUygulamalar', 2],
+      ['ikiKumeLoglar', 2]
+    ]) {
+      const { overall_status: genel, clusters, results } = SONUC[ad].yayin.logx_result;
+      assert.equal(genel, 'partial', ad);
+      const beklenen = [
+        ['c1', 'error', 'LOGIN_FAILED: error: Unauthorized'],
+        ['c2', 'ok', '']
+      ];
+      assert.deepEqual(
+        (clusters || results).map((h) => [h.cluster_name, h.status, h.error]),
+        beklenen.flatMap((h) => Array(hedefSayisi).fill(h)),
+        ad
+      );
+      assert.equal(argumanlar(SONUC[ad], 'oc', 'login').length, 2, `${ad}: kume basina tek giris`);
+    }
+    const [olum] = SONUC.namespacelerOlum.yayin.logx_result.clusters;
+    assert.match(olum.error, /^LOGIN_FAILED: oc login rc=137 /);
   }
-  const [olum] = SONUC.namespacelerOlum.yayin.logx_result.clusters;
-  assert.match(olum.error, /^LOGIN_FAILED: oc login rc=137 /);
-});
+);
 
 test('OG8 LogX: yarida kalan isin oturum dizini silinir, suren isinki kalir', ATLA, () => {
   assert.deepEqual([fs.existsSync(ESKI_OTURUM), fs.existsSync(SUREN_OTURUM)], [false, true]);

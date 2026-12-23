@@ -525,10 +525,17 @@
             _create_rc: "{{ create_results.results[res_idx].rc | default(1) | int }}"
             _wait_rc: "{{ wait_results.results[res_idx].rc | default(1) | int }}"
             # Telnet KOŞTU ama pod altından kayboldu (eşzamanlı temizlik / tahliye).
-            # Bu da bir "kapalı port" DEĞİL, testin yapılamamasıdır.
+            # Bu da bir "kapalı port" DEĞİL, testin yapılamamasıdır. Çıplak `not found` ARANMAZ:
+            # çözülemeyen hedef adı ve imajda olmayan komut da öyle yazar.
             _err_text: "{{ ((item.stderr | default('')) ~ ' ' ~ (item.stdout | default(''))) | lower }}"
             _pod_missing: >-
-              {{ ('not found' in _err_text) or ('unable to upgrade connection' in _err_text) }}
+              {{ ('container not found' in _err_text) or ('error from server (notfound)' in _err_text)
+                 or ('unable to upgrade connection' in _err_text) }}
+            # Hedef adı çözülemedi ya da imajda telnet yok (126/127): port hakkında bir şey söylenemez.
+            _denenemedi: >-
+              {{ (item.rc | default(1) | int) in [126, 127]
+                 or ((item.rc | default(1) | int) != 0 and _err_text is search(
+                     'bad address|name or service not (known|found)|unknown host|could not resolve')) }}
           ansible.builtin.set_fact:
             bastion_telnet_results: >-
               {{ bastion_telnet_results | default([]) + [ {
@@ -537,7 +544,7 @@
                    'namespace': item.item.ns,
                    'ip': telnet_host | string,
                    'port': telnet_port | string,
-                   'state': ('error' if (_skipped or (_pod_missing | bool))
+                   'state': ('error' if (_skipped or (_pod_missing | bool) or (_denenemedi | bool))
                              else ('open' if (item.rc | default(1)) == 0 else 'closed')),
                    'rc': item.rc | default(-1),
                    'detail': (

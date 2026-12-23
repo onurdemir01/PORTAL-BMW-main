@@ -40,17 +40,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 // Bicim degil KURAL olculur (prettier bu depoda tek seferde 14 bekci kirdi).
 const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
 
-// `explainTelnetRow` saf fonksiyon — dosyadan cikarilip GERCEK davranisiyla test edilir
-// (index.cjs'i require etmek express/DB yuklerdi; kardes bekcilerle ayni desen).
-function loadExplainer() {
-  const a = SRC.indexOf('const RC_HINTS');
-  const b = SRC.indexOf('\n// Sahiplik kapisi');
-  assert.ok(a > 0, 'explainTelnetRow siniri bulunamadi');
-  assert.ok(b > a, 'explainTelnetRow siniri bulunamadi');
-
-  return new Function(`${SRC.slice(a, b)}; return explainTelnetRow;`)();
-}
-const explain = loadExplainer();
+const { explainTelnetRow: explain } = require('../index.cjs');
 
 // ── PLAYBOOK: pod hazir degilse telnet HIC denenmez ─────────────────────────
 
@@ -81,7 +71,7 @@ test('T3 `state` uc yoldan `error` olabiliyor — yalnizca `skipped` degil', () 
   // Karar satiri: skipped VEYA pod kayip -> error.
   assert.match(
     n,
-    /"state": \("error" if \(_skipped or \(_pod_missing \| bool\)\)/,
+    /"state": \("error" if \(_skipped or \(_pod_missing \| bool\) or \(_denenemedi \| bool\)\)/,
     'pod kaybolma durumu hala KAPALI olarak siniflaniyor'
   );
   assert.match(

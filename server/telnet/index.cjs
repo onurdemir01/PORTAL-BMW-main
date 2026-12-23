@@ -160,30 +160,35 @@ function extractTelnetResult(rawArtifacts) {
 const RC_HINTS = new Map([
   [143, '10 saniyede yanit alinamadi (zaman asimi) — port kapali ya da filtreli'],
   [124, '10 saniyede yanit alinamadi (zaman asimi) — port kapali ya da filtreli'],
+  [126, 'test imajinda telnet komutu calismadi — port hakkinda bir sey soylenemez'],
+  [127, 'test imajinda telnet komutu yok — port hakkinda bir sey soylenemez'],
   [1, 'baglanti reddedildi']
 ]);
 
 // Metinden taninan durumlar; `rc`den daha guclu bir isarettir cunku sebebi soyler.
 const DETAIL_HINTS = [
   {
-    re: /unable to upgrade connection|container not found|not found/i,
+    re: /unable to upgrade connection|container not found|error from server \(notfound\)/i,
     ipucu: 'test pod’u ayaga kalkmadi ya da kayboldu — port hakkinda bir sey soylenemez'
+  },
+  {
+    re: /bad address|name or service not (?:known|found)|unknown host|could not resolve/i,
+    ipucu: 'hedef adi cozulemedi (DNS) — port hakkinda bir sey soylenemez'
   },
   { re: /pod olusturulamadi/i, ipucu: 'test pod’u olusturulamadi (kota/SCC/imaj cekme olabilir)' },
   { re: /hazir olmadi/i, ipucu: 'test pod’u 60 saniyede hazir olmadi' }
 ];
 
-// Saf fonksiyon — birim testleri icin disa acilir.
 function explainTelnetRow({ state, rc, detail }) {
+  // `open` icin aciklamaya gerek yok: sonucun kendisi zaten net.
+  if (state === 'open') {
+    return '';
+  }
   const text = String(detail || '');
   for (const { re, ipucu } of DETAIL_HINTS) {
     if (re.test(text)) {
       return ipucu;
     }
-  }
-  // `open` icin aciklamaya gerek yok: sonucun kendisi zaten net.
-  if (state === 'open') {
-    return '';
   }
   const byRc = RC_HINTS.get(Number(rc));
   return byRc || '';
@@ -773,4 +778,4 @@ function initTelnet(app) {
   console.log('[Telnet] endpoints mounted at /api/telnet');
 }
 
-module.exports = { initTelnet };
+module.exports = { initTelnet, explainTelnetRow };
