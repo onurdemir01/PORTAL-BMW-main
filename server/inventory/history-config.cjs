@@ -45,7 +45,9 @@ const COMMON_VOLATILE = [
   'updated_at',
   'last_seen_at',
   'loaded_at',
-  'inserted_at'
+  'inserted_at',
+  // Openshift_Inventory ayrinti kolonlarinin olcum ani: her taramada yenilenir.
+  'details_at'
 ];
 
 // Anahtarlar loader'larin KENDI DELETE/upsert ifadelerinden alindi — yani kaynagin

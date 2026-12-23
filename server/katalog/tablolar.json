@@ -5828,7 +5828,7 @@
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
-    "notlar": "TRUNCATE ayrı commit edilir; yükleme süresince tablo kısa süre boş görünebilir (loader.py:42). Owner kolonları ancak owners load adımından sonra dolar.",
+    "notlar": "TRUNCATE ayrı commit edilir; yükleme süresince tablo kısa süre boş görünebilir (loader.py:42). Owner kolonları ancak owners load adımından sonra dolar. Uygulama tipi, CPU/bellek profili ve değerleri, Hikari havuzu ve Agile ekip kolonları aynı INSERT ile gelir (openshift_app_details.sh); okunamayan cluster'da önceki değer ve eski details_at korunur.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
