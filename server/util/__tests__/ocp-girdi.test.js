@@ -8,10 +8,11 @@ const assert = require('node:assert/strict');
 const { ocpGirdisi } = require('../ocp-girdi.cjs');
 
 test('OI1 bos deger serbest, gecerli namespace ve etiket seciciler', () => {
-  ocpGirdisi({});
-  ocpGirdisi({ namespace: '', labelSelector: '' });
+  const kabul = (girdi) => assert.doesNotThrow(() => ocpGirdisi(girdi), JSON.stringify(girdi));
+  kabul({});
+  kabul({ namespace: '', labelSelector: '' });
   for (const namespace of ['a', 'odeme-prod', 'k8s.ornek', 'a'.repeat(253)]) {
-    ocpGirdisi({ namespace });
+    kabul({ namespace });
   }
   for (const labelSelector of [
     'app',
@@ -25,7 +26,7 @@ test('OI1 bos deger serbest, gecerli namespace ve etiket seciciler', () => {
     'surum=v1.2-rc--3_a',
     'a'.repeat(253)
   ]) {
-    ocpGirdisi({ labelSelector });
+    kabul({ labelSelector });
   }
 });
 

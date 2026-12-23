@@ -28,8 +28,8 @@ const session = require('express-session');
 const cerez = require('../oturum-cerezi.cjs');
 const { originKontrolu, kokenUygunMu } = require('../origin-kontrolu.cjs');
 const { oturumAyariHatasi, OTURUM_AYAR_ANAHTARLARI } = require('../oturum-ayarlari.cjs');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const IMZA_ANAHTARI = sahteSir('imza-');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -106,7 +106,7 @@ function uygulama(ad) {
     session({
       name: ad,
       store,
-      secret: 's3cret',
+      secret: IMZA_ANAHTARI,
       resave: false,
       saveUninitialized: false,
       rolling: true
@@ -139,7 +139,7 @@ test('OS2 gecis kimseyi atmaz: eski cerezle oturum bulunur, yeni ad yazilir, esk
       session({
         name: ad,
         store,
-        secret: 's3cret',
+        secret: IMZA_ANAHTARI,
         resave: false,
         saveUninitialized: false,
         rolling: true
@@ -330,13 +330,14 @@ test('OS6 initAuth cerez adini express-session`a verir', async () => {
   const db = require('../../db/index.cjs');
   const asil = db.query;
   db.query = async () => ({ rows: [], rowCount: 0 });
+  const yerel = sirAyari('LOCAL_USER_PASS');
   try {
     await ortamA(
       {
         SESSION_STORE: 'memory',
         SESSION_COOKIE_NAME: 'portal-test.sid',
         LOCAL_USER: 'yereluser',
-        LOCAL_USER_PASS: SAHTE_GUCLU_SIFRE,
+        ...yerel,
         LDAP_URL: undefined
       },
       async () => {
@@ -346,7 +347,7 @@ test('OS6 initAuth cerez adini express-session`a verir', async () => {
         const r = await fetch(`${url}/api/auth/login`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE })
+          body: JSON.stringify({ username: 'yereluser', password: yerel.LOCAL_USER_PASS })
         });
         assert.equal(r.status, 200);
         assert.match(

@@ -20,16 +20,15 @@ const { Readable } = require('node:stream');
 const undici = require('undici');
 
 const { createTicket, checkTicketStatus, getFlowMetadata } = require('../client.cjs');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sahte kimlik degerleri her kosuda uretilir (repoda sabit parola yok).
 const METADATA_PAROLA = sahteSir('Cok-Gizli-');
-const API_PAROLA = sahteSir('gizli');
+const SERVIS = sirAyari('SMART_API_PASSWORD', 'SMART_RFF_TOKEN');
 
 const ORTAM = {
   SMART_API_URL: 'https://smart.ornek.invalid:8443/',
   SMART_API_USERNAME: 'portal',
-  SMART_API_PASSWORD: API_PAROLA,
-  SMART_RFF_TOKEN: 'genel-belirtec',
+  ...SERVIS,
   SMART_DOMAIN: 'ALAN',
   SMART_PROXY_URL: undefined,
   SMART_CREATE_TICKET_PATH: undefined,
@@ -112,9 +111,9 @@ test('SI1 createTicket govdesi, kimlik ve donus', async (t) => {
   assert.equal(istek.headersTimeout, 20_000);
   assert.equal(istek.bodyTimeout, 20_000);
   assert.deepEqual(istek.headers, {
-    authorization: `Basic ${Buffer.from(`portal:${API_PAROLA}`).toString('base64')}`,
+    authorization: `Basic ${Buffer.from(`portal:${SERVIS.SMART_API_PASSWORD}`).toString('base64')}`,
     'content-type': 'application/json;charset=UTF-8',
-    'rff-request-token': 'genel-belirtec'
+    'rff-request-token': SERVIS.SMART_RFF_TOKEN
   });
   assert.deepEqual(istek.govde, {
     logonName: 'ali',

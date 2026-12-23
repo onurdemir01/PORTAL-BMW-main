@@ -19,6 +19,7 @@ const { esnek } = require('../../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { sirAyari } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 
 const istekler = [];
@@ -61,7 +62,7 @@ before(async () => {
     await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
     awx.push(srv);
     process.env[`AWX_${no}_URL`] = `http://127.0.0.1:${srv.address().port}`;
-    process.env[`AWX_${no}_TOKEN`] = `logx-alt-token-${no}`;
+    Object.assign(process.env, sirAyari(`AWX_${no}_TOKEN`));
     process.env[`AWX_${no}_NAME`] = `awx-${no}`;
   }
 });

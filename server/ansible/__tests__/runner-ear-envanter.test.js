@@ -8,6 +8,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 
 for (const k of Object.keys(process.env)) {
@@ -30,7 +31,7 @@ before(async () => {
   });
   await new Promise((r) => awx.srv.listen(0, '127.0.0.1', r));
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.srv.address().port}`;
-  process.env.AWX_1_TOKEN = 'test-token';
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
   process.env.AWX_1_NAME = 'awx-test';
 });
 

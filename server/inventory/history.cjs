@@ -50,7 +50,7 @@ function normValue(v) {
 
 /** Anahtar kolon degerlerinden okunabilir, benzersiz bir satir anahtari uretir. */
 function rowKeyOf(row, keyCols) {
-  const raw = keyCols.map((c) => normValue(row[c])).join('');
+  const raw = keyCols.map((c) => normValue(row[c])).join('\u0001');
   // row_key indekslenebilmeli (MSSQL indeks anahtarinda 900 bayt siniri). Uzun
   // anahtarlar kisaltilir ama SONUNA tam anahtarin hash'i eklenir - kisaltma yuzunden
   // iki farkli satirin ayni anahtara dusmesi (cakisma) boylece imkansiz.

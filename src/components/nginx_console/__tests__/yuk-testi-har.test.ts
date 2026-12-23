@@ -29,13 +29,15 @@ import {
   type HarGirdisi,
   type SenaryoSatiri
 } from '../yukTesti/harSenaryo';
-import { rastgele } from '@/test/sahteSir';
+import { rastgele, sahteSir } from '@/test/sahteSir';
 
 const HOST = 'glomo-test.fw.ornekbanka.invalid';
 const H = `https://${HOST}`;
+// Kayittaki yetki belirteci: hicbir ciktiya girmemeli.
+const YETKI = sahteSir('GIZLI');
 const SIRLAR = [
   'GIZLICEREZ',
-  'GIZLITOKEN',
+  YETKI,
   'GIZLISET',
   'GIZLIGOVDE',
   'GIZLIPOST',
@@ -72,10 +74,10 @@ function girdi(
       url,
       headers: [
         { name: 'Cookie', value: 'SESSION=GIZLICEREZ' },
-        { name: 'Authorization', value: 'Bearer GIZLITOKEN' }
+        { name: 'Authorization', value: `Bearer ${YETKI}` }
       ],
       cookies: [{ name: 'SESSION', value: 'GIZLICEREZ' }],
-      queryString: [{ name: 'token', value: 'GIZLITOKEN' }]
+      queryString: [{ name: 'token', value: YETKI }]
     },
     response: {
       status: durum,
@@ -119,7 +121,7 @@ function sentetik(ek: unknown[] = []) {
         girdi('https://customers-test.example/api/me'),
         girdi('data:image/png;base64,AAAA'),
         girdi(`${H}/rb_abc123`),
-        girdi(`${H}/app-v1/assets/q.js?tckn=12345678901&token=GIZLITOKEN`),
+        girdi(`${H}/app-v1/assets/q.js?tckn=12345678901&token=${YETKI}`),
         girdi(`${H}/app-v1/u/ali.veli@ornek.com/x`),
         girdi(`${H}/musteri/123456789/profil`),
         ...ek

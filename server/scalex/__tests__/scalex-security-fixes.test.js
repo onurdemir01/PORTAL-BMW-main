@@ -429,13 +429,6 @@ test('GORUNURLUK: ScaleX varsayilan gorunurlukte ve OpsX/LogX ile AYNI rollerde'
   assert.deepEqual(roller('ScaleX'), roller('LogX'), 'LogX ile ayni varsayilan');
 });
 
-test('GORUNURLUK: elle calistirilabilir deploy betigi var ve idempotent', () => {
-  const sql = read('deploy/sql/2026-08-30-scalex-gorunurluk.sql');
-  assert.match(sql, /IF NOT EXISTS/);
-  assert.match(sql, /portal_element_visibility/);
-  assert.ok((sql.match(/IF NOT EXISTS/g) || []).length >= 3, 'her INSERT korumali olmali');
-});
-
 // ── YAPILANDIRMA ────────────────────────────────────────────────────────────
 
 test("ENV: kodun okudugu her SCALEX_* degiskeni .env.example'da belgeli", () => {

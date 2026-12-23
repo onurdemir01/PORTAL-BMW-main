@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { BASH, kabukPath, posixYol } = require('./kabuk.cjs');
-const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const { sirAyari } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const RUNNER = path.join(
@@ -220,7 +220,7 @@ function kostur(senaryo, { runner = RUNNER, pathEk = null } = {}) {
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: sahteSir(),
+      ...sirAyari('OCP_PASSWORD'),
       OCP_OC_PATHS: posixYol(path.join(dir, 'oc')),
       NS: 'ns1',
       APP_RAW: '',

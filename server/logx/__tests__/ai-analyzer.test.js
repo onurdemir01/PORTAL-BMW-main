@@ -3,7 +3,7 @@
 
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const saglayici = require('../../ai/provider.cjs');
 
 // Analizci bu islevi yuklenirken alir: sahtesi once kurulur.
@@ -12,8 +12,7 @@ const post = mock.method(saglayici, 'httpsPost', async () => ({
 }));
 const { analyze } = require('../ai-analyzer.cjs');
 
-process.env.AI_PROVIDER = 'anthropic';
-process.env.ANTHROPIC_API_KEY = sahteSir('anahtar');
+Object.assign(process.env, sirAyari('ANTHROPIC_API_KEY'), { AI_PROVIDER: 'anthropic' });
 
 const giden = () => post.mock.calls.at(-1).arguments[3].messages[0].content;
 const govde = (metin) => `Aşağıdaki log satırlarını analiz et:\n\`\`\`\n${metin}\n\`\`\``;

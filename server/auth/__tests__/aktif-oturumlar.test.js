@@ -15,15 +15,14 @@
 
 const { test, beforeEach, after, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
-const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
-process.env.SESSION_STORE = 'memory';
-process.env.LOCAL_USER = 'yereluser';
-process.env.LOCAL_USER_PASS = SAHTE_GUCLU_SIFRE;
-process.env.LOCAL_ADMIN_USER = 'yereladmin';
-process.env.LOCAL_ADMIN_PASS = SAHTE_GUCLU_ADMIN;
+const YEREL = sirAyari('LOCAL_USER_PASS', 'LOCAL_ADMIN_PASS');
+Object.assign(process.env, YEREL, {
+  SESSION_STORE: 'memory',
+  LOCAL_USER: 'yereluser',
+  LOCAL_ADMIN_USER: 'yereladmin'
+});
 delete process.env.LDAP_URL;
 
 const db = require('../../db/index.cjs');
@@ -70,7 +69,7 @@ const UA = {
 };
 
 async function giris(username = 'yereluser', ua = UA.win) {
-  const password = username === 'yereladmin' ? SAHTE_GUCLU_ADMIN : SAHTE_GUCLU_SIFRE;
+  const password = YEREL[`LOCAL_${username === 'yereladmin' ? 'ADMIN' : 'USER'}_PASS`];
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'user-agent': ua },

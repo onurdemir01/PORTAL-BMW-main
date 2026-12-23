@@ -15,8 +15,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_TOP_SECRET_HEADER = sahteSir('top-secret-h');
+const { sahteSir, sirAyari, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const BASLIK_AYARI = sirAyari('PORTAL_TRUSTED_HEADER_SECRET');
+const [BASLIK_SIRRI] = Object.values(BASLIK_AYARI);
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const {
@@ -106,11 +107,10 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
     });
     assert.equal(keySpoof, '127.0.0.10');
 
-    process.env.PORTAL_TRUSTED_HEADER_SECRET = SAHTE_TOP_SECRET_HEADER;
-    process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = 'svc-bot';
+    Object.assign(process.env, BASLIK_AYARI, { PORTAL_TRUSTED_HEADER_ALLOWED_USERS: 'svc-bot' });
     const keyTrusted = sessionOrIpKey({
       headers: {
-        'x-portal-auth-secret': SAHTE_TOP_SECRET_HEADER,
+        'x-portal-auth-secret': BASLIK_SIRRI,
         'x-portal-user': 'svc-bot'
       },
       ip: '127.0.0.11'
@@ -120,7 +120,7 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
     if (prevSecret === undefined) {
       delete process.env.PORTAL_TRUSTED_HEADER_SECRET;
     } else {
-      process.env.PORTAL_TRUSTED_HEADER_SECRET = prevSecret;
+      Object.assign(process.env, adDeger('PORTAL_TRUSTED_HEADER_SECRET', prevSecret));
     }
     if (prevUsers === undefined) {
       delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
@@ -157,18 +157,12 @@ test('GY9 gizli deger karsilastirmalari sabit zamanli (yerel giris + guvenilir b
     u: process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS
   };
   try {
-    process.env.PORTAL_TRUSTED_HEADER_SECRET = SAHTE_TOP_SECRET_HEADER;
-    process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = 'svc-bot';
+    Object.assign(process.env, BASLIK_AYARI, { PORTAL_TRUSTED_HEADER_ALLOWED_USERS: 'svc-bot' });
     const istek = (gizli) => ({
       headers: { 'x-portal-auth-secret': gizli, 'x-portal-user': 'svc-bot' }
     });
-    assert.ok(trustedHeaderUser(istek(SAHTE_TOP_SECRET_HEADER)), 'dogru gizli');
-    for (const yanlis of [
-      `${SAHTE_TOP_SECRET_HEADER}x`,
-      SAHTE_TOP_SECRET_HEADER.slice(1),
-      '',
-      undefined
-    ]) {
+    assert.ok(trustedHeaderUser(istek(BASLIK_SIRRI)), 'dogru gizli');
+    for (const yanlis of [`${BASLIK_SIRRI}x`, BASLIK_SIRRI.slice(1), '', undefined]) {
       assert.equal(trustedHeaderUser(istek(yanlis)), null, String(yanlis && yanlis.length));
     }
   } finally {
@@ -221,7 +215,7 @@ async function vekildenIstek(trustProxy) {
   });
   app.use(
     session({
-      secret: 'deneme-sirri',
+      secret: sahteSir('imza'),
       resave: false,
       saveUninitialized: false,
       cookie: { secure: true }

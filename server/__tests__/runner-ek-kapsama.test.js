@@ -3,11 +3,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('./fixtures/sahte-sir.cjs');
 const SAHTE_OAUTH_ACCESS_TOK = sahteSir('oauth-access');
 const SAHTE_V_TOKEN_ABC = sahteSir('v');
-const SAHTE_SECRET_PASS = sahteSir('secret');
-const SAHTE_PW = sahteSir('pw');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
@@ -295,9 +293,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
 
   // 1) isConfigured negative & legacy branch
   assert.equal(runner.isConfigured(), false);
-  process.env.AWX_URL = awxBase;
-  process.env.AWX_USER = 'svc';
-  process.env.AWX_PASSWORD = SAHTE_SECRET_PASS;
+  Object.assign(process.env, sirAyari('AWX_PASSWORD'), { AWX_URL: awxBase, AWX_USER: 'svc' });
   assert.equal(runner.isConfigured(), true);
 
   // Legacy single-AWX path: launchJob, getJobStatus, getJobOutput
@@ -313,19 +309,18 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   assert.equal(legOut.changedWarning, true);
 
   // 2) Multi-server with OAuth2 fallback + static & password servers
-  process.env.AWX_1_URL = awxBase;
-  process.env.AWX_1_NAME = 'AWX-Primary';
-  process.env.AWX_1_USER = 'svc';
-  process.env.AWX_1_PASSWORD = sahteSir('pw');
-  process.env.AWX_1_CLIENT_ID = 'cid';
-  process.env.AWX_1_CLIENT_SECRET = 'csec';
-
-  process.env.AWX_2_URL = awxBase;
-  process.env.AWX_2_NAME = 'AWX-OAuth';
-  process.env.AWX_2_USER = 'svc2';
-  process.env.AWX_2_PASSWORD = SAHTE_PW;
-  process.env.AWX_2_CLIENT_ID = 'cid2';
-  process.env.AWX_2_CLIENT_SECRET = 'csec2';
+  Object.assign(process.env, sirAyari('AWX_1_PASSWORD', 'AWX_1_CLIENT_SECRET'), {
+    AWX_1_URL: awxBase,
+    AWX_1_NAME: 'AWX-Primary',
+    AWX_1_USER: 'svc',
+    AWX_1_CLIENT_ID: 'cid'
+  });
+  Object.assign(process.env, sirAyari('AWX_2_PASSWORD', 'AWX_2_CLIENT_SECRET'), {
+    AWX_2_URL: awxBase,
+    AWX_2_NAME: 'AWX-OAuth',
+    AWX_2_USER: 'svc2',
+    AWX_2_CLIENT_ID: 'cid2'
+  });
 
   runner.clearTokenCache();
   delete process.env.AWX_READ_ONLY_TEMPLATE_IDS;
@@ -405,7 +400,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   assert.equal((await runner.cancelJobOnServer(1, 808)).canceled, true);
   cancelMode = '401';
   await assert.rejects(
-    () => runner.cancelJobOnServer(1, 808, { authToken: 'cancel-tok', authOwner: 'alice' }),
+    () => runner.cancelJobOnServer(1, 808, { authToken: sahteSir('iptal'), authOwner: 'alice' }),
     /GEÇERSİZ/
   );
   cancelMode = '405';
@@ -415,7 +410,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   await assert.rejects(() => runner.cancelJobOnServer(1, 808), /ÇALIŞMAYA DEVAM/);
   cancelMode = '403';
   await assert.rejects(
-    () => runner.cancelJobOnServer(1, 808, { authToken: 'cancel-tok', authOwner: 'svc_awx' }),
+    () => runner.cancelJobOnServer(1, 808, { authToken: sahteSir('iptal'), authOwner: 'svc_awx' }),
     /tok.*kapsam|Admin/i
   );
   jobStateOverride = 'missing';

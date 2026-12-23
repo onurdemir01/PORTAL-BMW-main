@@ -1980,13 +1980,15 @@ test(
     D.awxDurum = {
       ...D.awxDurum,
       status: 'successful',
-      artifacts: { nginx_loadtest_result: JSON.stringify({ durum: 'OK', hata: 'token=abc123' }) }
+      artifacts: {
+        nginx_loadtest_result: JSON.stringify({ durum: 'OK', hata: `token=${AWX_CIKTI_PAROLA}` })
+      }
     };
     D.sorgular = [];
     r = await istek('GET', `/kosular/${id}/durum`);
     assert.deepEqual([r.body.status, r.body.finished], ['successful', true]);
     assert.equal(r.body.result.durum, 'OK');
-    assert.doesNotMatch(JSON.stringify(r.body.result), /abc123/, 'set_stats maskelenmedi');
+    assert.ok(!JSON.stringify(r.body.result).includes(AWX_CIKTI_PAROLA), 'set_stats maskelenmedi');
     await new Promise((s) => setImmediate(s));
     assert.deepEqual(D.tetiklenen, [id], 'biten is sonuclandirmaya tetiklenmedi');
     // Baska playbook'un ayni numarali isi gosterilmez.

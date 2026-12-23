@@ -364,9 +364,7 @@ const HAS_ANSIBLE = _spawn('ansible-playbook', ['--version'], { stdio: 'ignore' 
 //
 // VT8 ailesi 2026-09-18 uretim arizasinin (butce 300 -> "Validate inputs"ta olum)
 // TEK davranissal testi. `{ skip: !HAS_ANSIBLE }` ile, ansible kurulu olmayan bir
-// makinede sessizce atlaniyor — ve `Jenkinsfile` yalnizca `nodejs 'node20'`
-// tanimliyor, ansible KURMUYOR. Yani bu uc test CI'da HIC kosmuyordu ve suit yine
-// yesil donuyordu: bu deponun tam da kovaladigi "yesil ama kosmayan bekci" sinifi.
+// makinede sessizce atlanir ve suit yine yesil doner.
 //
 // Gelistirici makinesinde ansible yoksa atlamak makul (herkes ansible kurmak
 // zorunda degil); CI'da atlamak DEGIL. `CI=true` iken eksiklik HATA olur.
@@ -378,8 +376,7 @@ test('VT0 CI`da ansible KURULU (VT8 ailesi sessizce atlanmasin)', (t) => {
   assert.ok(
     HAS_ANSIBLE,
     'CI=true ama `ansible-playbook` yok — VT8/VT8b/VT8c atlanir ve uretim ' +
-      'arizasinin tek davranissal testi kosmaz. Jenkinsfile Install asamasina ' +
-      'ansible kurulumu ekleyin.'
+      'arizasinin tek davranissal testi kosmaz: makineye ansible kurun.'
   );
 });
 

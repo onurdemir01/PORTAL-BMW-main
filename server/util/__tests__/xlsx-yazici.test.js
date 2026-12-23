@@ -103,10 +103,12 @@ test(
     assert.equal(X.sayfaAdi('x'.repeat(40), k).length, 31);
     assert.equal(X.sayfaAdi('Özet', k), 'Özet');
     assert.equal(X.sayfaAdi('ÖZET', k), 'ÖZET (2)', 'buyuk/kucuk harf farkli ayni ad iki kez');
-    const buf = X.xlsxOlustur([{ ad: 'a', basliklar: ['x'], satirlar: [['ok\u0001\u0007bitti']] }]);
+    const buf = X.xlsxOlustur([
+      { ad: 'a', basliklar: ['x'], satirlar: [['ok\u0001\u0007bitti 🎄']] }
+    ]);
     assert.match(
       ac(buf)['xl/worksheets/sheet1.xml'],
-      />okbitti</,
+      />okbitti 🎄</u,
       'denetim karakteri dosyayi bozar'
     );
   }

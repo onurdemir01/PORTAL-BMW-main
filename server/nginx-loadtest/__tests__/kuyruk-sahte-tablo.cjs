@@ -53,6 +53,13 @@ function siralayici(q) {
   }
   return (a, b) => a.id - b.id;
 }
+/** Kilidin bitisi (ms); kilitsiz satirda null. */
+function kilitBitisi(r) {
+  if (r.locked_until == null || typeof r.locked_until === 'number') {
+    return r.locked_until ?? null;
+  }
+  return new Date(r.locked_until).getTime();
+}
 /** DATEADD(<birim>, <ifade>...) birimi metinden -> ms carpani. */
 function birimMs(q, ifade) {
   for (const [birim, ms] of [
@@ -591,41 +598,24 @@ function kuyrukSorgusu(D, sql, params = []) {
           .map((k) => ({ kilit_id: k.kilit_id ?? null, durum: k.durum }))
       };
     case 'kilitTutuluyor': {
-      const t = (r) => {
-        if (typeof r.locked_until === 'number') {
-          return r.locked_until;
-        }
-        if (r.locked_until == null) {
-          return null;
-        }
-        return new Date(r.locked_until).getTime();
-      };
       const n = [...(D.kilitler ? D.kilitler.values() : [])].filter(
         (r) =>
           r.lock_id === params[0] &&
           r.held &&
-          t(r) != null &&
-          t(r) >= D.simdi - 12 * 3600000 &&
-          (t(r) >= D.simdi || (var_(q, 'OR awx_job_id IS NOT NULL') && r.awx_job_id != null))
+          kilitBitisi(r) != null &&
+          kilitBitisi(r) >= D.simdi - 12 * 3600000 &&
+          (kilitBitisi(r) >= D.simdi ||
+            (var_(q, 'OR awx_job_id IS NOT NULL') && r.awx_job_id != null))
       ).length;
       return { rows: [{ n }], rowCount: 1 };
     }
     case 'hedefKilitli': {
-      const t = (r) => {
-        if (typeof r.locked_until === 'number') {
-          return r.locked_until;
-        }
-        if (r.locked_until == null) {
-          return null;
-        }
-        return new Date(r.locked_until).getTime();
-      };
       const r = D.kilitler ? D.kilitler.get(params[0]) : null;
       const n =
         r?.held &&
-        t(r) != null &&
-        t(r) >= D.simdi - 12 * 3600000 &&
-        (t(r) >= D.simdi || r.awx_job_id != null)
+        kilitBitisi(r) != null &&
+        kilitBitisi(r) >= D.simdi - 12 * 3600000 &&
+        (kilitBitisi(r) >= D.simdi || r.awx_job_id != null)
           ? 1
           : 0;
       return { rows: [{ n }], rowCount: 1 };

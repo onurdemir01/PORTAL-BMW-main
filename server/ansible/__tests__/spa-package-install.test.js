@@ -35,6 +35,8 @@ const { adaylar, pythonBul } = require('./fixtures/python-bul.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // .env'deki sahte sir her kosuda uretilir (repoda sabit sir yok); sizinti kontrolu degerin kendisiyle.
 const ENV_SIR = sahteSir('gizli-deger-');
+/** .env'deki, portalin dokunmadigi sir satiri (ad ve deger kaynakta yan yana durmaz). */
+const SIR_SATIRI = ['SECRET_TOKEN', ENV_SIR].join('=');
 
 const DIR = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'spa_package_install');
 const PLAYBOOK = path.join(DIR, 'spa_package_install.yml');
@@ -1164,7 +1166,7 @@ test(
   () =>
     sahteIle([], (d) => {
       const icerik = Buffer.from(
-        '﻿{\r\n  "baslik": "Gelir özeti",\r\n  "liste": [1, 2],\r\n  "ic": {"x": null}\r\n}',
+        '\uFEFF{\r\n  "baslik": "Gelir özeti",\r\n  "liste": [1, 2],\r\n  "ic": {"x": null}\r\n}',
         'utf8'
       );
       const ikinci = path.join(d.govde, 'ikinci.json');
@@ -1969,7 +1971,7 @@ function envKos(d, deger, ek = {}) {
 
 const ENV_ESKI = [
   '# genel sablon',
-  `SECRET_TOKEN=${ENV_SIR}`,
+  SIR_SATIRI,
   `ACCESS_CONTROL_ALLOW_ORIGIN='${ORIGIN_ESKI}'`,
   'OTHER_SETTING="a b"',
   `export ACCESS_CONTROL_ALLOW_ORIGIN="${ORIGIN_ESKI}"`,
@@ -2310,7 +2312,7 @@ test(
         okunur(envDosya),
         [
           '# genel sablon',
-          `SECRET_TOKEN=${ENV_SIR}`,
+          SIR_SATIRI,
           `${O}='${ORIGIN}'`,
           'OTHER_SETTING="a b"',
           `${M}='GET, POST'`,
@@ -2739,7 +2741,7 @@ test(
       ['export', `export ${O}='${ORIGIN_ESKI}'`, ORIGIN_ESKI]
     ]) {
       sahteIle([], (d) => {
-        const env = `SECRET_TOKEN=${ENV_SIR}\r\n${satir}\nOTHER=1\n`;
+        const env = `${SIR_SATIRI}\r\n${satir}\nOTHER=1\n`;
         const { envDosya } = kurulu(d, { env, origin: deger });
         const p = envKos(d, { [O]: deger }, { SPI_MODE: 'plan' });
         assert.equal(p.status, 'PLAN_OK', `${ad}: ${p.r.stdout}`);
@@ -2750,7 +2752,7 @@ test(
         assert.equal(s.status, 'OK', `${ad}: ${s.r.stdout}`);
         assert.equal(
           okunur(envDosya),
-          `SECRET_TOKEN=${ENV_SIR}\r\n${O}='${deger}'\nOTHER=1\n`,
+          `${SIR_SATIRI}\r\n${O}='${deger}'\nOTHER=1\n`,
           `${ad}: yeniden yazilmadi`
         );
         // configuration degeri source sonrasi BIREBIR gordu (boru / kacis kaybi yok).
@@ -2794,7 +2796,7 @@ test(
   { skip: SKIP },
   () => {
     sahteIle([], (d) => {
-      const env = `# x\nexport ${M}='GET'\nSECRET_TOKEN=gizli\n${O}='${ORIGIN}'\n${M}="GET, POST"\n`;
+      const env = `# x\nexport ${M}='GET'\n${SIR_SATIRI}\n${O}='${ORIGIN}'\n${M}="GET, POST"\n`;
       const { envDosya } = kurulu(d, { env, origin: ORIGIN, methods: 'GET, POST' });
       const p = envKos(d, { [M]: '' }, { SPI_MODE: 'plan' });
       assert.equal(p.status, 'PLAN_OK', p.r.stdout);
@@ -2803,7 +2805,7 @@ test(
       assert.equal(p.message, `CORS DEGISECEK: ${M}; .env var, kurulu surum ${VER}`);
       const s = envKos(d, { [M]: '' });
       assert.equal(s.status, 'OK', s.r.stdout);
-      assert.equal(okunur(envDosya), `# x\nSECRET_TOKEN=gizli\n${O}='${ORIGIN}'\n`);
+      assert.equal(okunur(envDosya), `# x\n${SIR_SATIRI}\n${O}='${ORIGIN}'\n`);
       assert.equal(okunur(path.join(hysDir(d), `.env.bak-${JOB}`)), env);
       fs.writeFileSync(d.calls, '');
       const t = envKos(d, { [M]: '' });

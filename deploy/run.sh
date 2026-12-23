@@ -46,7 +46,7 @@ LOG_ROTATE_KEEP=3
 # betikten gectigi icin ayni node'u kullanir. Yoksa davranis degismez (PATH'teki node).
 PORTAL_NODE_HOME="${PORTAL_NODE_HOME:-${PORTAL_BASE_DIR:-$(cd "$ROOT_DIR/../.." 2>/dev/null && pwd)}/runtime/node}"
 if [[ -x "$PORTAL_NODE_HOME/bin/node" ]]; then export PATH="$PORTAL_NODE_HOME/bin:$PATH"; fi
-# KURUMSAL CA (2026-10-23, uretim: Node 22.23.4'e gecince girislerde "Kimlik dogrulama sunucusuna su an
+# KURUMSAL CA (2026-10-23, uretim: nodejs.org ikilisine gecince girislerde "Kimlik dogrulama sunucusuna su an
 # ulasilamiyor"). RHEL'in nodejs RPM'i sistemin sertifika deposunu (kurumsal CA dahil) kullanir; nodejs.org
 # ikilisi yalniz kendi gomulu kok listesine guvenir ve LDAPS / AWX / Smart gibi kurumsal sertifikali uclari
 # dogrulayamaz. NODE_EXTRA_CA_CERTS sistem deposunu EKLER (genel kokler kalir); surec acilisinda okunur,
@@ -189,9 +189,12 @@ rotate_log_if_needed() {
 
 # ── Onkosul otomatik onarim: node_modules/dist eksikse kur/insa et ──────────────
 ensure_dependencies_and_build() {
-  command -v node >/dev/null 2>&1 || { echo "HATA: node bulunamadi (en az 22.23.5: dnf module enable nodejs:22, ya da deploy/install-node.sh)." >&2; exit 1; }
+  command -v node >/dev/null 2>&1 || { echo "HATA: node bulunamadi (Node 26.12.1: deploy/install-node.sh)." >&2; exit 1; }
   command -v npm  >/dev/null 2>&1 || { echo "HATA: npm bulunamadi." >&2; exit 1; }
   echo "[$ENV_NAME] node: $(command -v node) $(node -v 2>/dev/null) · ek CA: ${NODE_EXTRA_CA_CERTS:-yok}"
+  # Baska bir ana surumde yalniz uyarir: calisan portal surum yuzunden durmaz.
+  [[ "$(node -v 2>/dev/null)" == v26.* ]] \
+    || echo "[$ENV_NAME] UYARI: portal Node 26.12.1 ile derlenir ve sinanir; kurulum: deploy/install-node.sh" >&2
 
   # ILK KURULUM (2026-11-12): calisma zamani paketi (devDependencies yok, dist hazir) icin yalniz
   # calisma zamani kurulur ve dist dogrulanir; kaynak agacta build sonrasi gelistirme paketleri
@@ -291,7 +294,7 @@ start_env() {
   command -v setsid >/dev/null 2>&1 && SETSID_BIN="setsid"
   # 200>&- : start/restart kilidinin fd'si (run_locked) node'a GECMEZ. flock kilidi fd acik kaldikca
   # yasar; devralan node sureci kilidi omru boyunca tutuyordu ve sonraki her 'restart' "baska bir
-  # start/restart suruyor" ile duseyordu (2026-10-23, Node 22.23.4 gecisinde uretimde goruldu).
+  # start/restart suruyor" ile duseyordu (2026-10-23, uretimde goruldu).
   NODE_ENV=production nohup $SETSID_BIN node "$ROOT_DIR/server/index.cjs" "$ENV_NAME" \
     < /dev/null >> "$OUT_FILE" 2>&1 200>&- &
   local pid=$!

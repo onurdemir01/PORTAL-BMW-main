@@ -14,6 +14,7 @@ process.env.TZ = 'Europe/Istanbul';
 
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -154,7 +155,12 @@ test('DY1 her tablo ayri CSV: ~ ayirici, kacis, tarih ISO, sir kolonu maskeli (N
       kullanicilar: {
         kolonlar: ['id', 'ad', 'api_token', 'olusma'],
         satirlar: [
-          { id: 1, ad: 'a~b', api_token: 'gizli', olusma: new Date(Date.UTC(2026, 0, 2, 3, 4, 5)) },
+          {
+            id: 1,
+            ad: 'a~b',
+            api_token: sahteSir(),
+            olusma: new Date(Date.UTC(2026, 0, 2, 3, 4, 5))
+          },
           { id: 2, ad: 'tirnak "x"\nyeni', api_token: null, olusma: null },
           { id: 3, ad: 'duz', api_token: undefined, olusma: 'r\rs' }
         ]

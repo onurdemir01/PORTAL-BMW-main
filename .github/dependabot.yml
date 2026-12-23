@@ -9,7 +9,7 @@
 #     (Guvenlik guncellemeleri bu beklemeye tabi degildir; depo ayarindan ayrica acilir.)
 #   - Kucuk / yama guncellemeleri gruplanir (calisma zamani ve gelistirme ayri PR); BUYUK surumler
 #     tek tek gelir: her biri degisiklik notu ve testle ayrica degerlendirilir.
-#   - @types/node calisma zamaniyla (Node 22) ayni ana surumde tutulur.
+#   - @types/node calisma zamaniyla (package.json `engines`) ayni ana surumde tutulur.
 #   - Dependabot yalniz gelistirme/ manifestini gunceller. Birlestirmeden once ayni dala `npm run manifest`
 #     (kok manifest), sonra `npm test`, `npm run test:ui`, `npm run build`.
 version: 2

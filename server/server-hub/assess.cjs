@@ -3782,7 +3782,6 @@ function assess(data, opts = {}) {
   };
 
   // Kartlarin AYRIK OLMADIGINI sayiya dok: "4 urun de ayni sunucuda olabilir" (kullanici).
-  const urunSeti = (h) => URUN_KARTLARI.filter((p) => urunHostlari(p).includes(h));
   const birlikte = new Map();
   let cokUrunlu = 0;
   for (const h of genel) {
@@ -3804,7 +3803,6 @@ function assess(data, opts = {}) {
       .sort((a, b) => b.hosts - a.hosts)
       .slice(0, 6)
   };
-  void urunSeti;
   // ── KAPSAMA: ENVANTERDE KAC VAR, TARAMA KACINA ERISEBILDI (kullanici, 2026-10-01) ──
   //
   // "Envanterde kac JBoss oldugunu, ancak Server Hub'in kacina erisip veri cekebildigini;

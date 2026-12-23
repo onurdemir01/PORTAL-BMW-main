@@ -44,6 +44,7 @@ const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 // Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
 const STDOUT_PAROLA = sahteSir('gizli');
 const HATA_PAROLA = sahteSir('p4ss');
+const NOT_BELIRTECI = sahteSir('not');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -319,7 +320,7 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
     server_name_var: true,
     yollar_toplam: 3,
     yollar_200: 3,
-    hata_notu: 'token=abc123'
+    hata_notu: `token=${NOT_BELIRTECI}`
   };
   D.awx.artifacts = {
     nginx_loadtest_result: JSON.stringify(
@@ -331,7 +332,7 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
   assert.equal(D.son.durum, 'DONE');
   assert.equal(D.son.gecerlilik, null);
   assert.equal(D.son.okOzet.yollar_toplam, 3);
-  assert.ok(!/abc123/.test(JSON.stringify(D.son)), 'sonuc maskelenmedi');
+  assert.ok(!JSON.stringify(D.son).includes(NOT_BELIRTECI), 'sonuc maskelenmedi');
   assert.ok(!JSON.stringify(D.son).includes(HATA_PAROLA), 'sonuc maskelenmedi');
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),

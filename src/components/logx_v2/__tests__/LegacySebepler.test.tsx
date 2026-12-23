@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { screen, waitFor } from '@testing-library/react';
+import { sahteSir } from '@/test/sahteSir';
 import { render } from '@/test/test-utils';
 import {
   aktarimSorunlari,
@@ -387,7 +388,12 @@ describe('FailedStep ve DownloadStep yuvaları', () => {
   });
 
   it('LC5 DownloadStep: eksik arşiv "hazır" diye SUNULMAZ; uyarı indirme düğmesinden önce', () => {
-    const indirme = { token: 't1', filename: 'a.zip', sizeBytes: 10, isFallback: false } as never;
+    const indirme = {
+      token: sahteSir(),
+      filename: 'a.zip',
+      sizeBytes: 10,
+      isFallback: false
+    } as never;
     const { unmount } = render(
       <DownloadStep download={indirme} onRestart={() => {}} eksik={<span>2 dosya yok</span>} />
     );
@@ -432,7 +438,7 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
     log_dir_regex: 'logs?[0-9]*',
     hosts: [{ host: 'H1', status: 'ok', error: '', files: [] }]
   };
-  const indirme = { token: 't1', filename: 'a.zip', sizeBytes: 10, isFallback: false };
+  const indirme = { token: sahteSir(), filename: 'a.zip', sizeBytes: 10, isFallback: false };
 
   function ac(yanit: Record<string, unknown>) {
     window.history.replaceState({}, '', '/?logxRequest=r1');

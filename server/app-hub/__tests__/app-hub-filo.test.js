@@ -1471,13 +1471,14 @@ test(
     try {
       fs.chmodSync(kok, 0o700);
       const pf = path.join(kok, 'p.c1');
-      fs.writeFileSync(pf, 'dosyadan-parola', { mode: 0o600 });
+      const parola = sahteSir('dosyadan-');
+      fs.writeFileSync(pf, parola, { mode: 0o600 });
       const r = betikKos({}, { FLEET_SLOT_DIR: kok, FLEET_PASS_FILE: pf });
       assert.equal(r.status, 0, r.stdout);
       assert.ok(
         r.calls
           .split('\n')
-          .includes('login --server=https://api.x:6443 --username=u --password=dosyadan-parola'),
+          .includes(`login --server=https://api.x:6443 --username=u --password=${parola}`),
         r.calls
       );
       assert.equal(fs.existsSync(pf), false, 'parola dosyasi okunduktan sonra silinmedi');

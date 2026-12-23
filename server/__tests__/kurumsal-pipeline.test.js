@@ -30,9 +30,9 @@ const derlemeBolumu = (metin) => {
   return i < 0 || j < 0 ? '' : metin.slice(i, k + 1);
 };
 
-// Kurumsal standart_pipeline kutuphanesinin Node izin listesinden (StandardPipelineUtilities.groovy,
-// 2026-11-17 okundu) bu repoda kullanilabilenler. 22.20.0 listede YOK.
-const NODE_IZINLI = ['22.23.5', '24.22.3', '26.13.1'];
+// Kurumun pipeline'inda bulunan Node surumleri (2026-12-23). Listede olmayan surumle is baslamadan duser: buraya
+// yalniz kurumda DENENMIS surum yazilir, upstream'de yeni surum cikmasi yetmez.
+const NODE_IZINLI = ['22.23.4', '24.22.1', '26.12.1'];
 const PAKET_KOKU = 'build/BMWPORTAL';
 // Groovy YALNIZ install + tek giris noktasini cagirir (kurumsal is #46, 2026-11-18): groovy her dala ayni
 // anda uygulanir; yeni bir npm betigi cagirirsa o betigi tasimayan dal "Missing script" ile kirilir.
@@ -68,6 +68,9 @@ function denetle(metin, { betikler, paketKaynak }, deployment = 'BMWPORTAL-D') {
   const node = g.node;
   if (!NODE_IZINLI.includes(node)) {
     h.push(`Node ${node} kurumsal izin listesinde degil`);
+  }
+  if (/,\s*,/.test(yorumsuz(metin))) {
+    h.push('cift virgul: groovy derlenmez');
   }
   // Kutuphane (generateSuitableLabel) Linux ajanini yalniz npm + YALNIZ nodejs aracinda secer.
   if ((araclar.match(/\w+:/g) || []).length !== 1) {
@@ -187,10 +190,11 @@ test('KJ3 bekcinin kendisi kor degil: her bozulma ayri yakalanir', () => {
   const asil = oku(GROOVY);
   const b = BAGLAM();
   const bozuk = [
-    ['izin disi Node', asil.replace('nodejs: "22.23.5"', 'nodejs: "22.20.0"'), /izin listesinde/],
+    ['izin disi Node', asil.replace(/nodejs: "[^"]+"/, 'nodejs: "22.23.5"'), /izin listesinde/],
+    ['cift virgul', asil.replace('type: "npm",', 'type: "npm",,'), /cift virgul/],
     [
       'ek arac (Linux ajani kaybolur)',
-      asil.replace('tools: [nodejs: "22.23.5"]', 'tools: [nodejs: "22.23.5", jdk: \'OPEN8\']'),
+      asil.replace(/(tools: \[nodejs: "[^"]+")\]/, "$1, jdk: 'OPEN8']"),
       /yalniz nodejs/
     ],
     [
@@ -333,7 +337,7 @@ test('KJ6 calistir(): ilk dusen adimda durur, adimi ve cikis kodunu soyler; heps
 
 test('KJ7 groovy ayristiricisi: Node, komutlar, sikistirma; yorumdaki komut sayilmaz', () => {
   const g = ayristir(oku(GROOVY));
-  assert.equal(g.node, '22.23.5');
+  assert.match(g.node, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(g.komutlar, BEKLENEN_KOMUTLAR);
   assert.deepEqual(g.sikistir, { from: PAKET_KOKU, to: 'BMWPORTAL/BMWPORTAL.war' });
   assert.deepEqual(

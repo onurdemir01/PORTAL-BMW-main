@@ -19,6 +19,7 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { sirAyari } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 const path = require('node:path');
 
@@ -66,7 +67,7 @@ before(async () => {
   });
   await new Promise((ok) => awx.listen(0, '127.0.0.1', ok));
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
-  process.env.AWX_1_TOKEN = 'logx-test-token';
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
   process.env.AWX_1_NAME = 'awx-logx-test';
 });
 after(() => awx && awx.close());

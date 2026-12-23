@@ -20,15 +20,14 @@
 
 const { test, beforeEach, after, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
-const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
-process.env.SESSION_STORE = 'memory';
-process.env.LOCAL_USER = 'yereluser';
-process.env.LOCAL_USER_PASS = SAHTE_GUCLU_SIFRE;
-process.env.LOCAL_ADMIN_USER = 'yereladmin';
-process.env.LOCAL_ADMIN_PASS = SAHTE_GUCLU_ADMIN;
+const YEREL = sirAyari('LOCAL_USER_PASS', 'LOCAL_ADMIN_PASS');
+Object.assign(process.env, YEREL, {
+  SESSION_STORE: 'memory',
+  LOCAL_USER: 'yereluser',
+  LOCAL_ADMIN_USER: 'yereladmin'
+});
 
 // DB'ye gidilmesin (rol override / giris kaydi / denetim): hepsi bos doner.
 const db = require('../../db/index.cjs');
@@ -82,7 +81,7 @@ async function giris(body = {}) {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE, ...body })
+    body: JSON.stringify({ username: 'yereluser', password: YEREL.LOCAL_USER_PASS, ...body })
   });
   assert.equal(r.status, 200, `giris basarisiz: ${await r.clone().text()}`);
   const setCookie = r.headers.get('set-cookie') || '';
@@ -275,7 +274,7 @@ test('OM7 suresi dolan cerezle /login calisir', async () => {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: cerez },
-    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE })
+    body: JSON.stringify({ username: 'yereluser', password: YEREL.LOCAL_USER_PASS })
   });
   assert.equal(r.status, 200, 'suresi dolan oturum yeniden girisi engelledi');
   const yeni = (r.headers.get('set-cookie') || '').split(';')[0];

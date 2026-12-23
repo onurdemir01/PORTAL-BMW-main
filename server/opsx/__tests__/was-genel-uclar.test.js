@@ -44,7 +44,8 @@ function handlerKaynagi(src, rota) {
 }
 
 const GIZLI = sahteSir('Gizli');
-const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=${sahteSir()}\nRESULT\tstop\tOK\n`;
+const ATANAN = sahteSir('Atanan');
+const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=${ATANAN}\nRESULT\tstop\tOK\n`;
 
 function sahteDb(dunya) {
   return {
@@ -187,7 +188,7 @@ test('GU1a ss/job-status WAS isi: sahibine 200 ama cikti EKRANDA ve ARSIVDE mask
   const r = await ssJobStatus(d, ALI);
   assert.equal(r.kod, 200, JSON.stringify(r.govde));
   assert.doesNotMatch(r.govde.output, new RegExp(GIZLI), 'WAS ciktisi ekrana maskesiz gitti');
-  assert.doesNotMatch(r.govde.output, /password=abc/);
+  assert.ok(!r.govde.output.includes(ATANAN), 'parola atamasi ekrana maskesiz gitti');
   assert.equal(d.arsiv.length, 1, 'terminal iste arsiv yazilmadi');
   assert.doesNotMatch(d.arsiv[0], new RegExp(GIZLI), 'WAS ciktisi arsive maskesiz yazildi');
   // Platform gecmisten okundu: AWX playbook adi gelmese de maskelenir.

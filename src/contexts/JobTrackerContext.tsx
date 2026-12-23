@@ -71,9 +71,11 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
   // OLMADIGI (Provider hep yasadigi) icin normal useEffect-cleanup deseni islemez,
   // durdurma acikca bu set uzerinden yapilir.
   const stoppedRef = useRef<Set<string>>(new Set());
+  const isNoRef = useRef(0);
 
   const addJob = useCallback((input: AddJobInput): string => {
-    const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    isNoRef.current += 1;
+    const id = `${Date.now()}-${isNoRef.current}`;
     // minimized: true BASTAN — yuzen paneli OTOMATIK ACMAYIZ. Isi tetikleyen sayfa
     // (OpsX/Telnet "done" adimi, Self Service SurveyModal) canli ciktiyi KENDI icinde
     // (bu context'ten okuyarak) inline gosterir; kullanici sayfadan ayrilirsa/modali

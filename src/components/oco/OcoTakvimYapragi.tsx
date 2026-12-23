@@ -29,7 +29,6 @@ import {
   gunlereYay,
   haftaGunleri,
   haftaSonuMu,
-  tarihAnahtari,
   tasmaBol,
   type TakvimOgesi
 } from '@/components/oco/takvimIzgara';

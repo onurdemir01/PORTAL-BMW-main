@@ -8,7 +8,7 @@
 // Portal sunuculara YALNIZ Ansible ile ulasir: okuma = nginx_console_fetch.yml dokumu
 // (/sw'den okunur), yazma = nginx_console_push.yml (www, kilit, yedek, nginx -t, geri alma,
 // reload). Tum filo dokumu 30-40 dk surdugu icin "Yenile" yalniz secili sunuculari gonderir.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -44,17 +44,14 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { DashboardTab, InstancesTab } from './NimTabs';
 import { OrphansTab } from './OrphansTab';
 import { DriftTab } from './DriftTab';
-import { CisTab } from './CisTab';
 import { RateLimitTab } from './RateLimitTab';
 import { RvpSecimTab } from './RvpSecimTab';
-import { YukTestiTab } from './YukTestiTab';
 import { SourceNote, type SourceKey } from './SourceNote';
 import { EskiSunucuNotu, EskiSunucuTemizligi } from './EskiSunucular';
 import type { EskiKaynak } from '@/api/nginxEskiSunucuApi';
 // DENETIM'DEN TASINDI (kullanici, 2026-09-22): "Denetim'deki tum nginx sayfalarini Nginx Hub'a
 // gom." Bilesenler yerinde kaldi (denetim/), yalniz sekme burada. Denetim'de artik nginx sekmesi yok.
 import { NGINX_DENETIM_HELP } from '@/components/DenetimPage';
-import NginxSpaBirlesik from '@/components/nginx_console/NginxSpaBirlesik';
 import { NginxApiEnvanteri } from '@/components/denetim/NginxApiEnvanteri';
 import { NginxEnvanteri } from '@/components/denetim/NginxEnvanteri';
 import { NginxAudit } from '@/components/denetim/NginxAudit';
@@ -74,6 +71,14 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { nginxVeriIsleri } from '@/config/veriIsiEslemesi';
+import { lazyWithRetry } from '@/utils/lazyWithRetry';
+
+// Agir sekmeler sayfayla degil, ilk acilislarinda iner.
+const CisTab = lazyWithRetry(() => import('./CisTab').then((m) => ({ default: m.CisTab })));
+const YukTestiTab = lazyWithRetry(() =>
+  import('./YukTestiTab').then((m) => ({ default: m.YukTestiTab }))
+);
+const NginxSpaBirlesik = lazyWithRetry(() => import('./NginxSpaBirlesik'));
 
 type Tab =
   | 'dashboard'
@@ -546,16 +551,18 @@ export default function NginxConsolePage() {
       )}
       {tab === 'drift' && canSee('tab:nginx:drift') && <DriftTab onOpen={(h) => go('config', h)} />}
       {tab === 'rvpsecim' && canSee('tab:nginx:rvpsecim') && <RvpSecimTab />}
-      {tab === 'cis' && canSee('tab:nginx:cis') && (
-        <CisTab isAdmin={isAdmin} onOpenHost={(h) => go('config', h)} />
-      )}
+      <Suspense fallback={<LoadingLogo compact />}>
+        {tab === 'cis' && canSee('tab:nginx:cis') && (
+          <CisTab isAdmin={isAdmin} onOpenHost={(h) => go('config', h)} />
+        )}
+        {tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && (
+          <YukTestiTab isAdmin={isAdmin} kullaniciAdi={user?.username ?? null} />
+        )}
+        {tab === 'spadiscovery' && spaGorunur && (
+          <NginxSpaBirlesik gorunur={spaGorunur} onOpen={(h) => go('config', h)} />
+        )}
+      </Suspense>
       {tab === 'ratelimit' && canSee('tab:nginx:ratelimit') && <RateLimitTab />}
-      {tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && (
-        <YukTestiTab isAdmin={isAdmin} kullaniciAdi={user?.username ?? null} />
-      )}
-      {tab === 'spadiscovery' && spaGorunur && (
-        <NginxSpaBirlesik gorunur={spaGorunur} onOpen={(h) => go('config', h)} />
-      )}
       {tab === 'api' && canSee('tab:nginx:api') && <NginxApiEnvanteri />}
       {tab === 'envanter' && canSee('tab:nginx:envanter') && <NginxEnvanteri />}
       {tab === 'audit' && canSee('tab:nginx:audit') && <NginxAudit />}

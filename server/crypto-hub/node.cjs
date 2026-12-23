@@ -2325,6 +2325,7 @@ function initCryptoHubNode(router, deps) {
       const r = await db.query(`SELECT ${sut} FROM crypto_hub_node_changes WHERE id = $1`, [id]);
       row = r?.rows?.[0];
     } catch (e) {
+      console.warn('[CryptoHub] node talebi okunamadi:', id, e.message);
       return res
         .status(503)
         .json({ ok: false, message: 'Talep okunamadı, lütfen tekrar deneyin.' });
@@ -2475,6 +2476,7 @@ function initCryptoHubNode(router, deps) {
         ben.username || 'admin'
       ));
     } catch (e) {
+      console.warn('[CryptoHub] Smart kaydi okunamadi:', id, e.message);
       return res.status(503).json({
         ok: false,
         message: 'Smart kaydı okunamadı; talep kapatılmadı. Lütfen tekrar deneyin.'

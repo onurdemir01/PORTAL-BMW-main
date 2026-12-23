@@ -88,15 +88,15 @@ function esit(a, b) {
   );
 }
 
-/** a'da olup b'de olmayan degerler (tekrar sayisiyla). */
-function cokluFark(a, b) {
+/** `liste`de olup `diger`de olmayan degerler (tekrar sayisiyla). */
+function cokluFark(liste, diger) {
   const sayac = new Map();
-  for (const v of b) {
+  for (const v of diger) {
     const k = JSON.stringify(v);
     sayac.set(k, (sayac.get(k) || 0) + 1);
   }
   const fark = [];
-  for (const v of a) {
+  for (const v of liste) {
     const k = JSON.stringify(v);
     const n = sayac.get(k) || 0;
     if (n > 0) {

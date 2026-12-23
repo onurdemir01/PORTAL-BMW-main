@@ -1,16 +1,11 @@
-// server/__tests__/node-version-readiness.test.js — Node surumu hazirligi.
+// server/__tests__/node-version-readiness.test.js — Node surumu her yerde ayni.
 //
-// Prod Node 20.20.2 kosuyor ve `npm ci` dokuz pakette EBADENGINE uyariyor. Uyarilarin
-// cogu gurultudur (vitest, jsdom... yalnizca gelistirici makinesinde
-// kosar) — AMA biri degil:
+// Surum kurumsal is tanimindan (deploy/jenkins/DVL_*.groovy) gelir: derleme orada, kurumun listesindeki bir surumle
+// kosar. Digerleri ona baglidir; biri ayrisirsa kod baska bir Node'da sinanir, baskasinda calisir.
 //
-//   tedious (>=22) — MSSQL SURUCUSU. `mssql` uzerinden gelir ve portal HER DB
-//   cagrisinda onu kullanir. Yani uretimde desteklenmeyen bir Node surumunde
-//   calisan bir veritabani surucusu var.
-//
-// Bu bekci iki seyi kilitler: (1) on kontrol bu ayrimi OLCUYOR (liste kodda gomulu
-// DEGIL), (2) `engines` projenin GERCEKTEN calistigi en eski surumleri soyler; guvenlik tabani
-// AYRIDIR (acilis uyarisi + telafi korumalari, server/node-guvenlik.cjs).
+//   NV1 is tanimlari, is akislari, `engines`, tipler, dagitim betikleri ve belge ayni surumu soyler
+//   NV2 kilitteki her paket (derleme ve test araclari dahil) o surumu destekler
+//   NV3 on kontrol surumu olcer: eski surumde portali ve uymayan paketleri sayar, bu surumde uyarmaz
 'use strict';
 
 const { test } = require('node:test');
@@ -18,99 +13,74 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const semver = require('semver');
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const oku = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const json = (p) => JSON.parse(oku(p));
 
-test('NV1 `engines` gercek uyumluluk araligi; guvenlik tabani ayri', () => {
-  // 2026-10-23: portalin calistigi makine Node 22.22.2'de kaliyor (yukseltme simdilik yok).
-  // `engines` = projenin derleme dahil GERCEKTEN calistigi en eski surumler (jsdom
-  // `^22.22.2 || ^24.15.0 || >=26.0.0` istiyor). Guvenlik tabani (YAMALI) AYRI: acilista
-  // `[Guvenlik]` uyarisi ve yamasiz surumde telafi korumalari. Ikisini tek alana koymak, calisan
-  // bir makinede her `npm ci`yi EBADENGINE uyarisina gomuyordu.
-  const semver = require('semver');
-  const pkg = JSON.parse(read('package.json'));
-  const range = pkg.engines && pkg.engines.node;
-  assert.ok(range, 'engines.node yok');
-  const tabanlar = new semver.Range(range).set.map(
-    (cs) => semver.minVersion(new semver.Range(cs.map((c) => c.value).join(' '))).version
-  );
-  // (1) TAAHHUT DURUST: her hattin en eski surumu kilitteki HER paketin engines'ini karsilar.
-  // TAM kilit (gelistirme/): derleme ve test araclari da bu Node surumlerinde calismak zorunda.
-  const kilit = JSON.parse(read('gelistirme/package-lock.json')).packages;
-  const karsilamayan = [];
-  for (const [yol, bilgi] of Object.entries(kilit)) {
-    const e = yol && bilgi.engines && bilgi.engines.node;
-    if (!e) {
-      continue;
-    }
-    for (const t of tabanlar) {
-      if (!semver.satisfies(t, e)) {
-        karsilamayan.push(`${t} < ${yol} (${e})`);
-      }
-    }
-  }
+const IS = (ortam) => `deploy/jenkins/${ortam}_JAVASCRIPT_GAR_BMW_PORTAL.groovy`;
+const IS_NODE = /nodejs:\s*"([^"]+)"/g;
+const SURUM = oku(IS('DVL')).match(/nodejs:\s*"([^"]+)"/)[1];
+const ANA = String(semver.major(SURUM));
+
+/** Metindeki Node surumleri: "Node 1.2.3", "node-v1.2.3-", "/dist/v1.2.3/", "v1.*". */
+const METIN = /(?:\bNode |node-v|\/dist\/v|\bv)(\d+(?:\.\d+\.\d+)?)(?![\w])/g;
+
+/** Dosyada anilan surumlerden beklenmeyenler; hic surum yoksa o da hatadir. */
+function ayrisan(dosya, desen, beklenen) {
+  const bulunan = [...oku(dosya).matchAll(desen)].map((m) => m[1]);
+  const farkli = bulunan.filter((s) => !beklenen.includes(s));
+  return bulunan.length ? farkli.map((s) => `${dosya}: ${s}`) : [`${dosya}: surum yok`];
+}
+
+test('NV1 Node surumu her yerde kurumsal is tanimindakiyle ayni', () => {
+  const akislar = fs.readdirSync(path.join(ROOT, '.github', 'workflows'));
+  assert.ok(akislar.length > 0);
   assert.deepEqual(
-    karsilamayan,
+    [
+      ...['DVL', 'TST', 'PRD'].flatMap((o) => ayrisan(IS(o), IS_NODE, [SURUM])),
+      ...akislar.flatMap((f) =>
+        ayrisan(`.github/workflows/${f}`, /node-version:\s*'?([^'\s]+)/g, [SURUM])
+      ),
+      ...['deploy/run.sh', 'deploy/setup-rhel.sh', 'README.md'].flatMap((f) =>
+        ayrisan(f, METIN, [SURUM, ANA])
+      )
+    ],
     [],
-    `engines desteklenmeyen surumu vaat ediyor:\n${karsilamayan.join('\n')}`
+    `beklenen ${SURUM}`
   );
-  // (2) Portalin calistigi makine (22.22.2) kapsaniyor.
-  assert.ok(semver.satisfies('22.22.2', range), `engines (${range}) 22.22.2'yi kapsamiyor`);
-  // (3) Her hatta guvenlik tabani, uyumluluk tabaninin ALTINDA olamaz.
-  const { YAMALI } = require('../node-guvenlik.cjs');
-  for (const t of tabanlar) {
-    const ana = semver.major(t);
-    if (YAMALI[ana]) {
-      assert.ok(
-        semver.gte(YAMALI[ana].join('.'), t),
-        `${ana} hattinda guvenlik tabani ${YAMALI[ana].join('.')} < uyumluluk tabani ${t}`
-      );
-    }
+  for (const d of ['', 'gelistirme/']) {
+    assert.equal(json(`${d}package.json`).engines.node, `^${SURUM}`, `${d}package.json`);
+    assert.equal(json(`${d}package-lock.json`).packages[''].engines.node, `^${SURUM}`, `${d}kilit`);
   }
+  const tipler = json('gelistirme/package-lock.json').packages['node_modules/@types/node'].version;
+  assert.equal(String(semver.major(tipler)), ANA, '@types/node ana surumu');
 });
 
-test('NV2 on kontrol uyumsuzlugu OLCUYOR (liste gomulu degil)', () => {
-  const pf = read('scripts/preflight.cjs');
-  assert.match(pf, /package-lock\.json/, 'lock dosyasindan okumuyor — liste elle yazilmis olur');
-  assert.match(pf, /engines/, 'engines araliklari karsilastirilmiyor');
-  assert.match(pf, /semver/, 'aralik karsilastirmasi semver ile yapilmiyor');
-  // Uyumsuz paket ADLARI koda gomulmemeli (bagimliliklar degisince yalan soyler).
-  const code = pf
-    .split('\n')
-    .filter((l) => !/^\s*(\/\/|\*)/.test(l))
-    .join('\n');
-  assert.doesNotMatch(code, /'vitest'/, 'uyumsuz paket adi koda gomulmus');
-  assert.doesNotMatch(code, /'jsdom'/, 'uyumsuz paket adi koda gomulmus');
-});
-
-test('NV3 CALISMA ZAMANI / gelistirme ayrimi yapiliyor', () => {
-  const pf = read('scripts/preflight.cjs');
-  assert.match(pf, /CALISMA ZAMANI/, 'iki kume ayirt edilmiyor — tedious gurultuye karisir');
-  // `tedious` gecisli geldigi icin ADIYLA taninmali; aksi halde "gelistirme"
-  // kovasina duser ve tek gercek uretim riski gozden kacar.
-  assert.match(pf, /RUNTIME_TRANSITIVE/, 'gecisli calisma zamani paketleri taninmiyor');
-  assert.match(pf, /'tedious'/, 'tedious calisma zamani olarak isaretlenmemis');
-});
-
-test('NV4 prod surumu SIMULE edilebiliyor (ajanin surumu prod`u gizlemesin)', () => {
-  const pf = read('scripts/preflight.cjs');
-  assert.match(pf, /PREFLIGHT_NODE_VERSION/, 'surum override`i yok');
-});
-
-test('NV5 simulasyon prod surumunde tedious`u CALISMA ZAMANI olarak raporluyor', () => {
-  // GERCEKTEN KOSULUR — kaynak taramak, ciktinin dogru oldugunu KANITLAMAZ.
-  const out = execFileSync(process.execPath, ['scripts/preflight.cjs'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    env: { ...process.env, PREFLIGHT_NODE_VERSION: '20.20.2' }
-  });
-  const line = out.split('\n').find((l) => /CALISMA ZAMANI/.test(l)) || '';
-  assert.match(line, /tedious/, `tedious calisma zamani kumesinde degil:\n${out.slice(0, 600)}`);
-  // Ve gelistirme paketleri o kumeye SIZMAMALI.
-  assert.doesNotMatch(
-    line.split('|')[0],
-    /vitest|jsdom/,
-    'gelistirme paketleri calisma zamani kumesine karismis — gercek risk gurultuye gomulur'
+test('NV2 kilitteki her paket bu surumu destekler', () => {
+  const paketler = Object.entries(json('gelistirme/package-lock.json').packages);
+  const aralikli = paketler.filter(([, p]) => p.engines?.node);
+  assert.ok(aralikli.length > 100, `kilit okunamadi: ${aralikli.length}`);
+  assert.deepEqual(
+    aralikli.filter(([, p]) => !semver.satisfies(SURUM, p.engines.node)).map(([yol]) => yol),
+    []
   );
+});
+
+test('NV3 on kontrol eski surumde portali ve uymayan paketleri sayar, bu surumde uyarmaz', () => {
+  const kos = (surum) =>
+    execFileSync(process.execPath, ['scripts/preflight.cjs'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, PREFLIGHT_NODE_VERSION: surum }
+    });
+  const eski = kos('20.20.2');
+  assert.match(eski, /Node 20\.20\.2: \d+ paket bu surumu desteklemiyor/);
+  // tedious: MSSQL surucusu, `mssql` uzerinden gelir.
+  for (const ad of ['portal', 'tedious']) {
+    assert.ok(eski.includes(`${ad} (`), `${ad} sayilmadi`);
+  }
+  const bu = kos(SURUM);
+  assert.ok(bu.includes(`${SURUM}: portal ve calisma zamani paketleri destekliyor`), bu);
 });

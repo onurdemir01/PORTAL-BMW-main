@@ -15,7 +15,7 @@ const net = require('node:net');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const { sirAyari, envMetni } = require('./fixtures/sahte-sir.cjs');
 
 const REPO = path.join(__dirname, '..', '..');
 const DOTENV = path.dirname(require.resolve('dotenv/package.json'));
@@ -83,9 +83,10 @@ async function kurulum(t) {
   fs.mkdirSync(deploy, { recursive: true });
   agac(kok, 'a');
   const port = await bosPort();
-  const sir = sahteSir();
+  const ayar = sirAyari('AWX_PASSWORD');
+  const [sir] = Object.values(ayar);
   const env = path.join(kok, '.env.prod');
-  fs.writeFileSync(env, `PORT=${port}\nAWX_PASSWORD=${sir}\n`, { mode: 0o600 });
+  fs.writeFileSync(env, envMetni({ PORT: port, ...ayar }), { mode: 0o600 });
   const betik = (ad, eylem, hedef = 'prod') => {
     const { APP_ENV: _, ...ortam } = process.env;
     const r = spawnSync('bash', [path.join(kok, 'deploy', ad), hedef, ...(eylem ? [eylem] : [])], {
@@ -125,7 +126,7 @@ test('DA1 ayarlar yuklenemiyorsa restart calisan portali kapatmaz', SECENEK, asy
   assert.ok(!saglam.includes(k.sir));
 
   // Baska ayarin degeri: hicbir anahtarla acilmaz.
-  fs.writeFileSync(k.env, saglam.replace('AWX_PASSWORD=', 'LDAP_BIND_PASSWORD='));
+  fs.writeFileSync(k.env, saglam.replace('AWX_PASSWORD', 'LDAP_BIND_PASSWORD'));
   const bozuk = k.betik('run.sh', 'restart');
   assert.equal(bozuk.kod, 1);
   assert.match(
@@ -145,12 +146,12 @@ test('DA1 ayarlar yuklenemiyorsa restart calisan portali kapatmaz', SECENEK, asy
     fs.chmodSync(k.env, 0o600);
   }
   // Ortamlar ayni portu paylasir: bozuk ayarla `start` calisan diger ortami kapatmaz.
-  const qa = sahteSir();
-  fs.writeFileSync(path.join(k.kok, '.env.qa'), `PORT=${k.port}\nAWX_PASSWORD=${qa}\n`);
+  const qa = sirAyari('AWX_PASSWORD');
+  fs.writeFileSync(path.join(k.kok, '.env.qa'), envMetni({ PORT: k.port, ...qa }));
   k.basarili(k.betik('run.sh', 'start', 'qa'));
-  assert.equal((await k.portal()).ozet, ozet(qa));
+  assert.equal((await k.portal()).ozet, ozet(qa.AWX_PASSWORD));
   assert.equal(k.betik('run.sh', 'start').kod, 1, 'bozuk ayarla acildi');
-  assert.equal((await k.portal()).ozet, ozet(qa));
+  assert.equal((await k.portal()).ozet, ozet(qa.AWX_PASSWORD));
 
   fs.writeFileSync(k.env, saglam);
   k.basarili(k.betik('run.sh', 'restart'));
@@ -246,7 +247,10 @@ test('DA3 rollback.sh: onceki surume doner, ayni komut ileri alir', SECENEK, asy
   // Onceki surumun kendi (eski parolali) ayar dosyasi var: gecerli olan calisan surumunkidir.
   const onceki = `${k.kok}.prev-20260101-000000`;
   agac(onceki, 'e');
-  fs.writeFileSync(path.join(onceki, '.env.prod'), `PORT=1\nAWX_PASSWORD=${sahteSir()}\n`);
+  fs.writeFileSync(
+    path.join(onceki, '.env.prod'),
+    envMetni({ PORT: 1, ...sirAyari('AWX_PASSWORD') })
+  );
   k.basarili(k.betik('run.sh', 'sifrele'));
   const once = await k.portal();
   const liste = k.betik('rollback.sh', '--list');

@@ -12,12 +12,12 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 Object.assign(process.env, {
   SMART_API_URL: 'https://smart.example',
   SMART_API_USERNAME: 'u',
-  SMART_API_PASSWORD: sahteSir()
+  ...sirAyari('SMART_API_PASSWORD')
 });
 const db = require('../../db/index.cjs');
 const client = require('../client.cjs');

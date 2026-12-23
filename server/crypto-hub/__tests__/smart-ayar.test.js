@@ -14,11 +14,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./_node_harness.cjs');
 const { CRYPTO_TENANTS, tenantOf } = require('../kiracilar.cjs');
-const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const { K, GOVDE, T, G_EVM, G_BTC, SIR } = H;
 // Her kosuda uretilir (repoda sabit belirtec yok); '+', '/', '=' karakterleri korunur.
-const TOKEN = `CRYPTO+TOKEN/${rastgele(8)}=`;
+const TOKEN = sahteSir('CRYPTO+/=');
 const SABLON = 'KONU: {{ opsx.kiraci }}\nACIKLAMA: {{ opsx.aciklama }}';
 const YORUM = '# KONU: {{ opsx.kiraci }}\n   # ACIKLAMA: x\n';
 const KENDI = { enabled: true, flowKey: 'FLOW_CRYPTO', metadataFields: SABLON };
@@ -656,7 +656,7 @@ test('DY1b denetim AWX baslatmadan once yazilir; satir once sahiplenilir', () =>
     dogrudanAc(h);
     let launchAnindaDenetim = null;
     let launchAnindaDurum = null;
-    let launchAnindaSecret = 'x';
+    let launchAnindaSecret;
     const gercek = h.d.ssLaunches.push.bind(h.d.ssLaunches);
     h.d.ssLaunches.push = (x) => {
       launchAnindaDenetim = aksiyonlar(h).slice();

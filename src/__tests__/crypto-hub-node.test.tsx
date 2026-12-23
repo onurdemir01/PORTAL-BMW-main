@@ -2523,7 +2523,7 @@ describe('U8 Smart Onayı penceresi', () => {
     expect(btn('Kaydet').disabled).toBe(true);
   });
 
-  it('token: anahtarsız sunucuda kapalı; kayıttan sonra alan temizlenir, yeniden gönderilmez', async () => {
+  it('anahtarsız sunucuda token alanı kapalı; kayıttan sonra alan temizlenir, yeniden gönderilmez', async () => {
     await ac(ayar({ sifrelemeVar: false }));
     expect(
       (screen.getByLabelText('Entegrasyon Anahtarı (opsiyonel)') as HTMLInputElement).disabled

@@ -26,9 +26,8 @@ const session = require('express-session');
 
 const bel = require('../oturum-belirteci.cjs');
 const cerez = require('../oturum-cerezi.cjs');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
-const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 const sunucular = [];
 after(() => sunucular.forEach((s) => s.close()));
@@ -236,10 +235,11 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
   const asil = db.query;
   db.query = async () => ({ rows: [], rowCount: 0 });
   const eski = {};
+  const yerel = sirAyari('LOCAL_USER_PASS');
   const env = {
     SESSION_STORE: 'memory',
     LOCAL_USER: 'yereluser',
-    LOCAL_USER_PASS: SAHTE_GUCLU_SIFRE,
+    ...yerel,
     LDAP_URL: undefined,
     SESSION_SECRET: undefined,
     SESSION_COOKIE_NAME: undefined
@@ -260,7 +260,7 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     const g = await fetch(`${url}/api/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE })
+      body: JSON.stringify({ username: 'yereluser', password: yerel.LOCAL_USER_PASS })
     });
     assert.equal(g.status, 200);
     const c = cerezDegeri(g);

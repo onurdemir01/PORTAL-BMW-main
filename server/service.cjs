@@ -8,6 +8,7 @@ const { trustedHeaderUser } = require('./auth/utils.cjs');
 const { originKontrolu } = require('./auth/origin-kontrolu.cjs');
 const { guvenlikBasliklari } = require('./auth/guvenlik-basliklari.cjs');
 const { brotliGovdeReddi } = require('./auth/brotli-govde-reddi.cjs');
+const { govdeDenetle } = require('./util/json-govde.cjs');
 const { nginxRedCevirici } = require('./util/nginx-red.cjs');
 const { kimlikMaskele } = require('./log.cjs');
 
@@ -126,7 +127,7 @@ function createApp() {
   app.use(guvenlikBasliklari());
 
   // common middlewares
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '2mb', verify: govdeDenetle }));
 
   // L-02: CORS — production'da acik CORS_ORIGIN yoksa tarayici capraz kokene kapatilir
   const allowedOrigin =

@@ -29,7 +29,7 @@ const NODE = process.execPath;
 const ADIMLAR = [
   // Derleme araclari (vite vb.) gelistirme/ agacindan; kokteki `npm install` yalniz calisma zamani.
   { ad: 'derleme araclari', komut: NODE, argumanlar: ['scripts/kur.cjs'] },
-  // CI'in gercek testlerle urettigi kapsam raporu -> coverage/lcov.info (bayatsa Sonar kosusu duser).
+  // CI'in gercek testlerle urettigi kapsam raporu -> coverage/lcov.info (rapordan sonra degisen dosya atlanir).
   // Testler burada kosmaz: kutuphane npm komutlarini tek bir 15 dk zaman asimi icinde kosturur.
   { ad: 'kapsam raporu', komut: NODE, argumanlar: ['scripts/kapsam-yayinla.cjs', '--kurumsal'] },
   { ad: 'arayuz derlemesi', komut: 'npm', argumanlar: ['run', '-s', 'build'] },

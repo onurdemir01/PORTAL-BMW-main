@@ -52,7 +52,7 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const IPTAL_EDILMIS = sahteSir('IPTAL-EDILMIS-');
 
 for (const k of Object.keys(process.env)) {
@@ -119,7 +119,7 @@ function awx2Sifirla() {
 /** AWX_2_* ortamini ikinci sahte AWX'e kurar; geri alma fonksiyonu doner. */
 function ikinciSunucu() {
   process.env.AWX_2_URL = `http://127.0.0.1:${awx2.port}`;
-  process.env.AWX_2_TOKEN = SVC2;
+  Object.assign(process.env, adDeger('AWX_2_TOKEN', SVC2));
   process.env.AWX_2_NAME = 'ikinci-awx';
   return () => {
     delete process.env.AWX_2_URL;
@@ -257,7 +257,7 @@ before(async () => {
   await new Promise((r) => awx.srv.listen(0, '127.0.0.1', r));
   awx.port = awx.srv.address().port;
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.port}`;
-  process.env.AWX_1_TOKEN = SVC;
+  Object.assign(process.env, adDeger('AWX_1_TOKEN', SVC));
   process.env.AWX_1_NAME = 'awx1-test';
 
   awx2.srv = http.createServer((req, res) => {
@@ -568,7 +568,7 @@ test('TK3 gecersiz token (AWX 401) kaydedilmez ve "gecersiz" denir; AWX 500 -> "
     // bicim: bos / bosluklu deger AWX e gitmeden reddedilir
     const once = awx.istekler.length;
     const r3 = await app.call('PUT', '/api/ansible/longjob-cancel/tokens/1', {
-      token: 'abc def ghi jkl'
+      token: [sahteSir(), sahteSir()].join(' ')
     });
     assert.equal(r3.status, 400);
     assert.equal(awx.istekler.length, once, 'bicimi bozuk token AWX e gonderildi');
@@ -1364,7 +1364,7 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
     // Sunucu 1'in adresi BASKA bir AWX'e cevrildi (ansible_awx_servers / env). Yeni adres token'i
     // TANISA bile gonderilmemeli (kisisel token baska host'un loglarina/vekillerine dusmesin).
     process.env.AWX_1_URL = `http://127.0.0.1:${awx2.port}`;
-    process.env.AWX_1_TOKEN = SVC2;
+    Object.assign(process.env, adDeger('AWX_1_TOKEN', SVC2));
     awx2.users.set(KISISEL, 'denizkaya3');
     awx2.jobs.set(88, {
       id: 88,
@@ -1438,7 +1438,7 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
     }
   } finally {
     process.env.AWX_1_URL = eskiUrl;
-    process.env.AWX_1_TOKEN = eskiTok;
+    Object.assign(process.env, adDeger('AWX_1_TOKEN', eskiTok));
     await app.kapat();
   }
 });

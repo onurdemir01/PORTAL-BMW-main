@@ -18,7 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const tls = require('node:tls');
 
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const ldap = require('../ldap.cjs');
 
 const KOK = 'DC=ornek,DC=invalid';
@@ -127,7 +127,11 @@ async function dizinAc(
   { kayit = TAM_KAYIT, ip = [127, 0, 0, 1], guven = true, adKodu, kopar } = {}
 ) {
   const { key, cert } = sertifika(ip);
-  const parolalar = { [SERVIS]: sahteSir('svc'), [KISI]: sahteSir('kisi') };
+  const servisAyari = sirAyari('LDAP_BIND_PASSWORD');
+  const beklenen = new Map([
+    [SERVIS, Object.values(servisAyari)[0]],
+    [KISI, sahteSir('kisi')]
+  ]);
   const olaylar = [];
   const soketler = [];
   const bind = (soket, yanitla, govde) => {
@@ -138,7 +142,7 @@ async function dizinAc(
       return;
     }
     let kod = dn === KISI ? adKodu : undefined;
-    if (verilen !== parolalar[dn]) {
+    if (verilen !== beklenen.get(dn)) {
       kod = '52e';
     }
     yanitla(
@@ -183,7 +187,7 @@ async function dizinAc(
     LDAP_URL: `ldaps://127.0.0.1:${sunucu.address().port}`,
     LDAP_BASE_DN: KOK,
     LDAP_BIND_DN: SERVIS,
-    LDAP_BIND_PASSWORD: parolalar[SERVIS],
+    ...servisAyari,
     LDAP_CA_CERT_PATH: guven ? ca : undefined,
     LDAP_REJECT_UNAUTHORIZED: undefined,
     LDAP_ADMIN_GROUP: undefined,
@@ -214,7 +218,7 @@ async function dizinAc(
   return {
     olaylar,
     soketler,
-    giris: (parola = parolalar[KISI]) => ldap.authenticateLdap('ali.veli', parola)
+    giris: (parola = beklenen.get(KISI)) => ldap.authenticateLdap('ali.veli', parola)
   };
 }
 

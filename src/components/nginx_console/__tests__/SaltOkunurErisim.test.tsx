@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { render } from '@/test/test-utils';
 import { InstancesTab } from '@/components/nginx_console/NimTabs';
 import type { NcHost } from '@/api/nginxConsoleApi';
-import { esnek, iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
+import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const HOST = {
   host: 'ORNGXP40',

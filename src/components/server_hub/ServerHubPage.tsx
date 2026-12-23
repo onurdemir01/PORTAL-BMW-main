@@ -50,10 +50,8 @@ import { useNavigate } from 'react-router-dom';
 import KurallarTab from './KurallarTab';
 import TopluAutoStartTab from './TopluAutoStartTab';
 import TopluRestartTab from './TopluRestartTab';
-import EarTemizlikTab from './EarTemizlikTab';
 import KopyaDurumuTab from './KopyaDurumuTab';
 import { useAuth } from '@/contexts/AuthContext';
-import EarEnvanterTab from './EarEnvanterTab';
 import Uygulama360Tab from './Uygulama360Tab';
 import RetirementAnaliziSekmesi from './RetirementAnaliziSekmesi';
 import {
@@ -96,6 +94,11 @@ import {
 } from './autoStartIsi';
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { lazyWithRetry } from '@/utils/lazyWithRetry';
+
+// Agir sekmeler sayfayla degil, ilk acilislarinda iner (sinir: SekmeKabi).
+const EarEnvanterTab = lazyWithRetry(() => import('./EarEnvanterTab'));
+const EarTemizlikTab = lazyWithRetry(() => import('./EarTemizlikTab'));
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -2706,8 +2709,6 @@ function HostsTab({
     return null;
   }
   const s = data.summary;
-  // Kart basliklarinin olculemeyen sebebi (liste kolonu ayni bayraktan, sunucuKolonlari'na verilir).
-  const olcumMetni = olcumSebebi(sema);
 
   return (
     <div className="space-y-4">
@@ -4929,9 +4930,7 @@ export function FindingsTab({
   // Bir satirin sunucu paneli acildi mi: etiket verisi yalniz o zaman indirilir (satir acilimi EarTablo'da).
   const [panelAcildi, setPanelAcildi] = useState(false);
   const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
-  const [retireYuk, setRetireYuk] = useState(false);
   const retireYukle = useCallback(async (fresh = false) => {
-    setRetireYuk(true);
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
       if (r.ok) {
@@ -4941,8 +4940,6 @@ export function FindingsTab({
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setRetireYuk(false);
     }
   }, []);
   const retireGerek = panelAcildi;

@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const AWX = { red: null, istekler: [] };
 const awx = http.createServer((req, res) => {
@@ -76,10 +76,9 @@ before(async () => {
   }
   const url = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_URL = url;
-  process.env.AWX_1_TOKEN = 'test-token';
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN', 'AWX_TOKEN'));
   process.env.AWX_1_NAME = 'Ornek AWX';
   process.env.AWX_URL = url;
-  process.env.AWX_TOKEN = 'test-token';
   runner = require('../runner.cjs');
 });
 after(() => {

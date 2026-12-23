@@ -107,6 +107,10 @@ function formatGlobalError(err, opts = {}) {
 function globalErrorMiddleware(opts = {}) {
   return function bmwGlobalErrorMw(err, req, res, next) {
     const { status, body, correlationId } = formatGlobalError(err, opts);
+    // Govde ayristiricisi okuyamadigi istek govdesini hataya ekler (giris istegi olabilir): loga yazilmaz.
+    if (err?.type && err.body !== undefined) {
+      delete err.body;
+    }
     console.error(`[Server] [${correlationId}] ${req.method} ${req.originalUrl} hata:`, err);
     if (res.headersSent) {
       return next(err);

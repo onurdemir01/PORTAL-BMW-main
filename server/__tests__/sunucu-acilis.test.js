@@ -2,7 +2,7 @@
 // SUNUCU ACILISI (server/index.cjs) — giris noktasi GERCEK bir alt surecte, DB'siz acilir.
 //
 // Giris noktasi `main()`i yuklenir yuklenmez calistirir; onceki bekciler onu yalniz kaynak metni
-// olarak okuyordu (log kurulumu sirasi, telafi korumalari, bellek nabzi). Burada davranisi sinanir:
+// olarak okuyordu (log kurulumu sirasi, bellek nabzi). Burada davranisi sinanir:
 //   SA1 gelistirme acilisi: ortam dosyasi sirasi, kurum ayari uyarilari, /api 404'u JSON, bozuk
 //       JSON govdesi JSON hata (iliski kimligi logda), soket hatasi 400, yakalanmamis red ve
 //       istisna sureci dusurmez;
@@ -25,7 +25,7 @@ const path = require('node:path');
 const net = require('node:net');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
-const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const { sirAyari } = require('./fixtures/sahte-sir.cjs');
 const { sifrele } = require('../util/ortam-sirri.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
@@ -277,22 +277,23 @@ test('SA5 sifreli ayar acilir, acik parola uyarilir; acilamazsa hicbir giris nok
   const dosya = path.join(dizin, 'portal.key');
   const anahtar = crypto.randomBytes(32);
   fs.writeFileSync(dosya, anahtar.toString('base64'), { mode: 0o400 });
-  const [sifreliSir, acikSir] = [sahteSir('A'), sahteSir('B')];
+  const sirlar = sirAyari('SMART_API_PASSWORD', 'SMART_RFF_TOKEN');
+  const [sifrelenen] = Object.keys(sirlar);
   const ayarlar = {
     PORTAL_ANAHTAR_DOSYASI: dosya,
-    SMART_API_PASSWORD: sifrele(anahtar, 'SMART_API_PASSWORD', sifreliSir),
-    SMART_RFF_TOKEN: acikSir
+    ...sirlar,
+    [sifrelenen]: sifrele(anahtar, sifrelenen, sirlar[sifrelenen])
   };
   const env = { NODE_ENV: 'production', LOG_TO_STDOUT: '1' };
   const s = await ac(t, { argv: ['prod'], env, sahte: { dotenv: { '.env.prod': ayarlar } } });
   assert.ok(s.port, s.cikti);
   assert.match(s.cikti, /\[ortam\] 1 sifreli ayar acildi\./);
   assert.match(s.cikti, /\[ortam\] \.env\.prod icinde 1 parola \/ anahtar acik duruyor/);
-  assert.ok(![sifreliSir, acikSir].some((x) => s.cikti.includes(x)), 'acilis parola yaziyor');
+  assert.ok(!Object.values(sirlar).some((x) => s.cikti.includes(x)), 'acilis parola yaziyor');
   await kapat(s);
 
   // Baska ayarin degeri: acilmaz.
-  const bozuk = { ...ayarlar, AWX_PASSWORD: ayarlar.SMART_API_PASSWORD };
+  const bozuk = { ...ayarlar, ...Object.fromEntries([['AWX_PASSWORD', ayarlar[sifrelenen]]]) };
   const kapali = await ac(t, { argv: ['prod'], env, sahte: { dotenv: { '.env.prod': bozuk } } });
   assert.equal(kapali.port, null, 'acilmayan ayarla dinlemeye basladi');
   assert.equal(await kapali.bitti, 1);

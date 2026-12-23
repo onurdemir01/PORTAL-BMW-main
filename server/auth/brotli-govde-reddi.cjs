@@ -1,19 +1,11 @@
 // server/auth/brotli-govde-reddi.cjs — BROTLI ILE SIKISTIRILMIS ISTEK GOVDESI REDDI (2026-10-23).
 //
-// Node.js 2026-10-21 guvenlik yayini: CVE-2026-111497 (High) — Node'un gomulu Brotli cozucusunde
-// sinir disi yazma, uzaktan kod calistirma. Portal'in sunucusunda Node v20.20.2 kosuyor; 20.x
-// 2026-04-30'da omrunu doldurdu ve bu yayinda YAMA ALMADI (yamali surumler: 22.23.4 / 24.22.1 /
-// 26.12.1).
+// CVE-2026-111497 (High): Node'un gomulu Brotli cozucusunde sinir disi yazma, uzaktan kod calistirma.
+// Cozucuye en kolay ulasan yol Express 5'in govde ayristiricisidir (body-parser 2.x): `Content-Encoding: br`
+// gelen govdeyi acar ve express.json() TUM isteklerde, oturum kontrolunden ONCE kosar (service.cjs).
 //
-// Portal'da cozucuye en kolay ulasan yol: Express 5'in govde ayristiricisi (body-parser 2.x)
-// `Content-Encoding: br` gelen govdeyi zlib.createBrotliDecompress() ile ACIYOR — ve
-// express.json() TUM isteklerde, oturum kontrolunden ONCE kosuyor (service.cjs). Yani agdaki
-// herkes, oturum acmadan, herhangi bir POST ucuna hazirlanmis bir Brotli govdesi gonderebilir.
-//
-// Bu ara katman Node yukseltilene kadar o yolu KAPATIR: Content-Encoding'i `br` iceren her istek,
-// govdesi HIC okunmadan 415 ile reddedilir. Tarayicilar ve Portal'in kendi istemcileri istek
-// govdesini sikistirmaz; gzip / deflate etkilenmez (bu yayinda acik yok). Kalici cozum Node
-// yukseltmesidir; yukseltmeden sonra da zarari yok (Brotli govde beklenen bir sey degil).
+// Node 26.12.1'den beri yamali; yol yine de kapali tutulur: tarayicilar ve Portal'in kendi istemcileri istek
+// govdesini sikistirmaz. `br` iceren her istek, govdesi HIC okunmadan 415 alir; gzip / deflate etkilenmez.
 'use strict';
 
 function brotliKodlamasi(baslik) {

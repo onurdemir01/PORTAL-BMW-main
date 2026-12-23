@@ -12,6 +12,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir, sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const http = require('node:http');
 const path = require('node:path');
 
@@ -26,6 +27,7 @@ const SORULAR = [
   },
   { variable: 'gizli_alan', question_name: 'Gizli', type: 'text', required: false, default: 'x' }
 ];
+const SABLON_SIRRI = sahteSir('cokgizli');
 const sablon = (id, ek = {}) => ({
   id,
   name: `Sablon ${id}`,
@@ -36,7 +38,7 @@ const sablon = (id, ek = {}) => ({
   ask_variables_on_launch: true,
   ask_limit_on_launch: true,
   ask_inventory_on_launch: false,
-  extra_vars: 'hedef: ORNAPP01\nvault_password: cokgizli\nadet: 2',
+  extra_vars: `hedef: ORNAPP01\nvault_password: ${SABLON_SIRRI}\nadet: 2`,
   limit: 'WEB01',
   verbosity: 1,
   modified: '2026-11-01T10:00:00Z',
@@ -215,7 +217,7 @@ before(async () => {
     eskiEnv[k] = process.env[k];
   }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
-  process.env.AWX_1_TOKEN = 'test-token';
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
   sessiz.log = console.log;
   sessiz.warn = console.warn;
   console.log = () => {};
@@ -325,7 +327,7 @@ test('SU6 template-detail: eslemeler, gizli degiskenler, son isler, survey hatas
     { name: 'ssh-key', kind: 'ssh' },
     { name: 'vault', kind: 'Vault' }
   ]);
-  assert.ok(!t.extraVars.includes('cokgizli'), 'sir degeri tarayiciya gitti');
+  assert.ok(!t.extraVars.includes(SABLON_SIRRI), 'sir degeri tarayiciya gitti');
   assert.deepEqual(t.hiddenVariables, ['vault_password']);
   assert.deepEqual(t.extraVarsParsed, { hedef: 'ORNAPP01', adet: '2' });
   assert.deepEqual(t.recentJobs, [

@@ -1,8 +1,7 @@
 // server/auth/__tests__/brotli-govde-reddi.test.js — CVE-2026-111497 (Node Brotli cozucusu, RCE) onlemi.
 //
-// Node 2026-10-21 guvenlik yayini; sunucuda Node v20.20.2 (20.x omrunu doldurdu, yama almadi). Express 5
-// govde ayristiricisi `Content-Encoding: br` govdeyi Brotli ile aciyor ve express.json() oturum kontrolunden
-// ONCE kosuyor. Kilitler:
+// Express 5 govde ayristiricisi `Content-Encoding: br` govdeyi Brotli ile aciyor ve express.json() oturum
+// kontrolunden ONCE kosuyor. Kilitler:
 //   BR1 GERCEK createApp: `br` (ve `gzip, br`) govde 415 alir, route HIC calismaz, govde ayristirilmaz
 //   BR2 gzip ve sikistirmasiz govde ESKISI GIBI ayristirilir (davranis degismedi)
 //   BR3 ara katman service.cjs'te express.json'dan ve tum route'lardan ONCE baglaniyor

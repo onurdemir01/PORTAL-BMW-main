@@ -9,7 +9,7 @@
 //   SH5 karttan Bulgular'a geçiş: sekme açık kalsa da hazır süzgeç yeni bir kurulumla uygulanır (key);
 //       gizli sekmede yoklama / kendiliğinden pencere kapıları yerinde (kaynak)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import fs from 'node:fs';
 import path from 'node:path';

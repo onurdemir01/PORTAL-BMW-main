@@ -21,8 +21,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
-const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const SAHTE_FILEX_TEST_TOKEN = sahteSir('filex-test-t');
+const { sirAyari } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const MB = 1024 * 1024;
 
@@ -118,7 +117,7 @@ before(async () => {
   });
   await new Promise((ok) => awx.listen(0, '127.0.0.1', ok));
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
-  process.env.AWX_1_TOKEN = SAHTE_FILEX_TEST_TOKEN;
+  Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
   process.env.AWX_1_NAME = 'awx-filex-test';
 
   // Auth ve gorunurluk: testin konusu degil. Admin oturumu sahiplik sorgusunu (DB) atlar.

@@ -30,7 +30,7 @@
 const http = require('node:http');
 const path = require('node:path');
 const Module = require('node:module');
-const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const { sahteSir, adDeger } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const SERVER = path.join(__dirname, '..', '..', '..');
 const SUNUCU_ID = 1;
@@ -1164,7 +1164,7 @@ sim.baslat = async () => {
   await new Promise((r) => sim.awx.srv.listen(0, '127.0.0.1', r));
   sim.awx.port = sim.awx.srv.address().port;
   process.env.AWX_1_URL = `http://127.0.0.1:${sim.awx.port}`;
-  process.env.AWX_1_TOKEN = TOKEN;
+  Object.assign(process.env, adDeger('AWX_1_TOKEN', TOKEN));
   process.env.AWX_1_NAME = 'awx-sim';
 
   const express = require('express');

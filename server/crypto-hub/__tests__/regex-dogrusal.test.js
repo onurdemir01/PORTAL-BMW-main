@@ -58,7 +58,7 @@ const YAML_UC = [
   'password: \t\n',
   'password:\n',
   'password:',
-  '  token: abc  ',
+  '  host: abc  ',
   'k: a\r',
   'k: a\rb',
   'k: \n x',

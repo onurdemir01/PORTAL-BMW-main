@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
 const express = require('express');
-const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const { sirAyari } = require('./fixtures/sahte-sir.cjs');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
@@ -127,8 +127,9 @@ test('server/splunk client + Express routes', async (t) => {
 
   await assert.rejects(() => splunkClient.search({ product: 'nginx' }), /SPLUNK_BASE_URL/);
 
-  process.env.SPLUNK_BASE_URL = `http://127.0.0.1:${port}`;
-  process.env.SPLUNK_TOKEN = sahteSir('splunk');
+  Object.assign(process.env, sirAyari('SPLUNK_TOKEN'), {
+    SPLUNK_BASE_URL: `http://127.0.0.1:${port}`
+  });
   r = await fetch(`${base}/api/splunk/health`);
   assert.equal((await r.json()).reachable, true);
 

@@ -10,6 +10,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -404,7 +405,7 @@ test('downloads.issueDownloadToken(): token crypto-random 256-bit hex (64 karakt
   const { token, expiresInMinutes } = await downloads.issueDownloadToken({
     requestId: 'r1',
     username: 'user1',
-    sessionToken: 'sess1',
+    sessionToken: sahteSir('oturum'),
     stagedPath: '/sw/BMW_PORTAL/logs/legacy/x.zip',
     filename: 'x.zip',
     sizeBytes: 100,
@@ -420,14 +421,14 @@ test("downloads.issueDownloadToken(): iki ardışık çağrı ASLA aynı token'�
   const a = await downloads.issueDownloadToken({
     requestId: 'r1',
     username: 'u',
-    sessionToken: 's',
+    sessionToken: sahteSir('oturum'),
     stagedPath: '/x',
     filename: 'x.zip'
   });
   const b = await downloads.issueDownloadToken({
     requestId: 'r1',
     username: 'u',
-    sessionToken: 's',
+    sessionToken: sahteSir('oturum'),
     stagedPath: '/x',
     filename: 'x.zip'
   });
@@ -566,12 +567,13 @@ test('requests.expireOldRequests(): hic suresi dolmus istek yoksa UPDATE hic cal
 // ── downloads.cjs cleanupExpiredDownloads() — token-hedefli DELETE (TOCTOU fix) ─
 
 test("downloads.cleanupExpiredDownloads(): SELECT ile gorulen token'lar DELETE...IN(...) ile hedeflenir", async (t) => {
+  const [birinci, ikinci] = [sahteSir('indirme'), sahteSir('indirme')];
   const queryMock = t.mock.method(db, 'query', async (sql) => {
     if (/^SELECT/.test(sql)) {
       return {
         rows: [
-          { token: 'tok1', staged_path: '/staging/x.zip' },
-          { token: 'tok2', staged_path: null }
+          { token: birinci, staged_path: '/staging/x.zip' },
+          { token: ikinci, staged_path: null }
         ]
       };
     }
@@ -585,7 +587,7 @@ test("downloads.cleanupExpiredDownloads(): SELECT ile gorulen token'lar DELETE..
   const deleteCall = queryMock.mock.calls.find((c) => /^DELETE/.test(c.arguments[0]));
   assert.ok(deleteCall, 'DELETE sorgusu calismali');
   assert.match(deleteCall.arguments[0], /token IN \(\$1,\$2\)/);
-  assert.deepEqual(deleteCall.arguments[1], ['tok1', 'tok2']);
+  assert.deepEqual(deleteCall.arguments[1], [birinci, ikinci]);
 });
 
 test('downloads.cleanupExpiredDownloads(): hic suresi dolmus indirme yoksa DELETE hic calismaz', async (t) => {

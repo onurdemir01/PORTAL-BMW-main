@@ -10,6 +10,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -561,10 +562,10 @@ test('CH18: values MASKELI gelir, maskeli metin KAYDEDILEMEZ', () => {
     'image:',
     '  tag: 1.34.4',
     'db:',
-    '  password: COKGIZLI',
+    `  password: ${sahteSir()}`,
     '  jdbcUrl: jdbc:sqlserver://db:1433',
-    'api_key: abc12345',
-    'keystorePassword: xyz',
+    `api_key: ${sahteSir()}`,
+    `keystorePassword: ${sahteSir()}`,
     'sifre_yok: 5',
     'note: parola kelimesi degerde gecmiyor',
     'blok: |'

@@ -28,6 +28,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -48,7 +49,7 @@ const SSH_ATLA = { skip: ATLA.skip || (!VAR('ssh', '-V') && 'ssh istemcisi yok')
 const ROOT_ATLA = {
   skip: ATLA.skip || (process.getuid?.() === 0 && 'root izin hatasi uretemez')
 };
-const PAROLA = `Kosum-Parola-${crypto.randomBytes(6).toString('hex')}`;
+const PAROLA = sahteSir('Kosum-Parola-');
 
 /**
  * Gecici kopya + sahte oc. taramadaSil: tarama surerken cikti dizini silinir (FK2). kalintiBirak: oc, bu isin

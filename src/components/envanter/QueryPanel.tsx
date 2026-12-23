@@ -62,7 +62,6 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
   const [savedQueries, setSavedQueries] = useState<SavedQuery[]>([]);
   const [saveName, setSaveName] = useState('');
   const [saveDesc, setSaveDesc] = useState('');
-  const [filters, setFilters] = useState<Record<string, string>>({});
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
 
@@ -90,7 +89,6 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
     setLoading(true);
     setError(null);
     setResult(null);
-    setFilters({});
     try {
       const r = await inventoryApi.runQuery(sql);
       if (!r.ok) {

@@ -6,6 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const db = require('../../../db/index.cjs');
 const runner = require('../../../ansible/runner.cjs');
@@ -25,7 +26,7 @@ test("issueDownloadToken(): token + filename + staged_path + size logx_v2_downlo
   await downloads.issueDownloadToken({
     requestId: 'req-1',
     username: 'jdoe',
-    sessionToken: 'sess',
+    sessionToken: sahteSir('oturum'),
     stagedPath: '/nfs/legacy/x.zip',
     filename: 'x.zip',
     sizeBytes: 4096,
@@ -51,7 +52,7 @@ test('issueDownloadToken(): bozuk sizeBytes NULL yazılır (nvarchar→bigint 50
   await downloads.issueDownloadToken({
     requestId: 'r',
     username: 'u',
-    sessionToken: 's',
+    sessionToken: sahteSir('oturum'),
     stagedPath: '/x',
     filename: 'x.zip',
     sizeBytes: { junk: true },
