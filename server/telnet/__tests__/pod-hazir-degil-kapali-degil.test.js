@@ -128,6 +128,30 @@ test('T6 "container not found" bir PORT sonucu gibi aciklanmaz', () => {
   );
 });
 
+test('T6b adi cozulemeyen hedef ve calismayan telnet komutu PORT sonucu gibi aciklanmaz', () => {
+  const adsiz = [
+    "telnet: bad address 'yok.example'",
+    'telnet: could not resolve yok.example/443: Name or service not known',
+    'yok.example: Unknown host'
+  ];
+  for (const detail of adsiz) {
+    assert.match(explain({ state: 'error', rc: 1, detail }), /hedef adi cozulemedi/, detail);
+  }
+  // Komut yoksa kabuk 127, calistirilamiyorsa 126 doner; ikisi de port hakkinda bir sey soylemez.
+  for (const rc of [126, 127]) {
+    const hint = explain({ state: 'error', rc, detail: `command terminated with exit code ${rc}` });
+    assert.match(
+      hint,
+      /test imajinda telnet komutu .*port hakkinda bir sey soylenemez/,
+      String(rc)
+    );
+  }
+  assert.equal(
+    explain({ state: 'closed', rc: 1, detail: 'Connection refused' }),
+    'baglanti reddedildi'
+  );
+});
+
 test('T7 basarili baglantida aciklama YOK (gurultu uretme)', () => {
   assert.equal(explain({ state: 'open', rc: 0, detail: 'Connected to 10.0.0.1' }), '');
 });
