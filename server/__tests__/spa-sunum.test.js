@@ -12,6 +12,7 @@
 //   SS7 okunamayan tercih onbelleklenmez; onbellek 500 kullaniciyi asinca bosaltilir.
 //   SS8 surumleme duserse ham index.html gider; dosya surec basina bir kez okunur.
 //   SS9 bulunamayan varlik HTML degil duz 404; uzantisiz derin baglanti SPA'ya, /api ayri.
+//   SS10 satir ici betikler (gercek index.html) yalniz yanita ozel nonce ile calisir; her yanitta yeni deger.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -341,4 +342,33 @@ test('SS9 bulunamayan varlik duz 404; uzantisiz derin baglanti SPA, /api ayri', 
   assert.deepEqual(JSON.parse(r.govde), { ok: true });
   r = await iste(s.port, '/', { method: 'POST' });
   assert.equal(r.status, 404, 'POST SPA fallback aldi');
+});
+
+test('SS10 satir ici betikler yanita ozel nonce tasir', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  sahteler(t);
+  const dist = distKur(t);
+  fs.copyFileSync(path.join(__dirname, '..', '..', 'index.html'), path.join(dist, 'index.html'));
+  const s = await sunucuKur(t, dist);
+  const gorulen = new Set();
+  for (const yol of ['/', '/derin/sayfa']) {
+    const r = await iste(s.port, yol);
+    const [, nonce] = /; script-src 'self' 'nonce-([\w+/]{22}==)'(?:;|$)/.exec(
+      r.headers['content-security-policy']
+    );
+    gorulen.add(nonce);
+    const satirIci = r.govde.match(/<script(?![^>]*\bsrc=)[^>]*>/g);
+    assert.deepEqual(satirIci, Array(2).fill(`<script nonce="${nonce}">`));
+    assert.deepEqual(bootOku(r.govde), { logoUrl: null, kurumAyarHatasi: null });
+  }
+  assert.equal(gorulen.size, 2, 'nonce yeniden kullanildi');
+});
+
+test('SS11 gomulen metindeki $ isaretleri aynen gider', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  const m = sahteler(t);
+  const hata = "dosya yolu $& ve $' okunamadi";
+  m.kurum.mock.mockImplementation(() => ({ veri: {}, hata }));
+  const s = await sunucuKur(t, distKur(t));
+  assert.equal(bootOku((await iste(s.port, '/')).govde).kurumAyarHatasi, hata);
 });

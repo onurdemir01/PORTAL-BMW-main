@@ -308,21 +308,21 @@ function initBranding(app) {
     }
     try {
       const [fav, logo] = await Promise.all([getSlot('favicon'), getSlot('logo')]);
-      const toInfo = (x) =>
+      const toInfo = (slot, x) =>
         x
           ? {
               mime: x.mime,
               sizeBytes: x.buf.length,
               updatedAt: x.updatedAt,
               updatedBy: x.updatedBy,
-              // Onizleme icin data URL — admin ekraninda gosterilir.
-              dataUrl: `data:${x.mime};base64,${x.buf.toString('base64')}`
+              // Onizleme sunum ucundan gelir; gorselin kendisi bu yanita gomulmez.
+              url: `/api/branding/${slot}?v=${x.etag.replaceAll('"', '')}`
             }
           : null;
       res.json({
         ok: true,
-        favicon: toInfo(fav),
-        logo: toInfo(logo),
+        favicon: toInfo('favicon', fav),
+        logo: toInfo('logo', logo),
         limits: {
           favicon: {
             maxBytes: SLOTS.favicon.maxBytes,

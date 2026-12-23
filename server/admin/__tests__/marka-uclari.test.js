@@ -9,7 +9,7 @@
 //   MK3 logo yukleme ve varsayilana donus: meta, logo durumu, 404, denetim kaydi.
 //   MK4 dogrulama: yalniz Admin; bilinmeyen alan; data URL bicimi; izinli turler (SVG / WEBP
 //       degil); bos dosya; boyut ust siniri (413); icerik imzasi turle uyusmali.
-//   MK5 Admin durum ucu: iki alanin bilgisi, onizleme data URL'i, sinirlar.
+//   MK5 Admin durum ucu: iki alanin bilgisi, onizleme adresi (gorsel yanita gomulmez), sinirlar.
 //   MK6 DB yoksa / bozuk kayitta varsayilana duser; yazma hatalari 500.
 //   MK7 acilis isitmasi surumu ve logo durumunu DB'den kurar; DB yoksa varsayilan kalir.
 //   MK8 denetim kaydi yazilamazsa yukleme ve sifirlama yine basarili.
@@ -305,6 +305,11 @@ test('MK5 Admin durum ucu', async (t) => {
   const s = await kur(t);
   const r = await s.iste('/api/admin/branding', { rol: 'Admin' });
   assert.equal(r.status, 200);
+  const { url } = r.json.favicon;
+  assert.match(url, /^\/api\/branding\/favicon\?v=[0-9a-f]{16}$/);
+  const onizleme = await s.iste(url);
+  assert.equal(onizleme.h.get('content-type'), 'image/png');
+  assert.equal(onizleme.h.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.deepEqual(r.json, {
     ok: true,
     favicon: {
@@ -312,7 +317,7 @@ test('MK5 Admin durum ucu', async (t) => {
       sizeBytes: PNG.length,
       updatedAt: 'u1',
       updatedBy: 'ali',
-      dataUrl: veri('image/png', PNG)
+      url
     },
     logo: null,
     limits: {

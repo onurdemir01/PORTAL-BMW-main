@@ -109,12 +109,8 @@ test('G5: bos panel yeni talebi GERCEKTEN ogrenebiliyor', () => {
     !esnek(/if \(userPref === true\) return;/).test(src),
     'daraltilmis panel (rozet) yoklanmiyor'
   );
-  assert.match(
-    src,
-    esnek(/setInterval\(\(\) => \{[\s\S]{0,300}?load\(\);/),
-    'periyodik yoklama yok'
-  );
-  assert.match(src, /addEventListener\(["']visibilitychange["']/, 'sekmeye donunce tazeleme yok');
+  // Yoklama ve sekmeye donunce tazeleme: utils/gorunurkenYokla (davranisi GY1).
+  assert.match(src, /useEffect\(\s*\(\) => gorunurkenYokla\(load,/, 'periyodik yoklama yok');
   // 2) Ayni sekmede acilan talep icin ANLIK kanal olmali (panel Outlet DISINDA
   //    mount edildigi icin gezinmede yenilenmiyor).
   // TIRNAK BAGIMSIZ (bkz. bekci-korlugu-desenleri #2b).

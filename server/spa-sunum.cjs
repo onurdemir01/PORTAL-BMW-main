@@ -13,8 +13,10 @@
 'use strict';
 
 const express = require('express');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { buildCsp, cerceveAtalari } = require('./auth/guvenlik-basliklari.cjs');
 
 // STATIK VARLIKLAR OTURUMDAN ONCE (2026-11-12). express.static'i saran kapi: oturum
 // katmanindan (initAuth) ONCE kayitli oldugu icin YALNIZ duz dosya varliklarini
@@ -220,10 +222,15 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
           }
         }
 
-        html = html.replace(
-          'window.__BMW_BOOT__ = {};',
-          `window.__BMW_BOOT__ = ${escapeForScript(JSON.stringify(boot))};`
-        );
+        // Satir ici betikler yalniz bu yanitin `nonce`iyla calisir (CSP; auth/guvenlik-basliklari.cjs).
+        const nonce = crypto.randomBytes(16).toString('base64');
+        res.setHeader('Content-Security-Policy', buildCsp(cerceveAtalari(), nonce));
+        html = html
+          .replaceAll('<script>', `<script nonce="${nonce}">`)
+          .replace(
+            'window.__BMW_BOOT__ = {};',
+            () => `window.__BMW_BOOT__ = ${escapeForScript(JSON.stringify(boot))};`
+          );
 
         // HTML'in KENDISI onbeleklenmemeli: surum degistiginde kullanicinin
         // yeni adresi gorebilmesi buna bagli. Ustelik artik KULLANICIYA OZEL

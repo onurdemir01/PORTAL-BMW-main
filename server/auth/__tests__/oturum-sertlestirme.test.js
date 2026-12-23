@@ -492,6 +492,11 @@ test('OS8 guvenlik basliklari', async () => {
     PORTAL_HSTS_MAX_AGE: undefined
   });
   assert.equal(v['content-security-policy'], buildCsp("'self'"));
+  assert.match(
+    v['content-security-policy'],
+    /(^|; )script-src 'self'(;|$)/,
+    'satir ici betik acik'
+  );
   assert.equal(v['x-frame-options'], 'SAMEORIGIN');
   assert.equal(v['x-content-type-options'], 'nosniff');
   assert.equal(v['referrer-policy'], 'strict-origin-when-cross-origin');

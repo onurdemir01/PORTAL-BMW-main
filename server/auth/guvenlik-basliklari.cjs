@@ -7,7 +7,8 @@
 // kullaniciya dugmelere bastirabilir (clickjacking) — `__Host-` cerez ve koken kontrolunun
 // (Faz E) kapattigi tehdit modelinin ucuncu ayagi.
 //
-//   * Content-Security-Policy: frame-ancestors 'self'  (+ eski tarayicilar icin
+//   * Content-Security-Policy: yalniz kendi kaynaklari; satir ici betik yalniz index.html'deki, yanita ozel
+//     `nonce` tasiyan iki betiktir (spa-sunum.cjs). frame-ancestors 'self'  (+ eski tarayicilar icin
 //     X-Frame-Options: SAMEORIGIN). Portal kendini cerceveye almaz; baska bir kurumsal
 //     sayfa portali BILEREK gomuyorsa PORTAL_FRAME_ANCESTORS'a kokeni eklenir
 //     (`*` = koruma kapali).
@@ -47,7 +48,6 @@ function cerceveAtalari() {
 const PERMISSIONS_POLICY = 'geolocation=(), microphone=(), camera=(), payment=(), usb=()';
 const CSP_BASE_DIRECTIVES = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -57,8 +57,8 @@ const CSP_BASE_DIRECTIVES = [
   "form-action 'self'"
 ];
 
-function buildCsp(atalar) {
-  const parts = [...CSP_BASE_DIRECTIVES];
+function buildCsp(atalar, nonce) {
+  const parts = [...CSP_BASE_DIRECTIVES, `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}`];
   if (atalar) {
     parts.push(`frame-ancestors ${atalar}`);
   }

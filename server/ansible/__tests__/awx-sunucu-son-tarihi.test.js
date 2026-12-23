@@ -159,11 +159,7 @@ test('SN5 is REDDEDERSE red gecer (hata yutulmaz)', async () => {
 
 test('SN6 recent-jobs HER sunucuyu son tarihe bagliyor', () => {
   const kod = kodOnly(RUNNER_SRC);
-  const d = dilim(
-    kod,
-    "app.get('/api/ansible/awx/recent-jobs'",
-    'res.json({ ok: true, servers: results });'
-  );
+  const d = dilim(kod, 'const kuyruktakiIsler = async () =>', 'return results;');
   assert.match(
     d,
     /servers\.map\(\(server\) =>\s*\n?\s*sonTarihli\(/,
@@ -182,7 +178,7 @@ test('SN7 son tarih ISTEMCININ YOKLAMA ARALIGINDAN kucuk', () => {
   const pano = fs.readFileSync(path.join(ROOT, 'src/components/DashboardPage.tsx'), 'utf8');
   const i = pano.indexOf('.recentJobs()');
   assert.ok(i > 0, 'panoda recentJobs cagrisi bulunamadi');
-  const arayikMetni = pano.slice(i, i + 900).match(/setInterval\(load,\s*([\d_]+)\)/);
+  const arayikMetni = pano.slice(i, i + 900).match(/gorunurkenYokla\(load,\s*([\d_]+)\)/);
   assert.ok(arayikMetni, 'yoklama araligi bulunamadi');
   const aralik = Number(arayikMetni[1].replace(/_/g, ''));
 
@@ -211,11 +207,7 @@ test('SN8 son tarih MEVCUT idle timeoutlardan kucuk (yoksa hic ateslenmez)', () 
 
 test('SN9 yedek sonuc ucun SOZLESMESINE uyar (ekran onu cizebilmeli)', () => {
   const kod = kodOnly(RUNNER_SRC);
-  const d = dilim(
-    kod,
-    'sonTarihli(sunucununIsleri(server)',
-    'res.json({ ok: true, servers: results });'
-  );
+  const d = dilim(kod, 'sonTarihli(sunucununIsleri(server)', 'return results;');
   for (const alan of ['serverId', 'serverName', 'ok', 'jobs', 'error']) {
     assert.match(d, new RegExp(`${alan}\\s*:`), `yedek sonucta ${alan} yok — ekran cizemez`);
   }

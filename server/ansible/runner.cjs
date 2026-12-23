@@ -2929,7 +2929,7 @@ function initAnsibleRunner(app) {
   // kurumun ana AWX sunucularinda su an kuyrukta/calisan (pending|waiting|running) job'lari
   // doner. Sunucu adi kurum ayarindaki `awx.kuyrukSunucuOneki` ile BASLAYANLAR taranir
   // (bosluk / tire / alt cizgi yok sayilir); onek yoksa ya da eslesen yoksa tum sunucular.
-  app.get('/api/ansible/awx/recent-jobs', requireAuth, requireAnsiblePage, async (req, res) => {
+  const kuyruktakiIsler = async () => {
     const all = getServers();
     const onek = awxAdOneki('kuyrukSunucuOneki');
     const targets = onek ? all.filter((s) => awxAdNormal(s.name).startsWith(onek)) : [];
@@ -2993,7 +2993,18 @@ function initAnsibleRunner(app) {
       )
     );
 
-    res.json({ ok: true, servers: results });
+    return results;
+  };
+  // Acik her ana sayfa 15 sn'de bir yoklar ve yanit herkes icin aynidir: 10 sn icindeki istekler tek AWX
+  // sorgusunu paylasir.
+  let kuyruk = { an: 0, isler: null };
+  app.get('/api/ansible/awx/recent-jobs', requireAuth, requireAnsiblePage, async (req, res) => {
+    if (!kuyruk.isler || Date.now() - kuyruk.an > 10_000) {
+      const bu = { an: Date.now(), isler: kuyruktakiIsler() };
+      bu.isler.catch(() => (bu.isler = null));
+      kuyruk = bu;
+    }
+    res.json({ ok: true, servers: await kuyruk.isler });
   });
 
   // ── Uzun suren job'lari otomatik iptal (Admin > Ansible Info) ─────────────────────

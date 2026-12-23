@@ -26,6 +26,7 @@ import { AuthContext } from '@/contexts/AuthContext';
 import { useAppData } from '@/contexts/AppContext';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { fmtDateLong } from '@/utils/datetime';
+import { gorunurkenYokla } from '@/utils/gorunurkenYokla';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import AramaKutusu from '@/components/app_hub/AramaKutusu';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
@@ -254,10 +255,10 @@ const DashboardPage: React.FC = () => {
         )
         .catch(() => {});
     void load();
-    const iv = setInterval(load, 25_000);
+    const dur = gorunurkenYokla(load, 25_000);
     return () => {
       alive = false;
-      clearInterval(iv);
+      dur();
     };
   }, []);
 
@@ -287,10 +288,10 @@ const DashboardPage: React.FC = () => {
           setAwxJobsFetchError(e instanceof Error ? e.message : 'İstek başarısız.');
         });
     void load();
-    const iv = setInterval(load, 15_000);
+    const dur = gorunurkenYokla(load, 15_000);
     return () => {
       alive = false;
-      clearInterval(iv);
+      dur();
     };
   }, [visibilityReady, canViewPage]);
 
