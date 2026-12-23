@@ -6,7 +6,7 @@
 // uygulamanın envanterde sunucusu olmadığı için düğme HİÇ açılmıyordu. Eski bekçi
 // (ME9) kaynağa regex ile bakıyordu ve bunu göremedi — bunlar RENDER eder.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, screen, waitFor, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import HostSelectStep from '@/components/logx_v2/steps/legacy/HostSelectStep';
 import AppSearchStep from '@/components/logx_v2/steps/legacy/AppSearchStep';
@@ -390,5 +390,25 @@ describe('JobProgress', () => {
     await waitFor(() =>
       expect(screen.getByTestId('logx-iptal-hata').textContent).toMatch(/AWX 500/)
     );
+  });
+
+  it('J2 durum beş kez ÜST ÜSTE okunamazsa bir kez hata bildirir ve yoklama durur', async () => {
+    vi.useFakeTimers();
+    try {
+      const onDone = vi.fn();
+      const yokla = (n: number) => act(() => vi.advanceTimersByTimeAsync(3000 * n));
+      m.jobStatus.mockRejectedValue(new Error('503'));
+      render(<JobProgress jobId={1} onDone={onDone} />);
+      await yokla(4);
+      m.jobStatus.mockResolvedValueOnce({ status: 'running', elapsedSec: 12 }); // sayaç sıfırlanır
+      await yokla(5);
+      expect(onDone).not.toHaveBeenCalled();
+      await yokla(3);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(onDone.mock.calls[0][0]).toMatchObject({ status: 'error', artifacts: null });
+      expect(m.jobStatus).toHaveBeenCalledTimes(10);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

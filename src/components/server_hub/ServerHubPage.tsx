@@ -2709,8 +2709,6 @@ function HostsTab({
     return null;
   }
   const s = data.summary;
-  // Kart basliklarinin olculemeyen sebebi (liste kolonu ayni bayraktan, sunucuKolonlari'na verilir).
-  const olcumMetni = olcumSebebi(sema);
 
   return (
     <div className="space-y-4">
@@ -4932,9 +4930,7 @@ export function FindingsTab({
   // Bir satirin sunucu paneli acildi mi: etiket verisi yalniz o zaman indirilir (satir acilimi EarTablo'da).
   const [panelAcildi, setPanelAcildi] = useState(false);
   const [retire, setRetire] = useState<ShRetireSonuc | null>(null);
-  const [retireYuk, setRetireYuk] = useState(false);
   const retireYukle = useCallback(async (fresh = false) => {
-    setRetireYuk(true);
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
       if (r.ok) {
@@ -4944,8 +4940,6 @@ export function FindingsTab({
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setRetireYuk(false);
     }
   }, []);
   const retireGerek = panelAcildi;

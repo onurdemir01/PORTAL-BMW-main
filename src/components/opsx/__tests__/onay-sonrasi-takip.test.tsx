@@ -18,7 +18,7 @@ const durum = vi.hoisted(() => vi.fn());
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: { smartTicketStatus: durum } }));
 import { useOnaySonrasiTakip } from '../useOnaySonrasiTakip';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
-import { esnek, iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
+import { iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const HIZLI = { ilkMs: 5, aralikMs: 5 };
 

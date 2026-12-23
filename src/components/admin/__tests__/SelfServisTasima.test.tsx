@@ -49,7 +49,7 @@ import {
 } from '../tabs/SelfServisTasimaPencereleri';
 import { servisinIsiMi } from '@/utils/ssBaglar';
 import type { SsTasimaSatiri } from '@/api/ssTasimaApi';
-import { esnek, iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
+import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 function satir(ek: Partial<SsTasimaSatiri>): SsTasimaSatiri {
   return {

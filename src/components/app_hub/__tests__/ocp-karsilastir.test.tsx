@@ -352,14 +352,19 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
 
     render(
       <HikariTablosu
-        h={hikari('*', { connectionTimeout: '30000', idleTimeout: '0', autoCommit: 'false' })}
+        h={hikari('*', {
+          connectionTimeout: '30000',
+          idleTimeout: '0',
+          autoCommit: 'false',
+          minimumIdleLimit: '7'
+        })}
       />
     );
     const tablo = screen.getByTestId('hikari-tablosu');
     expect(tablo).toHaveTextContent('sayı değil');
     expect(tablo).toHaveTextContent('30 sn');
     expect(tablo).toHaveTextContent('sınırsız');
-    expect(tablo).toHaveTextContent('autoCommit=false');
+    expect(tablo).toHaveTextContent('autoCommit=false · minimumIdleLimit=7');
     expect([sureMetni('1800000'), sureMetni('1500'), sureMetni(undefined)]).toEqual([
       '30 dk',
       '1.500 ms',

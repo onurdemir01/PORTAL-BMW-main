@@ -33,7 +33,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 import FieldOverridesModal from '../FieldOverridesModal';
 import { SsErisimBolumu, ssErisimModu, grupEtiketi } from '../SsErisimBolumu';
-import { esnek, iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
+import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const DN = 'CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid';
 const SS = {

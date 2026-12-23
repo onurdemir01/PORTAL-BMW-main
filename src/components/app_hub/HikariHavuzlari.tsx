@@ -103,7 +103,7 @@ const KOLONLAR: { baslik: string; ipucu: string; deger: (p: OcpHikariHavuzu) => 
   {
     baslik: 'Boşta en az',
     ipucu: 'minimum-idle',
-    deger: (p) => sayiMetni(p.ayarlar.minimumIdle ?? p.ayarlar.minimumIdleLimit)
+    deger: (p) => sayiMetni(p.ayarlar.minimumIdle)
   },
   {
     baslik: 'Bağlantı bekleme',
@@ -125,7 +125,6 @@ const KOLONDA = new Set([
   'maximumPoolSize',
   'maximumPoolSizeLimit',
   'minimumIdle',
-  'minimumIdleLimit',
   'connectionTimeout',
   'idleTimeout',
   'maxLifetime'

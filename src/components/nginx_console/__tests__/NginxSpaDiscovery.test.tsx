@@ -1733,9 +1733,6 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
   it('kolon içerikleri: Ağ etiketi, zayıf kanıt, kalıba uymuyor, kapsam dışı nedeni, önceki koşu rozeti', async () => {
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container)).toHaveLength(IKINCI_FIXTURE().length));
-    const ilkSatir = (app: string, k: Kolon) =>
-      hucre(satirOf(container, app), k).querySelector(':scope > span > span:first-child')
-        ?.textContent;
     // Ağ kolonu GERÇEKTEN Ağ hücresini çizer (K15: yerine envanter hücresi bağlanırsa). 2026-12-02: değer
     // Özet ile AYNI sınıf (agSinifi), route TLS (`ag`) DEĞİL: karışık route'lu kar-ui "Internet" (route yedeği).
     // 2026-12-08 (kullanıcı: "Ağ kolonunda sadece Intranet/Internet yazsın başka hiçbir şey yazmasın"): sınıfı

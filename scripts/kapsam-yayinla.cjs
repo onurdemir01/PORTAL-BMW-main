@@ -180,9 +180,11 @@ function kurumsal() {
   );
   if (atlanan.length) {
     console.warn(
-      `[kapsam] ${atlanan.length} dosya rapordan sonra degismis; yanlis satirla eslesmesin diye kapsami atlandi:\n` +
-        `${atlanan.map((f) => `  ${f}`).join('\n')}\n` +
+      [
+        `[kapsam] ${atlanan.length} dosya rapordan sonra degismis; yanlis satirla eslesmesin diye kapsami atlandi:`,
+        ...atlanan.map((f) => `  ${f}`),
         '[kapsam] Tam kapsam icin main\'de "chore(kapsam)" commit\'inden sonraki hali alin.'
+      ].join('\n')
     );
   }
   return 0;

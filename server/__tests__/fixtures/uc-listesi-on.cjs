@@ -26,7 +26,8 @@ RouterProto.use = function use(...argumanlar) {
 };
 
 function birlestir(a, b) {
-  return (a.replace(/\/$/, '') + '/' + String(b).replace(/^\//, '')).replace(/\/+$/, '') || '/';
+  const yol = a.replace(/\/$/, '') + '/' + String(b).replace(/^\//, '');
+  return yol.replace(/(?<!\/)\/+$/, '') || '/';
 }
 
 function gez(r, onek, out, ziyaret) {
