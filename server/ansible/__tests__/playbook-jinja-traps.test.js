@@ -122,10 +122,19 @@ test('TUZAK 2: parola komut satirina, ortama ve gorev metnine yazilmaz; tasiyan 
     []
   );
   const gorevler = kod.flatMap(([f, src]) => src.split(/\n(?=\s*-\s+name:)/).map((g) => [f, g]));
-  const stdinli = gorevler.filter(([, g]) => /stdin:[\s\S]*password/.test(g));
-  assert.ok(stdinli.length >= 8, `parola tasiyan gorev sayisi ${stdinli.length}: denetim kor`);
+  const stdinli = gorevler.filter(([, g]) => /^\s+stdin:/m.test(g));
+  assert.ok(stdinli.length >= 10, `stdin alan gorev sayisi ${stdinli.length}: denetim kor`);
+  // Gorevin sonucu stdin degerini tasiyabilir (ansible-core 2.18 ve oncesi). Uzerinde donen gorevin olayi ogeyi
+  // AWX is kaydina yazar: o da no_log tasir (sira numarasi uzerinde donen tasimaz).
+  const kayitlar = stdinli.map(([f, g]) => [f, /^\s+register:\s*(\w+)/m.exec(g)?.[1]]);
+  const donen = gorevler.filter(([f, g]) =>
+    kayitlar.some(
+      ([kf, ad]) => kf === f && new RegExp(`loop:\\s*"\\{\\{\\s*${ad}\\.results`).test(g)
+    )
+  );
+  assert.ok(donen.length >= 3, `sonuc uzerinde donen gorev sayisi ${donen.length}: denetim kor`);
   assert.deepEqual(
-    stdinli.filter(([, g]) => !/no_log:\s*true/.test(g)).map(([f]) => f),
+    [...stdinli, ...donen].filter(([, g]) => !/no_log:\s*true/.test(g)).map(([f]) => f),
     []
   );
 });

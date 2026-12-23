@@ -261,10 +261,7 @@ test('SG1 kesif: her cluster okunur, tek jump tek ssh turudur', ATLA, () => {
     .filter((i) => i.step === 'WORKLOAD')
     .map((i) => `${i.cluster} ${i.app}`);
   assert.deepEqual(uygulamalar, ['c1 app-1', 'c1 app-2', 'c2 app-1', 'c2 app-2']);
-  assert.equal(
-    argumanlar(SONUC.kesif, 'ssh').filter((a) => a.at(-1).includes('/bin/sh')).length,
-    1
-  );
+  assert.equal(baglantilar(SONUC.kesif).length, 1);
 });
 
 test('SG1 kesif: ulasilamayan jump yalniz kendi cluster`ini dusurur', ATLA, () => {
@@ -324,6 +321,8 @@ for (const ad of ['kesifSahte', 'kesifSahteIkiJump', 'islemSahte', 'islemSahteIk
   });
 }
 
+/** ssh ile gidilen komutlar; Ansible'in `ssh -o ControlPersist` yoklamasi baglanti degildir. */
+const baglantilar = (r) => argumanlar(r, 'ssh').filter((a) => a.at(-1).includes('/bin/sh'));
 /** Runner'in gordugu ortam (son faz). */
 const ortami = (ad, kume) =>
   Object.fromEntries(
@@ -422,7 +421,7 @@ const TASIMA = 'Discovery could not complete because of SSH/transport/shell/runt
 for (const [ad, sebep] of [
   ['delegesiz', /^\(rc=-: could not find job\)$/],
   ['olen', /^\(rc=5: sarmalayici oldu/],
-  ['asili', /^\(rc=-: did not finish in time\)$/]
+  ['asili', /^\(rc=-: (did not finish in time|Timeout exceeded)\)$/]
 ]) {
   test(`SG5 ${ad}: sonucu gelmeyen cluster sebebiyle FAIL olur`, ATLA, () => {
     const k = kesifSonucu(ad);
@@ -497,7 +496,7 @@ test('SG6 parola hicbir kosuda surec listesinde gorunmez', ATLA, () => {
 test('SG7 eksik kopyalanmis paket sunucuya baglanmadan durur, sebep yayinlanir', ATLA, () => {
   for (const ad of ['eskiSarmalayici', 'eskiRunner']) {
     assert.equal(SONUC[ad].kod, 2, ad);
-    assert.deepEqual(argumanlar(SONUC[ad], 'ssh'), [], ad);
+    assert.deepEqual(baglantilar(SONUC[ad]), [], ad);
   }
   const EKSIK = /ScaleX paketi eksik kopyalanmis/;
   assert.match(kesifSonucu('eskiSarmalayici').items[0].detail, EKSIK);
