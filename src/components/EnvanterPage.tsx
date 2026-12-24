@@ -82,6 +82,15 @@ function downloadCsv(columns: string[], rows: Record<string, unknown>[], tableNa
   );
 }
 
+interface Sayfalama {
+  page: number;
+  pages: number;
+  total: number;
+  limit: number;
+  exact: boolean;
+  hasMore: boolean;
+}
+
 const EnvanterPage: React.FC = () => {
   const { user } = useContext(AuthContext);
   const isAdmin = user?.role === 'Admin';
@@ -222,14 +231,9 @@ const EnvanterPage: React.FC = () => {
   // birakti (her aramada tum tabloyu taramak zorunda kaliyordu) ve artik limit+1 satir
   // yoklamasi yapiyor. Dar sonuc kumelerinde sayi yine KESIN; genis olanlarda "200+"
   // gosterilir ve kullanici isterse tam sayiyi hesaplatabilir.
-  const [pagination, setPagination] = useState({
-    page: 1,
-    pages: 1,
-    total: 0,
-    limit: 200,
-    exact: true,
-    hasMore: false
-  });
+  // null: seçili tablo okunmadı ya da okunamadı; sayı ve "Kayıt bulunamadı" yalnız okununca yazılır.
+  const [pagination, setPagination] = useState<Sayfalama | null>(null);
+  const toplam = pagination && `${fmtNumber(pagination.total)}${pagination.exact ? '' : '+'}`;
   const [search, setSearch] = useState('');
 
   // Multi-select column filters — applied immediately when user clicks "Uygula" inside dropdown
@@ -245,6 +249,8 @@ const EnvanterPage: React.FC = () => {
   const [orderDir, setOrderDir] = useState<'ASC' | 'DESC' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [kolonHatasi, setKolonHatasi] = useState<string | null>(null);
+  const [tabloTur, setTabloTur] = useState(0); // kolonlar okunamadıysa "Tekrar dene" baştan okur
   const [dbAvailable, setDbAvailable] = useState<boolean | null>(null);
   const [showColPicker, setShowColPicker] = useState(false);
   const [showQuery, setShowQuery] = useState(false);
@@ -294,8 +300,9 @@ const EnvanterPage: React.FC = () => {
       setSearch('');
       setDebouncedSearch('');
       setRows([]);
-      setPagination({ page: 1, pages: 1, total: 0, limit, exact: true, hasMore: false });
+      setPagination(null);
       setError(null);
+      setKolonHatasi(null);
       setOrderBy(null);
       setOrderDir(null);
 
@@ -309,27 +316,34 @@ const EnvanterPage: React.FC = () => {
         if (!alive()) {
           return;
         }
-        if (r.ok) {
-          const cols = r.columns.map((c) => c.COLUMN_NAME);
-          setAllColumns(cols);
-          // Kolon secimi: once sunucu tercihi (portal_user_preferences), yoksa localStorage.
-          const saved =
-            prefsApi.get(COL_STORAGE_KEY(activeTable)) ??
-            localStorage.getItem(COL_STORAGE_KEY(activeTable));
-          if (saved) {
-            try {
-              const parsed: string[] = JSON.parse(saved);
-              const valid = parsed.filter((c) => cols.includes(c));
-              setVisibleCols(valid.length > 0 ? valid : cols.slice(0, 12));
-            } catch {
-              setVisibleCols(cols.slice(0, 12));
-            }
-          } else {
+        if (!r.ok) {
+          throw new Error(r.message || r.error || 'Sunucu hatası.');
+        }
+        const cols = r.columns.map((c) => c.COLUMN_NAME);
+        setAllColumns(cols);
+        // Kolon secimi: once sunucu tercihi (portal_user_preferences), yoksa localStorage.
+        const saved =
+          prefsApi.get(COL_STORAGE_KEY(activeTable)) ??
+          localStorage.getItem(COL_STORAGE_KEY(activeTable));
+        if (saved) {
+          try {
+            const parsed: string[] = JSON.parse(saved);
+            const valid = parsed.filter((c) => cols.includes(c));
+            setVisibleCols(valid.length > 0 ? valid : cols.slice(0, 12));
+          } catch {
             setVisibleCols(cols.slice(0, 12));
           }
+        } else {
+          setVisibleCols(cols.slice(0, 12));
         }
-      } catch {
-        /* kolonlar alinamazsa da veri istegi gider; hata veri yanitinda gorunur */
+      } catch (e: unknown) {
+        // Veri istegi yine gider; kolonsuz tablo bos gorunurdu, onun yerine sebep yazilir. Onceki
+        // tablonun kolonlari bu tablonun suzgecinde kalmaz.
+        if (alive()) {
+          setAllColumns([]);
+          setVisibleCols([]);
+          setKolonHatasi(e instanceof Error ? e.message : String(e));
+        }
       } finally {
         // Eskiden arama-debounce effect'i kolon sonucundan bagimsiz istek atiyordu; kolon
         // hatasinda da veri hatasi ekranda gorunsun diye hazir isareti her durumda konur.
@@ -338,14 +352,20 @@ const EnvanterPage: React.FC = () => {
         }
       }
     },
-    [activeTable, dbOff]
+    [activeTable, dbOff, tabloTur]
   );
 
+  // Okunamayan istek ayni sayfa ve sayim secimiyle tekrarlanir (son OKUNAN sayfayla degil).
+  const sonIstek = useRef({ sayfa: 1, kesin: false });
+  // Ekrandaki satirlar SIMDIKI secimin mi: ayni secimde sayfa okunamazsa okunan sayfa kalir; tablo,
+  // suzgec ya da siralama degistiyse onceki satirlar yeni secimin altinda gosterilmez.
+  const satirlarGuncel = useRef(false);
   const fetchData = useCallback(
     async (page: number, exactCount = false) => {
       if (dbOff || !activeTable) {
         return;
       }
+      sonIstek.current = { sayfa: page, kesin: exactCount };
       const seq = ++requestSeq.current;
       setLoading(true);
       setError(null);
@@ -364,14 +384,20 @@ const EnvanterPage: React.FC = () => {
           return;
         }
         if (!r.ok) {
-          throw new Error((r as unknown as { error: string }).error || 'Veri alınamadı');
+          throw new Error(r.message || r.error || 'Veri alınamadı.');
         }
         setRows(r.rows);
         setAppliedWhere(r.appliedWhere ?? null);
         setPagination(r.pagination);
+        satirlarGuncel.current = true;
       } catch (e: unknown) {
         if (seq !== requestSeq.current) {
           return;
+        }
+        if (!satirlarGuncel.current) {
+          setRows([]);
+          setPagination(null);
+          setAppliedWhere(null);
         }
         setError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -395,9 +421,22 @@ const EnvanterPage: React.FC = () => {
   // Kolonlar aktif tabloya ait oldugunda TEK effect veri ister; filtre/siralama/limit/
   // geciktirilmis arama degisince fetchData kimligi degisir ve 1. sayfa yeniden istenir.
   const columnsReady = activeTable !== '' && columnsFor === activeTable;
+  const okumaHatasi = error ?? kolonHatasi;
+  let hataBasligi = pagination ? 'Tablo tazelenemedi; liste önceki okumadan' : 'Tablo okunamadı';
+  if (error === null) {
+    hataBasligi = 'Tablonun kolonları okunamadı';
+  }
+  const yenidenOku = (kesin: boolean) => {
+    if (kolonHatasi === null) {
+      void fetchData(sonIstek.current.sayfa, kesin);
+    } else {
+      setTabloTur((n) => n + 1);
+    }
+  };
   useAsyncEffect(
     async (alive) => {
       if (columnsReady && alive()) {
+        satirlarGuncel.current = false;
         await fetchData(1);
       }
     },
@@ -513,7 +552,7 @@ const EnvanterPage: React.FC = () => {
           orderDir: orderDir ?? undefined
         });
         if (!r.ok) {
-          throw new Error('Sunucu hatası.');
+          throw new Error(r.message || r.error || 'Sunucu hatası.');
         }
         allRows = allRows.concat(r.rows);
         more = r.pagination.hasMore;
@@ -540,8 +579,7 @@ const EnvanterPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Envanter</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            TBMWANS veritabanı — {fmtNumber(pagination.total)}
-            {pagination.exact ? '' : '+'} kayıt
+            TBMWANS veritabanı{toplam && ` — ${toplam} kayıt`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -572,7 +610,7 @@ const EnvanterPage: React.FC = () => {
             </button>
           )}
           <button
-            onClick={() => fetchData(pagination.page)}
+            onClick={() => yenidenOku(false)}
             className="flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
           >
             <ArrowPathIcon className="w-4 h-4" />
@@ -583,7 +621,7 @@ const EnvanterPage: React.FC = () => {
             disabled={rows.length === 0 || csvExporting}
             title={
               totalActiveFilters > 0
-                ? `Aktif filtrelerle tüm sonuçları indir (${pagination.total}${pagination.exact ? '' : '+'} kayıt)`
+                ? `Aktif filtrelerle tüm sonuçları indir${toplam ? ` (${toplam} kayıt)` : ''}`
                 : 'Tümünü CSV olarak indir'
             }
             className="flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 disabled:opacity-40 transition-colors"
@@ -594,7 +632,7 @@ const EnvanterPage: React.FC = () => {
               <ArrowDownTrayIcon className="w-4 h-4" />
             )}
             CSV
-            {totalActiveFilters > 0 ? ` (${pagination.total}${pagination.exact ? '' : '+'})` : ''}
+            {totalActiveFilters > 0 && toplam ? ` (${toplam})` : ''}
           </button>
         </div>
       </div>
@@ -884,13 +922,13 @@ const EnvanterPage: React.FC = () => {
 
         <span className="text-xs text-gray-400 ml-auto flex items-center gap-1.5">
           <span>
-            Toplam: {fmtNumber(pagination.total)}
-            {pagination.exact ? '' : '+'} | Sayfa {pagination.page}
-            {pagination.exact ? `/${pagination.pages}` : ''} | {limit} satır/sayfa
+            {pagination &&
+              `Toplam: ${toplam} | Sayfa ${pagination.page}${pagination.exact ? `/${pagination.pages}` : ''} | `}
+            {limit} satır/sayfa
           </span>
           {/* Kesin sayi VARSAYILAN olmaktan cikti ama KAYBOLMADI: istendiginde ayri bir
               COUNT sorgusuyla hesaplanir. */}
-          {!pagination.exact && (
+          {pagination && !pagination.exact && (
             <button
               type="button"
               onClick={() => fetchData(pagination.page, true)}
@@ -977,33 +1015,37 @@ const EnvanterPage: React.FC = () => {
       )}
 
       {/* Error */}
-      {error && (
-        <div className="bg-red-50 border border-red-100 rounded-xl px-4 py-3 text-sm text-red-700">
-          {error}
-          <button onClick={() => fetchData(pagination.page)} className="ml-3 underline">
-            Tekrar dene
-          </button>
+      {okumaHatasi && (
+        <LoadError
+          compact
+          title={hataBasligi}
+          message={okumaHatasi}
+          onRetry={() => yenidenOku(sonIstek.current.kesin)}
+          retrying={loading}
+          testId="envanter-tablo-hatasi"
+        />
+      )}
+
+      {/* Table: okunmadan iskelet, okunamayinca hic cizilmez ("Kayit bulunamadi" yalniz okunan bos tablo icin) */}
+      {kolonHatasi === null && (pagination || error === null) && !dbOff && activeTable && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <DynamicTable
+            table={activeTable}
+            columns={allColumns}
+            rows={rows}
+            visibleCols={visibleCols}
+            multiFilters={multiFilters}
+            onApplyColumnFilter={handleApplyColumnFilter}
+            loading={loading || !pagination}
+            sortBy={orderBy}
+            sortDir={orderDir}
+            onSort={handleSort}
+          />
         </div>
       )}
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <DynamicTable
-          table={activeTable}
-          columns={allColumns}
-          rows={rows}
-          visibleCols={visibleCols}
-          multiFilters={multiFilters}
-          onApplyColumnFilter={handleApplyColumnFilter}
-          loading={loading}
-          sortBy={orderBy}
-          sortDir={orderDir}
-          onSort={handleSort}
-        />
-      </div>
-
       {/* Pagination */}
-      {pagination.pages > 1 && (
+      {pagination && pagination.pages > 1 && (
         <div className="flex items-center justify-center gap-2">
           <button
             onClick={() => fetchData(pagination.page - 1)}

@@ -63,7 +63,11 @@ vi.mock('@/components/envanter/DynamicTable', () => ({
 }));
 vi.mock('@/components/envanter/ColumnPicker', () => ({ default: () => null }));
 vi.mock('@/components/envanter/QueryPanel', () => ({ default: () => null }));
-vi.mock('@/components/envanter/FilterBar', () => ({ FilterBar: () => null }));
+vi.mock('@/components/envanter/FilterBar', () => ({
+  FilterBar: (p: { columns: string[] }) => (
+    <output data-testid="suzgec-kolonlari">{p.columns.join(',')}</output>
+  )
+}));
 vi.mock('@/components/envanter/InventoryRefreshModal', () => ({ default: () => null }));
 vi.mock('@/components/envanter/HistoryPanel', () => ({ default: () => null }));
 
@@ -215,6 +219,85 @@ describe('EnvanterPage okunamayan listeler', () => {
     expect(kutu('yayinlanmis-sorgu-hatasi')).toBeNull();
     expect(screen.getByText('a-satiri')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Taslak' })).toBeNull();
+  });
+});
+
+describe('EnvanterPage okunamayan tablo', () => {
+  const kutu = () => screen.queryByTestId('envanter-tablo-hatasi');
+  const satirlar = () => screen.queryByTestId('satirlar')?.textContent;
+  const bas = async (ad: string | RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name: ad }));
+    await bekle(0);
+  };
+  const sayfali = (page: number, ek: Partial<Res['pagination']> = {}): Res => ({
+    ...yanit(`sayfa-${page}`),
+    pagination: { page, pages: 3, total: 600, limit: 200, exact: true, hasMore: page < 3, ...ek }
+  });
+  const sonIstek = () => m.data.mock.lastCall?.[1];
+
+  it('sayfa okunamazsa okunan sayfa kalir; "Tekrar dene" ISTENEN sayfayi ister', async () => {
+    m.data.mockResolvedValueOnce(sayfali(1));
+    render(<EnvanterPage />);
+    await bekle(1000);
+    m.data.mockResolvedValueOnce({ ok: false, message: 'Zaman aşımı.' });
+    await bas('3');
+    expect(kutu()?.textContent).toMatch(/Tablo tazelenemedi; liste önceki okumadan.*Zaman aşımı\./);
+    expect(satirlar()).toBe('sayfa-1');
+    expect(screen.getByText(/Toplam: 600 \| Sayfa 1\/3/)).toBeTruthy();
+    m.data.mockResolvedValueOnce(sayfali(3));
+    await bas('Tekrar dene');
+    expect(sonIstek()).toMatchObject({ page: 3 });
+    expect(satirlar()).toBe('sayfa-3');
+    expect(kutu()).toBeNull();
+    // Yenile de ekrandaki sayfayi okur.
+    m.data.mockRejectedValueOnce(new Error('ağ yok'));
+    await bas('Yenile');
+    expect(sonIstek()).toMatchObject({ page: 3 });
+    expect(satirlar()).toBe('sayfa-3');
+    // Arama degisti ve okunamadi: onceki aramanin satirlari ve sayisi kalmaz.
+    m.data.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'gb' } });
+    await bekle(1000);
+    expect(kutu()?.textContent).toMatch(/Tablo okunamadı.*ağ yok/);
+    expect(satirlar()).toBeUndefined();
+    expect(screen.queryByText(/600/)).toBeNull();
+    m.data.mockResolvedValueOnce(yanit('aranan'));
+    await bas('Tekrar dene');
+    expect(sonIstek()).toMatchObject({ page: 1, search: 'gb' });
+    expect(satirlar()).toBe('aranan');
+  });
+
+  it('kesin sayi hesaplanamazsa liste kalir; "Tekrar dene" yine sayar, "Yenile" saymaz', async () => {
+    m.data.mockResolvedValueOnce(sayfali(1, { exact: false }));
+    render(<EnvanterPage />);
+    await bekle(1000);
+    m.data.mockRejectedValueOnce(new Error('Zaman aşımı.'));
+    await bas('tam sayıyı hesapla');
+    expect(satirlar()).toBe('sayfa-1');
+    m.data.mockRejectedValueOnce(new Error('Zaman aşımı.'));
+    await bas('Tekrar dene');
+    expect(sonIstek()).toMatchObject({ page: 1, exactCount: true });
+    m.data.mockResolvedValueOnce(sayfali(1, { exact: false }));
+    await bas('Yenile');
+    expect(sonIstek()).toMatchObject({ page: 1, exactCount: false });
+    expect(kutu()).toBeNull();
+  });
+
+  it('kolonlari okunamayan tablo onceki tablonun kolonlariyla suzulmez; tekrar denenince okunur', async () => {
+    render(<EnvanterPage />);
+    await bekle(1000);
+    m.columns.mockResolvedValueOnce({ ok: false, message: 'Şema okunamadı.' });
+    await bas('Middleware');
+    await bekle(1000);
+    expect(kutu()?.textContent).toMatch(/Tablonun kolonları okunamadı.*Şema okunamadı\./);
+    expect(satirlar()).toBeUndefined();
+    await bas(/Gelişmiş Filtre/);
+    expect(screen.queryByTestId('suzgec-kolonlari')).toBeNull();
+    await bas('Tekrar dene');
+    await bekle(1000);
+    expect(kutu()).toBeNull();
+    expect(satirlar()).toBe('Middleware-1');
+    expect(screen.getByTestId('suzgec-kolonlari').textContent).toBe('Middleware_id,ad');
   });
 });
 

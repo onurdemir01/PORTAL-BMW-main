@@ -87,6 +87,9 @@ export interface TableDataResult {
    */
   appliedWhere?: string | null;
   ok: boolean;
+  /** Yalnız reddedilen istekte: sunucunun sebebi. */
+  message?: string;
+  error?: string;
   table: string;
   columns: string[];
   rows: Record<string, unknown>[];
