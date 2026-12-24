@@ -83,7 +83,7 @@ test('AM5 tarama kaydi OKUNAMADIGINDA otomatik tarama YAPILMAZ', () => {
   // taradiktan sonra da okunamayacak, yani otomatik tarama sonsuza kadar tekrarlanir.
   assert.match(
     norm(STEP),
-    esnek(/if \(r\?\.scanUnknown\) return;/),
+    esnek(/if \(r\.scanUnknown\) \{[^{}]*return;\s*\}/),
     'scanUnknown durumunda otomatik tarama durdurulmuyor — okunamayan kayit dongu uretir'
   );
 });

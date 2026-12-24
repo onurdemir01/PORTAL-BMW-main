@@ -1772,11 +1772,11 @@ function AnsibleSection({
   // acilisinda URL slug'ini cozmek icin zaten yukledigi) listesini silip slug'i
   // "bilinmiyor"a dusuruyordu (2026-09-21).
   useEffect(() => {
-    if (loading) {
+    if (loading || listeHatasi !== null) {
       return;
     }
     onItems?.(isAdmin ? items : items.filter((i) => i.enabled));
-  }, [items, isAdmin, onItems, loading]);
+  }, [items, isAdmin, onItems, loading, listeHatasi]);
   // Menuden "Servis Ekle" secilince form acik gelsin
   const [prevSelected, setPrevSelected] = useState(selected);
   if (selected !== prevSelected) {
@@ -2230,36 +2230,37 @@ export default function SelfServicePage() {
   const [groups, setGroups] = useState<SelfServiceGroup[]>([]);
   const [showHelp, setShowHelp] = useState(false);
   // Sol menudeki servis listesi (AnsibleSection yukler, buraya bildirir)
-  const [ssItems, setSsItems] = useState<AnsibleSsItem[]>([]);
+  // null: liste OKUNMADI. Adresteki servis ancak liste okununca "yok" sayılır; okunamazsa adres kalır,
+  // bölümdeki "Tekrar dene" okuyunca servis açılır.
+  const [ssItems, setSsItems] = useState<AnsibleSsItem[] | null>(null);
   const onSsItems = useCallback((list: AnsibleSsItem[]) => setSsItems(list), []);
+  const [adTuru, setAdTuru] = useState(0); // "Tekrar dene" yeni bir tur başlatır
 
   useAsyncEffect(
     async (alive) => {
-      try {
-        setLoading(true);
-        // Menu icin servis listesi de ILK yuklemede beklenir: URL'deki slug ancak liste
-        // gelince cozulur; yoksa sayfa bir an "tumu"ne dusup sonra servise atlardi.
-        const [r, x] = await Promise.all([
-          selfServiceApi.get(),
-          ansibleApi.ssItems().catch(() => ({ items: [] as AnsibleSsItem[] }))
-        ]);
-        if (alive()) {
-          setGroups(r.groups || []);
-        }
-        if (alive()) {
-          setSsItems(isAdmin ? x.items || [] : (x.items || []).filter((i) => i.enabled));
-        }
-      } catch (e: unknown) {
-        if (alive()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive()) {
-          setLoading(false);
-        }
+      setErr('');
+      // Menu icin servis listesi de ILK yuklemede beklenir: URL'deki slug ancak liste
+      // gelince cozulur; yoksa sayfa bir an "tumu"ne dusup sonra servise atlardi.
+      const [adlar, servisler] = await Promise.allSettled([
+        selfServiceApi.get(),
+        ansibleApi.ssItems()
+      ]);
+      if (!alive()) {
+        return;
       }
+      if (adlar.status === 'fulfilled') {
+        setGroups(adlar.value.groups || []);
+      } else {
+        setErr((adlar.reason as Error).message);
+      }
+      // Servis listesinin hatasini AnsibleSection kendi okumasinda gosterir.
+      if (servisler.status === 'fulfilled') {
+        const liste = servisler.value.items || [];
+        setSsItems(isAdmin ? liste : liste.filter((i) => i.enabled));
+      }
+      setLoading(false);
     },
-    [isAdmin]
+    [isAdmin, adTuru]
   );
 
   // 2026-09-21: Admin Merkezi ile AYNI kabuk (kullanici istegi) — solda bolumlu menu, sagda
@@ -2285,7 +2286,7 @@ export default function SelfServicePage() {
     };
     const slugs: Record<string, string> = { ...FIXED_SLUG };
     const usedSlugs = new Set<string>(Object.values(FIXED_SLUG));
-    const ids = [...ssItems]
+    const ids = [...(ssItems ?? [])]
       .sort((a, b) => a.order - b.order)
       .map((i) => {
         entries[`svc:${i.id}`] = {
@@ -2314,10 +2315,10 @@ export default function SelfServicePage() {
       void navigate(TASINAN_SLUG[slug], { replace: true });
       return;
     }
-    if (!loading && slug && !Object.values(SLUG).includes(slug)) {
+    if (ssItems && slug && !Object.values(SLUG).includes(slug)) {
       void navigate('/self-service', { replace: true });
     }
-  }, [loading, slug, SLUG, navigate]);
+  }, [ssItems, slug, SLUG, navigate]);
   const SECTIONS: { title: string; icon: React.ElementType; ids: TopTab[] }[] = [
     {
       title: ansibleGroup?.label || 'Ansible',
@@ -2352,9 +2353,13 @@ export default function SelfServicePage() {
       </div>
 
       {err && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Bölüm adları okunamadı; menüde varsayılan ad görünüyor"
+          message={err}
+          onRetry={() => setAdTuru((n) => n + 1)}
+          testId="otomasyon-bolum-hatasi"
+        />
       )}
 
       <div

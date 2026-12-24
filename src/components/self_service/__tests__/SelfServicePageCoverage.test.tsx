@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SelfServicePage, { ssSlug } from '../../SelfServicePage';
 import DynatracePage from '../../dynatrace/DynatracePage';
@@ -104,6 +104,10 @@ vi.mock('@/api/splunkApi', async () => {
     }
   };
 });
+
+function Konum() {
+  return <output data-testid="konum">{useLocation().pathname}</output>;
+}
 
 describe('SelfServicePage and DynatracePage Coverage', () => {
   beforeEach(() => {
@@ -271,6 +275,51 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
 
     await waitFor(() => expect(ansibleApi.ocoValidate).toHaveBeenCalledWith('22502813'));
+  });
+
+  it('servis listesi okunamazsa adresteki servis "silinmiş" sayılmaz: adres kalır, okununca açılır', async () => {
+    vi.mocked(selfServiceApi.get).mockRejectedValueOnce(new Error('Bölüm tablosu kilitli.'));
+    vi.mocked(ansibleApi.ssItems)
+      .mockRejectedValueOnce(new Error('Veritabanı kapalı.'))
+      .mockRejectedValueOnce(new Error('Veritabanı kapalı.'));
+    render(
+      <MemoryRouter initialEntries={['/self-service/nginx-rvp-operations']}>
+        <Routes>
+          <Route
+            path="/self-service/:slug?"
+            element={
+              <>
+                <SelfServicePage />
+                <Konum />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+    const adHatasi = await screen.findByTestId('otomasyon-bolum-hatasi');
+    expect(adHatasi.textContent).toContain('Bölüm tablosu kilitli.');
+    expect(await screen.findByText(/Veritabanı kapalı\./)).toBeTruthy();
+    expect(screen.getByTestId('konum').textContent).toBe('/self-service/nginx-rvp-operations');
+    // Bölüm adları ayrı okunur: hatası giderken servis listesi de gelir, servis yerinde açılır.
+    fireEvent.click(within(adHatasi).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(screen.queryByTestId('otomasyon-bolum-hatasi')).toBeNull());
+    expect(screen.getByTestId('konum').textContent).toBe('/self-service/nginx-rvp-operations');
+    expect((await screen.findAllByText('Nginx RVP Operations')).length).toBeGreaterThan(0);
+  });
+
+  it('okunan listede olmayan servis adresi genel listeye döner', async () => {
+    render(
+      <MemoryRouter initialEntries={['/self-service/boyle-servis-yok']}>
+        <Routes>
+          <Route path="/self-service/:slug?" element={<Konum />} />
+        </Routes>
+        <Routes>
+          <Route path="/self-service/:slug?" element={<SelfServicePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByTestId('konum').textContent).toBe('/self-service'));
   });
 
   it('servis kaldırma reddedilirse sebep yazılır ve servis ekranda kalır; kabul edilince liste tazelenir', async () => {

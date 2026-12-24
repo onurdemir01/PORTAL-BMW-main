@@ -43,13 +43,26 @@ import DbBackupTab from '@/components/admin/tabs/DbBackupTab';
 import OcoSchedulesPanel from '@/components/admin/tabs/OcoSchedulesPanel';
 import SmartTicketsTab from '@/components/admin/tabs/SmartTicketsTab';
 import LogXErisim from '@/components/admin/tabs/logxv2/LogXErisim';
-import { RequestsSection } from '@/components/admin/tabs/logxv2/LogXBolumleri';
+import {
+  EnvSuffixSection,
+  MaskRulesSection,
+  RequestsSection
+} from '@/components/admin/tabs/logxv2/LogXBolumleri';
+import AuditLogTab from '@/components/admin/tabs/AuditLogTab';
+import DenetimAccessTab from '@/components/admin/tabs/DenetimAccessTab';
+import DenetimPage from '@/components/DenetimPage';
+import EnvanterPage from '@/components/EnvanterPage';
+import LogXv2AdminTab from '@/components/admin/tabs/LogXv2AdminTab';
 import ScaleXAdminTab, { IsGecmisiPanel } from '@/components/admin/tabs/ScaleXAdminTab';
 import OcoSchedulePanel from '@/components/scalex/OcoSchedulePanel';
 import AnsibleConfigTab from '@/components/admin/tabs/AnsibleConfigTab';
 import QueryHelpPanel from '@/components/envanter/QueryHelpPanel';
 import { DriftTab } from '@/components/nginx_console/DriftTab';
 import { CisTab } from '@/components/nginx_console/CisTab';
+import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
+import KosuListesi from '@/components/nginx_console/yukTesti/KosuListesi';
+import ServerHubPage, { FindingsTab } from '@/components/server_hub/ServerHubPage';
+import * as shOnbellek from '@/components/server_hub/shOnbellek';
 
 type Yanit = () => Response | Promise<Response>;
 const json =
@@ -67,6 +80,7 @@ beforeEach(() => {
   kurallar = [];
   nobetciApi.invalidate();
   inventoryApi.invalidateCache();
+  shOnbellek._sifirlaForTest();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (girdi: RequestInfo | URL) => {
@@ -120,12 +134,45 @@ type Senaryo = {
   bosMetni: RegExp;
   /** Ekranin cizilmesi icin gereken baska yanitlar (dusen uc bunlardan ONCE eslesir). */
   digerleri?: [string, Yanit][];
+  /** Sekmesini adresten okuyan sayfalar icin. */
+  adres?: string;
 };
+const ciz = (s: Pick<Senaryo, 'ui' | 'adres'>) =>
+  render(s.ui(), s.adres ? { initialEntries: [s.adres] } : undefined);
 /** LogX erisim ekraninin yonetici bolumleri yalniz kaynak listesi okununca cizilir. */
 const LOGX_YONETICI: [string, Yanit][] = [
   ['/manage/resources', json(200, { ok: true, isAdmin: true, resources: [] })]
 ];
 const yetki = { refreshVisibility: async () => true, canSee: () => true } as never;
+const yonetici = {
+  user: { username: 'u', role: 'Admin' },
+  canSee: () => true,
+  canViewPage: () => true
+} as never;
+/** Sayfa butunuyle cizilir: oturum ve is izleyici gercek saglayicidan gelir. */
+const Sayfa = ({ children }: Readonly<{ children: React.ReactNode }>) => (
+  <AuthContext.Provider value={yonetici}>
+    <JobTrackerProvider>{children}</JobTrackerProvider>
+  </AuthContext.Provider>
+);
+const ENVANTER_TABLO: [string, Yanit][] = [
+  ['/api/inventory/tables', json(200, { ok: true, tables: ['Inventory'] })],
+  ['/api/inventory/columns/', json(200, { ok: true, columns: [{ COLUMN_NAME: 'ad' }] })],
+  ['/api/inventory/health', json(200, { ok: true, mssqlAvailable: true })]
+];
+const BOS_TABLO = {
+  ok: true,
+  rows: [],
+  pagination: { page: 1, pages: 1, total: 0, limit: 200, exact: true, hasMore: false }
+};
+const nginxSekmesi = (sekme: string) => ({
+  ui: () => (
+    <Sayfa>
+      <NginxConsolePage />
+    </Sayfa>
+  ),
+  adres: `/nginx-console?tab=${sekme}`
+});
 const SENARYOLAR: Senaryo[] = [
   {
     ad: 'Admin > Kullanıcılar',
@@ -327,39 +374,234 @@ const SENARYOLAR: Senaryo[] = [
     yokMetni: /Eşleşen sunucu yok/,
     bosYanit: { ok: true, hosts: [], perItem: [], catalog: [], exceptions: [], overrides: [] },
     bosMetni: /Eşleşen sunucu yok/
-  }
-];
-
-/** Hatayi kendi kutusunda gosteren listeler: hata gorunurken "yok" satiri cizilmez. */
-const LISTELER: Pick<Senaryo, 'ad' | 'ui' | 'uc' | 'yokMetni' | 'bosYanit'>[] = [
+  },
+  {
+    ad: 'Nginx Hub > Dashboard',
+    ...nginxSekmesi('dashboard'),
+    uc: '/api/nginx-console/hosts',
+    kutu: 'nc-hosts-hata',
+    yokMetni: /production nginx sunucusu yok|^0$/,
+    bosYanit: { ok: true, hosts: [], consoleDir: '/x', inventoryError: null },
+    bosMetni: /production nginx sunucusu yok/
+  },
+  {
+    ad: 'Nginx Hub > Instances',
+    ...nginxSekmesi('instances'),
+    uc: '/api/nginx-console/hosts',
+    kutu: 'nc-hosts-hata',
+    yokMetni: /Envanterde nginx sunucusu yok|^0$/,
+    bosYanit: { ok: true, hosts: [], consoleDir: '/x', inventoryError: null },
+    bosMetni: /Envanterde nginx sunucusu yok/
+  },
+  {
+    ad: 'Nginx Hub > Konfigürasyon',
+    ...nginxSekmesi('config'),
+    uc: '/api/nginx-console/hosts',
+    kutu: 'nc-konfig-sunucu-hatasi',
+    yokMetni: /^Sunucu yok\.$|^0$/,
+    bosYanit: { ok: true, hosts: [], consoleDir: '/x', inventoryError: null },
+    bosMetni: /^Sunucu yok\.$/
+  },
+  {
+    ad: 'Nginx Hub > Sertifikalar',
+    ...nginxSekmesi('certs'),
+    uc: '/api/nginx-console/certs',
+    kutu: 'nc-certs-hata',
+    yokMetni: /^0 sertifika$|Henüz dokum yok/,
+    bosYanit: { ok: true, hostsScanned: 0, certs: [], summary: { total: 0 } },
+    bosMetni: /^0 sertifika$/
+  },
+  {
+    ad: 'Nginx Hub > Kullanılmayan',
+    ...nginxSekmesi('orphans'),
+    uc: '/api/nginx-console/orphans',
+    kutu: 'nc-orphans-hata',
+    yokMetni: /^0 sunucu$/,
+    bosYanit: { ok: true, hosts: [], summary: { hostsScanned: 0 } },
+    bosMetni: /^0 sunucu$/
+  },
+  {
+    ad: 'Nginx Hub > Yük Testi koşuları',
+    ui: () => <KosuListesi onAc={() => {}} />,
+    uc: '/kosular',
+    kutu: 'kosu-listesi-hatasi',
+    yokMetni: /Henüz yük testi koşusu yok/,
+    bosYanit: { ok: true, kosular: [], dahaVar: false },
+    bosMetni: /Henüz yük testi koşusu yok/
+  },
+  {
+    ad: 'Server Hub > Sunucular',
+    ui: () => (
+      <Sayfa>
+        <ServerHubPage />
+      </Sayfa>
+    ),
+    uc: '/api/server-hub/overview',
+    kutu: 'sunucular-hatasi',
+    yokMetni: /Henüz tarama verisi yok/,
+    bosYanit: { ok: true, hosts: [], latestScan: null },
+    bosMetni: /Henüz tarama verisi yok/
+  },
+  {
+    ad: 'Server Hub > Bulgular',
+    ui: () => (
+      <Sayfa>
+        <FindingsTab />
+      </Sayfa>
+    ),
+    uc: '/api/server-hub/findings',
+    kutu: 'bulgular-hatasi',
+    yokMetni: /Bulgu yok|Kayıt bulunamadı|0 bulgu|doğrulananlar \(0\)/,
+    bosYanit: { ok: true, findings: [], latestScan: null },
+    bosMetni: /Bulgu yok/
+  },
+  {
+    ad: 'Envanter',
+    ui: () => (
+      <Sayfa>
+        <EnvanterPage />
+      </Sayfa>
+    ),
+    uc: '/api/inventory/data/',
+    kutu: 'envanter-tablo-hatasi',
+    yokMetni: /Kayıt bulunamadı|0 kayıt|Toplam: 0/,
+    bosYanit: BOS_TABLO,
+    bosMetni: /Kayıt bulunamadı/,
+    digerleri: ENVANTER_TABLO
+  },
+  {
+    ad: 'Envanter > kolonlar',
+    ui: () => (
+      <Sayfa>
+        <EnvanterPage />
+      </Sayfa>
+    ),
+    uc: '/api/inventory/columns/',
+    kutu: 'envanter-tablo-hatasi',
+    yokMetni: /Kayıt bulunamadı/,
+    bosYanit: { ok: true, columns: [{ COLUMN_NAME: 'ad' }] },
+    bosMetni: /Kayıt bulunamadı/,
+    digerleri: [['/api/inventory/data/', json(200, BOS_TABLO)], ...ENVANTER_TABLO]
+  },
+  {
+    ad: 'Denetim > init script',
+    ui: () => (
+      <Sayfa>
+        <DenetimPage />
+      </Sayfa>
+    ),
+    adres: '/denetim?tab=init',
+    uc: '/api/denetim/init-scripts',
+    kutu: 'script-sapma-hata',
+    yokMetni: /^0 script$/,
+    bosYanit: {
+      ok: true,
+      hosts: 0,
+      scripts: [],
+      hostRows: [],
+      missingColumns: [],
+      roots: ['vhosting']
+    },
+    bosMetni: /^0 script$/
+  },
+  {
+    ad: 'Admin > Denetim Kaydı',
+    ui: () => <AuditLogTab />,
+    uc: '/api/portal-audit?',
+    kutu: 'denetim-kaydi-hatasi',
+    yokMetni: /Kayıt bulunamadı|0 kayıt/,
+    bosYanit: { ok: true, logs: [] },
+    bosMetni: /Kayıt bulunamadı/
+  },
+  {
+    ad: 'Admin > Denetim erişimi',
+    ui: () => <DenetimAccessTab />,
+    uc: '/api/visibility/denetim-access',
+    kutu: 'erisim-listesi-hatasi',
+    yokMetni: /Henüz kimseye açılmamış/,
+    bosYanit: { ok: true, tabs: ['ocp'], grants: [] },
+    bosMetni: /Henüz kimseye açılmamış/
+  },
   {
     ad: 'Admin > zamanlanmış işler',
     ui: () => <OcoSchedulesPanel />,
     uc: '/ss/oco/scheduled/all',
-    yokMetni: /Zamanlanmış iş yok/,
-    bosYanit: { ok: true, items: [], total: 0 }
+    kutu: 'oco-zamanlama-hatasi',
+    yokMetni: /Zamanlanmış iş yok|^0 kayıt$/,
+    bosYanit: { ok: true, items: [], total: 0 },
+    bosMetni: /Zamanlanmış iş yok/
   },
   {
     ad: 'Admin > Smart talepleri',
     ui: () => <SmartTicketsTab />,
     uc: '/ss/smart-tickets/all',
-    yokMetni: /Kayıt bulunamadı/,
-    bosYanit: { ok: true, tickets: [], total: 0, summary: {} }
+    kutu: 'smart-talep-hatasi',
+    yokMetni: /Kayıt bulunamadı|^0$|0 \/ 0/,
+    bosYanit: { ok: true, tickets: [], total: 0, summary: {} },
+    bosMetni: /Kayıt bulunamadı/
   },
   {
     ad: 'Admin > LogX istekleri',
     ui: () => <RequestsSection />,
     uc: '/admin/requests',
-    yokMetni: /Hiç LogX isteği yok/,
-    bosYanit: { ok: true, requests: [] }
+    kutu: 'logx-istek-hatasi',
+    yokMetni: /Hiç LogX isteği yok|^0 kayıt$/,
+    bosYanit: { ok: true, requests: [] },
+    bosMetni: /Hiç LogX isteği yok/
+  },
+  {
+    ad: 'Admin > LogX maskeleme kuralları',
+    ui: () => <MaskRulesSection />,
+    uc: '/admin/mask-rules',
+    kutu: 'maske-kurali-hatasi',
+    yokMetni: /^Kayıt yok\.$|^Ekle$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /^Kayıt yok\.$/
+  },
+  {
+    ad: 'Admin > LogX ortam son ekleri',
+    ui: () => <EnvSuffixSection />,
+    uc: '/admin/env-suffix-map',
+    kutu: 'logx-ortam-eki-hatasi',
+    yokMetni: /^Kayıt yok\.$|^Ekle$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /^Kayıt yok\.$/
+  },
+  {
+    ad: 'Admin > OCP cluster listesi',
+    ui: () => <LogXv2AdminTab />,
+    uc: '/admin/ocp-cluster-index',
+    kutu: 'ocp-cluster-hatasi',
+    yokMetni: /^Kayıt yok\.$|^Ekle$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /^Kayıt yok\.$/,
+    digerleri: [
+      ['/admin/ocp-terminal-host-map', json(200, { ok: true, rows: [] })],
+      ['/admin/ocp-vault-keys', json(200, { ok: true, rows: [] })]
+    ]
   },
   {
     ad: 'Admin > ScaleX iş geçmişi',
     ui: () => <IsGecmisiPanel />,
     uc: '/api/scalex/history',
-    yokMetni: /Henüz ScaleX işlemi yok/,
-    bosYanit: { ok: true, items: [] }
+    kutu: 'scalex-gecmis-hatasi',
+    yokMetni: /Henüz ScaleX işlemi yok|^0 \/ 0$/,
+    bosYanit: { ok: true, items: [] },
+    bosMetni: /Henüz ScaleX işlemi yok/
   },
+  {
+    ad: 'Admin > ScaleX cluster yetenekleri',
+    ui: () => <ScaleXAdminTab />,
+    uc: '/admin/cluster-caps',
+    kutu: 'scalex-yetenek-hatasi',
+    yokMetni: /tarama kaydı yok|taranmış cluster yok/,
+    bosYanit: { ok: true, items: [] },
+    bosMetni: /tarama kaydı yok/
+  }
+];
+
+/** Hatayi kendi kutusunda gosteren listeler: hata gorunurken "yok" satiri cizilmez. */
+const LISTELER: Pick<Senaryo, 'ad' | 'ui' | 'uc' | 'yokMetni' | 'bosYanit'>[] = [
   {
     ad: 'Admin > ScaleX RBAC bulguları',
     ui: () => <ScaleXAdminTab />,
@@ -466,7 +708,7 @@ describe('Suzgec degisince gec gelen eski yanit', () => {
 describe('Liste okunamadiginda ekran "yok" demez', () => {
   it.each(SENARYOLAR)('HY2 $ad: hata + sebep gorunur, bos-durum metni GORUNMEZ', async (s) => {
     fetchKur([[s.uc, HATA('Veritabanına ulaşılamadı.')], ...(s.digerleri ?? [])]);
-    render(s.ui());
+    ciz(s);
     const kutu = await screen.findByTestId(s.kutu);
     expect(kutu.textContent).toMatch(/okunamadı/);
     expect(kutu.textContent).toMatch(/Veritabanına ulaşılamadı\./);
@@ -475,7 +717,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
 
   it.each(SENARYOLAR)('HY3 $ad: "Tekrar dene" yeniden ceker; basarida hata gider', async (s) => {
     fetchKur([[s.uc, HATA('Geçici hata')], ...(s.digerleri ?? [])]);
-    render(s.ui());
+    ciz(s);
     const kutu = await screen.findByTestId(s.kutu);
     const once = cagriSayisi(s.uc);
     const yolda = ertelenen<Response>();
@@ -493,10 +735,10 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
 
   it.each([...SENARYOLAR, ...LISTELER] as Pick<
     Senaryo,
-    'ad' | 'ui' | 'uc' | 'yokMetni' | 'digerleri'
+    'ad' | 'ui' | 'uc' | 'yokMetni' | 'digerleri' | 'adres'
   >[])('HY24 $ad: ilk yanit gelene dek "yok" denmez', async (s) => {
     fetchKur([[s.uc, () => ertelenen<Response>().soz], ...(s.digerleri ?? [])]);
-    render(s.ui());
+    ciz(s);
     await waitFor(() => expect(cagriSayisi(s.uc)).toBeGreaterThan(0));
     expect(screen.queryByText(s.yokMetni)).toBeNull();
   });
@@ -608,10 +850,19 @@ describe('Admin > Ansible: AWX baglantisi', () => {
     expect(screen.getByText('Bağlantı denetleniyor…')).toBeTruthy();
     expect(screen.queryByText('AWX Erişilemiyor')).toBeNull();
     await waitFor(() => expect(cagriSayisi(SAGLIK)).toBe(1));
+    // Reddedilen okuma AWX hakkinda bir sey soylemez; "erisilemiyor" sunucu listesi tasiyan yanitin sozudur.
     cevapla((await json(409, { ok: false, message: 'Yetki yok.' })()) as Response);
-    expect(await screen.findByText('AWX Erişilemiyor')).toBeTruthy();
+    expect(await screen.findByText('AWX durumu okunamadı')).toBeTruthy();
     expect(screen.getByText('Yetki yok.')).toBeTruthy();
     expect(screen.queryByText('Bağlantı denetleniyor…')).toBeNull();
+    const yenile = () => fireEvent.click(screen.getAllByRole('button', { name: 'Yenile' })[0]);
+    fetchKur([[SAGLIK, json(200, { ok: false, servers: [], message: 'AWX yanıt vermedi.' })]]);
+    yenile();
+    expect(await screen.findByText('AWX Erişilemiyor')).toBeTruthy();
+    fetchKur([[SAGLIK, () => Promise.reject(new Error('ağ yok'))]]);
+    yenile();
+    expect(await screen.findByText('AWX durumu okunamadı')).toBeTruthy();
+    expect(screen.getByText('ağ yok')).toBeTruthy();
   });
 
   it('HY21 okunamayan sunucu icin "0 sablon" yazilmaz; sonraki okuma duserse toplam gizlenir', async () => {

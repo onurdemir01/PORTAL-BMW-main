@@ -510,7 +510,8 @@ export function CisTab({
           )}
           <button
             onClick={csv}
-            className="px-2.5 py-1.5 text-xs border rounded-lg"
+            disabled={!data?.hosts?.length}
+            className="px-2.5 py-1.5 text-xs border rounded-lg disabled:opacity-40"
             style={{ borderColor: 'var(--border)' }}
           >
             <ArrowDownTrayIcon className="w-3.5 h-3.5 inline" /> CSV

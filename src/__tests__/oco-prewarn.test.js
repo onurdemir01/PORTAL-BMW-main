@@ -75,5 +75,6 @@ test('OP4: servis basina URL — App rotasi ve slug uretimi', () => {
 
 test('OP5: AnsibleSection mount anindaki bos listeyi ust bilesene bildirmez (slug cozumu bozulmasin)', () => {
   const src = read('src/components/SelfServicePage.tsx');
-  assert.match(src, esnek(/if \(loading\) return;\s*onItems\?\.\(/));
+  // Okunamayan liste de bildirilmez: bos liste "servis silinmis" sayilip adresi degistirirdi.
+  assert.match(src, esnek(/if \(loading \|\| listeHatasi !== null\) return;\s*onItems\?\.\(/));
 });

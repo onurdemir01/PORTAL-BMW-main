@@ -17,6 +17,7 @@ import { SIL_MAX_TOPLU, nginxLoadtestApi, type NlKosu } from '@/api/nginxLoadtes
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDateTime, fmtNumber, fmtRelative } from '@/utils/datetime';
 import { BTN_TEHLIKE, TBL_BTN, smBtn } from '@/components/server_hub/retirementStil';
 import { Cip, TabloIskelet, UyariKutusu, type Kolon } from '@/components/server_hub/RetirementUi';
@@ -312,9 +313,14 @@ export default function KosuListesi({
         </span>
       </div>
       {hata && (
-        <UyariKutusu ton="hata" rol="alert" baslik="Koşular okunamadı">
-          {hata}
-        </UyariKutusu>
+        <LoadError
+          compact
+          title="Koşular okunamadı"
+          message={hata}
+          onRetry={() => void yukle()}
+          retrying={yukleniyor}
+          testId="kosu-listesi-hatasi"
+        />
       )}
       <div
         className="overflow-x-auto rounded-lg border"
@@ -340,20 +346,22 @@ export default function KosuListesi({
             }
           />
           <tbody className="text-[12px]" style={{ color: 'var(--text-primary)' }}>
-            {kosular == null && !hata ? (
-              <tr>
-                <td colSpan={kolonlar.length} className="px-3 py-6">
-                  <div className="skeleton h-16 rounded-lg" aria-busy="true">
-                    <span className="sr-only">Koşular yükleniyor…</span>
-                  </div>
-                </td>
-              </tr>
+            {kosular == null ? (
+              !hata && (
+                <tr>
+                  <td colSpan={kolonlar.length} className="px-3 py-6">
+                    <div className="skeleton h-16 rounded-lg" aria-busy="true">
+                      <span className="sr-only">Koşular yükleniyor…</span>
+                    </div>
+                  </td>
+                </tr>
+              )
             ) : liste.length === 0 ? (
               <TableEmptyRow
                 colSpan={kolonlar.length}
-                title={kosular?.length ? 'Süzgece uyan kayıt yok.' : 'Henüz yük testi koşusu yok.'}
+                title={kosular.length ? 'Süzgece uyan kayıt yok.' : 'Henüz yük testi koşusu yok.'}
                 description={
-                  kosular?.length
+                  kosular.length
                     ? dahaVar
                       ? 'Süzgeci değiştirin ya da daha eski koşuları yükleyin.'
                       : 'Süzgeci değiştirin.'

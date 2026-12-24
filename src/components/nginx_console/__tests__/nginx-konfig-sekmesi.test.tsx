@@ -288,7 +288,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(dugme(/^ORNGXP04/)).toBeTruthy();
     dugmeYok(/^ORNGXP02/);
     fireEvent.change(ara, { target: { value: 'boyle-biri-yok' } });
-    expect(screen.getByText('Sunucu yok.')).toBeTruthy();
+    expect(screen.getByText('Aramaya uyan sunucu yok.')).toBeTruthy();
     fireEvent.change(ara, { target: { value: '' } });
 
     // secim: grup kutusu tumunu secer / birakir; satir kutusu tek tek; Temizle
@@ -314,7 +314,10 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.hosts.mockResolvedValueOnce({ ok: false, message: 'liste ucu 500' });
     render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=config'] });
     expect(await screen.findByText('liste ucu 500')).toBeTruthy();
-    expect(screen.getByText('Sunucu yok.')).toBeTruthy();
+    expect(screen.queryByText('Sunucu yok.')).toBeNull();
+    // Sayisi bilinmeyen filo icin onay "(0 sunucu)" yazmaz.
+    fireEvent.click(dugme('Tüm filo'));
+    expect(screen.getByRole('dialog').textContent).toMatch(/dokumu alınacak ?\. Sunucu başına/);
   });
 
   it('NK1c sunucu listesi ağ hatası ve mesajsız red', async () => {

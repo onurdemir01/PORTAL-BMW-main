@@ -65,6 +65,8 @@ import { EarTablo, type EarGorunum, type EarKolon } from './EarTablo';
 import { useOrtakGorunumler } from './ortakGorunumler';
 import { useSunucuLimiti, LimitNotu, sunucuAdlari, limitAsildi } from './sunucuLimiti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { SekmeKabi, useSekmeGorunur } from './sekmeGorunurlugu';
 import * as shOnbellek from './shOnbellek';
 import KodRehberi from './KodRehberi';
@@ -1795,6 +1797,7 @@ function ReadinessTab() {
       }
       setR(cevap.ok ? cevap : null);
     } catch (e: unknown) {
+      setR(null);
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -2548,23 +2551,22 @@ function HostsTab({
   // Satir acilinca sunucu paneli: etiket verisi yalniz bir panel acilinca iner (Bulgular ile ayni).
   const [panelAcildi, setPanelAcildi] = useState(false);
   const { retire, retireHata, retireYukle } = useRetireEtiketleri(gorunur && panelAcildi);
-  const load = useCallback(async (fresh = false) => {
-    setLoading(true);
-    try {
-      const r = await serverHubApi.overview(fresh);
-      if (r.ok) {
-        setData(r);
-        shOnbellek.yaz('overview', r);
-        setErr('');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (fresh = false) => {
+      setLoading(true);
+      await guncelOku(sonIstek(), serverHubApi.overview(fresh), {
+        yaz: (r) => {
+          setData(r);
+          shOnbellek.yaz('overview', r);
+          setErr('');
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
   useAsyncEffect(async () => {
     if (gorunur && shOnbellek.yas('overview') > shOnbellek.TAZE_MS) {
       await load();
@@ -2674,30 +2676,25 @@ function HostsTab({
     };
   }, [data]);
 
-  if (loading && !data) {
-    return <LoadingLogo compact />;
-  }
-  if (err) {
-    return (
-      <div
-        className="text-sm rounded-xl px-3 py-2 border"
-        style={{
-          color: 'var(--status-danger)',
-          background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)'
-        }}
-      >
-        {err}
-      </div>
-    );
-  }
+  // Tazeleme düşerse eldeki liste silinmez: ekran, listenin önceki okumadan kaldığını yazar.
+  const okumaHatasi = err && (
+    <LoadError
+      compact={!!data}
+      title={data ? 'Sunucular tazelenemedi; liste önceki okumadan' : 'Sunucular okunamadı'}
+      message={err}
+      onRetry={() => void load(true)}
+      retrying={loading}
+      testId="sunucular-hatasi"
+    />
+  );
   if (!data) {
-    return null;
+    return okumaHatasi || <LoadingLogo compact />;
   }
   const s = data.summary;
 
   return (
     <div className="space-y-4">
+      {okumaHatasi}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
           Son tarama: <b>{data.latestScan ? fmtDate(data.latestScan) : '—'}</b>
@@ -4828,10 +4825,10 @@ function PanelAcildi({
   return <>{children}</>;
 }
 
-/** "Elle doğrulananlar" düğmesinin iki hâli (görünüm açık / kapalı). */
+/** "Elle doğrulananlar" düğmesinin iki hâli (görünüm açık / kapalı); `sayi` null: liste okunmadı. */
 function elleDugmesi(
   acik: boolean,
-  sayi: number
+  sayi: number | null
 ): { title: string; metin: string; birim: string; stil: React.CSSProperties } {
   if (acik) {
     return {
@@ -4844,7 +4841,7 @@ function elleDugmesi(
   return {
     title:
       'Elle kontrol edilip "burada bulgu yok" diye kaydedilen bulgular (sayılmaz); not, kim, ne zaman ve Geri al',
-    metin: `Elle doğrulananlar (${fmtNumber(sayi)})`,
+    metin: `Elle doğrulananlar${sayi === null ? '' : ` (${fmtNumber(sayi)})`}`,
     birim: 'bulgu',
     stil: {}
   };
@@ -4873,6 +4870,7 @@ export function FindingsTab({
     shOnbellek.oku<ShFindingsResult>('findings')
   );
   const [loading, setLoading] = useState(() => !shOnbellek.oku('findings'));
+  const [hata, setHata] = useState('');
   // Kopya Durumu sekmesinden gecis uygulama adiyla arar (2026-11-14).
   const [q, setQ] = useState(initial?.q || '');
   const [area, setArea] = useState<string>(initial?.area || 'all');
@@ -4930,22 +4928,23 @@ export function FindingsTab({
     [onayla, addJob]
   );
 
-  const load = useCallback(async (fresh = false) => {
-    setLoading(true);
-    try {
-      const r = await serverHubApi.findings(fresh);
-      if (r.ok) {
-        setData(r);
-        shOnbellek.yaz('findings', r);
-      } else {
-        toast.error(r.message || 'Bulgular alınamadı.');
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Yalniz son okuma yazar: arkadaki tazelemenin gec yaniti, elle kaydedilen isareti geri getirmez.
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (fresh = false) => {
+      setLoading(true);
+      await guncelOku(sonIstek(), serverHubApi.findings(fresh), {
+        yaz: (r) => {
+          setData(r);
+          setHata('');
+          shOnbellek.yaz('findings', r);
+        },
+        hata: setHata,
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
   useAsyncEffect(async () => {
     if (gorunur && shOnbellek.yas('findings') > shOnbellek.TAZE_MS) {
       await load();
@@ -5006,7 +5005,7 @@ export function FindingsTab({
     );
   }, [all, qErtelenmis, area, code, sev, product, envGroup, fCls, elleGoster]);
   const elleSayisi = useMemo(() => all.filter((f) => f.elleKontrol).length, [all]);
-  const elleDugme = elleDugmesi(elleGoster, elleSayisi);
+  const elleDugme = elleDugmesi(elleGoster, data && elleSayisi);
   const elleDegistir = useCallback(() => setElleGoster((x) => !x), []);
   const elleKapat = useCallback(() => setElleForm(null), []);
   const elleYenile = useCallback(() => void load(true), [load]);
@@ -5064,6 +5063,16 @@ export function FindingsTab({
       <BayatFiloBandi sf={data?.staleFleet} />
       <TaramadanDusenBandi td={data?.taramadanDusen} />
       <SemaBandi su={data?.schemaUnknown} />
+      {hata && (
+        <LoadError
+          compact
+          title={data ? 'Bulgular tazelenemedi; liste önceki okumadan' : 'Bulgular okunamadı'}
+          message={hata}
+          onRetry={() => void load(true)}
+          retrying={loading}
+          testId="bulgular-hatasi"
+        />
+      )}
       {data?.elleKontrol?.okunamadi && (
         <output
           className="block px-3 py-2 text-xs rounded-lg border"
@@ -5178,11 +5187,13 @@ export function FindingsTab({
           >
             {elleDugme.metin}
           </button>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {fmtNumber(rows.length)} {elleDugme.birim} ·{' '}
-            {fmtNumber(new Set(rows.map((f) => f.host)).size)} sunucu
-            {data?.latestScan ? ` · son tarama ${data.latestScan}` : ''}
-          </span>
+          {data && (
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {fmtNumber(rows.length)} {elleDugme.birim} ·{' '}
+              {fmtNumber(new Set(rows.map((f) => f.host)).size)} sunucu
+              {data.latestScan ? ` · son tarama ${data.latestScan}` : ''}
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <label
               className="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none"
@@ -5237,46 +5248,49 @@ export function FindingsTab({
         {/* SUTUN SUZGECLI TABLO (2026-11-07): ustteki seciciler on suzgectir; kolon dropdown'lari, siralama,
           kolon secici, sayfa, kayitli gorunumler ve CSV (suzulenlerin tamami) tabloda. Satira tiklayinca
           sunucu paneli acilir. Sunucu paneli bu kabin GORUNEN genisligine sigar (100cqw). */}
-        <div style={{ containerType: 'inline-size' }}>
-          <EarTablo<ShFindingRow>
-            kimlik="server-hub-bulgular"
-            kolonlar={kolonlar}
-            satirlar={rows}
-            satirAnahtari={(f) => anahtarOf.get(f) || `${f.host}|${f.code}`}
-            satirEtiketi={(f) => `${f.host} · ${f.code}`}
-            gorunumler={kodGoster ? BULGU_GORUNUMLERI : BULGU_GORUNUMLERI_ADLI}
-            ortak={ortakBulgu}
-            yerelCsv={`server_hub_bulgular_${new Date().toISOString().slice(0, 10)}`}
-            csvAdi="server_hub_bulgular_secili"
-            araEtiketi={
-              kodGoster
-                ? 'tabloda ara (sunucu, kod, bulgu)'
-                : 'tabloda ara (sunucu, bulgu türü, bulgu)'
-            }
-            bosMetin={
-              all.length
-                ? 'Süzgeçle eşleşen bulgu yok.'
-                : data?.tableMissing
-                  ? "Bulgu yok: server_hub_scan job'ı henüz koşmadı."
-                  : 'Bulgu yok.'
-            }
-            acilir={(f) => (
-              <PanelAcildi onAcildi={() => setPanelAcildi(true)}>
-                <div className="sticky left-3 py-3" style={{ width: 'calc(100cqw - 1.5rem)' }}>
-                  <SunucuPaneli
-                    host={f.host}
-                    retire={retire}
-                    retireHata={retireHata}
-                    onEtiketDegisti={() => retireYukle(false)}
-                    onRetirementAc={onRetirementAc}
-                    onAutoStart={autoStartDuzelt}
-                    asBusy={asBusy}
-                  />
-                </div>
-              </PanelAcildi>
-            )}
-          />
-        </div>
+        {!data && !hata && <LoadingLogo compact />}
+        {data && (
+          <div style={{ containerType: 'inline-size' }}>
+            <EarTablo<ShFindingRow>
+              kimlik="server-hub-bulgular"
+              kolonlar={kolonlar}
+              satirlar={rows}
+              satirAnahtari={(f) => anahtarOf.get(f) || `${f.host}|${f.code}`}
+              satirEtiketi={(f) => `${f.host} · ${f.code}`}
+              gorunumler={kodGoster ? BULGU_GORUNUMLERI : BULGU_GORUNUMLERI_ADLI}
+              ortak={ortakBulgu}
+              yerelCsv={`server_hub_bulgular_${new Date().toISOString().slice(0, 10)}`}
+              csvAdi="server_hub_bulgular_secili"
+              araEtiketi={
+                kodGoster
+                  ? 'tabloda ara (sunucu, kod, bulgu)'
+                  : 'tabloda ara (sunucu, bulgu türü, bulgu)'
+              }
+              bosMetin={
+                all.length
+                  ? 'Süzgeçle eşleşen bulgu yok.'
+                  : data.tableMissing
+                    ? "Bulgu yok: server_hub_scan job'ı henüz koşmadı."
+                    : 'Bulgu yok.'
+              }
+              acilir={(f) => (
+                <PanelAcildi onAcildi={() => setPanelAcildi(true)}>
+                  <div className="sticky left-3 py-3" style={{ width: 'calc(100cqw - 1.5rem)' }}>
+                    <SunucuPaneli
+                      host={f.host}
+                      retire={retire}
+                      retireHata={retireHata}
+                      onEtiketDegisti={() => retireYukle(false)}
+                      onRetirementAc={onRetirementAc}
+                      onAutoStart={autoStartDuzelt}
+                      asBusy={asBusy}
+                    />
+                  </div>
+                </PanelAcildi>
+              )}
+            />
+          </div>
+        )}
         <KodRehberi
           acik={rehberAcik}
           onKapat={rehberKapat}
