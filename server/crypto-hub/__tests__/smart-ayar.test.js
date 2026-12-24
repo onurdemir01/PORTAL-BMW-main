@@ -363,6 +363,32 @@ test('SA8b production kiraci acik benzetiminde enabled:false yine bilet acar, is
     }
   }));
 
+test('SA8b OpsX ayari OKUNAMAZSA "Flow Key tanimli degil" denmez: 503, talep acilmaz', () =>
+  ile(async (h) => {
+    h.okumaVer();
+    const eskiEnv = process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
+    delete process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
+    try {
+      Object.defineProperty(h.d, 'opsxCfg', {
+        configurable: true,
+        get() {
+          throw new Error('DB yok');
+        }
+      });
+      let r = await h.istek('POST', '/node-change', K.nodecu, GOVDE());
+      assert.equal(r.status, 503, JSON.stringify(r.body));
+      assert.equal(r.body.blocked, 'crypto_node_smart_okunamadi');
+      assert.equal(h.d.smartCreated.length, 0);
+      r = await h.istek('GET', '/smart-config', K.admin);
+      assert.equal(r.status, 503, JSON.stringify(r.body));
+      assert.equal(r.body.blocked, 'crypto_smart_okunamadi');
+    } finally {
+      if (eskiEnv !== undefined) {
+        process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = eskiEnv;
+      }
+    }
+  }));
+
 test("SA9 OpsX'in enabled:false'u Crypto Hub'i acmaz; Crypto ayari yokken eski davranis", () =>
   ile(async (h) => {
     h.okumaVer();

@@ -6,6 +6,7 @@
 'use strict';
 
 const db = require('../../db/index.cjs');
+const { tabloYokMu } = require('../../util/tablo-yok.cjs');
 
 // resourceType: 'legacy_app' | 'ocp_namespace' | 'ocp_app' | 'env'
 // `env` (2026-10-01): ORTAM birimi — anahtar ortam etiketi, BUYUK harf ("PROD").
@@ -71,11 +72,6 @@ function grantMatches(row, username, groups) {
 // varsayilan-acik semantigi aynen calismaya devam eder.
 let _groupGrantsAvailable = true;
 
-function isMissingTableError(err) {
-  // MSSQL 208 = "Invalid object name". Surucuye gore `number` ya da metin gelebiliyor.
-  return err?.number === 208 || /invalid object name/i.test(String(err?.message || ''));
-}
-
 // Grant kaynagini uretir. `_groupGrantsAvailable` false ise grup tablosu SQL'e HIC
 // girmez — boylece her istekte tekrar patlayip loglari doldurmaz.
 function grantsSource() {
@@ -96,7 +92,7 @@ async function queryWithGrants(buildSql, params) {
   try {
     return await db.query(buildSql(grantsSource()), params);
   } catch (err) {
-    if (!_groupGrantsAvailable || !isMissingTableError(err)) {
+    if (!_groupGrantsAvailable || !tabloYokMu(err)) {
       throw err;
     }
     console.warn(

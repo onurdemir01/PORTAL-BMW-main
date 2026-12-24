@@ -148,12 +148,8 @@ async function cryptoSmartCoz(tenant) {
       }
     };
   }
-  let sa = null;
-  try {
-    sa = await require('../opsx/prod-approval.cjs').smartApprovalFor('openshift');
-  } catch {
-    sa = null;
-  }
+  // Okunamayan OpsX ayari "tanimsiz" sayilmaz: hata yukari cikar.
+  const sa = await require('../opsx/prod-approval.cjs').smartApprovalFor('openshift');
   return { mod, ocoGerekli, kaynak: 'opsx', yarim: false, sa };
 }
 
@@ -250,12 +246,8 @@ async function ekranOzeti() {
   const blok = blokDurumu(blob);
   let opsxFlowKey = '';
   if (blok === 'bos') {
-    try {
-      const sa = await require('../opsx/prod-approval.cjs').smartApprovalFor('openshift');
-      opsxFlowKey = sa?.flowKey || '';
-    } catch {
-      opsxFlowKey = '';
-    }
+    const sa = await require('../opsx/prod-approval.cjs').smartApprovalFor('openshift');
+    opsxFlowKey = sa?.flowKey || '';
   }
   const kaynak = (() => {
     if (blok === 'dolu') {

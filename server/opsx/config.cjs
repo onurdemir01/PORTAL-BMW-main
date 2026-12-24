@@ -143,6 +143,7 @@ const CLUSTER_LIST_STYLES = Object.freeze(['joined', 'perCluster']);
 const SAFE_KEY = /^[A-Za-z_]\w*$/;
 
 let _cache = null;
+let _surum = 0;
 
 function db() {
   return require('../db/index.cjs');
@@ -216,19 +217,36 @@ function normalizeSmart(raw, onceki) {
   return out;
 }
 
-/** Blob'un HAM halini okur (normalize etmeden). Kismi kayit icin gerekli. */
+/**
+ * Blob'un HAM hali (normalize edilmeden). Satir yoksa null.
+ *
+ * OKUNAMADI, "KAYIT YOK" DEGILDIR (2026-12-24): DB hatasi FIRLATIR. Yutulursa kayit yolu komsu
+ * bolumu ve sakli entegrasyon anahtarini bosla ezer, is yolu da varsayilan adlarla calisir.
+ * Bozuk JSON null doner: icerik zaten kullanilamaz, ekrandan yeniden kaydetmek onu duzeltir.
+ */
 async function readRawBlob() {
+  let rows;
   try {
-    const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
+    ({ rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
       BLOB_NAME
-    ]);
-    if (rows.length) {
-      return JSON.parse(rows[0].data);
-    }
-  } catch {
-    /* okunamadiysa bos */
+    ]));
+  } catch (e) {
+    console.warn('[OpsX] ayar okunamadi:', e.message);
+    throw Object.assign(new Error('OpsX ayarı okunamadı, lütfen tekrar deneyin.'), {
+      status: 503,
+      code: 'opsx_ayar_okunamadi',
+      cause: e
+    });
   }
-  return null;
+  if (!rows.length) {
+    return null;
+  }
+  try {
+    return JSON.parse(rows[0].data);
+  } catch (e) {
+    console.warn('[OpsX] ayar kaydi bozuk, varsayilanlar gecerli:', e.message);
+    return null;
+  }
 }
 
 async function writeBlob(obj) {
@@ -245,28 +263,26 @@ async function writeBlob(obj) {
   }
 }
 
+/**
+ * Etkin ayar. Yalniz BASARILI okuma onbellege girer: bir anlik DB hatasi yuzunden varsayilanlar
+ * yeniden baslatmaya kadar kullanilmaz. Okuma surerken kayit yapildiysa (invalidate) eski deger
+ * de onbellege yazilmaz. DB okunamazsa FIRLATIR (503): is varsayilan adlarla baslatilmaz.
+ */
 async function getConfig() {
   if (_cache) {
     return _cache;
   }
-  let parsed = null;
-  try {
-    const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME
-    ]);
-    if (rows.length) {
-      parsed = JSON.parse(rows[0].data);
-    }
-  } catch {
-    /* okunamadiysa varsayilana dus */
-  }
-
-  _cache = {
+  const surum = _surum;
+  const parsed = await readRawBlob();
+  const cfg = {
     legacy: normalizePlatform('legacy', parsed?.legacy, DEFAULTS.legacy),
     openshift: normalizePlatform('openshift', parsed?.openshift, DEFAULTS.openshift),
     smart: normalizeSmart(parsed?.smart, DEFAULTS.smart)
   };
-  return _cache;
+  if (surum === _surum) {
+    _cache = cfg;
+  }
+  return cfg;
 }
 
 // AYNI BLOB'DA IKI AYRI SAHIP VAR: parametre adlari (bu fonksiyon) ve Smart onayi
@@ -334,6 +350,7 @@ function smartPublic(smart) {
 
 function invalidate() {
   _cache = null;
+  _surum += 1;
 }
 
 // "key: value" satirlarini nesneye cevirir. Bilincli olarak BASIT: tam YAML parser

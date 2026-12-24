@@ -161,7 +161,15 @@ async function handleDownloadRoute(req, res) {
     return res.status(400).json({ ok: false, message: 'Geçersiz token.' });
   }
 
-  const row = await getDownloadByToken(token).catch(() => null);
+  let row;
+  try {
+    row = await getDownloadByToken(token);
+  } catch (err) {
+    console.warn('[Indirme] kayit okunamadi:', err.message);
+    return res
+      .status(503)
+      .json({ ok: false, message: 'İndirme kaydı okunamadı, lütfen tekrar deneyin.' });
+  }
   if (!row) {
     return res.status(404).json({ ok: false, message: 'İndirme bulunamadı.' });
   }

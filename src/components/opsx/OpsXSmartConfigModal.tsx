@@ -25,8 +25,10 @@
 // gelir (src/components/self_service/smartMetadata.tsx). Ikinci bir kopya, bu depoda
 // tekrar tekrar yasanan sinifa girerdi: biri duzelince oteki sessizce eski kalir.
 import React, { useCallback, useEffect, useId, useState } from 'react';
+import LoadError from '@/components/common/LoadError';
 import { Modal } from '@/components/common/Modal';
 import { TextInput, Textarea } from '@/components/ui/Form';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { toast } from '@/hooks/useToast';
 import { ansibleApi } from '@/api/ansibleApi';
 import {
@@ -117,26 +119,30 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
   const [onizlemeHata, setOnizlemeHata] = useState('');
   const [onizlemeBusy, setOnizlemeBusy] = useState(false);
 
+  const sonIstek = useSonIstek();
+  // Form yalniz kayit OKUNUNCA cizilir (`meta`): okunmadan cizilen bos taslak kayitli ayar gibi
+  // gorunur, "Kaydet" de uc platformun ayarini bosla ezerdi.
   const yukle = useCallback(async () => {
     setYukleniyor(true);
     setHata('');
-    try {
-      const r = await opsxApi.getSmartConfig();
-      if (!r.ok || !r.smart) {
-        throw new Error(r.message || 'Yapılandırma okunamadı.');
-      }
-      setMeta(r);
-      setTaslak({
-        legacy: { ...r.smart.legacy, integrationKey: '' },
-        was: { ...r.smart.was, integrationKey: '' },
-        openshift: { ...r.smart.openshift, integrationKey: '' }
-      });
-    } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
-    } finally {
-      setYukleniyor(false);
-    }
-  }, []);
+    setMeta(null);
+    await guncelOku(sonIstek(), opsxApi.getSmartConfig(), {
+      yaz: (r) => {
+        if (!r.smart) {
+          setHata('Sunucunun yanıtında ayar yok.');
+          return;
+        }
+        setMeta(r);
+        setTaslak({
+          legacy: { ...r.smart.legacy, integrationKey: '' },
+          was: { ...r.smart.was, integrationKey: '' },
+          openshift: { ...r.smart.openshift, integrationKey: '' }
+        });
+      },
+      hata: setHata,
+      bitti: () => setYukleniyor(false)
+    });
+  }, [sonIstek]);
 
   useEffect(() => {
     if (!open) {
@@ -274,7 +280,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
           <button
             type="button"
             onClick={kaydet}
-            disabled={kaydediyor || yukleniyor}
+            disabled={kaydediyor || !meta}
             className="px-3 py-1.5 text-sm font-medium rounded-lg bg-[var(--accent)] text-white disabled:opacity-50"
           >
             {kaydediyor ? 'Kaydediliyor…' : 'Kaydet'}
@@ -308,60 +314,69 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
           </p>
         </div>
 
+        {hata && (
+          <LoadError
+            compact
+            title="Smart onayı ayarı okunamadı; okunana kadar kaydetme kapalı"
+            message={hata}
+            onRetry={() => void yukle()}
+            testId="opsx-smart-ayar-hatasi"
+          />
+        )}
+        {yukleniyor && <p className="text-xs text-[var(--text-muted)]">Yükleniyor…</p>}
+
         {/* Platform sekmeleri — flow key'ler ZATEN platform basina ayri (onaylayan ekipler
             farkli). Metadata eslemesi de ayni sekilde ayrilir. */}
-        <div className="flex items-center gap-1.5 border-b border-[var(--border)]">
-          {PLATFORMLAR.map((p) => {
-            const t = taslak[p.key];
-            const anahtarVar =
-              Boolean(t.flowKey.trim()) || Boolean(meta?.envFallback?.[p.key]?.flowKeySet);
-            // UC DURUM, UC RENK. "yesil/sari" ikiliyi, kapi KAPALI durumunu "tanimsiz" ile
-            // ayni gostermek olurdu - oysa biri production'i reddeder, oteki ONAYSIZ gecirir.
-            const durum = t.enabled ? (anahtarVar ? 'acik' : 'eksik') : 'kapali';
-            const renk =
-              durum === 'acik' ? 'bg-green-500' : durum === 'kapali' ? 'bg-zinc-400' : 'bg-red-500';
-            const baslik =
-              durum === 'acik'
-                ? 'Smart onayı etkin, Flow Key tanımlı'
-                : durum === 'kapali'
-                  ? 'Smart onayı KAPALI — production işlem onaysız çalışır'
-                  : 'Smart onayı etkin ama Flow Key YOK — production işlem REDDEDİLİR';
-            return (
-              <button
-                key={p.key}
-                type="button"
-                // Onizleme acik platforma aittir: sekme degisince kalkar, surerken sekme degismez.
-                disabled={onizlemeBusy}
-                onClick={() => {
-                  setAktif(p.key);
-                  setOnizleme(null);
-                  setOnizlemeHata('');
-                }}
-                className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                  aktif === p.key
-                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-                }`}
-              >
-                {p.label}
-                <span
-                  className={`ml-2 inline-block w-1.5 h-1.5 rounded-full align-middle ${renk}`}
-                  title={baslik}
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {hata && (
-          <p className="text-xs text-red-600 border border-red-200 bg-red-50 rounded-lg p-2">
-            {hata}
-          </p>
+        {meta && (
+          <div className="flex items-center gap-1.5 border-b border-[var(--border)]">
+            {PLATFORMLAR.map((p) => {
+              const t = taslak[p.key];
+              const anahtarVar =
+                Boolean(t.flowKey.trim()) || Boolean(meta.envFallback?.[p.key]?.flowKeySet);
+              // UC DURUM, UC RENK. "yesil/sari" ikiliyi, kapi KAPALI durumunu "tanimsiz" ile
+              // ayni gostermek olurdu - oysa biri production'i reddeder, oteki ONAYSIZ gecirir.
+              const durum = t.enabled ? (anahtarVar ? 'acik' : 'eksik') : 'kapali';
+              const renk =
+                durum === 'acik'
+                  ? 'bg-green-500'
+                  : durum === 'kapali'
+                    ? 'bg-zinc-400'
+                    : 'bg-red-500';
+              const baslik =
+                durum === 'acik'
+                  ? 'Smart onayı etkin, Flow Key tanımlı'
+                  : durum === 'kapali'
+                    ? 'Smart onayı KAPALI — production işlem onaysız çalışır'
+                    : 'Smart onayı etkin ama Flow Key YOK — production işlem REDDEDİLİR';
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  // Onizleme acik platforma aittir: sekme degisince kalkar, surerken sekme degismez.
+                  disabled={onizlemeBusy}
+                  onClick={() => {
+                    setAktif(p.key);
+                    setOnizleme(null);
+                    setOnizlemeHata('');
+                  }}
+                  className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                    aktif === p.key
+                      ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {p.label}
+                  <span
+                    className={`ml-2 inline-block w-1.5 h-1.5 rounded-full align-middle ${renk}`}
+                    title={baslik}
+                  />
+                </button>
+              );
+            })}
+          </div>
         )}
 
-        {yukleniyor ? (
-          <p className="text-xs text-[var(--text-muted)]">Yükleniyor…</p>
-        ) : (
+        {meta && (
           <div className="space-y-4">
             <p className="text-[11px] text-[var(--text-muted)]">
               {PLATFORMLAR.find((p) => p.key === aktif)?.aciklama}

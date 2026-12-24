@@ -491,14 +491,26 @@ async function resolveClusterNames(env, tenant) {
 // once onunla konusun). Namespace-bazli erisim kisitlamasi (logx_v2_restrictions) LogX
 // ile AYNI kapidan (restrictions.cjs) uygulanir — restart TETIKLEYEN bir modulde bu
 // kontrolu atlamak LogX'ten (salt log indirme) bile daha riskli olurdu.
+/**
+ * OpenShift envanterinden liste. Okunamadiysa (`source` yok: havuz kurulamadi) ya da sorgu dustuyse
+ * FIRLATIR: bos liste ekranda "bu ortamda namespace / uygulama yok" diye okunurdu.
+ */
+async function envanterListesi(istek) {
+  const out = await istek;
+  if (!out?.source) {
+    throw hataVer(503, 'OpenShift envanteri okunamadı, lütfen tekrar deneyin.');
+  }
+  return out.items || [];
+}
+
 async function namespacesForCluster(env, tenant, user) {
   const clusterNames = await resolveClusterNames(env, tenant);
   if (!clusterNames.length) {
     return [];
   }
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
-  const out = await ocpInventory.getNamespaces({ clusterNames }).catch(() => ({ items: [] }));
-  const namespaces = [...new Set(out.items || [])].sort((a, b) => Number(a > b) - Number(a < b));
+  const items = await envanterListesi(ocpInventory.getNamespaces({ clusterNames }));
+  const namespaces = [...new Set(items)].sort((a, b) => Number(a > b) - Number(a < b));
   return katalog.gorunenNamespaceler({ env, tenant, clusters: clusterNames, namespaces }, user);
 }
 
@@ -514,12 +526,8 @@ async function appsForNamespace(env, tenant, namespace, user) {
   // Elle yazilan kisitli namespace: bos liste "uygulama yok" sanilirdi, sebep soylenir.
   await katalog.namespaceKapisi({ env, tenant, clusters: clusterNames, namespaces: [ns] }, user);
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
-  const out = await ocpInventory
-    .getApps({ clusterNames, namespace: ns })
-    .catch(() => ({ items: [] }));
-  return [...new Set((out.items || []).map((i) => i.name))].sort(
-    (a, b) => Number(a > b) - Number(a < b)
-  );
+  const items = await envanterListesi(ocpInventory.getApps({ clusterNames, namespace: ns }));
+  return [...new Set(items.map((i) => i.name))].sort((a, b) => Number(a > b) - Number(a < b));
 }
 
 // Legacy restart / stop / start isteginin dogrulamasi ve AWX girdisi (2026-11-14, POST /api/opsx/run'dan
@@ -1349,7 +1357,12 @@ function initOpsX(app) {
     }
 
     const opsxConfig = require('./config.cjs');
-    const cfg = (await opsxConfig.getConfig())[plat];
+    let cfg;
+    try {
+      cfg = (await opsxConfig.getConfig())[plat];
+    } catch (err) {
+      return res.status(err.status || 500).json({ ok: false, message: err.message });
+    }
     const { vars: staticVars, rejected: badLines } = opsxConfig.parseExtraVarLines(cfg.extraVars);
     if (badLines.length) {
       console.warn(

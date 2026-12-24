@@ -58,10 +58,13 @@ async function handleIngestRoute(req, res) {
     return res.status(400).json({ ok: false, message: 'Geçersiz token.' });
   }
 
-  const { rows } = await db
-    .query(`SELECT * FROM logx_v2_ingest WHERE token = $1`, [token])
-    .catch(() => ({ rows: [] }));
-  const rec = rows[0];
+  let rec;
+  try {
+    rec = (await db.query(`SELECT * FROM logx_v2_ingest WHERE token = $1`, [token])).rows[0];
+  } catch (err) {
+    console.warn('[LogX] ingest kaydi okunamadi:', err.message);
+    return res.status(503).json({ ok: false, message: 'İngest kaydı okunamadı.' });
+  }
   if (!rec) {
     return res.status(404).json({ ok: false, message: 'İngest kaydı bulunamadı.' });
   }

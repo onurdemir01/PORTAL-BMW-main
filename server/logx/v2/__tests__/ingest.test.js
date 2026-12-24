@@ -109,3 +109,27 @@ test('handleIngestRoute(): token süresi dolmuş → 410', async () => {
   );
   assert.equal(res.statusCode, 410);
 });
+
+test('belirteç kaydı OKUNAMAZSA 503: "bulunamadı" denmez (yükleme, LogX ve OpsX indirmesi)', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const uclar = [
+    ['ingest', ingest.handleIngestRoute],
+    ['LogX indirme', require('../downloads.cjs').handleDownloadRoute],
+    ['OpsX dump', require('../../../opsx/downloads.cjs').handleDownloadRoute]
+  ];
+  const t64 = 'a'.repeat(64);
+  const dusen = async () => {
+    throw new Error('zaman asimi');
+  };
+  for (const [ad, uc] of uclar) {
+    for (const [kod, sonuc, metin] of [
+      [503, dusen, /okunamadı/],
+      [404, async () => ({ rows: [] }), /bulunamadı/]
+    ]) {
+      const res = mockRes();
+      await withMock(() => uc(mockReq(t64), res), sonuc);
+      assert.equal(res.statusCode, kod, `${ad}: ${JSON.stringify(res.body)}`);
+      assert.match(res.body.message, metin, ad);
+    }
+  }
+});

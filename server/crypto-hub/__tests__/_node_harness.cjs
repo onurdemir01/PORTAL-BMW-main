@@ -888,6 +888,9 @@ async function kur(o = {}) {
       sql: { NVarChar: () => 'nvarchar' },
       async query(sqlText) {
         if (/Crypto_Hub_Components/.test(sqlText) && !/want > 0/.test(sqlText)) {
+          if (d.componentsHata) {
+            throw new Error(d.componentsHata);
+          }
           return { recordset: d.components };
         }
         return { recordset: [] };

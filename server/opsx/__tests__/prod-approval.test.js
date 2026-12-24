@@ -239,6 +239,27 @@ test('PA16 yapilandirma OKUNAMAZSA ortam degiskenine duser, SESSIZ KALMAZ', asyn
     process.env.OPSX_SMART_FLOW_KEY_LEGACY = 'ENV-ONLY';
     const m = require(gaPath);
     assert.equal((await m.smartApprovalFor('legacy')).flowKey, 'ENV-ONLY');
+    // Ortam degiskeni de yoksa islem durur; sebep "tanimlanmamis" DEGIL "okunamadi" olur.
+    delete process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
+    await assert.rejects(m.smartApprovalFor('openshift'), (e) => {
+      assert.equal(e.status, 503);
+      assert.match(e.message, /okunamadı/);
+      return true;
+    });
+    const kapi = await m.opsxProductionKapisi({
+      platform: 'openshift',
+      serverId: 1,
+      templateId: 2,
+      extraVars: {},
+      etiketler: [{ alan: 'ortam', deger: 'prod' }],
+      req: { session: { user: { username: 'ornek', role: 'User' } } },
+      islemAdi: 'deneme'
+    });
+    assert.equal(kapi.proceed, false);
+    assert.equal(kapi.status, 503);
+    assert.equal(kapi.body.blocked, 'opsx_prod_approval_unread');
+    assert.match(kapi.body.message, /okunamadı/);
+    assert.doesNotMatch(kapi.body.message, /tanımlanmamış/);
     assert.ok(
       uyarilar.some((u) => /okunamadi/i.test(u)),
       'yapilandirma okunamadi uyarisi basilmadi'

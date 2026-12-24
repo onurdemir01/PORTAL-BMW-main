@@ -18,6 +18,7 @@
 'use strict';
 
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,6 +48,15 @@ function konfigIle(baslangicJson, fn) {
   mod.exports = {
     query: async (sql, params = []) => {
       if (/^\s*SELECT/i.test(sql)) {
+        if (durum.okumaHatasi) {
+          throw new Error(durum.okumaHatasi);
+        }
+        if (durum.bekleyenOkuma) {
+          // Deger ISTEK ANINDA alinir, yanit sonra gelir (gec gelen okuma).
+          const data = durum.data;
+          await durum.bekleyenOkuma;
+          return { rows: [{ data }], rowCount: 1 };
+        }
         return durum.data == null
           ? { rows: [], rowCount: 0 }
           : { rows: [{ data: durum.data }], rowCount: 1 };
@@ -410,7 +420,7 @@ test('SC16 ekran: UC durum ayri gosterilir, KAPALI uyarisi ve denetim izi yazili
   const ga = fs.readFileSync(path.join(OPSX, 'prod-approval.cjs'), 'utf8');
   const blok = ga.slice(
     ga.indexOf('if (!(await smartOnayiEtkinMi('),
-    ga.indexOf('const smartApproval = await')
+    ga.indexOf('let smartApproval;')
   );
   assert.match(
     blok,
@@ -546,4 +556,83 @@ test('SC12 entegrasyon anahtari base64 olabilir (= + / gecerli); bosluk ve satir
   }
   // Flow key deseni GEVSEMEDI
   assert.equal(cfg.SMART_KEY_RE.test('abc='), false, 'flow key deseni de gevsedi');
+});
+
+// ── OKUNAMADI, "KAYIT YOK" DEGILDIR (2026-12-24) ─────────────────────────────────────
+// Eskiden bir anlik DB hatasi varsayilanlari yeniden baslatmaya kadar onbellege aliyordu; o sirada
+// kaydeden admin de komsu bolumu ve sakli entegrasyon anahtarini bosla eziyordu.
+async function sessizce(is) {
+  const eski = console.warn;
+  console.warn = () => {};
+  try {
+    return await is();
+  } finally {
+    console.warn = eski;
+  }
+}
+
+const DOLU_KAYIT = () =>
+  JSON.stringify({
+    legacy: { applicationKey: 'uygulama_adi' },
+    smart: { legacy: { flowKey: 'KAYITLI-FLOW', integrationKey: sahteSir('rff-') } }
+  });
+
+test('SC20 okunamayan ayar varsayilanla DOLDURULMAZ ve onbellege alinmaz', async () => {
+  await konfigIle(DOLU_KAYIT(), (cfg, durum) =>
+    sessizce(async () => {
+      durum.okumaHatasi = 'baglanti koptu';
+      await assert.rejects(cfg.getConfig(), (e) => {
+        assert.equal(e.status, 503);
+        assert.equal(e.code, 'opsx_ayar_okunamadi');
+        assert.match(e.message, /OpsX ayarı okunamadı/);
+        assert.doesNotMatch(e.message, /baglanti koptu/, 'ham DB metni istemciye gidiyor');
+        return true;
+      });
+      durum.okumaHatasi = null;
+      const c = await cfg.getConfig();
+      assert.equal(c.legacy.applicationKey, 'uygulama_adi', 'hatadan sonra varsayilan kaldi');
+      assert.equal(c.smart.legacy.flowKey, 'KAYITLI-FLOW');
+      // Basarili okuma onbellekte: DB yeniden dusse de is surer.
+      durum.okumaHatasi = 'baglanti koptu';
+      assert.equal(await cfg.getConfig(), c);
+    })
+  );
+});
+
+test('SC21 kayitli ayar okunamazken HICBIR SEY yazilmaz', async () => {
+  await konfigIle(DOLU_KAYIT(), (cfg, durum) =>
+    sessizce(async () => {
+      const once = durum.data;
+      durum.okumaHatasi = 'baglanti koptu';
+      await assert.rejects(cfg.saveSmartConfig({ legacy: { flowKey: 'YENI' } }), { status: 503 });
+      await assert.rejects(cfg.saveConfig({ legacy: { applicationKey: 'x' } }), { status: 503 });
+      assert.equal(durum.data, once, 'okunamayan kaydin uzerine yazildi');
+    })
+  );
+});
+
+test('SC22 bozuk JSON: varsayilanlar gecerli, ekrandan kaydetmek kaydi DUZELTIR', async () => {
+  await konfigIle('{bozuk', (cfg, durum) =>
+    sessizce(async () => {
+      assert.equal((await cfg.getConfig()).legacy.applicationKey, 'application');
+      const { config } = await cfg.saveSmartConfig({ legacy: { flowKey: 'YENI' } });
+      assert.equal(config.legacy.flowKey, 'YENI');
+      assert.equal(JSON.parse(durum.data).smart.legacy.flowKey, 'YENI');
+    })
+  );
+});
+
+test('SC23 okuma surerken yapilan kayit, gec gelen eski degerle EZILMEZ', async () => {
+  await konfigIle(DOLU_KAYIT(), async (cfg, durum) => {
+    let coz;
+    durum.bekleyenOkuma = new Promise((r) => {
+      coz = r;
+    });
+    const eskiOkuma = cfg.getConfig();
+    durum.bekleyenOkuma = null;
+    await cfg.saveSmartConfig({ legacy: { enabled: false } });
+    coz();
+    assert.equal((await eskiOkuma).smart.legacy.enabled, true, 'deneme eski degeri okumadi');
+    assert.equal((await cfg.getConfig()).smart.legacy.enabled, false, 'eski deger onbellekte');
+  });
 });
