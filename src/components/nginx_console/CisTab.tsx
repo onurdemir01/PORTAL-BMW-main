@@ -13,8 +13,10 @@ import {
   MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Pill } from '@/components/denetim/ui';
 import { Modal } from '@/components/common/Modal';
@@ -104,20 +106,23 @@ export function CisTab({
   const [busy, setBusy] = useState(false);
   const { addJob } = useJobTracker();
 
+  // Okunamayan özet "Eşleşen sunucu yok" demez; tazeleme hatası eldeki veriyi silmez.
+  const [okumaHatasi, setOkumaHatasi] = useState('');
   const load = useCallback(async (fresh = false) => {
     setLoading(true);
+    let sebep = '';
     try {
       const r = await nginxCisApi.overview(fresh);
       if (r.ok) {
         setData(r);
       } else {
-        toast.error(r.message || 'CIS verisi alınamadı.');
+        sebep = r.message || 'CIS verisi alınamadı.';
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
+      sebep = e instanceof Error ? e.message : String(e);
     }
+    setOkumaHatasi(sebep);
+    setLoading(false);
   }, []);
   useAsyncEffect(async () => {
     await load();
@@ -230,9 +235,20 @@ export function CisTab({
   const observedOf = (itemId: string): NcCisObservedValue[] =>
     (data?.perItem || []).find((p) => p.id === itemId)?.observedValues || [];
 
+  // Ardarda iki sunucuya tiklaninca sonuncusu acilir; pencere kapandiktan sonra gelen yanit da
+  // onu geri acmaz (istisna, acik penceredeki sunucuya yazilir).
+  const sonDetay = useSonIstek();
+  const detayiKapat = () => {
+    sonDetay();
+    setDetail(null);
+  };
   const openHost = async (host: string) => {
+    const guncel = sonDetay();
     try {
       const r = await nginxCisApi.host(host);
+      if (!guncel()) {
+        return;
+      }
       if (r.ok) {
         setDetail(r.host);
       } else {
@@ -323,6 +339,16 @@ export function CisTab({
   if (loading && !data) {
     return <LoadingLogo label="CIS skorları hesaplanıyor…" />;
   }
+  if (!data && okumaHatasi) {
+    return (
+      <LoadError
+        title="CIS verisi okunamadı"
+        message={okumaHatasi}
+        onRetry={() => void load()}
+        testId="cis-yukleme-hatasi"
+      />
+    );
+  }
   if (data?.tableMissing) {
     return (
       <div
@@ -349,6 +375,15 @@ export function CisTab({
 
   return (
     <div className="space-y-3">
+      {okumaHatasi && (
+        <LoadError
+          compact
+          title="CIS verisi tazelenemedi; önceki okuma gösteriliyor"
+          message={okumaHatasi}
+          onRetry={() => void load()}
+          testId="cis-tazeleme-hatasi"
+        />
+      )}
       {s && (
         <div className="grid gap-3 md:grid-cols-6">
           <Tile
@@ -813,7 +848,7 @@ export function CisTab({
 
       <Modal
         open={!!detail}
-        onClose={() => setDetail(null)}
+        onClose={detayiKapat}
         title={detail ? `${detail.host} · CIS skoru %${detail.score ?? '—'}` : ''}
         subtitle={
           detail
@@ -828,7 +863,7 @@ export function CisTab({
               <button
                 onClick={() => {
                   onOpenHost(detail.host);
-                  setDetail(null);
+                  detayiKapat();
                 }}
                 className="px-2.5 py-1.5 text-xs border rounded-lg"
                 style={{ borderColor: 'var(--border)' }}

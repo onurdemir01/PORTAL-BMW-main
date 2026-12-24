@@ -22,6 +22,9 @@ import HistoryScopePanel from './HistoryScopePanel';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
 
+/** Sunucunun verdiği sebep; yoksa kısa metin. */
+const sebep = (e: unknown, yedek: string) => (e instanceof Error && e.message ? e.message : yedek);
+
 export default function InventoryVisibilityTab() {
   const [tables, setTables] = useState<TableVisibilityRow[]>([]);
   const [allTablesVisible, setAllTablesVisibleState] = useState<Record<'User' | 'Admin', boolean>>({
@@ -75,8 +78,8 @@ export default function InventoryVisibilityTab() {
       // yeniden yüklemek satırlardaki roleVisible'ı bununla senkron tutar.
       await reload();
       toast.success(`${role === 'Admin' ? 'Admin' : 'Kullanıcı'} görünürlüğü güncellendi.`);
-    } catch {
-      toast.error('Güncellenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Güncellenemedi.'));
     }
   }
 
@@ -94,8 +97,8 @@ export default function InventoryVisibilityTab() {
             : t
         )
       );
-    } catch {
-      toast.error('Güncellenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Güncellenemedi.'));
     }
   }
 
@@ -110,8 +113,8 @@ export default function InventoryVisibilityTab() {
         aliasActive: row.aliasActive
       });
       setTables((prev) => prev.map((t) => (t.id === row.id ? { ...t, isActive: !t.isActive } : t)));
-    } catch {
-      toast.error('Güncellenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Güncellenemedi.'));
     }
   }
 
@@ -149,8 +152,8 @@ export default function InventoryVisibilityTab() {
       );
       setEditId(null);
       toast.success('Kaydedildi.');
-    } catch {
-      toast.error('Kaydedilemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Kaydedilemedi.'));
     }
   }
 
@@ -171,8 +174,8 @@ export default function InventoryVisibilityTab() {
         aliasActive: next
       });
       setTables((prev) => prev.map((t) => (t.id === row.id ? { ...t, aliasActive: next } : t)));
-    } catch {
-      toast.error('Güncellenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Güncellenemedi.'));
     }
   }
 
@@ -463,15 +466,19 @@ function TableDetailPanel({
 
 function UserOverridesSection({ tableVisibilityId }: Readonly<{ tableVisibilityId: number }>) {
   const [overrides, setOverrides] = useState<TableUserOverride[]>([]);
+  const [okumaHatasi, setOkumaHatasi] = useState('');
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState('');
   const [overrideType, setOverrideType] = useState<'allow' | 'deny'>('allow');
 
   async function load() {
     setLoading(true);
+    setOkumaHatasi('');
     try {
       const r = await inventoryApi.listTableUserOverrides(tableVisibilityId);
       setOverrides(r.overrides || []);
+    } catch (e: unknown) {
+      setOkumaHatasi(sebep(e, 'İstek başarısız.'));
     } finally {
       setLoading(false);
     }
@@ -489,8 +496,8 @@ function UserOverridesSection({ tableVisibilityId }: Readonly<{ tableVisibilityI
       setUsername('');
       await load();
       toast.success('Override eklendi.');
-    } catch {
-      toast.error('Eklenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Eklenemedi.'));
     }
   }
 
@@ -498,13 +505,24 @@ function UserOverridesSection({ tableVisibilityId }: Readonly<{ tableVisibilityI
     try {
       await inventoryApi.removeTableUserOverride(tableVisibilityId, u);
       await load();
-    } catch {
-      toast.error('Silinemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Silinemedi.'));
     }
   }
 
   if (loading) {
     return <LoadingLogo compact />;
+  }
+  if (okumaHatasi) {
+    return (
+      <LoadError
+        compact
+        title="Kullanıcı istisnaları okunamadı"
+        message={okumaHatasi}
+        onRetry={() => void load()}
+        testId="tablo-istisna-hatasi"
+      />
+    );
   }
 
   return (
@@ -568,13 +586,17 @@ function UserOverridesSection({ tableVisibilityId }: Readonly<{ tableVisibilityI
 
 function ColumnVisibilitySection({ tableVisibilityId }: Readonly<{ tableVisibilityId: number }>) {
   const [columns, setColumns] = useState<{ name: string; isVisible: boolean }[]>([]);
+  const [okumaHatasi, setOkumaHatasi] = useState('');
   const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
+    setOkumaHatasi('');
     try {
       const r = await inventoryApi.listTableColumnVisibility(tableVisibilityId);
       setColumns(r.columns || []);
+    } catch (e: unknown) {
+      setOkumaHatasi(sebep(e, 'İstek başarısız.'));
     } finally {
       setLoading(false);
     }
@@ -589,13 +611,24 @@ function ColumnVisibilitySection({ tableVisibilityId }: Readonly<{ tableVisibili
       setColumns((prev) =>
         prev.map((c) => (c.name === col.name ? { ...c, isVisible: !c.isVisible } : c))
       );
-    } catch {
-      toast.error('Güncellenemedi.');
+    } catch (e: unknown) {
+      toast.error(sebep(e, 'Güncellenemedi.'));
     }
   }
 
   if (loading) {
     return <LoadingLogo compact />;
+  }
+  if (okumaHatasi) {
+    return (
+      <LoadError
+        compact
+        title="Kolon görünürlüğü okunamadı"
+        message={okumaHatasi}
+        onRetry={() => void load()}
+        testId="kolon-gorunurluk-hatasi"
+      />
+    );
   }
 
   return (

@@ -6,6 +6,7 @@
 // (server/scalex/sahipsiz.cjs); "Portala al" kaydi aynaya alir ve buradan dusurur.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { scalexApi, type ScaleXSahipsizKayit } from '@/api/scalexApi';
 import { fmtRelative } from '@/utils/datetime';
 
@@ -101,38 +102,44 @@ async function portalaAl(k: ScaleXSahipsizKayit, b: AlimBaglami): Promise<void> 
   try {
     const r = await scalexApi.adopt(alimGovdesi(k));
     if (!r.ok) {
-      b.setHata(r.message || 'Portala alınamadı.');
+      b.setHata(`Portala alınamadı: ${r.message || 'sebep bildirilmedi'}`);
       return;
     }
     await b.yukle();
     b.onAlindi();
   } catch (e) {
-    b.setHata((e as Error).message);
+    b.setHata(`Portala alınamadı: ${(e as Error).message}`);
   }
 }
 
 /** Yonetici bolumu: bos ise hic cizilmez (gurultu yok); okunamazsa sebebi soylenir. */
 export default function SahipsizDurumPaneli(props: Readonly<Props>) {
   const { env = '', tenant = '', reloadKey = 0, onAlindi } = props;
-  const [kayitlar, setKayitlar] = useState<ScaleXSahipsizKayit[]>([]);
+  const [kayitlar, setKayitlar] = useState<ScaleXSahipsizKayit[] | null>([]); // null: okunamadi
   const [kirpildi, setKirpildi] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [mesgul, setMesgul] = useState(false);
 
+  const sonIstek = useSonIstek();
   const yukle = useCallback(async () => {
+    const guncel = sonIstek();
     try {
       const r = await scalexApi.sahipsiz(env, tenant);
       if (!r.ok) {
-        setHata(r.message || 'liste okunamadı');
-        return;
+        throw new Error(r.message || 'sebep bildirilmedi');
       }
-      setHata(null);
-      setKayitlar(r.items || []);
-      setKirpildi(r.kirpildi === true);
+      if (guncel()) {
+        setHata(null);
+        setKayitlar(r.items || []);
+        setKirpildi(r.kirpildi === true);
+      }
     } catch (e) {
-      setHata((e as Error).message);
+      if (guncel()) {
+        setKayitlar(null);
+        setHata(`Sahipsiz durum kayıtları okunamadı: ${(e as Error).message}`);
+      }
     }
-  }, [env, tenant]);
+  }, [env, tenant, sonIstek]);
 
   useAsyncEffect(async () => {
     await yukle();
@@ -140,17 +147,17 @@ export default function SahipsizDurumPaneli(props: Readonly<Props>) {
 
   const baglam = useMemo(() => ({ yukle, onAlindi, setHata, setMesgul }), [yukle, onAlindi]);
 
-  if (!kayitlar.length && !hata) {
+  if (!kayitlar?.length && !hata) {
     return null;
   }
+  const sayi = kayitlar ? `${kayitlar.length}${kirpildi ? '+' : ''}` : 'okunamadı';
   return (
     <details
       className="rounded-xl border border-[var(--border)] text-xs"
       data-testid="scalex-sahipsiz"
     >
       <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-[var(--text-primary)]">
-        Cluster&apos;da durum kaydı var, portalda yok ({kayitlar.length}
-        {kirpildi && '+'})
+        Cluster&apos;da durum kaydı var, portalda yok ({sayi})
       </summary>
       <p className={`px-3 pb-1 ${SOLUK}`}>
         AWX&apos;ten doğrudan durdurulmuş ya da portal kaydı kendiliğinden kapanmış uygulamalar.
@@ -158,11 +165,11 @@ export default function SahipsizDurumPaneli(props: Readonly<Props>) {
       </p>
       {hata && (
         <p role="alert" className="px-3 pb-1 text-red-700">
-          Sahipsiz durum kayıtları okunamadı: {hata}
+          {hata}
         </p>
       )}
       <ul className="divide-y divide-[var(--border-subtle)]">
-        {kayitlar.map((k) => (
+        {kayitlar?.map((k) => (
           <SahipsizSatiri key={anahtar(k)} kayit={k} mesgul={mesgul} baglam={baglam} />
         ))}
       </ul>

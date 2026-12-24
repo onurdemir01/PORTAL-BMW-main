@@ -36,6 +36,7 @@ import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { kalanGun } from './RetirementAkis';
 import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
@@ -1417,13 +1418,15 @@ export default function RetirementTab({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {/* Okunmakta olan ya da okunamayan (err) liste "kayıt yok" demez. */}
+            {!rows.length && !loading && !err && (
               <TableEmptyRow
                 colSpan={9}
                 title="Retirement kaydı yok."
                 description="Smart silme kaydı gelince 'Yeni retirement kaydı' ile açın."
               />
-            ) : gorunen.length === 0 ? (
+            )}
+            {rows.length > 0 && gorunen.length === 0 ? (
               <TableEmptyRow
                 colSpan={9}
                 title="Filtrelere uyan kayıt yok."
@@ -1546,11 +1549,14 @@ export function CreateModal({
   onCreated: (id: number) => void;
 }>) {
   const [q, setQ] = useState('');
-  const [apps, setApps] = useState<string[]>([]);
+  // Yazılan ada (`q`) gelen öneriler; öneriden seçmek zorunlu olduğu için okunamayan ya da boş
+  // liste de söylenir.
+  const [oneri, setOneri] = useState<{ q: string; apps: string[]; hata?: string } | null>(null);
   const [app, setApp] = useState('');
   const [disc, setDisc] = useState<RtDiscovery | null>(null);
   const [discLoading, setDiscLoading] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [trafikOnay, setTrafikOnay] = useState(false);
   const [f, setF] = useState({
     smartNo: '',
     ocoNo: '',
@@ -1563,31 +1569,51 @@ export function CreateModal({
   });
   const [busy, setBusy] = useState(false);
 
+  const aranan = q.trim();
   useEffect(() => {
-    if (q.trim().length < 2) {
+    if (app || aranan.length < 2) {
       return;
     }
-    const t = setTimeout(
-      () =>
-        retirementApi
-          .apps(q.trim())
-          .then((r) => r.ok && setApps(r.apps))
-          .catch(() => {}),
-      250
-    );
-    return () => clearTimeout(t);
-  }, [q]);
+    let canli = true;
+    const t = setTimeout(async () => {
+      let apps: string[] = [];
+      let hata: string | undefined;
+      try {
+        const r = await retirementApi.apps(aranan);
+        apps = r.apps || [];
+        hata = r.ok ? undefined : r.message || 'Sunucu hatası.';
+      } catch (e: unknown) {
+        hata = e instanceof Error ? e.message : String(e);
+      }
+      if (canli) {
+        setOneri({ q: aranan, apps, hata });
+      }
+    }, 250);
+    return () => {
+      canli = false;
+      clearTimeout(t);
+    };
+  }, [aranan, app]);
+  const oneriler = app || aranan.length < 2 ? [] : (oneri?.apps ?? []);
+  // Kesif surerken baska uygulama secilebilir ya da ad degistirilebilir: onceki uygulamanin
+  // hedefleri yeni adin altinda gorunmez, kayit acilamaz.
+  const sonKesif = useSonIstek();
   const pick = async (a: string) => {
+    const guncel = sonKesif();
     setApp(a);
     setQ(a);
-    setApps([]);
+    setOneri(null);
     setDisc(null);
+    setTrafikOnay(false); // "istek var, yine de devam" onayi yalniz sorulan uygulama icindir
     setDiscLoading(true);
     // JBOSS SURUMU KARISIKSA HICBIRI ON SECILI DEGIL (2026-10-13, kullanici: "yalniz JBoss 7'yi
     // retirement'a dahil etmek isterken JBoss 8'i de istemim disi surece soktu"). Ayni uygulama goc
     // doneminde iki surumde birden calisiyor; hangisinin retire edildigini kullanici ACIKCA secer.
     try {
       const d = await retirementApi.discover(a);
+      if (!guncel()) {
+        return;
+      }
       if (d.ok) {
         setDisc(d);
         const surumler = new Set(d.targets.map((t) => t.gen ?? 0));
@@ -1601,9 +1627,13 @@ export function CreateModal({
         toast.error(d.message || 'Keşif başarısız.');
       }
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      if (guncel()) {
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setDiscLoading(false);
+      if (guncel()) {
+        setDiscLoading(false);
+      }
     }
   };
   // Server Hub etiketinden gelen uygulama: form acilinca kesif kendiliginden baslar; hangi hedeflerin
@@ -1638,7 +1668,6 @@ export function CreateModal({
   const trafikOlculemedi = selected.flatMap((t) =>
     (t.web || []).filter((w) => !w.trafik || w.trafik.durum === 'olculemedi').map((w) => ({ t, w }))
   );
-  const [trafikOnay, setTrafikOnay] = useState(false);
   const webYokHedefler = (disc?.targets || []).filter((t) => !t.web.length);
   // IN-PLACE (2026-10-26): yalniz BILGI - kaydi acmayi engellemez (create() ve "Kaydı aç" inPlace'e bakmaz).
   const inPlaceSecili = selected.filter((t) => t.inPlace === true).length;
@@ -1761,13 +1790,11 @@ export function CreateModal({
               id="rt-cm-uygulama"
               value={q}
               onChange={(e) => {
-                const v = e.target.value;
-                setQ(v);
+                setQ(e.target.value);
                 setApp('');
+                sonKesif();
                 setDisc(null);
-                if (v.trim().length < 2) {
-                  setApps([]);
-                }
+                setDiscLoading(false);
               }}
               placeholder="CRM"
               className={INPUT}
@@ -1775,12 +1802,12 @@ export function CreateModal({
               // Pencere kullanici eylemiyle acilir: WAI-ARIA dialog deseni odagi ilk alana tasir (autoFocus degil; bkz. pencereKlavye).
               ref={acilincaOdakla}
             />
-            {apps.length > 0 && !app && (
+            {oneriler.length > 0 && (
               <ul
                 className="absolute z-10 mt-1 w-full max-h-48 overflow-auto rounded-lg border shadow-sm text-xs"
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
               >
-                {apps.map((a) => (
+                {oneriler.map((a) => (
                   <li key={a}>
                     <button
                       onClick={() => pick(a)}
@@ -1791,6 +1818,17 @@ export function CreateModal({
                   </li>
                 ))}
               </ul>
+            )}
+            {!app && oneri?.q === aranan && !oneriler.length && (
+              <p
+                role="status"
+                className="mt-1 text-[11px]"
+                style={{ color: 'var(--status-warning-text)' }}
+              >
+                {oneri.hata
+                  ? `Uygulama listesi okunamadı: ${oneri.hata}`
+                  : 'Bu adla uygulama bulunamadı.'}
+              </p>
             )}
           </div>
           <div>

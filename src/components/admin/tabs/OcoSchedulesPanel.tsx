@@ -13,6 +13,7 @@
 //                   atlardı). Portal o saatte AYAKTA OLMALI.
 import React, { useCallback, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -85,11 +86,16 @@ export default function OcoSchedulesPanel() {
   // gereksiz, admin baska bir satirla ilgilenebilir).
   const [cancelling, setCancelling] = useState<number | null>(null);
 
+  const sonIstek = useSonIstek();
   const load = useCallback(async () => {
+    const guncel = sonIstek();
     setLoading(true);
     setErr('');
     try {
       const r = await ansibleApi.ocoScheduledAll({ limit: PAGE_SIZE, offset, status, q });
+      if (!guncel()) {
+        return;
+      }
       if (!r.ok) {
         setErr(r.message || 'Liste alınamadı.');
         return;
@@ -97,11 +103,15 @@ export default function OcoSchedulesPanel() {
       setRows(r.items || []);
       setTotal(r.total || 0);
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (guncel()) {
+        setErr(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setLoading(false);
+      if (guncel()) {
+        setLoading(false);
+      }
     }
-  }, [offset, status, q]);
+  }, [offset, status, q, sonIstek]);
 
   useAsyncEffect(async () => {
     await load();
@@ -327,7 +337,7 @@ export default function OcoSchedulesPanel() {
                 </tr>
               );
             })}
-            {rows.length === 0 && !loading && (
+            {rows.length === 0 && !loading && !err && (
               <TableEmptyRow
                 colSpan={10}
                 title="Zamanlanmış iş yok."

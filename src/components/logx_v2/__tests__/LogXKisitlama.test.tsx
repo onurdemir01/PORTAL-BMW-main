@@ -6,7 +6,7 @@
 //      (eskiden boş liste "taranmamış" sanılıp AWX taraması açılıyor, o da 403 ile
 //      düşüyordu — kullanıcı sebepsiz bir hata görüyordu)
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import NamespacePickerStep from '@/components/logx_v2/steps/ocp/NamespacePickerStep';
 import AppNameStep from '@/components/logx_v2/steps/ocp/AppNameStep';
@@ -102,6 +102,50 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
       />
     );
     await waitFor(() => expect(onDiscover).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('K4 AppNameStep okunamayan liste', () => {
+  const BOS = { ok: true, items: [], cached: false, fetchedAt: null, stale: false, source: null };
+
+  it('"kayıtlı liste yok" denmez, otomatik tarama açılmaz; "Tekrar dene" yeniden okur', async () => {
+    mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
+    mockInventoryApps
+      .mockReset()
+      .mockRejectedValueOnce(new Error('Katalog kapalı.'))
+      .mockResolvedValueOnce({ ...BOS, scanUnknown: true })
+      .mockResolvedValueOnce({
+        ...BOS,
+        items: [{ name: 'odeme-api', kind: 'Deployment' }],
+        cached: true,
+        source: 'mixed'
+      });
+    const onDiscover = vi.fn();
+    render(
+      <AppNameStep
+        env="prod"
+        tenant="ark"
+        clusters={['c1']}
+        namespace="ns"
+        onSubmit={() => {}}
+        onDiscover={onDiscover}
+        autoScanMemo={new Map()}
+      />
+    );
+    const kutu = async () =>
+      (await screen.findByTestId('logx-uygulama-listesi-hatasi')).textContent ?? '';
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await kutu()).toMatch(/Uygulama listesi okunamadı.*Katalog kapalı\./);
+    expect(screen.queryByText(/kayıtlı uygulama listesi yok/)).toBeNull();
+    // Elle tarama kaçış yolu açık kalır.
+    expect(screen.getByRole('button', { name: /Bu namespace'i tara/ })).toBeTruthy();
+    tekrar();
+    await waitFor(async () => expect(await kutu()).toMatch(/Tarama kaydı okunamadı\./));
+    expect(onDiscover).not.toHaveBeenCalled();
+    expect(mockReadiness).not.toHaveBeenCalled();
+    tekrar();
+    expect(await screen.findByText('odeme-api')).toBeTruthy();
+    expect(screen.queryByTestId('logx-uygulama-listesi-hatasi')).toBeNull();
   });
 });
 

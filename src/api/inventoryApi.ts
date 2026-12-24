@@ -1,11 +1,12 @@
 // src/api/inventoryApi.ts — envanter API istemcisi
-import { safeJson } from './http';
+import { okJson, safeJson } from './http';
 const BASE = '/api/inventory';
 
 // Short-lived caches to prevent duplicate fetches on tab switches
 const _tablesCache = { data: null as string[] | null, at: 0 };
 const TABLES_TTL = 60_000;
-const _colCache = new Map<string, { data: unknown; at: number }>();
+type KolonYaniti = { ok: boolean; columns: ColumnMeta[]; error?: string; message?: string };
+const _colCache = new Map<string, { data: KolonYaniti; at: number }>();
 const COL_TTL = 5 * 60_000;
 
 export interface TableVisibilityRow {
@@ -186,7 +187,7 @@ export const inventoryApi = {
   // olur (bkz. server/inventory/index.cjs) — "farklı rol gibi görüntüle" önizlemesi içindir.
   tables: (
     viewAsRole?: 'User' | 'Admin'
-  ): Promise<{ ok: boolean; tables: string[]; effectiveRole?: string }> => {
+  ): Promise<{ ok: boolean; tables: string[]; effectiveRole?: string; message?: string }> => {
     if (!viewAsRole && _tablesCache.data && Date.now() - _tablesCache.at < TABLES_TTL) {
       return Promise.resolve({ ok: true, tables: _tablesCache.data });
     }
@@ -202,15 +203,18 @@ export const inventoryApi = {
       });
   },
 
-  columns: (table: string): Promise<{ ok: boolean; columns: ColumnMeta[] }> => {
+  columns: (table: string): Promise<KolonYaniti> => {
     const cached = _colCache.get(table);
     if (cached && Date.now() - cached.at < COL_TTL) {
-      return Promise.resolve(cached.data as { ok: boolean; columns: ColumnMeta[] });
+      return Promise.resolve(cached.data);
     }
     return fetch(`${BASE}/columns/${encodeURIComponent(table)}`)
       .then(safeJson)
-      .then((d) => {
-        _colCache.set(table, { data: d, at: Date.now() });
+      .then((d: KolonYaniti) => {
+        // Yalnız okunan yanıt saklanır: "Tekrar dene" beş dakika aynı hatayı göstermesin.
+        if (d.ok) {
+          _colCache.set(table, { data: d, at: Date.now() });
+        }
         return d;
       });
   },
@@ -294,8 +298,11 @@ export const inventoryApi = {
   // Basit ad->alias haritasi (salt-okunur, kullanici-yuzlu ekranlar icin — ör. QueryHelpPanel.tsx).
   // Admin-duzenleme ucu (eskiden tableAliasesDetailed/setTableAlias) KALDIRILDI; ayni
   // duzenleme artik updateTableVisibility'nin aliasActive alani uzerinden yapilir.
-  tableAliases: (): Promise<{ ok: boolean; aliases: Record<string, string> }> =>
-    fetch(`${BASE}/table-aliases`).then(safeJson),
+  tableAliases: (): Promise<{
+    ok: boolean;
+    aliases: Record<string, string>;
+    message?: string;
+  }> => fetch(`${BASE}/table-aliases`).then(safeJson),
 
   // her tablo icin bir satir (eski 2-satirlik CSV modeli yerine).
   // Rol-bazli gorunurluk (Admin > Sistem'deki eski "Kullanici Tablo Gorunurlugu" ekraninin
@@ -306,6 +313,7 @@ export const inventoryApi = {
     allTablesVisible: Record<'User' | 'Admin', boolean>;
   }> => fetch(`${BASE}/table-visibility`).then(safeJson),
 
+  // Yazmalar KATI (okJson): reddedilen değişiklik ekranda "kaydedildi" diye görünmesin.
   updateTableVisibility: (
     id: number,
     data: {
@@ -320,7 +328,7 @@ export const inventoryApi = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
-    }).then(safeJson),
+    }).then(okJson),
 
   // Tek bir tablonun bir role gore gorunurlugunu acar/kapatir. "Tum tablolari goster"
   // (setAllTablesVisible) o rol icin AÇIKKEN 400 doner — once o kapatilmali.
@@ -329,7 +337,7 @@ export const inventoryApi = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role, visible })
-    }).then(safeJson),
+    }).then(okJson),
 
   // Bir rol icin toplu "tum tablolar gorunur / hicbiri gorunmez" anahtari.
   setAllTablesVisible: (role: 'User' | 'Admin', allVisible: boolean) =>
@@ -337,34 +345,34 @@ export const inventoryApi = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role, allVisible })
-    }).then(safeJson),
+    }).then(okJson),
 
   listTableUserOverrides: (id: number): Promise<{ ok: boolean; overrides: TableUserOverride[] }> =>
-    fetch(`${BASE}/table-visibility/${id}/user-overrides`).then(safeJson),
+    fetch(`${BASE}/table-visibility/${id}/user-overrides`).then(okJson),
 
   addTableUserOverride: (id: number, username: string, overrideType: 'allow' | 'deny') =>
     fetch(`${BASE}/table-visibility/${id}/user-overrides`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, overrideType })
-    }).then(safeJson),
+    }).then(okJson),
 
   removeTableUserOverride: (id: number, username: string) =>
     fetch(`${BASE}/table-visibility/${id}/user-overrides/${encodeURIComponent(username)}`, {
       method: 'DELETE'
-    }).then(safeJson),
+    }).then(okJson),
 
   listTableColumnVisibility: (
     id: number
   ): Promise<{ ok: boolean; columns: { name: string; isVisible: boolean }[] }> =>
-    fetch(`${BASE}/table-visibility/${id}/columns`).then(safeJson),
+    fetch(`${BASE}/table-visibility/${id}/columns`).then(okJson),
 
   setColumnVisibility: (id: number, columnName: string, isVisible: boolean) =>
     fetch(`${BASE}/table-visibility/${id}/columns/${encodeURIComponent(columnName)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ isVisible })
-    }).then(safeJson),
+    }).then(okJson),
 
   runQuery: (
     sqlText: string,
@@ -379,7 +387,7 @@ export const inventoryApi = {
       body: JSON.stringify({ sqlText, ...opts })
     }).then(safeJson),
 
-  savedQueries: (): Promise<{ ok: boolean; queries: SavedQuery[] }> =>
+  savedQueries: (): Promise<{ ok: boolean; queries: SavedQuery[]; message?: string }> =>
     fetch(`${BASE}/saved-queries`).then(safeJson),
 
   deleteSavedQuery: (name: string) =>

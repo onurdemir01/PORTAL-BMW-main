@@ -3,7 +3,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MagnifyingGlassIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { appHubApi, type AppAramaSonucu, type AppTip } from '@/api/appHubApi';
+import LoadError from '@/components/common/LoadError';
 import { TipHap, TIP_AD } from './ortak';
+
+/** Son biten arama; `q` hangi metnin yanıtı olduğunu söyler. */
+interface Cevap {
+  q: string;
+  sonuclar: AppAramaSonucu[];
+  okunamayan: { tip: AppTip; hata: string }[];
+  hata?: string;
+}
+
+/** Listenin üstündeki satır. "Bulunamadı" yalnız YAZILAN metnin araması bittiyse denir. */
+function durumMetni(bekliyor: boolean, cevap: Cevap | null): string | null {
+  if (bekliyor || !cevap) {
+    return 'Aranıyor…';
+  }
+  if (cevap.hata || cevap.sonuclar.length) {
+    return null;
+  }
+  return cevap.okunamayan.length
+    ? 'Okunabilen envanterlerde bu adla uygulama bulunamadı.'
+    : 'Bu adla JBoss, WebSphere ya da OpenShift uygulaması bulunamadı.';
+}
 
 export default function AramaKutusu({
   ilk,
@@ -15,42 +37,37 @@ export default function AramaKutusu({
   buyuk: boolean;
 }>) {
   const [q, setQ] = useState(ilk);
-  const [sonuclar, setSonuclar] = useState<AppAramaSonucu[]>([]);
-  const [okunamayan, setOkunamayan] = useState<{ tip: AppTip; hata: string }[]>([]);
+  const [cevap, setCevap] = useState<Cevap | null>(null);
+  const [tur, setTur] = useState(0); // "Tekrar dene" yeni bir tur başlatır
   const [acik, setAcik] = useState(false);
-  const [ariyor, setAriyor] = useState(false);
   const [vurgu, setVurgu] = useState(0);
-  const istekNo = useRef(0);
   const kutu = useRef<HTMLDivElement>(null);
+  const aranan = q.trim();
 
   useEffect(() => {
-    const t = q.trim();
-    if (t.length < 2) {
+    if (aranan.length < 2) {
       return undefined;
     }
-    const no = ++istekNo.current;
+    let canli = true;
     const zam = setTimeout(async () => {
-      setAriyor(true);
+      const yeni: Cevap = { q: aranan, sonuclar: [], okunamayan: [] };
       try {
-        const r = await appHubApi.ara(t);
-        if (no !== istekNo.current) {
-          return;
-        }
-        setSonuclar(r.sonuclar || []);
-        setOkunamayan(r.okunamayan || []);
+        const r = await appHubApi.ara(aranan);
+        yeni.sonuclar = r.sonuclar || [];
+        yeni.okunamayan = r.okunamayan || [];
+      } catch (e: unknown) {
+        yeni.hata = e instanceof Error ? e.message : String(e);
+      }
+      if (canli) {
+        setCevap(yeni);
         setVurgu(0);
-      } catch {
-        if (no === istekNo.current) {
-          setSonuclar([]);
-        }
-      } finally {
-        if (no === istekNo.current) {
-          setAriyor(false);
-        }
       }
     }, 250);
-    return () => clearTimeout(zam);
-  }, [q]);
+    return () => {
+      canli = false;
+      clearTimeout(zam);
+    };
+  }, [aranan, tur]);
 
   useEffect(() => {
     const kapat = (e: MouseEvent) => {
@@ -62,7 +79,10 @@ export default function AramaKutusu({
     return () => document.removeEventListener('mousedown', kapat);
   }, []);
 
-  const gorunen = q.trim().length >= 2 ? sonuclar : [];
+  // Yazılan metnin yanıtı gelene dek önceki liste görünür kalır ama Enter onu SEÇMEZ.
+  const bekliyor = cevap?.q !== aranan;
+  const gorunen = aranan.length >= 2 ? (cevap?.sonuclar ?? []) : [];
+  const durum = durumMetni(bekliyor, cevap);
   const sec = (s: AppAramaSonucu) => {
     setAcik(false);
     setQ(s.ad);
@@ -96,7 +116,7 @@ export default function AramaKutusu({
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setVurgu((v) => Math.max(v - 1, 0));
-          } else if (e.key === 'Enter' && gorunen[vurgu]) {
+          } else if (e.key === 'Enter' && !bekliyor && gorunen[vurgu]) {
             e.preventDefault();
             sec(gorunen[vurgu]);
           } else if (e.key === 'Escape') {
@@ -112,10 +132,8 @@ export default function AramaKutusu({
           boxShadow: buyuk ? 'var(--shadow-md)' : undefined
         }}
       />
-      {acik && q.trim().length >= 2 && (
+      {acik && aranan.length >= 2 && (
         <div
-          id="apphub-sonuclar"
-          role="listbox"
           className="absolute z-30 mt-2 w-full rounded-xl overflow-hidden"
           style={{
             background: 'var(--bg-elevated)',
@@ -123,17 +141,33 @@ export default function AramaKutusu({
             boxShadow: 'var(--shadow-lg)'
           }}
         >
-          {ariyor && !gorunen.length && (
-            <div className="px-4 py-3 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Aranıyor…
+          {durum && (
+            <div
+              role="status"
+              className="px-4 py-3 text-[13px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {durum}
             </div>
           )}
-          {!ariyor && !gorunen.length && (
-            <div className="px-4 py-3 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Bu adla JBoss, WebSphere ya da OpenShift uygulaması bulunamadı.
-            </div>
+          {!bekliyor && cevap?.hata && (
+            <LoadError
+              compact
+              title="Arama yapılamadı; sonuçlar okunamadı"
+              message={cevap.hata}
+              onRetry={() => {
+                setCevap(null);
+                setTur((n) => n + 1);
+              }}
+              testId="uygulama-arama-hatasi"
+            />
           )}
-          <ul className="max-h-[22rem] overflow-y-auto">
+          <ul
+            id="apphub-sonuclar"
+            role="listbox"
+            aria-label="Uygulamalar"
+            className="max-h-[22rem] overflow-y-auto"
+          >
             {gorunen.map((s, i) => (
               <li key={`${s.tip}-${s.ad}`} role="option" aria-selected={i === vurgu}>
                 <button
@@ -171,7 +205,7 @@ export default function AramaKutusu({
               </li>
             ))}
           </ul>
-          {okunamayan.length > 0 && (
+          {!bekliyor && !!cevap?.okunamayan.length && (
             <div
               className="px-4 py-2 text-[12px] flex items-center gap-1.5"
               style={{
@@ -180,8 +214,8 @@ export default function AramaKutusu({
               }}
             >
               <ExclamationTriangleIcon className="w-4 h-4" />{' '}
-              {okunamayan.map((o) => TIP_AD[o.tip]).join(', ')} envanteri okunamadı; sonuçlar eksik
-              olabilir.
+              {cevap.okunamayan.map((o) => TIP_AD[o.tip]).join(', ')} envanteri okunamadı; sonuçlar
+              eksik olabilir.
             </div>
           )}
         </div>

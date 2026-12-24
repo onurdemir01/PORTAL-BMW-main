@@ -4,8 +4,9 @@
 // taranmadi / bayat), OCO tanisi (yapilandirilmamis / okunamadi / simulasyon, ic nesneler), kesif suresi ozeti
 // ve RBAC bulgulari (talep metni, dusurme). Is gecmisi paneli KapiKurali testinde.
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen, type Ertelenen } from '@/test/ertelenen';
 
 const sx = vi.hoisted(() => ({
   rbacFindings: vi.fn(),
@@ -194,6 +195,40 @@ describe('ScaleXAdminTab', () => {
     sx.discover.mockRejectedValueOnce(new Error('x'));
   });
 
+  it('cluster yetenekleri: onceki kapsamin gec gelen listesi ve hatasi yazilmaz', async () => {
+    const yetenek = (clusterName: string) => ({
+      env: 'prod',
+      tenant: 'kart',
+      clusterName,
+      resourcesReadable: true,
+      kinds: [],
+      rbac: {},
+      stale: false,
+      fetchedAt: '2026-11-20T10:00:00Z',
+      scannedBy: 'adm1',
+      awxJobId: 1,
+      expiresAt: '2026-11-27T10:00:00Z'
+    });
+    render(<ScaleXAdminTab />);
+    const panel = await waitFor(() => bolum('Cluster yetenekleri'));
+    await within(panel).findByText(/Bu kapsamda taranmış cluster yok/);
+    const yenile = within(panel).getByRole('button', { name: /Yenile/ });
+    for (const bitir of [
+      (e: Ertelenen<unknown>) => e.coz({ ok: true, ttlDays: 7, items: [yetenek('ocp-eski')] }),
+      (e: Ertelenen<unknown>) => e.dusur(new Error('eski istek düştü'))
+    ]) {
+      const eski = ertelenen();
+      sx.clusterCaps.mockReturnValueOnce(eski.soz);
+      fireEvent.click(yenile);
+      sx.clusterCaps.mockResolvedValueOnce({ ok: true, ttlDays: 7, items: [yetenek('ocp-yeni')] });
+      fireEvent.click(yenile);
+      expect(await within(panel).findByText('ocp-yeni')).toBeTruthy();
+      await act(async () => bitir(eski));
+      expect(within(panel).queryByText(/ocp-eski|eski istek düştü/)).toBeNull();
+      expect(within(panel).getByText('ocp-yeni')).toBeTruthy();
+    }
+  });
+
   it('cluster yetenekleri bos ya da okunamaz', async () => {
     sx.clusterCaps.mockResolvedValueOnce({ ok: false, message: 'Envanter yok' });
     sx.clusters.mockRejectedValueOnce(new Error('agac yok'));
@@ -355,12 +390,24 @@ describe('ScaleXAdminTab', () => {
     expect(metin).not.toContain('Mongo');
     expect(await screen.findByRole('button', { name: 'Kopyalandı' })).toBeTruthy();
 
-    sx.clearRbacFinding.mockRejectedValueOnce(new Error('silinemedi'));
+    // Temizlenemeyen kayit listede kalir ve sebebi yazilir (dusen istek ve reddeden sunucu).
+    const dusur = () => fireEvent.click(screen.getAllByTitle('Çözüldü — listeden düşür')[0]);
+    const okumalar = sx.rbacFindings.mock.calls.length;
+    sx.clearRbacFinding
+      .mockRejectedValueOnce(new Error('silinemedi'))
+      .mockResolvedValueOnce({ ok: false, message: 'Yetkiniz yok.' })
+      .mockResolvedValueOnce({ ok: true });
+    dusur();
+    expect(await screen.findByText('Kayıt temizlenemedi: silinemedi')).toBeTruthy();
+    dusur();
+    expect(await screen.findByText('Kayıt temizlenemedi: Yetkiniz yok.')).toBeTruthy();
+    expect(sx.rbacFindings).toHaveBeenCalledTimes(okumalar);
     sx.rbacFindings.mockResolvedValueOnce({ ok: true, findings: [] });
-    fireEvent.click(screen.getAllByTitle('Çözüldü — listeden düşür')[0]);
+    dusur();
     expect(
       await screen.findByText(/Kayıt yok — keşiflerde okunamayan bir tip görülmedi/)
     ).toBeTruthy();
+    expect(screen.queryByText(/temizlenemedi/)).toBeNull();
     expect(sx.clearRbacFinding).toHaveBeenCalledWith(1);
     sx.rbacFindings.mockResolvedValueOnce({ ok: false, message: 'Bulgu tablosu yok' });
     fireEvent.click(screen.getByRole('button', { name: 'RBAC bulgularını yenile' }));

@@ -20,8 +20,10 @@ import { screen, waitFor, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import { AuthContext } from '@/contexts/AuthContext';
 import { AppDataProvider, useAppData } from '@/contexts/AppContext';
+import { JobTrackerProvider } from '@/contexts/JobTrackerContext';
 import { nobetciApi } from '@/api/nobetciApi';
 import { dynatraceApi } from '@/api/dynatraceApi';
+import { inventoryApi } from '@/api/inventoryApi';
 import LoadError from '@/components/common/LoadError';
 import UserManagementTab from '@/components/admin/tabs/UserManagementTab';
 import PlaybookRegistryTab from '@/components/admin/tabs/PlaybookRegistryTab';
@@ -34,6 +36,19 @@ import ScopeStep from '@/components/scalex/steps/ScopeStep';
 import DashboardPage from '@/components/DashboardPage';
 import HistoryScopePanel from '@/components/admin/tabs/HistoryScopePanel';
 import { ColumnFilterDropdown } from '@/components/envanter/ColumnFilterDropdown';
+import DutyRosterPage from '@/components/DutyRosterPage';
+import InventoryGapsTab from '@/components/admin/tabs/InventoryGapsTab';
+import DbBackupTab from '@/components/admin/tabs/DbBackupTab';
+import OcoSchedulesPanel from '@/components/admin/tabs/OcoSchedulesPanel';
+import SmartTicketsTab from '@/components/admin/tabs/SmartTicketsTab';
+import LogXErisim from '@/components/admin/tabs/logxv2/LogXErisim';
+import { RequestsSection } from '@/components/admin/tabs/logxv2/LogXBolumleri';
+import ScaleXAdminTab, { IsGecmisiPanel } from '@/components/admin/tabs/ScaleXAdminTab';
+import OcoSchedulePanel from '@/components/scalex/OcoSchedulePanel';
+import AnsibleConfigTab from '@/components/admin/tabs/AnsibleConfigTab';
+import QueryHelpPanel from '@/components/envanter/QueryHelpPanel';
+import { DriftTab } from '@/components/nginx_console/DriftTab';
+import { CisTab } from '@/components/nginx_console/CisTab';
 
 type Yanit = () => Response | Promise<Response>;
 const json =
@@ -50,6 +65,7 @@ function fetchKur(k: [string, Yanit][]) {
 beforeEach(() => {
   kurallar = [];
   nobetciApi.invalidate();
+  inventoryApi.invalidateCache();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (girdi: RequestInfo | URL) => {
@@ -101,7 +117,13 @@ type Senaryo = {
   yokMetni: RegExp;
   bosYanit: unknown;
   bosMetni: RegExp;
+  /** Ekranin cizilmesi icin gereken baska yanitlar (dusen uc bunlardan ONCE eslesir). */
+  digerleri?: [string, Yanit][];
 };
+/** LogX erisim ekraninin yonetici bolumleri yalniz kaynak listesi okununca cizilir. */
+const LOGX_YONETICI: [string, Yanit][] = [
+  ['/manage/resources', json(200, { ok: true, isAdmin: true, resources: [] })]
+];
 const yetki = { refreshVisibility: async () => true, canSee: () => true } as never;
 const SENARYOLAR: Senaryo[] = [
   {
@@ -172,6 +194,24 @@ const SENARYOLAR: Senaryo[] = [
     bosMetni: /Yapılandırılmış AWX sunucusu bulunamadı/
   },
   {
+    ad: 'Admin > Ansible > şablon özeti',
+    ui: () => <AnsibleConfigTab />,
+    uc: '/api/ansible/awx/templates/all',
+    kutu: 'awx-sablon-ozeti-hatasi',
+    yokMetni: /AWX sunucusu bulunamadı/,
+    bosYanit: { ok: true, summary: [], total: 0 },
+    bosMetni: /AWX sunucusu bulunamadı/
+  },
+  {
+    ad: 'Envanter > sorgu yardımı',
+    ui: () => <QueryHelpPanel onInsertExample={() => {}} />,
+    uc: '/api/inventory/tables',
+    kutu: 'sorgu-yardimi-hatasi',
+    yokMetni: /Erişebildiğiniz tablo yok/,
+    bosYanit: { ok: true, tables: [] },
+    bosMetni: /Erişebildiğiniz tablo yok/
+  },
+  {
     ad: 'ScaleX kapsam adımı',
     ui: () => <ScopeStep busy={false} onSubmit={() => {}} />,
     uc: '/api/scalex/clusters',
@@ -198,12 +238,233 @@ const SENARYOLAR: Senaryo[] = [
     yokMetni: /Değer bulunamadı/,
     bosYanit: { ok: true, values: [] },
     bosMetni: /Değer bulunamadı/
+  },
+  {
+    ad: 'Nöbet Çizelgesi > takvim',
+    ui: () => <DutyRosterPage />,
+    uc: '/api/nobetci/list',
+    kutu: 'nobet-takvimi-hatasi',
+    yokMetni: /Nöbet kaydı yok|0 kayıt/,
+    bosYanit: { ok: true, records: [] },
+    bosMetni: /Nöbet kaydı yok/
+  },
+  {
+    ad: 'Admin > Envanter Boşlukları',
+    ui: () => <InventoryGapsTab />,
+    uc: '/admin/inventory-gaps',
+    kutu: 'envanter-bosluk-hatasi',
+    yokMetni: /Elle girilmiş ad yok|^0$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /Elle girilmiş ad yok/
+  },
+  {
+    ad: 'Admin > DB Yedekleme',
+    ui: () => <DbBackupTab />,
+    uc: '/api/admin/db-full-backup/status',
+    kutu: 'yedek-durumu-hatasi',
+    yokMetni: /Beklemede/,
+    bosYanit: { ok: true, state: { status: 'idle', failedTables: [] }, config: null },
+    bosMetni: /Beklemede/
+  },
+  {
+    ad: 'LogX Erişim > kaynaklar',
+    ui: () => <LogXErisim />,
+    uc: '/manage/resources',
+    kutu: 'logx-kaynak-hatasi',
+    yokMetni: /Sahibi olduğunuz bir kaynak yok|yalnızca sahibi olduğunuz/,
+    bosYanit: { ok: true, isAdmin: false, resources: [] },
+    bosMetni: /yalnızca sahibi olduğunuz/
+  },
+  {
+    ad: 'LogX Erişim > altyapı',
+    ui: () => <LogXErisim />,
+    uc: '/manage/infra',
+    kutu: 'logx-altyapi-hatasi',
+    yokMetni: /kimlik alanı eksiği yok/,
+    bosYanit: { ok: true, clusters: [] },
+    bosMetni: /kimlik alanı eksiği yok/,
+    digerleri: LOGX_YONETICI
+  },
+  {
+    ad: 'LogX Erişim > red günlüğü',
+    ui: () => <LogXErisim />,
+    uc: '/manage/denials',
+    kutu: 'logx-red-gunlugu-hatasi',
+    yokMetni: /Kayıtlı red yok/,
+    bosYanit: { ok: true, denials: [] },
+    bosMetni: /Kayıtlı red yok/,
+    digerleri: LOGX_YONETICI
+  },
+  {
+    ad: 'LogX Erişim > ortam listesi',
+    ui: () => <LogXErisim />,
+    uc: '/manage/env-labels',
+    kutu: 'logx-erisim-liste-hatasi',
+    yokMetni: /QA9/,
+    bosYanit: { ok: true, labels: [{ label: 'QA9', sources: ['legacy', 'ocp'] }] },
+    bosMetni: /Kaynak kısıtla/,
+    digerleri: LOGX_YONETICI
+  },
+  {
+    ad: 'Nginx Hub > Tutarlılık',
+    ui: () => <DriftTab onOpen={() => {}} />,
+    uc: '/api/nginx-console/drift',
+    kutu: 'tutarlilik-hatasi',
+    yokMetni: /Karşılaştırılacak grup yok/,
+    bosYanit: { ok: true, groups: [], services: [], generatedAt: '' },
+    bosMetni: /Karşılaştırılacak grup yok/
+  },
+  {
+    ad: 'Nginx Hub > CIS',
+    ui: () => (
+      <JobTrackerProvider>
+        <CisTab isAdmin={false} onOpenHost={() => {}} />
+      </JobTrackerProvider>
+    ),
+    uc: '/api/nginx-cis/overview',
+    kutu: 'cis-yukleme-hatasi',
+    yokMetni: /Eşleşen sunucu yok/,
+    bosYanit: { ok: true, hosts: [], perItem: [], catalog: [], exceptions: [], overrides: [] },
+    bosMetni: /Eşleşen sunucu yok/
   }
 ];
 
+/** Hatayi kendi kutusunda gosteren listeler: hata gorunurken "yok" satiri cizilmez. */
+const LISTELER: Pick<Senaryo, 'ad' | 'ui' | 'uc' | 'yokMetni' | 'bosYanit'>[] = [
+  {
+    ad: 'Admin > zamanlanmış işler',
+    ui: () => <OcoSchedulesPanel />,
+    uc: '/ss/oco/scheduled/all',
+    yokMetni: /Zamanlanmış iş yok/,
+    bosYanit: { ok: true, items: [], total: 0 }
+  },
+  {
+    ad: 'Admin > Smart talepleri',
+    ui: () => <SmartTicketsTab />,
+    uc: '/ss/smart-tickets/all',
+    yokMetni: /Kayıt bulunamadı/,
+    bosYanit: { ok: true, tickets: [], total: 0, summary: {} }
+  },
+  {
+    ad: 'Admin > LogX istekleri',
+    ui: () => <RequestsSection />,
+    uc: '/admin/requests',
+    yokMetni: /Hiç LogX isteği yok/,
+    bosYanit: { ok: true, requests: [] }
+  },
+  {
+    ad: 'Admin > ScaleX iş geçmişi',
+    ui: () => <IsGecmisiPanel />,
+    uc: '/api/scalex/history',
+    yokMetni: /Henüz ScaleX işlemi yok/,
+    bosYanit: { ok: true, items: [] }
+  },
+  {
+    ad: 'Admin > ScaleX RBAC bulguları',
+    ui: () => <ScaleXAdminTab />,
+    uc: '/admin/rbac-findings',
+    yokMetni: /okunamayan bir tip görülmedi/,
+    bosYanit: { ok: true, findings: [] }
+  },
+  {
+    ad: 'Admin > ScaleX keşif süreleri',
+    ui: () => <ScaleXAdminTab />,
+    uc: '/admin/discovery-timing',
+    yokMetni: /Henüz ölçüm yok/,
+    bosYanit: { ok: true, rows: [] }
+  },
+  {
+    ad: 'ScaleX > zamanlanmış işlemler',
+    ui: () => <OcoSchedulePanel />,
+    uc: '/api/scalex/oco-schedules',
+    yokMetni: /zamanlanmış işlem yok/i,
+    bosYanit: { ok: true, items: [] }
+  }
+];
+
+/** Suzgeci olan listeler: ilk istek yoldayken suzgec degisir, ilk yanit SONRA gelir. */
+const SUZGECLER: {
+  ad: string;
+  ui: () => React.ReactElement;
+  /** Yalniz ikinci istegin adresinde gecen parca. */
+  yeni: string;
+  uc: string;
+  suz: () => void;
+  yanit: (kim: string) => unknown;
+}[] = [
+  {
+    ad: 'Admin > LogX istekleri',
+    ui: () => <RequestsSection />,
+    uc: '/admin/requests',
+    yeni: 'platform=legacy',
+    suz: () =>
+      fireEvent.change(screen.getByLabelText('Platforma göre süz'), {
+        target: { value: 'legacy' }
+      }),
+    yanit: (kim) => ({
+      ok: true,
+      requests: [{ id: `${kim}-no`, username: kim, platform: 'legacy', state: 'ready' }]
+    })
+  },
+  {
+    ad: 'LogX Erişim > red günlüğü',
+    ui: () => <LogXErisim />,
+    uc: '/manage/denials',
+    yeni: 'username=sonraki',
+    suz: () => {
+      const kutu = screen.getByPlaceholderText('kullanıcıya göre süz');
+      fireEvent.change(kutu, { target: { value: 'sonraki' } });
+      fireEvent.click(kutu.parentElement?.querySelector('button') as HTMLButtonElement);
+    },
+    yanit: (kim) => ({ ok: true, denials: [{ id: 1, at: null, username: kim }] })
+  },
+  {
+    ad: 'Nginx Hub > Tutarlılık',
+    ui: () => <DriftTab onOpen={() => {}} />,
+    uc: 'includeLocal=0',
+    yeni: '/api/nginx-console/drift',
+    suz: () => fireEvent.click(screen.getByLabelText(/sunucuya özel dosyaları da göster/)),
+    yanit: (kim) => ({
+      ok: true,
+      services: [],
+      generatedAt: '',
+      groups: [
+        {
+          key: kim,
+          service: kim,
+          env: 'Prod',
+          hosts: ['a', 'b'],
+          dumped: ['a', 'b'],
+          dumpMissing: [],
+          files: [],
+          counts: { same: 1, differ: 0, missing: 0, local: 0 }
+        }
+      ]
+    })
+  }
+];
+
+describe('Suzgec degisince gec gelen eski yanit', () => {
+  it.each(SUZGECLER)('HY18 $ad: yeni suzgecin satirlarinin yerini almaz', async (s) => {
+    let cevapla: (r: Response) => void = () => {};
+    const ilk: [string, Yanit] = [s.uc, () => new Promise<Response>((r) => (cevapla = r))];
+    const ikinci: [string, Yanit] = [s.yeni, json(200, s.yanit('sonraki'))];
+    // Iki adresten dar olan once eslesir.
+    fetchKur([...(s.yeni.startsWith('/') ? [ilk, ikinci] : [ikinci, ilk]), ...LOGX_YONETICI]);
+    render(s.ui());
+    await waitFor(() => expect(cagriSayisi(s.uc)).toBe(1));
+    s.suz();
+    expect(await screen.findByText('sonraki')).toBeTruthy();
+    cevapla((await json(200, s.yanit('onceki'))()) as Response);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText('onceki')).toBeNull();
+    expect(screen.getByText('sonraki')).toBeTruthy();
+  });
+});
+
 describe('Liste okunamadiginda ekran "yok" demez', () => {
   it.each(SENARYOLAR)('HY2 $ad: hata + sebep gorunur, bos-durum metni GORUNMEZ', async (s) => {
-    fetchKur([[s.uc, HATA('Veritabanına ulaşılamadı.')]]);
+    fetchKur([[s.uc, HATA('Veritabanına ulaşılamadı.')], ...(s.digerleri ?? [])]);
     render(s.ui());
     const kutu = await screen.findByTestId(s.kutu);
     expect(kutu.textContent).toMatch(/okunamadı/);
@@ -212,15 +473,27 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
   });
 
   it.each(SENARYOLAR)('HY3 $ad: "Tekrar dene" yeniden ceker; basarida hata gider', async (s) => {
-    fetchKur([[s.uc, HATA('Geçici hata')]]);
+    fetchKur([[s.uc, HATA('Geçici hata')], ...(s.digerleri ?? [])]);
     render(s.ui());
     const kutu = await screen.findByTestId(s.kutu);
     const once = cagriSayisi(s.uc);
-    fetchKur([[s.uc, json(200, s.bosYanit)]]);
+    fetchKur([[s.uc, json(200, s.bosYanit)], ...(s.digerleri ?? [])]);
     fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
     await waitFor(() => expect(screen.queryByTestId(s.kutu)).toBeNull());
     expect(cagriSayisi(s.uc)).toBeGreaterThan(once);
     expect((await screen.findAllByText(s.bosMetni)).length).toBeGreaterThan(0);
+  });
+
+  it.each(LISTELER)('HY17 $ad: hata gorunurken "yok" satiri cizilmez', async (s) => {
+    fetchKur([[s.uc, HATA('Veritabanına ulaşılamadı.')]]);
+    const { unmount } = render(s.ui());
+    expect(await screen.findByText(/Veritabanına ulaşılamadı\./)).toBeTruthy();
+    expect(screen.queryByText(s.yokMetni)).toBeNull();
+    unmount();
+    fetchKur([[s.uc, json(200, s.bosYanit)]]);
+    render(s.ui());
+    expect(await screen.findByText(s.yokMetni)).toBeTruthy();
+    expect(screen.queryByText(/Veritabanına ulaşılamadı\./)).toBeNull();
   });
 
   it('HY4 Sistem: degerler okunamazsa "yukleniyor…" SONSUZA DEK kalmaz', async () => {
@@ -245,6 +518,98 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(await screen.findByText('3000')).toBeTruthy();
     expect(screen.queryByTestId('sistem-ayar-hatasi')).toBeNull();
     expect(screen.queryByText('okunamadı')).toBeNull();
+  });
+});
+
+describe('Sorgu yardimi: kolonlar', () => {
+  it('HY19 kolonlar okunamazsa "yukleniyor…" kalmaz: sebep yazilir, "Tekrar dene" okur; takma ad sart degil', async () => {
+    fetchKur([
+      ['/api/inventory/table-aliases', () => Promise.reject(new Error('ag yok'))],
+      ['/api/inventory/tables', json(200, { ok: true, tables: ['Inventory'] })],
+      ['/api/inventory/columns/', json(503, { ok: false, error: 'Tablo kilitli.' })]
+    ]);
+    render(<QueryHelpPanel onInsertExample={() => {}} />);
+    const tablo = await screen.findByRole('button', { name: /Inventory/ });
+    fireEvent.click(tablo);
+    const kutu = await screen.findByTestId('sorgu-yardimi-kolon-hatasi');
+    expect(kutu.textContent).toContain('Tablo kilitli.');
+    expect(screen.queryByText('yükleniyor…')).toBeNull();
+    fetchKur([
+      [
+        '/api/inventory/columns/',
+        json(200, { ok: true, columns: [{ COLUMN_NAME: 'hostName', DATA_TYPE: 'nvarchar' }] })
+      ]
+    ]);
+    fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    expect(await screen.findByText('hostName')).toBeTruthy();
+    expect(screen.queryByTestId('sorgu-yardimi-kolon-hatasi')).toBeNull();
+    // Acilip kapaninca okunan kolonlar yeniden istenmez.
+    const istek = cagriSayisi('/api/inventory/columns/');
+    fireEvent.click(tablo);
+    fireEvent.click(tablo);
+    expect(await screen.findByText('hostName')).toBeTruthy();
+    expect(cagriSayisi('/api/inventory/columns/')).toBe(istek);
+  });
+});
+
+describe('Admin > Ansible: AWX baglantisi', () => {
+  const SAGLIK = '/api/ansible/awx/health';
+  const SABLON = '/api/ansible/awx/templates/all';
+  const sunucu = (ek: object) => ({
+    serverId: 1,
+    serverName: 'AWX1',
+    ok: true,
+    templates: [{ id: 9, name: 'Sablon A', playbook: 'a.yml' }],
+    ...ek
+  });
+
+  it('HY20 yanit gelene dek "Erisilemiyor" denmez; reddin sebebi yazilir', async () => {
+    let cevapla: (r: Response) => void = () => {};
+    fetchKur([[SAGLIK, () => new Promise<Response>((r) => (cevapla = r))]]);
+    render(<AnsibleConfigTab />);
+    expect(screen.getByText('Bağlantı denetleniyor…')).toBeTruthy();
+    expect(screen.queryByText('AWX Erişilemiyor')).toBeNull();
+    await waitFor(() => expect(cagriSayisi(SAGLIK)).toBe(1));
+    cevapla((await json(409, { ok: false, message: 'Yetki yok.' })()) as Response);
+    expect(await screen.findByText('AWX Erişilemiyor')).toBeTruthy();
+    expect(screen.getByText('Yetki yok.')).toBeTruthy();
+    expect(screen.queryByText('Bağlantı denetleniyor…')).toBeNull();
+  });
+
+  it('HY21 okunamayan sunucu icin "0 sablon" yazilmaz; sonraki okuma duserse toplam gizlenir', async () => {
+    fetchKur([
+      [
+        SABLON,
+        json(200, {
+          ok: true,
+          total: 1,
+          summary: [
+            sunucu({}),
+            sunucu({
+              serverId: 2,
+              serverName: 'AWX2',
+              ok: false,
+              templates: [],
+              error: 'zaman asimi'
+            })
+          ]
+        })
+      ]
+    ]);
+    render(<AnsibleConfigTab />);
+    expect(await screen.findByText('a.yml')).toBeTruthy();
+    expect(screen.getByText('(1 şablon)')).toBeTruthy();
+    expect(screen.getByText('zaman asimi')).toBeTruthy();
+    expect(screen.queryByText('(0 şablon)')).toBeNull();
+    expect(screen.getByText('(1 toplam)')).toBeTruthy();
+
+    fetchKur([[SABLON, HATA('Geçici hata')]]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Yenile' })[0]);
+    expect((await screen.findByTestId('awx-sablon-ozeti-hatasi')).textContent).toContain(
+      'Geçici hata'
+    );
+    expect(screen.queryByText('(1 toplam)')).toBeNull();
+    expect(screen.queryByText('a.yml')).toBeNull();
   });
 });
 

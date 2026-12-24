@@ -12,6 +12,7 @@
 // özellik mi bozuk" ikilemine düşmesin.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ClockIcon,
   ArrowsRightLeftIcon,
@@ -87,41 +88,54 @@ export default function HistoryPanel({
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
 
+  const sonIstek = useSonIstek();
   const loadAt = useCallback(async () => {
+    const guncel = sonIstek();
     setLoading(true);
     setErr('');
     try {
       const r = await inventoryApi.historyAt(table, atDate);
-      if (r.ok) {
+      if (!r.ok) {
+        throw new Error(r.message || 'Veri alınamadı.');
+      }
+      if (guncel()) {
         setRows(r.rows);
-      } else {
-        setRows([]);
-        setErr(r.message || 'Veri alınamadı.');
       }
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (guncel()) {
+        setRows([]);
+        setErr(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setLoading(false);
+      if (guncel()) {
+        setLoading(false);
+      }
     }
-  }, [table, atDate]);
+  }, [table, atDate, sonIstek]);
 
   const loadDiff = useCallback(async () => {
+    const guncel = sonIstek();
     setLoading(true);
     setErr('');
     try {
       const r = await inventoryApi.historyDiff(table, fromDate, toDate);
-      if (r.ok) {
+      if (!r.ok) {
+        throw new Error(r.message || 'Veri alınamadı.');
+      }
+      if (guncel()) {
         setDiff(r);
-      } else {
-        setDiff(null);
-        setErr(r.message || 'Veri alınamadı.');
       }
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (guncel()) {
+        setDiff(null);
+        setErr(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setLoading(false);
+      if (guncel()) {
+        setLoading(false);
+      }
     }
-  }, [table, fromDate, toDate]);
+  }, [table, fromDate, toDate, sonIstek]);
 
   useAsyncEffect(
     async (alive) => {
@@ -257,7 +271,7 @@ export default function HistoryPanel({
             </div>
           )}
 
-          {mode === 'at' && shownRows.length > 0 && (
+          {!loading && mode === 'at' && shownRows.length > 0 && (
             <button
               onClick={() =>
                 csvDownload(

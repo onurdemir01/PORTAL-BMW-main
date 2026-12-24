@@ -14,6 +14,7 @@ import {
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { downloadCsv as csvIndir } from '@/utils/csv';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { isTetiklemeEtiketi, isTetiklemeOzeti } from './denetimIsTetikleme';
 
 const PAGE_SIZE = 50;
@@ -104,7 +105,9 @@ const AuditLogTab: React.FC = () => {
     overscan: 10
   });
 
+  const sonIstek = useSonIstek();
   async function load(p = page) {
+    const guncel = sonIstek();
     setLoading(true);
     setError(null);
     try {
@@ -158,27 +161,38 @@ const AuditLogTab: React.FC = () => {
       } else {
         data = await auditApi.list(params);
       }
+      if (!guncel()) {
+        return;
+      }
       setHasMore(data.length > PAGE_SIZE);
       setLogs(data.slice(0, PAGE_SIZE));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (guncel()) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setLoading(false);
+      if (guncel()) {
+        setLoading(false);
+      }
     }
   }
 
+  const sonDogrulama = useSonIstek();
   async function verifyChain() {
+    const guncel = sonDogrulama();
     setVerifying(true);
     setChainResult(null);
+    let sonuc: ChainResult = { ok: false, verified: 0, broken: -1, firstBrokenId: null };
     try {
       const r = await fetch(
         source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify'
       );
-      const data = await r.json();
-      setChainResult(data);
+      sonuc = await r.json();
     } catch {
-      setChainResult({ ok: false, verified: 0, broken: -1, firstBrokenId: null });
-    } finally {
+      /* `broken: -1`: ekran "Doğrulama sırasında hata oluştu." yazar */
+    }
+    if (guncel()) {
+      setChainResult(sonuc);
       setVerifying(false);
     }
   }
@@ -190,9 +204,11 @@ const AuditLogTab: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
+    sonDogrulama();
     setChainResult(null);
+    setVerifying(false);
     void loadRef.current(1);
-  }, [source]);
+  }, [source, sonDogrulama]);
 
   function applyFilters() {
     setPage(1);
@@ -408,7 +424,7 @@ const AuditLogTab: React.FC = () => {
           <div className="col-span-3 flex justify-end gap-2">
             <button
               onClick={exportCsv}
-              disabled={!logs.length}
+              disabled={loading || !!error || !logs.length}
               className="px-4 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors disabled:opacity-50"
             >
               CSV indir

@@ -11,7 +11,7 @@
 //
 // Legacy denetiminden AYRIDIR: o, 12 prod sunucusunu servis tanesinde ve eslenik
 // karsilastirmasiyla olcer. Bu, tum filoyu sunucu tanesinde olcer.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { fmtDateTime, fmtDate } from '@/utils/datetime';
@@ -163,11 +163,11 @@ export function NginxAudit() {
   const [excBusy, setExcBusy] = useState(false);
   const [excMsg, setExcMsg] = useState('');
 
-  const load = useCallback(async () => {
+  /** fresh: Yenile sunucu onbellegini atlar; ilk yukleme onbellekten okur. */
+  const load = useCallback(async (fresh: boolean) => {
     setLoading(true);
     try {
-      // Yenile: sunucu onbellegini atla
-      const r = await denetimApi.nginxAudit(true);
+      const r = await denetimApi.nginxAudit(fresh);
       if (r.ok) {
         setData(r);
         setErr('');
@@ -181,35 +181,9 @@ export function NginxAudit() {
     }
   }, []);
 
-  // Ilk yukleme effect ICINDE kurulur (React 19 set-state-in-effect kurali).
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await denetimApi.nginxAudit();
-        if (!alive) {
-          return;
-        }
-        if (r.ok) {
-          setData(r);
-          setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (alive) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+  useAsyncEffect(async () => {
+    await load(false);
+  }, [load]);
 
   // IYIMSER GUNCELLEME (2026-09-15 kullanici bildirimi: "hemen eklemiyor, cok bekletiyor"):
   // kaydettikten sonra tum denetim (agir sorgu) yeniden yuklenip tablo "Yukleniyor…"a
@@ -369,9 +343,12 @@ export function NginxAudit() {
   }
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
-      </div>
+      <LoadError
+        title="Nginx Audit okunamadı"
+        message={err}
+        onRetry={() => load(true)}
+        retrying={loading}
+      />
     );
   }
   if (!data) {
@@ -773,7 +750,7 @@ export function NginxAudit() {
               <ArrowDownTrayIcon className="w-3.5 h-3.5" /> CSV
             </button>
             <button
-              onClick={load}
+              onClick={() => load(true)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
             >
               <ArrowPathIcon className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile

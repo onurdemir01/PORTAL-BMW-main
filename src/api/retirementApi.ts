@@ -392,7 +392,7 @@ export const retirementApi = {
     sccGuncellendi?: string | null;
     sccDbHatasi?: string | null;
   }> => fetch(`${BASE}/config`).then(safeJson),
-  apps: (q: string): Promise<{ ok: boolean; apps: string[] }> =>
+  apps: (q: string): Promise<{ ok: boolean; apps: string[]; message?: string }> =>
     fetch(`${BASE}/apps?q=${encodeURIComponent(q)}`).then(safeJson),
   discover: (app: string): Promise<RtDiscovery> =>
     fetch(`${BASE}/discover?app=${encodeURIComponent(app)}`).then(safeJson),

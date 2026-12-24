@@ -5,6 +5,7 @@
 // orada kayboluyordu. Artık Admin > LogX Yönetimi (LogXAdminTab) tek sayfasında.
 import React, { useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   logxV2Api,
   type EnvSuffixRow,
@@ -210,21 +211,28 @@ export const RequestsSection: React.FC = () => {
   const [state, setState] = useState('');
   const [platform, setPlatform] = useState('');
 
+  const sonIstek = useSonIstek();
   const load = React.useCallback(async () => {
+    const guncel = sonIstek();
     setLoading(true);
+    let liste: AdminRequestRow[] = [];
+    let sebep: string | null = null;
     try {
       const r = await logxV2Api.admin.listRequests({
         ...(state ? { state } : {}),
         ...(platform ? { platform } : {})
       });
-      setRows(r.requests || []);
-      setErr(null);
+      liste = r.requests || [];
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
+      sebep = e instanceof Error ? e.message : String(e);
+    }
+    // Okunamazsa önceki süzgecin satırları yeni süzgecin altında kalmaz.
+    if (guncel()) {
+      setRows(liste);
+      setErr(sebep);
       setLoading(false);
     }
-  }, [state, platform]);
+  }, [state, platform, sonIstek]);
 
   useAsyncEffect(
     async (alive) => {
@@ -236,8 +244,9 @@ export const RequestsSection: React.FC = () => {
   );
 
   const durumlar = React.useMemo(
-    () => [...new Set(rows.map((r) => r.state).filter(Boolean))],
-    [rows]
+    // Seçili durum listede hep vardır: sonuç boşken kutu "tüm durumlar" göstermez.
+    () => [...new Set([state, ...rows.map((r) => r.state)].filter(Boolean))],
+    [rows, state]
   );
 
   return (
@@ -333,7 +342,7 @@ export const RequestsSection: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {!rows.length && (
+              {!rows.length && !err && (
                 <TableEmptyRow
                   colSpan={6}
                   title={state || platform ? 'Süzgece uyan istek yok.' : 'Hiç LogX isteği yok.'}

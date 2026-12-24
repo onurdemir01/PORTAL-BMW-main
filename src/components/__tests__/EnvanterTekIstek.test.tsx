@@ -27,13 +27,15 @@ const m = vi.hoisted(() => ({
   data: vi.fn(),
   columns: vi.fn(),
   savedQueries: vi.fn(),
-  runQuery: vi.fn()
+  runQuery: vi.fn(),
+  tables: vi.fn(),
+  health: vi.fn()
 }));
 
 vi.mock('@/api/inventoryApi', () => ({
   inventoryApi: {
-    health: () => Promise.resolve({ mssqlAvailable: true }),
-    tables: () => Promise.resolve({ ok: true, tables: ['Inventory', 'Middleware'] }),
+    health: m.health,
+    tables: m.tables,
     tableAliases: () => Promise.resolve({ ok: true, aliases: {} }),
     savedQueries: m.savedQueries,
     historyTables: () => Promise.resolve({ ok: true, tables: [] }),
@@ -88,6 +90,8 @@ beforeEach(() => {
   m.columns.mockReset();
   m.runQuery.mockReset();
   m.savedQueries.mockReset().mockResolvedValue({ ok: true, queries: [] });
+  m.health.mockReset().mockResolvedValue({ ok: true, mssqlAvailable: true });
+  m.tables.mockReset().mockResolvedValue({ ok: true, tables: ['Inventory', 'Middleware'] });
   m.columns.mockImplementation((t: string) =>
     Promise.resolve({ ok: true, columns: [{ COLUMN_NAME: `${t}_id` }, { COLUMN_NAME: 'ad' }] })
   );
@@ -160,6 +164,57 @@ describe('EnvanterPage tek veri istegi', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByTestId('satirlar').textContent).toBe('Middleware-1');
+  });
+});
+
+describe('EnvanterPage okunamayan listeler', () => {
+  const kutu = (testId: string) => screen.queryByTestId(testId);
+  const tekrar = async (testId: string) => {
+    fireEvent.click(kutu(testId)?.querySelector('button') as HTMLButtonElement);
+    await bekle(1000);
+  };
+
+  it.each([
+    ['reddedilen', () => m.tables.mockResolvedValueOnce({ ok: false, message: 'Şema kilitli.' })],
+    ['dusen', () => m.tables.mockRejectedValueOnce(new Error('Şema kilitli.'))]
+  ])('tablo listesi %s istekte ana tablo acilir, eksik oldugu yazar', async (_ad, kur) => {
+    kur();
+    m.health.mockRejectedValueOnce(new Error('ağ yok')); // durum okumasi dusse de sayfa calisir
+    render(<EnvanterPage />);
+    await bekle(1000);
+    expect(kutu('tablo-listesi-hatasi')?.textContent).toMatch(
+      /Tablo listesi okunamadı; yalnız ana tablo gösteriliyor.*Şema kilitli\./
+    );
+    expect(screen.getByTestId('satirlar').textContent).toBe('Inventory-1');
+    expect(screen.queryByRole('button', { name: 'Middleware' })).toBeNull();
+    await tekrar('tablo-listesi-hatasi');
+    expect(kutu('tablo-listesi-hatasi')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Middleware' })).toBeTruthy();
+  });
+
+  it('hazir sorgular okunamazsa sebep yazar; tekrar denenince varsayilan sorgu da kosar', async () => {
+    m.savedQueries.mockResolvedValueOnce({ ok: false, message: 'Sorgu deposu kapalı.' });
+    render(<EnvanterPage />);
+    await bekle(1000);
+    expect(kutu('yayinlanmis-sorgu-hatasi')?.textContent).toMatch(/Sorgu deposu kapalı\./);
+    expect(m.runQuery).not.toHaveBeenCalled();
+    m.savedQueries.mockResolvedValueOnce({
+      ok: true,
+      queries: [
+        { name: 'A', sql: 'sorgu-A', isPublished: true, isDefault: true },
+        { name: 'Taslak', sql: 'sorgu-T', isPublished: false }
+      ]
+    });
+    m.runQuery.mockResolvedValueOnce({
+      ok: true,
+      columns: ['ad'],
+      rows: [{ ad: 'a-satiri' }],
+      rowCount: 1
+    });
+    await tekrar('yayinlanmis-sorgu-hatasi');
+    expect(kutu('yayinlanmis-sorgu-hatasi')).toBeNull();
+    expect(screen.getByText('a-satiri')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Taslak' })).toBeNull();
   });
 });
 

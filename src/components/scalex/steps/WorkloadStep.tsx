@@ -17,6 +17,7 @@ import {
   BoltSlashIcon
 } from '@heroicons/react/24/outline';
 import Collapse from '@/components/common/Collapse';
+import LoadError from '@/components/common/LoadError';
 import {
   scalexApi,
   type ScaleXWorkload,
@@ -807,13 +808,13 @@ const WorkloadStep: React.FC<Props> = ({
         </div>
 
         {catalogError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700"
-          >
-            <ExclamationTriangleIcon aria-hidden="true" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-            <span>{catalogError}</span>
-          </div>
+          <LoadError
+            compact
+            title="Uygulama listesi okunamadı"
+            message={catalogError}
+            onRetry={() => void loadCatalog()}
+            testId="scalex-uygulama-listesi-hatasi"
+          />
         )}
 
         {/* KAYNAK VE TAZELIK AYRI AYRI SOYLENIR. Kullanici neyin kayittan, neyin
@@ -836,7 +837,7 @@ const WorkloadStep: React.FC<Props> = ({
         {/* UC DURUM AYRI EKRAN. "Tarandi, bos cikti" ile "tarama kaydi okunamadi"
             ayni sey DEGILDIR; ikincisinde otomatik tarama YAPILMAZ ama kullanici
             elle tarayabilir. */}
-        {!catalogLoading && !preview.length && (
+        {!catalogLoading && !catalogError && !preview.length && (
           <div className="rounded-xl border border-[var(--border)] p-4 text-sm">
             {catalogMeta.scanUnknown ? (
               <p className="text-[var(--text-secondary)]">

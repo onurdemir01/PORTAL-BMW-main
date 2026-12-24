@@ -17,6 +17,7 @@
 //   RK14 (V1) in-place cipi UST satirda (ortam / JB yaninda), uygulama adi satiri tam genislik; diger kurulum da
 //        kayittaysa satir notu "bu kayıtta hedef" (denetim B1); silinen in-place hedefte de not (denetim B9)
 //   RK15 erisilebilirlik: "Olaylar" baslik; #is bagi eylemi soyler; Akis oku okunmaz
+//   RK16 liste okunurken ve okunamayinca "Retirement kaydi yok." denmez
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -613,6 +614,22 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     expect(satir(tablo, 53).querySelector('[data-rt-inplace-not]')).toHaveTextContent(
       'in-place: silindi — diğer kurulumu (JBoss 8) kontrol edin'
     );
+  });
+
+  it('RK16 liste okunmadan ya da okunamadan "kayıt yok" denmez', async () => {
+    const YOK = 'Retirement kaydı yok.';
+    let yanitla: (v: unknown) => void = () => {};
+    api.list.mockReturnValueOnce(new Promise((r) => (yanitla = r)));
+    const { unmount } = render(<RetirementTab />);
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    expect(screen.queryByText(YOK)).toBeNull();
+    yanitla({ ok: true, records: [] });
+    expect(await screen.findByText(YOK)).toBeTruthy();
+    unmount();
+    api.list.mockResolvedValueOnce({ ok: false, message: 'Kayıtlar okunamadı (örnek).' });
+    render(<RetirementTab />);
+    expect(await screen.findByText(/Kayıtlar okunamadı \(örnek\)\./)).toBeTruthy();
+    expect(screen.queryByText(YOK)).toBeNull();
   });
 
   it('RK15 erisilebilirlik: Olaylar baslik, Akis oku okunmaz, yukleniyor metni', async () => {

@@ -13,6 +13,7 @@
 // kimliği `scalex_run` kaydından çözülüp doğru yerden açılıyor.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ExclamationTriangleIcon,
@@ -133,7 +134,17 @@ const RbacFindings: React.FC = () => {
   }
 
   async function clearOne(id: number) {
-    await scalexApi.clearRbacFinding(id).catch(() => null);
+    let sebep = '';
+    try {
+      const r = await scalexApi.clearRbacFinding(id);
+      sebep = r.ok ? '' : r.message || 'sunucu hatası';
+    } catch (e) {
+      sebep = (e as Error).message;
+    }
+    if (sebep) {
+      setErr(`Kayıt temizlenemedi: ${sebep}`);
+      return;
+    }
     await load();
   }
 
@@ -171,13 +182,13 @@ const RbacFindings: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : rows.length === 0 ? (
+      {loading && <LoadingLogo compact />}
+      {!loading && !err && rows.length === 0 && (
         <p className="text-xs text-[var(--text-muted)]">
           Kayıt yok — keşiflerde okunamayan bir tip görülmedi.
         </p>
-      ) : (
+      )}
+      {!loading && rows.length > 0 && (
         <>
           {askable.length > 0 && (
             <div className="space-y-2">
@@ -327,14 +338,14 @@ const DiscoveryTiming: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : rows.length === 0 ? (
+      {loading && <LoadingLogo compact />}
+      {!loading && !err && rows.length === 0 && (
         <p className="text-xs text-[var(--text-muted)]">
           Henüz ölçüm yok. Bir keşif çalıştırın — süre satırını{' '}
           <strong>paketin güncel sürümü</strong> basar; AWX'teki paket eskiyse bu liste boş kalır.
         </p>
-      ) : (
+      )}
+      {!loading && rows.length > 0 && (
         <>
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5">
@@ -1114,7 +1125,7 @@ export function IsGecmisiPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {!suzulmus.length && (
+              {!suzulmus.length && (rows.length > 0 || !err) && (
                 <TableEmptyRow
                   colSpan={7}
                   title={rows.length ? 'Süzgece uyan kayıt yok.' : 'Henüz ScaleX işlemi yok.'}
@@ -1243,25 +1254,37 @@ function ClusterCapsPanel() {
   const [tarayan, setTarayan] = useState(false);
   const [taramaNotu, setTaramaNotu] = useState<string | null>(null);
 
-  const load = useCallback(async (kapsam?: { env: string; tenant: string }) => {
-    setLoading(true);
-    try {
-      const r = await scalexApi.clusterCaps(
-        kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {}
-      );
-      if (r.ok) {
-        setRows(r.items || []);
-        setTtl(r.ttlDays ?? null);
-        setErr(null);
-      } else {
-        setErr(r.message || 'Yetenek envanteri okunamadı.');
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (kapsam?: { env: string; tenant: string }) => {
+      const guncel = sonIstek();
+      setLoading(true);
+      try {
+        const r = await scalexApi.clusterCaps(
+          kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {}
+        );
+        if (!guncel()) {
+          return;
+        }
+        if (r.ok) {
+          setRows(r.items || []);
+          setTtl(r.ttlDays ?? null);
+          setErr(null);
+        } else {
+          setErr(r.message || 'Yetenek envanteri okunamadı.');
+        }
+      } catch (e) {
+        if (guncel()) {
+          setErr((e as Error).message);
+        }
+      } finally {
+        if (guncel()) {
+          setLoading(false);
+        }
       }
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [sonIstek]
+  );
 
   useAsyncEffect(async (alive) => {
     if (!alive()) {

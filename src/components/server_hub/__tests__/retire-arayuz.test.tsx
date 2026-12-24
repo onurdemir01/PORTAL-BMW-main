@@ -708,6 +708,23 @@ describe('Etiketler okunamadığında', () => {
     expect(tekrar).toHaveBeenCalledTimes(1);
   });
 
+  it('bulgusuz sunucunun özeti, okunmayan etiketler için "yok" demez', async () => {
+    m.host.mockResolvedValue({ ok: true, host: { ...HOST(), findings: [] } });
+    const panel = (retire: ShRetireSonuc | null, hata: string) => (
+      <SunucuPaneli host={APP} retire={retire} retireHata={hata} onEtiketDegisti={vi.fn()} />
+    );
+    const { rerender } = render(panel(null, ''));
+    const okunmadi = (neden: string) =>
+      `Bu sunucuda eylem gerektiren bulgu yok (retirement etiketleri: ${neden}).`;
+    expect(await screen.findByText(okunmadi('…'))).toBeInTheDocument();
+    rerender(panel(null, 'HTTP 503'));
+    expect(screen.getByText(okunmadi('okunamadı'))).toBeInTheDocument();
+    rerender(panel(sonuc([]), ''));
+    expect(
+      screen.getByText('Bu sunucuda eylem gerektiren bulgu ya da retirement etiketi yok.')
+    ).toBeInTheDocument();
+  });
+
   it('etiket görünümü sebebi yazar; tekrar denenince liste gelir', async () => {
     m.iliskiKararlar.mockReturnValue(new Promise(() => {}));
     m.retireEtiketleri

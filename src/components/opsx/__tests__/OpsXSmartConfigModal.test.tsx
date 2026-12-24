@@ -4,8 +4,9 @@
 // Smart alanlarini getirme (hata / tablo / otomatik doldur), metadata onizlemesi (alan: deger ayristirma, bos deger,
 // hic alan yok, hata), kaydetme (uc platform govdesi, reddedilen alanlar, hata) ve kapat.
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const opsx = vi.hoisted(() => ({ getSmartConfig: vi.fn(), saveSmartConfig: vi.fn() }));
 vi.mock('@/api/opsxApi', () => ({ opsxApi: opsx }));
@@ -115,6 +116,31 @@ describe('OpsXSmartConfigModal', () => {
     expect(
       (screen.getByRole('button', { name: 'Alanları Getir' }) as HTMLButtonElement).disabled
     ).toBe(true);
+  });
+
+  it('alanlar ve onizleme baska akisin ya da platformun altinda kalmaz', async () => {
+    opsx.getSmartConfig.mockResolvedValue(yapilandirma());
+    const alanlar = ertelenen();
+    ans.smartFlowMetadata.mockReturnValueOnce(alanlar.soz);
+    render(<OpsXSmartConfigModal open onClose={vi.fn()} />);
+    const akis = (await screen.findByDisplayValue('OPSX_JBOSS')) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Alanları Getir' }));
+    // Sorgu surerken Flow Key degismez; bitince degisirse onceki akisin alanlari kalkar.
+    expect(akis.disabled).toBe(true);
+    await act(async () => alanlar.coz({ ok: true, fields: [{ ElementName: 'KONU' }] }));
+    const otomatik = screen.getByRole('button', { name: 'Otomatik Doldur' }) as HTMLButtonElement;
+    expect([akis.disabled, otomatik.disabled]).toEqual([false, false]);
+    fireEvent.change(akis, { target: { value: 'BASKA_AKIS' } });
+    expect(otomatik.disabled).toBe(true);
+
+    const onizleme = ertelenen();
+    ans.smartMetadataPreview.mockReturnValueOnce(onizleme.soz);
+    fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));
+    expect((sekme(/WAS/) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => onizleme.coz({ ok: true, metadata: { KONU: 'legacy onizlemesi' } }));
+    expect(screen.getByText('legacy onizlemesi')).toBeTruthy();
+    fireEvent.click(sekme(/WAS/));
+    expect(screen.queryByText('legacy onizlemesi')).toBeNull();
   });
 
   it('onizleme: alan ayristirma, bos deger, hic alan, hata', async () => {

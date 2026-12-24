@@ -397,7 +397,6 @@ describe('NginxApiEnvanteri', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     await waitFor(() => expect(denetim.nginxApi).toHaveBeenCalledTimes(2));
-    expect(denetim.nginxApi).toHaveBeenLastCalledWith(undefined);
     expect(await screen.findByText('7')).toBeTruthy();
     expect(screen.getByTitle(/Hiçbir location'ında/).getAttribute('style')).not.toContain(
       '--status-warning'

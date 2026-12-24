@@ -90,6 +90,8 @@ const EnvanterPage: React.FC = () => {
   // ── Table list + aliases ──────────────────────────────────────────────────
   const [availableTables, setAvailableTables] = useState<string[]>([]);
   const [tablesLoading, setTablesLoading] = useState(true);
+  const [tablesHata, setTablesHata] = useState<string | null>(null);
+  const [tablesTur, setTablesTur] = useState(0); // "Tekrar dene" yeni bir tur başlatır
   const [activeTable, setActiveTable] = useState('');
   const [tableAliases, setTableAliases] = useState<Record<string, string>>({});
 
@@ -109,6 +111,7 @@ const EnvanterPage: React.FC = () => {
   useAsyncEffect(
     async (alive) => {
       setTablesLoading(true);
+      setTablesHata(null);
       try {
         const [tableRes, aliasRes] = await Promise.all([
           inventoryApi.tables(isAdmin ? viewAsRole : undefined),
@@ -116,6 +119,9 @@ const EnvanterPage: React.FC = () => {
         ]);
         if (!alive()) {
           return;
+        }
+        if (!tableRes.ok) {
+          throw new Error(tableRes.message || 'Sunucu hatası.');
         }
         const list = tableRes.tables ?? [];
         setAvailableTables(list);
@@ -125,10 +131,12 @@ const EnvanterPage: React.FC = () => {
         if (aliasRes.ok) {
           setTableAliases(aliasRes.aliases || {});
         }
-      } catch {
+      } catch (e: unknown) {
         if (!alive()) {
           return;
         }
+        // Liste okunamasa da ana tablo açılabilir; listenin EKSİK olduğu ekranda yazar.
+        setTablesHata(e instanceof Error ? e.message : String(e));
         setAvailableTables(['Inventory']);
         setActiveTable('Inventory');
       } finally {
@@ -137,7 +145,7 @@ const EnvanterPage: React.FC = () => {
         }
       }
     },
-    [viewAsRole]
+    [viewAsRole, tablesTur]
   );
 
   // ── Published saved queries (preset bar) ─────────────────────────────────
@@ -149,19 +157,32 @@ const EnvanterPage: React.FC = () => {
   const presetSira = useRef(0);
   const [showPresetResult, setShowPresetResult] = useState(false);
 
-  useEffect(() => {
-    inventoryApi
-      .savedQueries()
-      .then((r) => {
-        const published = (r.queries ?? []).filter((q) => q.isPublished);
-        setPublishedQueries(published);
-        const def = published.find((q) => q.isDefault);
-        if (def) {
-          void runPresetQuery(def);
-        }
-      })
-      .catch(() => {});
+  const [sorguHatasi, setSorguHatasi] = useState<string | null>(null);
+  const yayinlariOku = useCallback(async () => {
+    setSorguHatasi(null);
+    try {
+      const r = await inventoryApi.savedQueries();
+      if (!r.ok) {
+        throw new Error(r.message || 'Sunucu hatası.');
+      }
+      const published = (r.queries ?? []).filter((q) => q.isPublished);
+      setPublishedQueries(published);
+      return published;
+    } catch (e: unknown) {
+      setSorguHatasi(e instanceof Error ? e.message : String(e));
+      return [];
+    }
   }, []);
+  // Açılışta varsayılan sorgu kendiliğinden koşar; ilk okuma düştüyse "Tekrar dene"de de.
+  const yayinlariAc = useCallback(async () => {
+    const def = (await yayinlariOku()).find((q) => q.isDefault);
+    if (def) {
+      await runPresetQuery(def);
+    }
+  }, [yayinlariOku]);
+  useAsyncEffect(async () => {
+    await yayinlariAc();
+  }, [yayinlariAc]);
 
   // Önceki sorgunun satırları yeni sorgunun adıyla kalmaz: hata yazılır, geç gelen eski yanıt atılır.
   async function runPresetQuery(q: SavedQuery) {
@@ -236,7 +257,12 @@ const EnvanterPage: React.FC = () => {
   const colPickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void inventoryApi.health().then((r) => setDbAvailable(r.mssqlAvailable ?? false));
+    inventoryApi
+      .health()
+      .then((r) => setDbAvailable(r.ok ? !!r.mssqlAvailable : null))
+      .catch(() => {
+        /* durum bilinmiyor: veri isteği yine gider, hata tabloda görünür */
+      });
   }, []);
 
   // TEK ISTEK KURALI (2026-11-12): sayfa acilisinda ve tablo degisiminde inventoryApi.data
@@ -618,6 +644,16 @@ const EnvanterPage: React.FC = () => {
         </div>
       )}
 
+      {sorguHatasi && (
+        <LoadError
+          compact
+          title="Yayınlanmış sorgular okunamadı"
+          message={sorguHatasi}
+          onRetry={() => void yayinlariAc()}
+          testId="yayinlanmis-sorgu-hatasi"
+        />
+      )}
+
       {/* Preset query result */}
       {showPresetResult && (
         <div className="bg-white rounded-2xl border border-[#1C69D4]/20 shadow-sm p-4 space-y-2">
@@ -697,6 +733,16 @@ const EnvanterPage: React.FC = () => {
         </div>
       )}
 
+      {tablesHata && (
+        <LoadError
+          compact
+          title="Tablo listesi okunamadı; yalnız ana tablo gösteriliyor"
+          message={tablesHata}
+          onRetry={() => setTablesTur((n) => n + 1)}
+          testId="tablo-listesi-hatasi"
+        />
+      )}
+
       {/* Table tabs (dynamic) */}
       {tablesLoading ? (
         <div className="flex gap-2">
@@ -726,11 +772,7 @@ const EnvanterPage: React.FC = () => {
           <QueryPanel
             isAdmin={isAdmin}
             onClose={() => setShowQuery(false)}
-            onQueriesChange={() => {
-              void inventoryApi.savedQueries().then((r) => {
-                setPublishedQueries((r.queries ?? []).filter((q) => q.isPublished));
-              });
-            }}
+            onQueriesChange={() => void yayinlariOku()}
           />
         </div>
       )}

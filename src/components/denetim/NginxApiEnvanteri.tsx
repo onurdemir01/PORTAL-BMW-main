@@ -18,9 +18,12 @@
 // ve tutarsız konfig. sayısı sunucuda ham ortam ortam (DEV/TEST/QA ayrı) hesaplanır ve burada aynen
 // kullanılır; istemci yeniden hesaplamaz. Karşılaştırma hücresi kategorideki ortamların değerlerini
 // birleştirir (hepsi aynıysa tek sayı, farklıysa "17–20" aralığı); ortam ortam döküm hücre ipucunda.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
@@ -133,10 +136,16 @@ export function NginxApiEnvanteri() {
   const [onlyProblem, setOnlyProblem] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
-  const load = useCallback(async (d?: string) => {
+  // Ilk yukleme, secim degisimi ve Yenile AYNI yoldan gecer; yalniz son istegin yaniti yazilir.
+  const sonIstek = useSonIstek();
+  const load = useCallback(async () => {
+    const guncel = sonIstek();
     setLoading(true);
     try {
-      const r = await denetimApi.nginxApi(d);
+      const r = await denetimApi.nginxApi();
+      if (!guncel()) {
+        return;
+      }
       if (r.ok) {
         setData(r);
         setErr('');
@@ -144,53 +153,19 @@ export function NginxApiEnvanteri() {
         setErr(r.message || 'Veri alınamadı.');
       }
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // ILK YUKLEME EFFECT ICINDE: istek BURADA kurulur, `load()` cagrilmaz.
-  //
-  // NEDEN: `load` ilk isi olarak `setLoading(true)` cagiriyor ve React 19'un
-  // `set-state-in-effect` kurali, effect'ten cagrilan bir fonksiyonun ICINDEKI
-  // setState'i de "effect'te senkron" sayiyor — `setLoading(true)`'yu cikarmak
-  // BILE yetmiyor (olculdu). Burada ilk ifade `await`, yani hicbir setState
-  // senkron degil. `loading` zaten `true` basladigi icin ilk yuklemede bayragi
-  // ayrica kaldirmaya gerek de yok.
-  //
-  // `alive` bayragi ayri bir kazanc: sekme yanit gelmeden kapanirsa cozulmus
-  // istegin sonucu artik olmayan bir bilesene yazilmaz.
-  // `load` KALIYOR: Yenile dugmesi onu cagiriyor ve olay isleyicisinde
-  // setState tamamen mesru.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await denetimApi.nginxApi();
-        if (!alive) {
-          return;
-        }
-        if (r.ok) {
-          setData(r);
-          setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (alive) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive) {
-          setLoading(false);
-        }
+      if (guncel()) {
+        setErr(e instanceof Error ? e.message : String(e));
       }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    } finally {
+      if (guncel()) {
+        setLoading(false);
+      }
+    }
+  }, [sonIstek]);
+
+  useAsyncEffect(async () => {
+    await load();
+  }, [load]);
 
   const configRows = useMemo(() => {
     if (!data) {
@@ -221,9 +196,12 @@ export function NginxApiEnvanteri() {
   }
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
-      </div>
+      <LoadError
+        title="Nginx API envanteri okunamadı"
+        message={err}
+        onRetry={load}
+        retrying={loading}
+      />
     );
   }
   if (!data) {
@@ -308,7 +286,7 @@ export function NginxApiEnvanteri() {
           tarih={data.scannedAt ? fmtDateTime(data.scannedAt) : data.scanDate}
         />
         <button
-          onClick={() => load()}
+          onClick={load}
           className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
         >
           <ArrowPathIcon className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile

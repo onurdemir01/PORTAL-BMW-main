@@ -13,7 +13,7 @@
 //  2) "OLCULEMEDI" != "YENI SURUM YOK". Registry kimligi verilmediyse surum listesi BOS gelir;
 //     ekran bunu acikca "olculemedi" yazar. Bos listeyi "guncelsiniz" diye gostermek,
 //     kullaniciya yanlis guven verirdi.
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -57,6 +57,7 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
@@ -1068,11 +1069,24 @@ export default function CryptoHubPage() {
     [islemleriOku]
   );
 
+  // YALNIZ EKRANDAKI ORTAM (2026-12-24): tarama isi ya da rollout, kullanici baska ortama gectikten
+  // sonra da bitebilir. Eskiden o ortamin surum ve dosya listesi yeni ortamin adiyla gorunuyor,
+  // islemler de ona gore hazirlaniyordu.
+  const sonIstek = useSonIstek();
+  const acikOrtam = useRef<string | null>(null);
+
   async function load(key: string, fresh = false) {
+    if (acikOrtam.current !== key) {
+      return;
+    }
+    const guncel = sonIstek();
     setLoading(true);
     setErr('');
     try {
       const r = await cryptoHubApi.overview(key, fresh);
+      if (!guncel()) {
+        return;
+      }
       if (!r.ok) {
         setErr(r.message || 'Veri alınamadı.');
         setData(null);
@@ -1080,10 +1094,14 @@ export default function CryptoHubPage() {
       }
       setData(r);
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-      setData(null);
+      if (guncel()) {
+        setErr(e instanceof Error ? e.message : String(e));
+        setData(null);
+      }
     } finally {
-      setLoading(false);
+      if (guncel()) {
+        setLoading(false);
+      }
     }
   }
 
@@ -1138,24 +1156,24 @@ export default function CryptoHubPage() {
   const navSekmeler = useMemo(() => navSekmeleri(sekmeler), [sekmeler]);
   const nodeVar = sekmeler.length !== navSekmeler.length;
 
-  // URL'de gecerli bir kiraci varsa verisi yuklenir; kullanici menuden geri dondugunde
-  // (t parametresi kalkinca) ekran temizlenir.
+  // Ortam degisince ekran temizlenir (tarayicinin geri tusu iki ortam arasinda dogrudan gecirir) ve
+  // yoldaki yanit gecersiz olur; URL'de gecerli bir kiraci varsa onun verisi yuklenir.
   useAsyncEffect(
     async (alive) => {
       if (!apps || !alive()) {
         return;
       }
+      acikOrtam.current = scope?.env.key ?? null;
+      sonIstek();
+      setData(null);
+      setErr('');
+      setLoading(false);
+      setPlanFor(null);
       if (scope) {
         setTab(baslangicSekmesi(params.get('s'), sekmeler));
-        if (nodeOnly) {
-          setData(null);
-          setErr('');
-        } else {
+        if (!nodeOnly) {
           await load(scope.env.key);
         }
-      } else {
-        setData(null);
-        setErr('');
       }
     },
     [scope?.env.key, apps]

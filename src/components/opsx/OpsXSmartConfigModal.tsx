@@ -330,7 +330,13 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
               <button
                 key={p.key}
                 type="button"
-                onClick={() => setAktif(p.key)}
+                // Onizleme acik platforma aittir: sekme degisince kalkar, surerken sekme degismez.
+                disabled={onizlemeBusy}
+                onClick={() => {
+                  setAktif(p.key);
+                  setOnizleme(null);
+                  setOnizlemeHata('');
+                }}
                 className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
                   aktif === p.key
                     ? 'border-[var(--accent)] text-[var(--text-primary)]'
@@ -406,7 +412,12 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
                   className="font-mono text-xs flex-1"
                   value={guncel.flowKey}
                   placeholder="ör. OPSX_JBOSS_RESTART_FLOW"
-                  onChange={(e) => yaz({ flowKey: e.target.value })}
+                  disabled={alanYukleniyor}
+                  onChange={(e) => {
+                    yaz({ flowKey: e.target.value });
+                    // onceki akisin alanlari bu akisin sablonuna yazilmasin
+                    setAlanlar((a) => ({ ...a, [aktif]: undefined }));
+                  }}
                 />
                 <button
                   type="button"

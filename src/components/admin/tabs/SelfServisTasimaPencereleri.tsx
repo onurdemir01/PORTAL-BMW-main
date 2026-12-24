@@ -278,19 +278,27 @@ export function DenemePenceresi({
   const [mesgul, setMesgul] = useState(false);
   const [is, setIs] = useState<{ jobId?: number; durum?: string; bilgi?: string } | null>(null);
   const iptalRef = useRef(false);
+  // Doluysa başlangıç değeri üretilemedi: `{}` "hedefte soru yok" demek değildir.
+  const [surveyHatasi, setSurveyHatasi] = useState('');
 
   useEffect(() => {
     let canli = true;
-    // Başlangıç değeri hedef survey'in varsayılanlarından; okunamazsa {} kalır.
+    // Başlangıç değeri hedef survey'in varsayılanlarından; okunamazsa {} kalır ve sebebi yazar.
     ansibleApi
       .surveySpecAdmin(to, toT)
       .then((r) => {
-        if (!canli || !r || !r.ok || !Array.isArray(r.fields)) {
-          return;
+        if (!r.ok || !Array.isArray(r.fields)) {
+          throw new Error(r.message || 'sunucu hatası');
         }
-        setMetin(JSON.stringify(varsayilanGirdi(r.fields), null, 2));
+        if (canli) {
+          setMetin(JSON.stringify(varsayilanGirdi(r.fields), null, 2));
+        }
       })
-      .catch(() => {});
+      .catch((e: unknown) => {
+        if (canli) {
+          setSurveyHatasi(e instanceof Error ? e.message : String(e));
+        }
+      });
     return () => {
       canli = false;
       iptalRef.current = true;
@@ -349,6 +357,9 @@ export function DenemePenceresi({
     while (!iptalRef.current && Date.now() - bas < IZLEME_SURE_MS) {
       try {
         const s = await ansibleApi.ssJobStatus(to, jobId);
+        if (!s.ok) {
+          throw new Error(s.message);
+        }
         setIs({ jobId, durum: s.status });
         if (BITTI.includes(s.status)) {
           onBitti();
@@ -451,6 +462,8 @@ export function DenemePenceresi({
           <span className="text-xs text-gray-500">extraVars (JSON)</span>
           <textarea
             value={metin}
+            // Dogrulama surerken metin degismez: "gecti" sonucu yalniz denetlenen metne aittir.
+            disabled={mesgul}
             onChange={(e) => {
               setMetin(e.target.value);
               setDogrulama(null);
@@ -459,6 +472,11 @@ export function DenemePenceresi({
             className="mt-1 w-full font-mono text-xs border border-gray-200 rounded-lg p-2"
           />
         </label>
+        {surveyHatasi && (
+          <p role="alert" className="text-xs text-[var(--status-warning-text)]">
+            Hedef template'in soruları okunamadı ({surveyHatasi}); değerleri elle yazın.
+          </p>
+        )}
         {uzerineYazOnay && (
           <div className="border border-amber-200 bg-amber-50 rounded-lg p-2 text-amber-900">
             <p className="font-semibold">

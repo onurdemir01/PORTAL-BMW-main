@@ -69,9 +69,12 @@ export const aiAnalystApi = {
     }
     return fetch(`${BASE}/health`)
       .then(safeJson)
-      .then((d) => {
-        _healthCache = d;
-        _healthCacheAt = Date.now();
+      .then((d: AiAnalystHealth) => {
+        // Yalnız hazır olduğu okunan durum saklanır: "Tekrar dene" beş dakika aynı hatayı göstermesin.
+        if (d.ok && d.configured) {
+          _healthCache = d;
+          _healthCacheAt = Date.now();
+        }
         return d;
       });
   },
@@ -84,10 +87,14 @@ export const aiAnalystApi = {
     }).then(safeJson),
 
   // Sohbet gecmisi — DB'de kalici (restart/refresh sonrasi devam edilebilir)
-  listConversations: (): Promise<AiConversation[]> =>
-    fetch(`${BASE}/conversations`)
-      .then(safeJson)
-      .then((d) => d.conversations ?? []),
+  // Sunucu DB'yi okuyamazsa boş liste + `degraded` döner: "sohbet yok" diye okunmaz.
+  listConversations: async (): Promise<AiConversation[]> => {
+    const d = await fetch(`${BASE}/conversations`).then(safeJson);
+    if (!d.ok || d.degraded) {
+      throw new Error(d.message || d.error || 'Sohbet listesi okunamadı.');
+    }
+    return d.conversations ?? [];
+  },
 
   getConversation: (
     id: number

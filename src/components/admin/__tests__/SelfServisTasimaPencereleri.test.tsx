@@ -10,6 +10,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SsTasimaSatiri } from '@/api/ssTasimaApi';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({ surveySpecAdmin: vi.fn(), ssJobStatus: vi.fn() }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
@@ -178,7 +179,8 @@ describe('DenemePenceresi', () => {
       .mockResolvedValueOnce({ ok: true, jobId: 901 });
     api.ssJobStatus
       .mockRejectedValueOnce(new Error('gecici'))
-      .mockResolvedValueOnce({ status: 'successful' });
+      .mockResolvedValueOnce({ ok: false, message: 'AWX yanıt vermedi' })
+      .mockResolvedValueOnce({ ok: true, status: 'successful' });
     const bitti = vi.fn();
     render(<DenemePenceresi satir={satir()} to={3} onKapat={vi.fn()} onBitti={bitti} />);
     const metin = (await screen.findByDisplayValue(/ORNAPP01/)) as HTMLTextAreaElement;
@@ -211,11 +213,47 @@ describe('DenemePenceresi', () => {
     fireEvent.click(kostur);
     await waitFor(() => expect(screen.getByTestId('deneme-durum').textContent).toContain('#901'));
     expect(tasima.deneme.mock.calls[2][1]).toMatchObject({ sadeceDogrula: false, confirm: true });
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
-    await waitFor(() => expect(bitti).toHaveBeenCalled());
-    expect(screen.getByTestId('deneme-durum').textContent).toContain('successful');
+    // Okunamayan durum (düşen istek, red) son bilinen durumu silmez; izleme sürer.
+    for (let deneme = 1; deneme <= 3; deneme += 1) {
+      await waitFor(() => expect(api.ssJobStatus).toHaveBeenCalledTimes(deneme));
+      expect(bitti).toHaveBeenCalledTimes(deneme === 3 ? 1 : 0);
+      expect(screen.getByTestId('deneme-durum').textContent).toContain(
+        deneme === 3 ? 'successful' : 'pending'
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+    }
+    expect(api.ssJobStatus).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    [
+      'reddedilen',
+      () => api.surveySpecAdmin.mockResolvedValue({ ok: false, message: 'AWX kapalı' })
+    ],
+    ['dusen', () => api.surveySpecAdmin.mockRejectedValue(new Error('AWX kapalı'))]
+  ])('hedefin sorulari %s istekte okunamazsa bos girdinin sebebi yazar', async (_ad, kur) => {
+    kur();
+    render(<DenemePenceresi satir={satir()} to={3} onKapat={vi.fn()} onBitti={vi.fn()} />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "Hedef template'in soruları okunamadı (AWX kapalı); değerleri elle yazın."
+    );
+  });
+
+  it('dogrulama surerken metin degismez: sonuc yalniz denetlenen metne aittir', async () => {
+    const dogrulama = ertelenen();
+    tasima.deneme.mockReturnValueOnce(dogrulama.soz);
+    render(<DenemePenceresi satir={satir()} to={3} onKapat={vi.fn()} onBitti={vi.fn()} />);
+    const metin = (await screen.findByRole('textbox')) as HTMLTextAreaElement;
+    expect(metin.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Hazırla ve doğrula' }));
+    expect(metin.disabled).toBe(true);
+    await act(async () => dogrulama.coz({ ok: true, valid: true }));
+    expect(screen.getByText(/Doğrulama geçti/)).toBeTruthy();
+    expect(metin.disabled).toBe(false);
+    fireEvent.change(metin, { target: { value: '{"hedef":"BASKA"}' } });
+    expect(screen.queryByText(/Doğrulama geçti/)).toBeNull();
   });
 
   it('gecersiz dogrulama ve Smart talebi; red ve hata mesajlari', async () => {

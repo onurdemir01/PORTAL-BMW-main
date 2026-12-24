@@ -54,6 +54,7 @@ import { servisinIsiMi } from '@/utils/ssBaglar';
 import { isFieldActive as isFieldActiveShared } from '../../shared/surveyConditions.cjs';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
+import { toast } from '@/hooks/useToast';
 
 // LAUNCHING ARA DURUMU (2026-08-28): Smart onayı geldi, AWX çağrısı uçuşta. Bu da bir
 // BEKLEME durumudur — sonlanmış gibi davranıp yoklamayı kesersek ekran "başlatılıyor"da
@@ -403,6 +404,9 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
         title: item.title,
         fetchStatus: async () => {
           const r = await ansibleApi.ssJobStatus(item.awxServerId, id);
+          if (!r.ok) {
+            throw new Error(r.message || 'Durum okunamadı.');
+          }
           // Parse/erken hatada AWX stdout'u BOŞ döner; hata result_traceback/job_explanation'dadır.
           // Log önceliği: stdout > traceback > explanation.
           const log = r.output || r.resultTraceback || r.jobExplanation || '';
@@ -733,6 +737,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
                     className="font-mono flex-1"
                     value={ocoNumber}
                     placeholder="ör. 22502813"
+                    // Is bu kutudaki numarayla baslar; ekranda gorunen pencere de onun olmali.
+                    disabled={ocoBusy}
                     onChange={(e) => setOcoNumber(e.target.value)}
                   />
                   <button
@@ -1525,6 +1531,9 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
         if (!alive()) {
           return;
         }
+        if (!r.ok) {
+          throw new Error(r.message || 'İş çıktısı okunamadı.');
+        }
         setLogStatus(r.status || selected.status);
         setLogOutput(r.output || r.resultTraceback || r.jobExplanation || '');
       } catch (e) {
@@ -1793,7 +1802,12 @@ function AnsibleSection({
     ) {
       return;
     }
-    await ansibleApi.deleteSsItem(id);
+    try {
+      await ansibleApi.deleteSsItem(id);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : String(e));
+      return;
+    }
     onSelect?.(null);
     reload();
   }
@@ -1857,6 +1871,7 @@ function AnsibleSection({
     const item = selectedItem;
     return (
       <div className="space-y-3">
+        {onayPenceresi}
         <div className="flex items-center gap-2 flex-wrap text-xs">
           {isAdmin && <ErisimRozeti item={item} />}
           <span style={{ color: 'var(--text-muted)' }}>

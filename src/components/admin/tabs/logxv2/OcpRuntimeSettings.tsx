@@ -19,6 +19,7 @@ import {
 import { logxV2Api, type OcpRuntimeConfig } from '@/api/logxV2Api';
 import { useToast } from '@/hooks/useToast';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 
 const TIMEOUTS: { key: keyof OcpRuntimeConfig; label: string; help: string }[] = [
   {
@@ -116,7 +117,9 @@ export default function OcpRuntimeSettings() {
     return <LoadingLogo compact />;
   }
   if (error) {
-    return <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{error}</div>;
+    return (
+      <LoadError compact title="Çalıştırma ayarları okunamadı" message={error} onRetry={load} />
+    );
   }
   if (!cfg) {
     return null;

@@ -238,8 +238,10 @@ export function ConfigMapsPanel({
               <button
                 key={c.name}
                 type="button"
+                // Okuma surerken baska config map secilemez: gec gelen veri yanlis adla kaydedilirdi.
+                disabled={!!busy}
                 onClick={() => void ac(c.name)}
-                className="w-full text-left px-3 py-1.5 border-b hover:bg-[var(--bg-elevated)]"
+                className="w-full text-left px-3 py-1.5 border-b hover:bg-[var(--bg-elevated)] disabled:cursor-wait"
                 style={{
                   borderColor: 'var(--border-subtle)',
                   background: c.name === secili ? 'var(--bg-elevated)' : undefined

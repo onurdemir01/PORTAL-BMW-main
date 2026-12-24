@@ -137,6 +137,8 @@ export function RolloutApply({
             color: 'var(--text-primary)'
           }}
           value={hedef}
+          // Okuma surerken dosya degismez: onceki dosyanin farki, uygulanacak dosyaninki sanilirdi.
+          disabled={!!busy}
           onChange={(e) => {
             setHedef(e.target.value);
             setFark(null);

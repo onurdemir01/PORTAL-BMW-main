@@ -13,6 +13,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ArrowPathIcon,
@@ -313,27 +314,39 @@ function OcpCoverage() {
     }
   };
 
-  const load = useCallback(async (p: string) => {
-    setLoading(true);
-    try {
-      const r = await denetimApi.ocpCoverage(p);
-      // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
-      const bicimTamam =
-        Array.isArray(r.rows) && Array.isArray(r.clusters) && Array.isArray(r.patterns);
-      if (r.ok && bicimTamam) {
-        setData(r);
-        setErr('');
-      } else if (r.ok) {
-        setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (p: string) => {
+      const guncel = sonIstek();
+      setLoading(true);
+      try {
+        const r = await denetimApi.ocpCoverage(p);
+        if (!guncel()) {
+          return;
+        }
+        // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
+        const bicimTamam =
+          Array.isArray(r.rows) && Array.isArray(r.clusters) && Array.isArray(r.patterns);
+        if (r.ok && bicimTamam) {
+          setData(r);
+          setErr('');
+        } else if (r.ok) {
+          setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
+      } catch (e: unknown) {
+        if (guncel()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
+      } finally {
+        if (guncel()) {
+          setLoading(false);
+        }
       }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [sonIstek]
+  );
 
   useAsyncEffect(async () => {
     await load(platform);
@@ -444,10 +457,34 @@ function OcpCoverage() {
   if (loading && !data) {
     return <LoadingLogo />;
   }
+  const platformSecici = (
+    <Select
+      sizeVariant="sm"
+      value={platform}
+      aria-label="Platform"
+      onChange={(e) => {
+        setEnvFiltre({});
+        setPlatform(e.target.value);
+      }}
+    >
+      {(data?.platforms || ['ark']).map((p) => (
+        <option key={p} value={p}>
+          {p}
+        </option>
+      ))}
+    </Select>
+  );
+  // Okunamazsa platform secimi ekranda kalir: kullanici oncekine donebilir ya da yeniden dener.
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
+      <div className="space-y-3">
+        {platformSecici}
+        <LoadError
+          title="OpenShift kapsamı okunamadı"
+          message={err}
+          onRetry={() => load(platform)}
+          retrying={loading}
+        />
       </div>
     );
   }
@@ -455,21 +492,7 @@ function OcpCoverage() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          sizeVariant="sm"
-          aria-label="Platform"
-          value={platform}
-          onChange={(e) => {
-            setEnvFiltre({});
-            setPlatform(e.target.value);
-          }}
-        >
-          {(data?.platforms || ['ark']).map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </Select>
+        {platformSecici}
         <div className="relative">
           <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -511,7 +534,7 @@ function OcpCoverage() {
           <button
             onClick={() =>
               csvDownload(
-                `ocp_kapsam_${platform}`,
+                `ocp_kapsam_${data?.platform ?? platform}`,
                 ['application', ...envs, 'eksik'],
                 rows.map((r) => [
                   r.application,
@@ -918,11 +941,16 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
   // ekrandan itiyordu. Sayi hep gorunur; adlar istenince aciliyor.
   const [openMissing, setOpenMissing] = useState<string | null>(null);
 
+  const sonIstek = useSonIstek();
   const load = useCallback(
     async (r: string) => {
+      const guncel = sonIstek();
       setLoading(true);
       try {
         const res = await meta.api(r);
+        if (!guncel()) {
+          return;
+        }
         if (res.ok) {
           setData(res);
           setErr('');
@@ -930,12 +958,16 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           setErr(res.message || 'Veri alınamadı.');
         }
       } catch (e: unknown) {
-        setErr(e instanceof Error ? e.message : String(e));
+        if (guncel()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        setLoading(false);
+        if (guncel()) {
+          setLoading(false);
+        }
       }
     },
-    [meta]
+    [meta, sonIstek]
   );
 
   useAsyncEffect(async () => {
@@ -1120,7 +1152,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
             onClick={() =>
               view === 'script'
                 ? csvDownload(
-                    `${meta.csv}_script_sapma_${root}`,
+                    `${meta.csv}_script_sapma_${data?.root ?? root}`,
                     [
                       'script',
                       'sunucuya_ozel',
@@ -1159,7 +1191,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                     ])
                   )
                 : csvDownload(
-                    `${meta.csv}_sunucu_sapma_${root}`,
+                    `${meta.csv}_sunucu_sapma_${data?.root ?? root}`,
                     [
                       'host',
                       'sapma_adedi',

@@ -6,6 +6,7 @@
 // server/ansible/runner.cjs GET /ss/smart-tickets/all).
 import React, { useCallback, useId, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -119,8 +120,10 @@ export default function SmartTicketsTab() {
   // Zaman asimina dusmus talebi admin yeniden tetikler (2026-11-11); null ise modal kapali.
   const [retriggerTarget, setRetriggerTarget] = useState<AdminSmartTicket | null>(null);
 
+  const sonIstek = useSonIstek();
   const load = useCallback(
     async (nextOffset = offset) => {
+      const guncel = sonIstek();
       setLoading(true);
       try {
         const r = await ansibleApi.smartTicketsAll({
@@ -130,6 +133,9 @@ export default function SmartTicketsTab() {
           username,
           q
         });
+        if (!guncel()) {
+          return;
+        }
         if (r.ok) {
           setRows(r.tickets || []);
           setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
@@ -140,12 +146,16 @@ export default function SmartTicketsTab() {
           setErr(r.message || 'Talepler alınamadı.');
         }
       } catch (e: unknown) {
-        setErr(e instanceof Error ? e.message : String(e));
+        if (guncel()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        setLoading(false);
+        if (guncel()) {
+          setLoading(false);
+        }
       }
     },
-    [offset, status, username, q]
+    [offset, status, username, q, sonIstek]
   );
 
   useAsyncEffect(
@@ -367,7 +377,7 @@ export default function SmartTicketsTab() {
                     </td>
                   </tr>
                 )}
-                {!loading && rows.length === 0 && <TableEmptyRow colSpan={10} />}
+                {!loading && !err && rows.length === 0 && <TableEmptyRow colSpan={10} />}
                 {rows.map((t) => {
                   const meta = STATUS_META[t.status] || {
                     label: t.status,

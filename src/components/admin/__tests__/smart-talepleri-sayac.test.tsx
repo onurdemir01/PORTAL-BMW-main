@@ -5,8 +5,10 @@
 //   AS2 (2026-10-15 denetim) Smart -> OCO -> Smart panel donusu: liste yeniden cekilmez, sayac
 //       saklanmis yanitla yeniden kurulur; kalan sure yine GERCEK kalan (yanitin yasi kadar
 //       fazla degil)
+//   AS3 durum degisince onceki durumun gec gelen listesi ve hatasi yazilmaz
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@/test/test-utils';
+import { act, render, screen, waitFor, within, fireEvent } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({ smartTicketsAll: vi.fn(), cancelSmartTicket: vi.fn() }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
@@ -39,6 +41,35 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('Admin > Smart Talepleri listesi', () => {
+  it.each(['veri', 'hata'])('AS3 onceki durumun gec gelen yaniti yazilmaz (%s)', async (tur) => {
+    const liste = (templateName: string) => ({
+      ok: true,
+      total: 1,
+      limit: 50,
+      offset: 0,
+      summary: {},
+      serverNow: SUNUCU,
+      tickets: [satir({ id: 1, status: 'LAUNCHED', templateName })]
+    });
+    api.smartTicketsAll.mockResolvedValueOnce(liste('ilk talep'));
+    render(<SmartTicketsTab />);
+    await screen.findByText('ilk talep');
+    const eski = ertelenen();
+    api.smartTicketsAll.mockReturnValueOnce(eski.soz).mockResolvedValueOnce(liste('yeni talep'));
+    const durum = screen.getByLabelText('Duruma göre süz');
+    fireEvent.change(durum, { target: { value: 'PENDING' } });
+    await waitFor(() => expect(api.smartTicketsAll).toHaveBeenCalledTimes(2));
+    fireEvent.change(durum, { target: { value: 'LAUNCHED' } });
+    expect(await screen.findByText('yeni talep')).toBeTruthy();
+    await act(async () =>
+      tur === 'veri' ? eski.coz(liste('eski talep')) : eski.dusur(new Error('eski talep'))
+    );
+    expect(screen.queryByText('eski talep')).toBeNull();
+    expect(screen.getByText('yeni talep')).toBeTruthy();
+  });
 });
 
 describe('Admin > Smart Talepleri zaman asimi sayaci', () => {

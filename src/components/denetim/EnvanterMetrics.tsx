@@ -10,6 +10,7 @@
 // icin bagimlilik eklemek paket boyutuna deger bir kazanc saglamiyor.
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import {
   ArrowPathIcon,
   ArrowDownTrayIcon,
@@ -18,6 +19,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { denetimApi, type EnvanterSummary, type EnvanterPivot } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { fmtNumber } from '@/utils/datetime';
 import { isiStili } from './isiHaritasi';
 import { downloadCsv as csvDownload } from '@/utils/csv';
@@ -38,50 +41,15 @@ export default function EnvanterMetrics() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
-  // VERIYI CEKEN SAF YOL — `setLoading(true)` ICERMEZ.
-  // Ilk `await`e kadar hicbir setState calismaz; boylece bu fonksiyon bir effect
-  // govdesinden cagrilabilir. (React 19'un `set-state-in-effect` kurali, effect
-  // govdesinde SENKRON calisan setState'i isaretliyor.)
-  const fetchSummary = useCallback(async (src: string) => {
-    try {
-      const r = await denetimApi.envanterSummary(src);
-      if (r.ok) {
-        setSum(r);
-        setErr('');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // KULLANICI TETIKLI yol (Yenile dugmesi): spinner HEMEN donsun. Olay
-  // isleyicisinde setState mesrudur.
+  // Ilk yukleme, secim degisimi ve Yenile AYNI yoldan gecer; yalniz son istegin yaniti yazilir.
+  const sonIstek = useSonIstek();
   const load = useCallback(
     async (src: string) => {
+      const guncel = sonIstek();
       setLoading(true);
-      await fetchSummary(src);
-    },
-    [fetchSummary]
-  );
-
-  // Ilk yuklemede `loading` zaten true basliyor; kaynak degisiminde bayragi
-  // Select'in onChange'i kaldiriyor. Effect yalnizca VERIYI ceker.
-  //
-  // ISTEK EFFECT ICINDE ACIKCA KURULUR: yardimci fonksiyonu cagirmak yetmiyor —
-  // kural cagrilan fonksiyonun govdesine de bakiyor ve icindeki setState'i
-  // "effect'te senkron" sayiyor. Burada ilk ifade `await`, yani setState'lerin
-  // hicbiri senkron degil. `alive` bayragi da sekme kapaninca cozulmus istegin
-  // artik olmayan bir bilesene yazmasini keser.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
       try {
-        const r = await denetimApi.envanterSummary(source);
-        if (!alive) {
+        const r = await denetimApi.envanterSummary(src);
+        if (!guncel()) {
           return;
         }
         if (r.ok) {
@@ -91,27 +59,48 @@ export default function EnvanterMetrics() {
           setErr(r.message || 'Veri alınamadı.');
         }
       } catch (e: unknown) {
-        if (alive) {
+        if (guncel()) {
           setErr(e instanceof Error ? e.message : String(e));
         }
       } finally {
-        if (alive) {
+        if (guncel()) {
           setLoading(false);
         }
       }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [source]);
+    },
+    [sonIstek]
+  );
+
+  useAsyncEffect(async () => {
+    await load(source);
+  }, [source, load]);
 
   if (loading && !sum) {
     return <LoadingLogo />;
   }
+  const kaynakSecici = (
+    <Select
+      sizeVariant="sm"
+      aria-label="Kaynak"
+      value={source}
+      onChange={(e) => setSource(e.target.value)}
+    >
+      <option value="hosts">Sunucular · dbo.Inventory</option>
+      <option value="mw">JBoss uygulamaları · dbo.MWAppsInventory</option>
+      <option value="was">WAS uygulamaları · dbo.WASAppsInventory</option>
+    </Select>
+  );
+  // Okunamazsa secim ekranda kalir: kullanici baska kaynaga gecebilir ya da yeniden dener.
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
+      <div className="space-y-4">
+        {kaynakSecici}
+        <LoadError
+          title="Envanter metrikleri okunamadı"
+          message={err}
+          onRetry={() => load(source)}
+          retrying={loading}
+        />
       </div>
     );
   }
@@ -119,18 +108,7 @@ export default function EnvanterMetrics() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          sizeVariant="sm"
-          value={source}
-          onChange={(e) => {
-            setLoading(true);
-            setSource(e.target.value);
-          }}
-        >
-          <option value="hosts">Sunucular · dbo.Inventory</option>
-          <option value="mw">JBoss uygulamaları · dbo.MWAppsInventory</option>
-          <option value="was">WAS uygulamaları · dbo.WASAppsInventory</option>
-        </Select>
+        {kaynakSecici}
         <button
           onClick={() => load(source)}
           className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -455,7 +433,8 @@ function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary 
   // kazandirir: (a) effect govdesinde senkron setState kalmaz, (b) bayrak
   // ASLA takili kalamaz — hangi istegin sonucunun elde oldugu anahtarla
   // karsilastirilir, yani "yukleniyor" yazisi gercekten yuklenirken cikar.
-  const reqKey = `${source}|${x}|${y}|${metric}|${hideEmpty}`;
+  const [tur, setTur] = useState(0); // "Tekrar dene" aynı kırılımı yeniden okur
+  const reqKey = `${source}|${x}|${y}|${metric}|${hideEmpty}|${tur}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const loading = loadedKey !== reqKey;
 
@@ -464,17 +443,21 @@ function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary 
     denetimApi
       .envanterPivot({ source, x, y, metric, hideEmpty })
       .then((r) => {
-        if (!alive) {
-          return;
+        if (!r.ok) {
+          throw new Error(r.message || 'Sunucu hatası.');
         }
-        if (r.ok) {
+        if (alive) {
           setData(r);
           setErr('');
-        } else {
-          setErr(r.message || 'Çapraz tablo alınamadı.');
         }
       })
-      .catch((e) => alive && setErr(e instanceof Error ? e.message : String(e)))
+      .catch((e) => {
+        if (alive) {
+          // Önceki kırılımın tablosu yeni seçimin altında kalmaz.
+          setData(null);
+          setErr(e instanceof Error ? e.message : String(e));
+        }
+      })
       .finally(() => alive && setLoadedKey(reqKey));
     return () => {
       alive = false;
@@ -495,7 +478,8 @@ function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary 
           onClick={() =>
             data &&
             csvDownload(
-              `capraz_${y}_x_${x}`,
+              // Ad, seçim kutusundan değil ekrandaki veriden: yeni kırılım yüklenirken de doğru.
+              `capraz_${data.y.key}_x_${data.x.key}`,
               [data.y.label, ...xs.map((c) => c.value), 'TOPLAM'],
               ys.map((r) => [
                 r.value,
@@ -568,7 +552,16 @@ function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary 
         {loading && <span className="text-[11px] text-[var(--text-muted)]">yükleniyor…</span>}
       </div>
 
-      {err && <div className="text-xs text-red-600">{err}</div>}
+      {err && (
+        <LoadError
+          compact
+          title="Çapraz dağılım okunamadı"
+          message={err}
+          onRetry={() => setTur((n) => n + 1)}
+          retrying={loading}
+          testId="capraz-dagilim-hatasi"
+        />
+      )}
 
       {data && ys.length > 0 ? (
         <>
@@ -646,7 +639,8 @@ function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary 
           )}
         </>
       ) : (
-        !loading && (
+        !loading &&
+        !err && (
           <div className="py-8 text-center text-sm text-[var(--text-muted)]">
             <TableCellsIcon className="w-6 h-6 mx-auto mb-1.5 text-[var(--text-muted)]" />
             Bu kırılımda veri yok.

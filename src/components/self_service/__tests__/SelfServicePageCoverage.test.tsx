@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SelfServicePage, { ssSlug } from '../../SelfServicePage';
@@ -10,6 +10,7 @@ import { ansibleApi } from '@/api/ansibleApi';
 import { dynatraceApi } from '@/api/dynatraceApi';
 import { instanaApi } from '@/api/instanaApi';
 import { splunkApi } from '@/api/splunkApi';
+import * as bildirim from '@/hooks/useToast';
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -270,6 +271,35 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
 
     await waitFor(() => expect(ansibleApi.ocoValidate).toHaveBeenCalledWith('22502813'));
+  });
+
+  it('servis kaldırma reddedilirse sebep yazılır ve servis ekranda kalır; kabul edilince liste tazelenir', async () => {
+    const hata = vi.spyOn(bildirim.toast, 'error').mockImplementation(() => {});
+    vi.mocked(ansibleApi.deleteSsItem)
+      .mockRejectedValueOnce(new Error('Servis başka kayıtta kullanılıyor.'))
+      .mockResolvedValueOnce({ ok: true, items: [] });
+    render(
+      <MemoryRouter initialEntries={['/self-service/nginx-rvp-operations']}>
+        <Routes>
+          <Route path="/self-service/:slug?" element={<SelfServicePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const kaldir = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Sil' }));
+      const pencere = await screen.findByRole('dialog', { name: 'Servisi kaldır' });
+      fireEvent.click(within(pencere).getByRole('button', { name: 'Kaldır' }));
+    };
+    await kaldir();
+    await waitFor(() => expect(hata).toHaveBeenCalledWith('Servis başka kayıtta kullanılıyor.'));
+    expect(screen.getAllByText('Nginx RVP Operations').length).toBeGreaterThan(0);
+    const okuma = vi.mocked(ansibleApi.ssItems).mock.calls.length;
+    await kaldir();
+    await waitFor(() =>
+      expect(vi.mocked(ansibleApi.ssItems).mock.calls.length).toBeGreaterThan(okuma)
+    );
+    expect(ansibleApi.deleteSsItem).toHaveBeenCalledTimes(2);
+    expect(hata).toHaveBeenCalledTimes(1);
   });
 
   it('renders DynatracePage in connected state and switches tabs (Problems, Events, Entities, Instana, Splunk)', async () => {

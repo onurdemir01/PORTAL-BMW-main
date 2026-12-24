@@ -6,8 +6,9 @@
 // 2026-12-08 kim hangi AWX isini tetikledi: "AWX isleri" modul onegi, ayrintida ara (detailContains), is tetikleme
 // satirinin okunur ozeti ve eylem etiketi.
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 // jsdom'da olcum yok: sanal liste tum satirlari cizsin.
 vi.mock('@tanstack/react-virtual', () => ({
@@ -193,6 +194,36 @@ describe('AuditLogTab', () => {
     expect(screen.queryByLabelText('Ayrıntıda ara')).toBeNull();
     fireEvent.click(dugme('CSV indir'));
     expect(csv.mock.calls[0][0]).toBe('denetim-logx');
+  });
+
+  it('kaynak degisince oncekinin kayitlari, hatasi ve zincir sonucu yazilmaz; okurken CSV kapali', async () => {
+    const logx = ertelenen<unknown[]>();
+    audit.list.mockReturnValueOnce(logx.soz);
+    render(<AuditLogTab />);
+    await screen.findByText('kullanici1');
+    fireEvent.click(dugme(/Filtrele/));
+    const csvKapali = () => (dugme('CSV indir') as HTMLButtonElement).disabled;
+    expect(csvKapali()).toBe(false);
+    fireEvent.click(dugme('LogX'));
+    await waitFor(() => expect(audit.list).toHaveBeenCalledTimes(1));
+    expect(csvKapali()).toBe(true); // portal kayitlari "denetim-logx" adiyla inmez
+    fireEvent.click(dugme(/Zincir Doğrula/)); // yanit birazdan, kaynak degistikten sonra gelir
+    fireEvent.click(dugme('Portal'));
+    expect(await screen.findByText('kullanici1')).toBeTruthy();
+    expect(screen.queryByText(/Zincir/, { selector: 'strong' })).toBeNull();
+    expect(dugme('Zincir Doğrula')).toBeTruthy();
+    await act(async () => logx.coz([kayit(9, { username: 'logxkullanici' })]));
+    expect(screen.queryByText('logxkullanici')).toBeNull();
+    expect(screen.getByText('kullanici1')).toBeTruthy();
+
+    const dusecek = ertelenen<unknown[]>();
+    audit.list.mockReturnValueOnce(dusecek.soz);
+    fireEvent.click(dugme('LogX'));
+    await waitFor(() => expect(audit.list).toHaveBeenCalledTimes(2));
+    fireEvent.click(dugme('Portal'));
+    await screen.findByText('kullanici1');
+    await act(async () => dusecek.dusur(new Error('logx okunamadi')));
+    expect(screen.queryByText('logx okunamadi')).toBeNull();
   });
 
   it('AWX is tetikleme: modul onegi, okunur ozet ve eylem etiketi; okunamayan ayrinti ham kalir', async () => {

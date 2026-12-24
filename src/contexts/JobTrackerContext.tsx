@@ -62,6 +62,15 @@ const IDLE_MS = 3000;
 // geçici hataya tolerans (backoff ile ~50sn) — OpsX/Telnet/SS'teki AYNI desen
 const MAX_ERRORS = 12;
 
+/** Sunucunun reddi (`ok: false`, durumsuz gövde) "sürüyor" değildir: yoklama hatası sayılır. */
+function durumOlarak(r: TrackedJobResult): TrackedJobResult {
+  const { ok, message } = r as { ok?: boolean; message?: string };
+  if (ok === false || !r.status) {
+    throw new Error(message || 'Durum okunamadı.');
+  }
+  return r;
+}
+
 // `Date.now()` tek yerde: test/zaman donduran ortamlarda degistirilebilir olsun.
 const nowMs = () => Date.now();
 
@@ -103,6 +112,7 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
       }
       input
         .fetchStatus()
+        .then(durumOlarak)
         .then((r) => {
           if (stoppedRef.current.has(id)) {
             return;

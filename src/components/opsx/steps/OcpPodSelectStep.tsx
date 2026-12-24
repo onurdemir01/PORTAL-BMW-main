@@ -25,8 +25,7 @@ import {
   type OpsxDumpType,
   type OpsxOcpPair
 } from '@/api/opsxApi';
-
-const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
+import { kesifSonucu } from '../kesifSonucu';
 
 // BATCH / JOB POD'U TAHMINI (2026-10-14): `oc get pods` ciktisi sahibi (owner kind) tasimaz; batch
 // pod'u ADINDAN ve DURUMUNDAN tahmin edilir. CronJob pod'u: <cronjob>-<zamanlama sayisi (7+ hane)>-
@@ -110,24 +109,13 @@ const OcpPodSelectStep: React.FC<{
           return;
         }
 
-        while (alive()) {
-          const r = await opsxApi.ocpPodsStatus(init.awxServerId, init.jobId);
-          if (!alive()) {
-            return;
-          }
-          if (!TERMINAL.has(r.status)) {
-            await new Promise((resolve) => window.setTimeout(resolve, 3000));
-            continue;
-          }
-          if (r.pods && r.pods.length > 0) {
-            setPods(r.pods);
-            if (r.message) {
-              setWarning(r.message);
-            }
-          } else {
-            setError(r.message || 'Pod listesi alınamadı.');
-          }
-          return;
+        const { awxServerId, jobId } = init;
+        const r = await kesifSonucu(() => opsxApi.ocpPodsStatus(awxServerId, jobId), alive);
+        if (r?.pods?.length) {
+          setPods(r.pods);
+          setWarning(r.message || null);
+        } else if (r) {
+          setError(r.message || 'Pod listesi alınamadı.');
         }
       } catch (err: unknown) {
         if (alive()) {

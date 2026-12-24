@@ -20,6 +20,7 @@ import {
   PlusIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import { logxV2Api, type OcpAppItem } from '@/api/logxV2Api';
 import CacheBadge from '../../shared/CacheBadge';
 import { KumeHatalari, type KumeHatasi } from '../../shared/KumeHatalari';
@@ -236,6 +237,19 @@ const SECTION_META: Record<OcpRole, { title: string; hint: string; selectable: b
   }
 };
 
+/** Liste okundu ama boş: yetki yok / tarandı, boş çıktı / hiç taranmadı ayrı cümlelerdir. */
+function bosListeMetni(denied: boolean, deniedMessage: string, scannedAt: string | null): string {
+  if (denied) {
+    return (
+      deniedMessage ||
+      "Bu namespace'in uygulama listesini görme yetkiniz yok. Erişim için LogX yöneticisine (Admin) başvurun."
+    );
+  }
+  return scannedAt
+    ? `Bu namespace ${shortDate(scannedAt)} tarihinde tarandı ve çalışan bir uygulama bulunamadı — namespace boş görünüyor.`
+    : 'Bu namespace için kayıtlı uygulama listesi yok. Adını biliyorsanız yukarıya yazın.';
+}
+
 const AppNameStep: React.FC<Props> = ({
   env,
   tenant,
@@ -280,6 +294,9 @@ const AppNameStep: React.FC<Props> = ({
   // Tarandı ama BOŞ çıktı: "hiç taranmadı"dan ayrı bir durum (bkz. ocp_app_scan_log).
   // Bu bilgi olmadan sihirbaz aynı namespace'e her girişte yeni bir AWX job'ı açıyordu.
   const [scannedAt, setScannedAt] = useState<string | null>(null);
+  // Doluysa liste OKUNAMADI: "kayıtlı liste yok" denmez, otomatik tarama (AWX işi) açılmaz.
+  const [okumaHatasi, setOkumaHatasi] = useState<string | null>(null);
+  const [tur, setTur] = useState(0); // "Tekrar dene" yeni bir tur başlatır
   // AWX template'i launch'a hazır değilse (ör. "Prompt on launch" kapalı) job HİÇ
   // başlatılmaz — AWX gönderilen değişkenleri sessizce yutacağı için sonuç garanti hata.
   const [notReady, setNotReady] = useState<string | null>(null);
@@ -329,47 +346,45 @@ const AppNameStep: React.FC<Props> = ({
           onDiscover();
         }
       };
+      const listeyiBosalt = () => {
+        setItems([]);
+        setCache(null);
+        setSources({});
+        setMembership({});
+      };
       setLoadingCache(true);
+      setOkumaHatasi(null);
       setSelected(new Set());
       setKesifZamani(null);
       try {
-        const r = await logxV2Api
-          .inventoryApps(env, tenant, clusterKey.split(','), namespace)
-          .catch(() => null);
+        const r = await logxV2Api.inventoryApps(env, tenant, clusterKey.split(','), namespace);
         if (!alive()) {
           return;
         }
         // KISITLI NAMESPACE: otomatik canlı tarama YAPILMAZ. Eskiden liste boş
         // (cached:false) geldiği için sihirbaz "taranmamış" sanıp AWX taramasını
         // başlatıyor, o da 403 ile düşüyordu — kullanıcı sebepsiz bir "hata" görüyordu.
-        if (r?.restriction) {
-          setItems([]);
-          setDenied(true);
-          setDeniedMessage(r.message || '');
-          setCache(null);
-          setSources({});
-          setMembership({});
+        setDenied(!!r.restriction);
+        setDeniedMessage((r.restriction && r.message) || '');
+        if (r.restriction) {
+          listeyiBosalt();
           return;
         }
-        setDeniedMessage('');
-        if (!r?.cached) {
-          setItems([]);
-          setDenied(false);
-          setCache(null);
-          setSources({});
-          setMembership({});
-          setScannedAt(r?.scannedAt ?? null);
+        setScannedAt(r.scannedAt ?? null);
+        if (!r.cached) {
+          listeyiBosalt();
           // ZATEN TARANMIŞ VE BOŞ ÇIKMIŞSA tekrar tarama: namespace gerçekten boş.
           // Kullanıcı isterse elle tazeler. Bu kontrol olmadan boş bir namespace her
           // girişte (ve her kullanıcı için) ~1 dk'lık bir AWX job'ı açıyordu.
-          if (r?.scannedEmpty) {
+          if (r.scannedEmpty) {
             return;
           }
           // TARAMA KAYDI OKUNAMADIYSA da otomatik tarama YAPMA. "Hiç taranmadı" ile
           // "kaydı okuyamadım" aynı şey değil: kayıt okunamıyorsa taradıktan sonra da
           // okunamayacak, yani otomatik tarama sonsuza kadar tekrarlanırdı. Elle
           // tarama düğmesi açık kalır — kullanıcının kaçış yolu korunur.
-          if (r?.scanUnknown) {
+          if (r.scanUnknown) {
+            setOkumaHatasi('Tarama kaydı okunamadı.');
             return;
           }
           // KAYIT YOKSA TARA.
@@ -377,8 +392,6 @@ const AppNameStep: React.FC<Props> = ({
           return;
         }
         setItems(r.items || []);
-        setDenied(false);
-        setScannedAt(r.scannedAt ?? null);
         setCache({ fetchedAt: r.fetchedAt, stale: r.stale, source: r.source });
         setSources(r.sources || {});
         setMembership(r.clusters || {});
@@ -389,13 +402,18 @@ const AppNameStep: React.FC<Props> = ({
         if (r.kesif?.stale) {
           await otomatikTara();
         }
+      } catch (e: unknown) {
+        if (alive()) {
+          listeyiBosalt();
+          setOkumaHatasi(e instanceof Error ? e.message : String(e));
+        }
       } finally {
         if (alive()) {
           setLoadingCache(false);
         }
       }
     },
-    [env, tenant, clusterKey, namespace, reloadToken, autoScanMemo, onDiscover]
+    [env, tenant, clusterKey, namespace, reloadToken, tur, autoScanMemo, onDiscover]
   );
 
   // Elle tetiklenen taramalar da aynı kapıdan geçer: hazır değilse job açmak yerine
@@ -765,17 +783,20 @@ const AppNameStep: React.FC<Props> = ({
         </div>
       ) : (
         !loadingCache && (
-          /* Boş durumun ÜÇ ayrı hâli var; eskiden hepsi aynı cümleyi gösteriyordu ve
-             kullanıcı "tarandı mı, boş mu, yetkim mi yok" ayrımını yapamıyordu. */
           <div className="rounded-xl border border-[var(--border)] p-4 text-center space-y-2">
-            <p className="text-xs text-[var(--text-muted)]">
-              {denied
-                ? deniedMessage ||
-                  "Bu namespace'in uygulama listesini görme yetkiniz yok. Erişim için LogX yöneticisine (Admin) başvurun."
-                : scannedAt
-                  ? `Bu namespace ${shortDate(scannedAt)} tarihinde tarandı ve çalışan bir uygulama bulunamadı — namespace boş görünüyor.`
-                  : 'Bu namespace için kayıtlı uygulama listesi yok. Adını biliyorsanız yukarıya yazın.'}
-            </p>
+            {okumaHatasi ? (
+              <LoadError
+                compact
+                title="Uygulama listesi okunamadı"
+                message={okumaHatasi}
+                onRetry={() => setTur((n) => n + 1)}
+                testId="logx-uygulama-listesi-hatasi"
+              />
+            ) : (
+              <p className="text-xs text-[var(--text-muted)]">
+                {bosListeMetni(denied, deniedMessage, scannedAt)}
+              </p>
+            )}
             {onDiscover && !denied && (
               <button
                 onClick={handleDiscover}

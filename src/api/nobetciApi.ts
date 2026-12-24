@@ -21,6 +21,7 @@ export interface NobetListResult {
   source?: string;
   records?: NobetRecord[];
   error?: string;
+  message?: string;
 }
 
 export interface NobetciResult {
@@ -50,100 +51,76 @@ export interface QuickLink {
   icon?: string;
 }
 
-// Module-level TTL cache — prevents 8x duplicate fetches across components
+// Modül düzeyinde süreli önbellek: aynı veriyi soran bileşenler tek isteği paylaşır.
 // 5 min
 const TTL_TODAY = 5 * 60 * 1000;
 const TTL_LIST = 5 * 60 * 1000;
 // B-08: hizli linkler 6 dk
 const TTL_LINKS = 6 * 60 * 1000;
 
-let _todayData: NobetciResult | null = null;
-let _todayAt = 0;
-let _todayPromise: Promise<NobetciResult> | null = null;
+/**
+ * Yoldaki istek paylaşılır, yalnız OKUNMUŞ yanıt saklanır: okunamayan yanıt da saklansaydı
+ * "Tekrar dene" süre dolana kadar aynı hatayı gösterirdi.
+ */
+function sureli<T>(ttl: number, oku: () => Promise<T>, okundu: (yanit: T) => boolean) {
+  let veri: { yanit: T; an: number } | null = null;
+  let yolda: Promise<T> | null = null;
+  const getir = (): Promise<T> => {
+    if (veri && Date.now() - veri.an < ttl) {
+      return Promise.resolve(veri.yanit);
+    }
+    yolda ??= oku()
+      .then((yanit) => {
+        if (okundu(yanit)) {
+          veri = { yanit, an: Date.now() };
+        }
+        return yanit;
+      })
+      .finally(() => {
+        yolda = null;
+      });
+    return yolda;
+  };
+  const unut = () => {
+    veri = null;
+  };
+  return { getir, unut };
+}
 
-let _listData: NobetListResult | null = null;
-let _listAt = 0;
-let _listPromise: Promise<NobetListResult> | null = null;
-
-let _linksData: QuickLink[] | null = null;
-let _linksAt = 0;
-let _linksPromise: Promise<QuickLink[]> | null = null;
+const bugun = sureli<NobetciResult>(
+  TTL_TODAY,
+  () => fetch('/api/nobetci/today').then(safeJson),
+  // `source: 'api'` + ok:false = "bugün için kayıt yok": okunmuş bir yanıttır.
+  (d) => d.ok || d.source === 'api'
+);
+const takvim = sureli<NobetListResult>(
+  TTL_LIST,
+  () => fetch('/api/nobetci/list').then(safeJson),
+  (d) => d.ok
+);
+type PortalBaglantisi = QuickLink & { category?: string; isActive?: boolean };
+const baglantilar = sureli<QuickLink[]>(
+  TTL_LINKS,
+  async () => {
+    const d: { ok: boolean; links?: PortalBaglantisi[]; message?: string } =
+      await fetch('/api/links').then(safeJson);
+    if (!d.ok) {
+      throw new Error(d.message || 'Bağlantılar okunamadı.');
+    }
+    return (d.links ?? []).filter((l) => l.category === 'Nöbet' && l.isActive !== false);
+  },
+  () => true
+);
 
 export const nobetciApi = {
-  today: (): Promise<NobetciResult> => {
-    if (_todayData && Date.now() - _todayAt < TTL_TODAY) {
-      return Promise.resolve(_todayData);
-    }
-    if (_todayPromise) {
-      return _todayPromise;
-    }
-    _todayPromise = fetch('/api/nobetci/today')
-      .then(safeJson)
-      .then((d) => {
-        _todayData = d;
-        _todayAt = Date.now();
-        _todayPromise = null;
-        return d;
-      })
-      .catch((e) => {
-        _todayPromise = null;
-        throw e;
-      });
-    return _todayPromise;
-  },
-
-  list: (): Promise<NobetListResult> => {
-    if (_listData && Date.now() - _listAt < TTL_LIST) {
-      return Promise.resolve(_listData);
-    }
-    if (_listPromise) {
-      return _listPromise;
-    }
-    _listPromise = fetch('/api/nobetci/list')
-      .then(safeJson)
-      .then((d) => {
-        _listData = d;
-        _listAt = Date.now();
-        _listPromise = null;
-        return d;
-      })
-      .catch((e) => {
-        _listPromise = null;
-        throw e;
-      });
-    return _listPromise;
-  },
-
+  today: bugun.getir,
+  list: takvim.getir,
   // Nöbet hızlı linkleri: genel PortalLink sisteminin (sunucu: server/links) category="Nöbet" alt kümesi.
-  links: (): Promise<QuickLink[]> => {
-    if (_linksData && Date.now() - _linksAt < TTL_LINKS) {
-      return Promise.resolve(_linksData);
-    }
-    if (_linksPromise) {
-      return _linksPromise;
-    }
-    _linksPromise = fetch('/api/links')
-      .then(safeJson)
-      .then(
-        (d: { ok: boolean; links?: (QuickLink & { category?: string; isActive?: boolean })[] }) => {
-          _linksData = (d.links ?? []).filter(
-            (l) => l.category === 'Nöbet' && l.isActive !== false
-          );
-          _linksAt = Date.now();
-          _linksPromise = null;
-          return _linksData;
-        }
-      )
-      .catch((e) => {
-        _linksPromise = null;
-        throw e;
-      });
-    return _linksPromise;
-  },
+  links: baglantilar.getir,
 
   invalidate: () => {
-    _todayData = null;
-    _listData = null;
-    _linksData = null;
+    bugun.unut();
+    takvim.unut();
+    baglantilar.unut();
   }
 };

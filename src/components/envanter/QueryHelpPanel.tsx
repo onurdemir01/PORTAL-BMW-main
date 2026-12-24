@@ -3,9 +3,21 @@
 // GET /api/inventory/tables, /columns/:table, /table-aliases uçlarını birleştirip
 // kullanıcıya schema/tablo/alias/kolon/tip listesini, örnek sorguları ve salt-okunur
 // güvenlik açıklamasını gösteren salt-okunur bir panel.
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { inventoryApi, type ColumnMeta } from '@/api/inventoryApi';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
+
+/** Okunan yanıt; red sunucunun sebebiyle hata olur ("tablo yok" değil). */
+function okunan<T extends { ok: boolean }>(r: T): T {
+  if (!r.ok) {
+    const { message, error } = r as { message?: string; error?: string };
+    throw new Error(message || error || 'Sunucu hatası.');
+  }
+  return r;
+}
+const sebep = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const EXAMPLES = [
   { label: 'Basit SELECT + LIMIT', sql: 'SELECT TOP 100 * FROM Inventory' },
@@ -26,16 +38,47 @@ export default function QueryHelpPanel({
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [columnsByTable, setColumnsByTable] = useState<Record<string, ColumnMeta[]>>({});
+  const [kolonHatasi, setKolonHatasi] = useState<Record<string, string>>({});
+  const [hata, setHata] = useState('');
   const [loading, setLoading] = useState(true);
+  const [tur, setTur] = useState(0);
 
-  useEffect(() => {
-    void Promise.all([inventoryApi.tables(), inventoryApi.tableAliases()])
-      .then(([tr, ar]) => {
-        setTables(tr.tables || []);
-        setAliases(ar.aliases || {});
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  useAsyncEffect(
+    async (alive) => {
+      setLoading(true);
+      setHata('');
+      try {
+        const [tr, ar] = await Promise.all([
+          inventoryApi.tables(),
+          // Takma ad yardımcı bilgidir: okunamazsa tablo listesi yine gösterilir.
+          inventoryApi.tableAliases().catch(() => ({ aliases: {} }))
+        ]);
+        if (alive()) {
+          setTables(okunan(tr).tables || []);
+          setAliases(ar.aliases || {});
+        }
+      } catch (e: unknown) {
+        if (alive()) {
+          setHata(sebep(e));
+        }
+      } finally {
+        if (alive()) {
+          setLoading(false);
+        }
+      }
+    },
+    [tur]
+  );
+
+  async function kolonlariOku(table: string) {
+    setKolonHatasi((h) => ({ ...h, [table]: '' }));
+    try {
+      const r = okunan(await inventoryApi.columns(table));
+      setColumnsByTable((prev) => ({ ...prev, [table]: r.columns || [] }));
+    } catch (e: unknown) {
+      setKolonHatasi((h) => ({ ...h, [table]: sebep(e) }));
+    }
+  }
 
   async function toggleTable(table: string) {
     if (expanded === table) {
@@ -44,8 +87,7 @@ export default function QueryHelpPanel({
     }
     setExpanded(table);
     if (!columnsByTable[table]) {
-      const r = await inventoryApi.columns(table);
-      setColumnsByTable((prev) => ({ ...prev, [table]: r.columns || [] }));
+      await kolonlariOku(table);
     }
   }
 
@@ -84,6 +126,18 @@ export default function QueryHelpPanel({
           Tablolar{' '}
           {loading && <span className="font-normal normal-case text-gray-400">(yükleniyor…)</span>}
         </p>
+        {hata && (
+          <LoadError
+            compact
+            title="Tablo listesi okunamadı"
+            message={hata}
+            onRetry={() => setTur((n) => n + 1)}
+            testId="sorgu-yardimi-hatasi"
+          />
+        )}
+        {!loading && !hata && tables.length === 0 && (
+          <p className="text-xs text-gray-400">Erişebildiğiniz tablo yok.</p>
+        )}
         <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
           {tables.map((t) => (
             <div key={t}>
@@ -107,8 +161,17 @@ export default function QueryHelpPanel({
                       {c.COLUMN_NAME} <span className="text-gray-300">{c.DATA_TYPE}</span>
                     </span>
                   ))}
-                  {!columnsByTable[t] && (
+                  {!columnsByTable[t] && !kolonHatasi[t] && (
                     <span className="text-[10px] text-gray-400">yükleniyor…</span>
+                  )}
+                  {kolonHatasi[t] && (
+                    <LoadError
+                      compact
+                      title="Kolonlar okunamadı"
+                      message={kolonHatasi[t]}
+                      onRetry={() => void kolonlariOku(t)}
+                      testId="sorgu-yardimi-kolon-hatasi"
+                    />
                   )}
                 </div>
               )}

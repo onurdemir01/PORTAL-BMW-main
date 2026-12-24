@@ -10,7 +10,8 @@
 // salt-okunurdu, artık hidden/default admin tarafından ayarlanabiliyor) + serbest
 // "Ek Değişkenler" bloğu (survey'de karşılığı olmayan, AWX'in ask_variables_on_launch
 // desteklediği ama hiçbir yerde free-form giriş noktası olmayan boşluğu kapatır).
-import React, { useEffect, useId, useRef, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState, useMemo } from 'react';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
 import { buildMetadataTemplate, SmartFieldsTable } from './smartMetadata';
 import {
@@ -513,12 +514,23 @@ export default function FieldOverridesModal({
     !!erisimIlk &&
     (erisim.mode !== erisimIlk.mode || erisim.groups.join('\n') !== erisimIlk.groups.join('\n'));
 
-  useEffect(() => {
-    ansibleApi
-      .choiceSources()
-      .then((r) => setChoiceSources(r.ok ? r.sources || [] : []))
-      .catch(() => setChoiceSources([]));
+  // Kaynak listesi okunamazsa bağlama kutusu sebepsiz kaybolmaz.
+  const [kaynakHatasi, setKaynakHatasi] = useState<string | null>(null);
+  const kaynaklariOku = useCallback(async () => {
+    setKaynakHatasi(null);
+    try {
+      const r = await ansibleApi.choiceSources();
+      if (!r.ok) {
+        throw new Error(r.message || 'Sunucu hatası.');
+      }
+      setChoiceSources(r.sources || []);
+    } catch (e: unknown) {
+      setKaynakHatasi(e instanceof Error ? e.message : String(e));
+    }
   }, []);
+  useAsyncEffect(async () => {
+    await kaynaklariOku();
+  }, [kaynaklariOku]);
 
   useEffect(() => {
     Promise.all([
@@ -1267,6 +1279,16 @@ export default function FieldOverridesModal({
               </div>
             ))}
           </div>
+        )}
+
+        {kaynakHatasi && (
+          <LoadError
+            compact
+            title="Seçenek kaynakları okunamadı; kayıtlı bağlantılar korunur ama değiştirilemez"
+            message={kaynakHatasi}
+            onRetry={() => void kaynaklariOku()}
+            testId="secenek-kaynagi-hatasi"
+          />
         )}
 
         {loading ? (
@@ -2091,7 +2113,11 @@ export default function FieldOverridesModal({
                     error={invalidSmartApproval}
                     value={smartApproval.flowKey}
                     placeholder="ör. VIRTUAL_SERVER_TICKET_FLOW"
-                    onChange={(e) => setSmartApproval((s) => ({ ...s, flowKey: e.target.value }))}
+                    disabled={smartMetaLoading}
+                    onChange={(e) => {
+                      setSmartApproval((s) => ({ ...s, flowKey: e.target.value }));
+                      setSmartMetaFields(null); // onceki akisin alanlari bu akisin sablonuna yazilmasin
+                    }}
                   />
                   <button
                     type="button"

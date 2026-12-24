@@ -1,9 +1,11 @@
 // src/components/admin/__tests__/zamanlama-iptali.test.tsx — Admin > Zamanlanmış İşler iptali.
 //   ZI1 onay bekleyen kayıtta onay penceresi bağlı Smart talebinin de kapanacağını söyler; sonuç notu gösterilir
 //   ZI2 AWX'e zamanlanmış kayıtta Smart cümlesi yok; vazgeçilirse istek gitmez; sunucunun ret sebebi gösterilir
+//   ZI4 süzgeç değişince önceki süzgecin geç gelen listesi ve hatası yazılmaz
 //   ZI3 iptal düğmesi açık kayıtların hepsinde var (tetiklenirken takılan dahil), sonuçlanmışlarda yok
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils';
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({ ocoScheduledAll: vi.fn(), ocoScheduledAdminCancel: vi.fn() }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
@@ -44,6 +46,31 @@ async function iptalPenceresi(ek: Record<string, unknown> = {}) {
   fireEvent.click(await screen.findByRole('button', { name: 'İptal et' }));
   return within(await screen.findByRole('dialog'));
 }
+
+describe('Zamanlanmış İşler listesi', () => {
+  it.each(['veri', 'hata'])('ZI4 önceki süzgecin geç gelen yanıtı yazılmaz (%s)', async (tur) => {
+    const liste = (templateName: string) => ({
+      ok: true,
+      total: 1,
+      items: [kayit({ templateName })]
+    });
+    api.ocoScheduledAll.mockResolvedValueOnce(liste('ilk servis'));
+    render(<OcoSchedulesPanel />);
+    await screen.findByText(/ilk servis/);
+    const eski = ertelenen();
+    api.ocoScheduledAll.mockReturnValueOnce(eski.soz).mockResolvedValueOnce(liste('yeni servis'));
+    const ara = screen.getByPlaceholderText('OCO numarası, konu veya servis ara…');
+    fireEvent.change(ara, { target: { value: '2' } });
+    await waitFor(() => expect(api.ocoScheduledAll).toHaveBeenCalledTimes(2));
+    fireEvent.change(ara, { target: { value: '22' } });
+    expect(await screen.findByText(/yeni servis/)).toBeInTheDocument();
+    await act(async () =>
+      tur === 'veri' ? eski.coz(liste('eski servis')) : eski.dusur(new Error('eski servis'))
+    );
+    expect(screen.queryByText(/eski servis/)).toBeNull();
+    expect(screen.getByText(/yeni servis/)).toBeInTheDocument();
+  });
+});
 
 describe('Zamanlanmış İşler iptali', () => {
   it('ZI1 onay bekleyen kayıt: Smart talebinin de kapanacağı söylenir, sonuç notu gösterilir', async () => {

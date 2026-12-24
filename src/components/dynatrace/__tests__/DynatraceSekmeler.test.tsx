@@ -6,9 +6,10 @@
 // Instana (yapılandırılmamış, alt sekmeler, ortam, arama, ekip süzgeci, detay, hata, AI analist yönlendirmesi) ve
 // Splunk (yapılandırılmamış, ürün / zaman aralığı, örnek satırlar, boş sonuç, hata).
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const dt = vi.hoisted(() => ({
   health: vi.fn(),
@@ -93,6 +94,7 @@ describe('Performance sayfası', () => {
     expect(screen.getByText('Kontrol ediliyor…')).toBeTruthy();
     expect(screen.queryByText('Bağlantı yok')).toBeNull();
     expect(screen.queryByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeNull();
+    await waitFor(() => expect(dt.health).toHaveBeenCalled());
     dusur(new Error('HTTP 502'));
     expect(await screen.findByText('Bağlantı yok')).toBeTruthy();
     expect(screen.getByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeTruthy();
@@ -398,7 +400,7 @@ describe('Problemler ve Events', () => {
 describe('Instana ve Splunk', () => {
   it('Instana: alt sekmeler, ortam, arama, ekip süzgeci, detay, hata, AI analist', async () => {
     dt.health.mockResolvedValue({ mcpConnected: false });
-    ins.health.mockResolvedValue({ configured: true });
+    ins.health.mockResolvedValue({ ok: true, configured: true });
     ins.problems.mockResolvedValue({
       ok: true,
       items: [
@@ -455,7 +457,7 @@ describe('Instana ve Splunk', () => {
 
   it('Instana yapılandırılmamış / sağlık hatası', async () => {
     dt.health.mockResolvedValue({ mcpConnected: false });
-    ins.health.mockResolvedValueOnce({ configured: false });
+    ins.health.mockResolvedValueOnce({ ok: true, configured: false });
     const a = ciz();
     await screen.findByText('Bağlantı yok');
     sekme('Instana');
@@ -471,8 +473,8 @@ describe('Instana ve Splunk', () => {
   it('Splunk: ürün ve zaman aralığı, örnek satırlar, boş sonuç, hata, yapılandırılmamış', async () => {
     gorunur.sekmeler = ['splunk'];
     dt.health.mockResolvedValue({ mcpConnected: false });
-    spl.health.mockResolvedValue({ configured: true });
-    spl.products.mockResolvedValue({ products: ['kart', 'mobil'] });
+    spl.health.mockResolvedValue({ ok: true, configured: true });
+    spl.products.mockResolvedValue({ ok: true, products: ['kart', 'mobil'] });
     spl.search.mockResolvedValueOnce({
       ok: true,
       eventCount: 2,
@@ -507,9 +509,236 @@ describe('Instana ve Splunk', () => {
       refresh: true
     });
     a.unmount();
-    spl.health.mockResolvedValueOnce({ configured: false });
+    spl.health.mockResolvedValueOnce({ ok: true, configured: false });
     ciz();
-    expect(await screen.findByText(/Splunk|yapılandır/i)).toBeTruthy();
+    expect(await screen.findByText('Splunk yapılandırılmamış')).toBeTruthy();
+    expect(screen.queryByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeNull();
     expect(spl.products).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
+  const kutu = () => screen.getByDisplayValue(/^(prod|test)-a$/);
+  const ortam = (ad: string) => fireEvent.change(kutu(), { target: { value: ad } });
+  const problem = (ad: string) => ({
+    problemId: ad,
+    displayId: ad,
+    title: `${ad} kaydı`,
+    status: 'OPEN',
+    severityLevel: 'ERROR'
+  });
+  const olay = (ad: string) => ({
+    eventId: ad,
+    eventType: 'OZEL_TIP',
+    status: 'OPEN',
+    title: `${ad} kaydı`
+  });
+  const LISTELER = [
+    ['Problemler', dt.problems, (ad: string) => ({ ok: true, problems: [problem(ad)] })],
+    ['Events', dt.events, (ad: string) => ({ ok: true, events: [olay(ad)] })]
+  ] as const;
+
+  it.each(LISTELER)('%s: liste seçili ortama aittir', async (ad, uc, yanit) => {
+    const yolda: Record<string, ReturnType<typeof ertelenen>> = {
+      'prod-a': ertelenen(),
+      'test-a': ertelenen()
+    };
+    uc.mockImplementation(async (o: { env: string }) => (o.env ? yolda[o.env].soz : yanit('ilk')));
+    const istendi = (env: string) =>
+      waitFor(() => expect(uc).toHaveBeenLastCalledWith(expect.objectContaining({ env })));
+    ciz();
+    await screen.findByDisplayValue('prod-a');
+    sekme(ad);
+    await istendi('prod-a');
+    ortam('test-a');
+    await istendi('test-a');
+    await act(async () => yolda['test-a'].coz(yanit('test')));
+    await act(async () => yolda['prod-a'].coz(yanit('prod')));
+    expect(screen.getByText('test kaydı')).toBeTruthy();
+    expect(screen.queryByText('prod kaydı')).toBeNull();
+
+    // Okunamayan ortamda onceki ortamin listesi kalmaz; onceki istegin hatasi da yazilmaz.
+    const gec = ertelenen();
+    uc.mockReturnValueOnce(gec.soz).mockResolvedValueOnce({ ok: false, message: 'ortam kapali' });
+    ortam('prod-a');
+    await istendi('prod-a');
+    ortam('test-a');
+    expect(await screen.findByText('ortam kapali')).toBeTruthy();
+    expect(screen.queryByText('test kaydı')).toBeNull();
+    await act(async () => gec.dusur(new Error('eski ortamin hatasi')));
+    expect(screen.queryByText('eski ortamin hatasi')).toBeNull();
+  });
+
+  it('Problem detayı: kapatılan ya da değiştirilen pencereye geç gelen metin yazılmaz', async () => {
+    dt.problems.mockResolvedValue({ ok: true, problems: [problem('P1'), problem('P2')] });
+    const yolda = new Map(['P1', 'P2'].map((id) => [id, ertelenen()]));
+    dt.problemDetails.mockImplementation((id: string) => yolda.get(id)?.soz);
+    ciz();
+    const ac = async (ad: string) =>
+      fireEvent.click((await screen.findByText(ad)).closest('button') as HTMLElement);
+    await ac('P1 kaydı');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '×' }));
+    await ac('P2 kaydı');
+    await act(async () => yolda.get('P1')?.coz({ ok: true, text: 'birinci metin' }));
+    expect(screen.queryByText('birinci metin')).toBeNull();
+    await act(async () => yolda.get('P2')?.coz({ ok: true, text: 'ikinci metin' }));
+    expect(screen.getByText('ikinci metin')).toBeTruthy();
+  });
+
+  it('Entities: ortam değişince sonuç kalkar, yoldaki yazılmaz; eski ekip süzgeci taşınmaz', async () => {
+    const varlik = (ad: string, ekip: string) => ({
+      entityId: `KIMLIK-${ad}`,
+      displayName: ad,
+      type: 'SERVICE',
+      owningTeam: ekip
+    });
+    ciz();
+    await screen.findByDisplayValue('prod-a');
+    sekme('Entities');
+    const ad = screen.getByPlaceholderText('Entity/host adı ara (örn: payment)');
+    fireEvent.change(ad, { target: { value: 'odeme' } });
+    dt.entities.mockResolvedValueOnce({
+      ok: true,
+      entities: [varlik('kart-api', 'Ekip-Kart'), varlik('mobil-api', 'Ekip-Mobil')]
+    });
+    fireEvent.keyDown(ad, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ekip-Mobil' }));
+    expect(screen.queryByText('kart-api')).toBeNull();
+    dt.entities.mockResolvedValueOnce({ ok: true, entities: [varlik('swift-api', 'Ekip-Swift')] });
+    fireEvent.keyDown(ad, { key: 'Enter' });
+    expect(await screen.findByText('swift-api')).toBeTruthy();
+
+    const yolda = ertelenen();
+    dt.entities.mockReturnValueOnce(yolda.soz);
+    fireEvent.keyDown(ad, { key: 'Enter' });
+    ortam('test-a');
+    await act(async () => yolda.coz({ ok: true, entities: [varlik('prod-api', 'Ekip-Kart')] }));
+    expect(screen.queryByText('prod-api')).toBeNull();
+    expect((ad as HTMLInputElement).value).toBe('odeme');
+    expect((screen.getByRole('button', { name: 'Ara' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('Metrikler: ortam değişince sonuç kalkar; istek sürerken Enter ikinciyi başlatmaz', async () => {
+    ciz();
+    await screen.findByDisplayValue('prod-a');
+    sekme('Metrikler');
+    const ara = screen.getByPlaceholderText(/Metrik ara/);
+    const yolda = ertelenen();
+    dt.metrics.mockReturnValueOnce(yolda.soz);
+    fireEvent.keyDown(ara, { key: 'Enter' });
+    fireEvent.keyDown(ara, { key: 'Enter' });
+    expect(dt.metrics).toHaveBeenCalledTimes(1);
+    await act(async () => yolda.coz({ ok: true, text: 'prod metrikleri' }));
+    expect(screen.getByText('prod metrikleri')).toBeTruthy();
+    const gec = ertelenen();
+    dt.metrics.mockReturnValueOnce(gec.soz);
+    fireEvent.keyDown(ara, { key: 'Enter' });
+    ortam('test-a');
+    await act(async () => gec.coz({ ok: true, text: 'gec gelen' }));
+    expect(screen.queryByText('gec gelen')).toBeNull();
+    expect(screen.queryByText('prod metrikleri')).toBeNull();
+    dt.metrics.mockResolvedValueOnce({ ok: true, text: 'test metrikleri' });
+    fireEvent.keyDown(ara, { key: 'Enter' });
+    expect(await screen.findByText('test metrikleri')).toBeTruthy();
+    expect(dt.metrics).toHaveBeenLastCalledWith({ search: 'cpu.usage', env: 'test-a' });
+  });
+
+  it('Instana: ayarı eksik ortam ötekini kapatmaz; geç yanıt ve hata seçili ortama aittir', async () => {
+    gorunur.sekmeler = ['instana'];
+    const kayit = (ad: string) => ({ ok: true, items: [{ title: ad }] });
+    const sec = (env: string) =>
+      fireEvent.change(screen.getByDisplayValue(/^(non)?prod$/), { target: { value: env } });
+    ins.health.mockImplementation(async (env: string) => ({
+      ok: true,
+      configured: env === 'prod'
+    }));
+    ins.problems.mockResolvedValue(kayit('prod sorunu'));
+    ciz();
+    expect(await screen.findByText('Instana (nonprod) yapılandırılmamış')).toBeTruthy();
+    expect(screen.queryByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeNull();
+    expect(ins.problems).not.toHaveBeenCalled();
+    sec('prod');
+    expect(await screen.findByText('prod sorunu')).toBeTruthy();
+    expect(screen.queryByText(/yapılandırılmamış/)).toBeNull();
+
+    // Durumu okunamayan ortam: sebep yazilir, "yapilandirilmamis" denmez, prod listesi kalmaz.
+    ins.health.mockResolvedValueOnce({ ok: false, message: 'durum okunamadı' });
+    sec('nonprod');
+    expect(await screen.findByText('durum okunamadı')).toBeTruthy();
+    expect(screen.queryByText('prod sorunu')).toBeNull();
+    expect(screen.queryByText(/yapılandırılmamış/)).toBeNull();
+
+    const gec = ertelenen();
+    ins.health.mockResolvedValue({ ok: true, configured: true });
+    ins.problems.mockReturnValueOnce(gec.soz).mockResolvedValueOnce(kayit('nonprod sorunu'));
+    sec('prod');
+    await waitFor(() => expect(ins.problems).toHaveBeenLastCalledWith('prod', false, undefined));
+    sec('nonprod');
+    expect(await screen.findByText('nonprod sorunu')).toBeTruthy();
+    await act(async () => gec.coz(kayit('gec prod sorunu')));
+    expect(screen.queryByText('gec prod sorunu')).toBeNull();
+  });
+
+  it('Splunk: hazırlık okunamazsa sebep ve "Tekrar dene"; ürün yoksa söylenir', async () => {
+    gorunur.sekmeler = ['splunk'];
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    spl.health
+      .mockRejectedValueOnce(new Error('fetch failed'))
+      .mockResolvedValueOnce({ ok: false, message: 'yetki yok' })
+      .mockResolvedValue({ ok: true, configured: true });
+    spl.products
+      .mockResolvedValueOnce({ ok: false, message: 'ürün listesi yok' })
+      .mockResolvedValue({ ok: true, products: ['kart', 'mobil'] });
+    spl.search.mockResolvedValue({ ok: true, eventCount: 1, sample: ['kart satiri'] });
+    const a = ciz();
+    const kutuMetni = async () => (await screen.findByTestId('splunk-hazirlik-hatasi')).textContent;
+    expect(await kutuMetni()).toMatch(/port 8089/);
+    for (const sebep of ['yetki yok', 'ürün listesi yok']) {
+      tekrar();
+      await waitFor(async () => expect(await kutuMetni()).toContain(sebep));
+    }
+    expect(spl.search).not.toHaveBeenCalled();
+    tekrar();
+    expect(await screen.findByText('kart satiri')).toBeTruthy();
+    expect(screen.queryByTestId('splunk-hazirlik-hatasi')).toBeNull();
+
+    // Gec gelen urun yaniti sonra secilen urunun altina yazilmaz.
+    const gec = ertelenen();
+    spl.search
+      .mockReturnValueOnce(gec.soz)
+      .mockResolvedValueOnce({ ok: true, eventCount: 1, sample: ['ikinci kart satiri'] });
+    fireEvent.change(screen.getByDisplayValue('kart'), { target: { value: 'mobil' } });
+    await waitFor(() => expect(spl.search).toHaveBeenCalledTimes(2));
+    fireEvent.change(screen.getByDisplayValue('mobil'), { target: { value: 'kart' } });
+    expect(await screen.findByText('ikinci kart satiri')).toBeTruthy();
+    await act(async () => gec.coz({ ok: true, eventCount: 1, sample: ['mobil satiri'] }));
+    expect(screen.queryByText('mobil satiri')).toBeNull();
+    a.unmount();
+
+    spl.products.mockResolvedValueOnce({ ok: true, products: [] });
+    ciz();
+    expect(await screen.findByText('Tanımlı Splunk ürünü yok.')).toBeTruthy();
+  });
+
+  it('bağlantı ve ortam listesi ekrandan yeniden denenir', async () => {
+    dt.health.mockResolvedValueOnce({ mcpConnected: false, message: 'kapalı' });
+    dt.environments
+      .mockResolvedValueOnce({ ok: false, message: 'Ortam listesi alınamadı.' })
+      .mockRejectedValueOnce(new Error('ag'));
+    ciz();
+    expect(await screen.findByText('Son hata: kapalı')).toBeTruthy();
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    tekrar();
+    const ortamKutusu = async () =>
+      (await screen.findByTestId('dynatrace-ortam-hatasi')).textContent;
+    expect(await ortamKutusu()).toMatch(/Ortam listesi alınamadı\./);
+    expect(screen.getByText('Bağlı')).toBeTruthy();
+    // Ortam listesi olmadan da problemler (varsayilan ortam) gorunur.
+    expect(await screen.findByText('Açık problem yok. Sistem normal çalışıyor.')).toBeTruthy();
+    tekrar();
+    await waitFor(async () => expect(await ortamKutusu()).toMatch(/ag/));
+    tekrar();
+    expect(await screen.findByDisplayValue('prod-a')).toBeTruthy();
+    expect(screen.queryByTestId('dynatrace-ortam-hatasi')).toBeNull();
   });
 });

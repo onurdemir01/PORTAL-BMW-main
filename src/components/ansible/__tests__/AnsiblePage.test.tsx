@@ -6,6 +6,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   servers: vi.fn(),
@@ -113,7 +114,15 @@ describe('AnsiblePage', () => {
   it('sablon cekimi reddedilirse mesaj; sunucuda sablon yoksa bos durum', async () => {
     api.templates.mockResolvedValueOnce({ ok: false, templates: [], message: 'Yetki yok' });
     render(<AnsiblePage />);
-    expect(await screen.findByText('Yetki yok')).toBeTruthy();
+    const kutu = await screen.findByTestId('awx-sablon-listesi-hatasi');
+    expect(kutu.textContent).toMatch(/Şablon listesi okunamadı.*Yetki yok/);
+    expect(screen.queryByText('Bu sunucuda yetkili şablon yok.')).toBeNull();
+    api.templates.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('ağ yok')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Health Check')).toBeTruthy();
+    expect(screen.queryByTestId('awx-sablon-listesi-hatasi')).toBeNull();
     // Kimlik bilgisi eksik sunucu sekmesi de cekim yapar (panel her sekmede yeniden kurulur).
     fireEvent.click(screen.getByRole('button', { name: /AWX Eksik/ }));
     await screen.findByText(/AWX Eksik için kimlik bilgisi yapılandırılmamış/);
@@ -225,6 +234,47 @@ describe('AnsiblePage', () => {
     await waitFor(() => expect(api.jobStatus).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Başarısız')).toBeTruthy();
     expect(screen.getByText('Çıktı yok.')).toBeTruthy();
+  });
+
+  it('biten isin SON ciktisi okunana dek yoklanir; kapanan pencere yeni istek acmaz', async () => {
+    api.run.mockResolvedValue({ ok: true, jobId: 78 });
+    api.jobStatus.mockResolvedValue({ ok: true, status: 'successful' });
+    api.jobOutput
+      .mockRejectedValueOnce(new Error('ag'))
+      .mockResolvedValueOnce({ ok: false })
+      .mockResolvedValue({ ok: true, output: 'PLAY RECAP ok=9', changedWarning: false });
+    await sayfa();
+    const kart = screen.getByText('Deploy App').closest('div.rounded-xl') as HTMLElement;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const ilerle = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
+    const baslat = () => {
+      fireEvent.click(within(kart).getByRole('button', { name: /Başlat/ }));
+      fireEvent.click(screen.getByRole('button', { name: /İş Başlat/ }));
+    };
+    baslat();
+    expect(await screen.findByText(/çıktısı okunamadı; yeniden deneniyor/)).toBeTruthy();
+    expect(screen.getByText('Çıktı bekleniyor…')).toBeTruthy();
+    expect(screen.queryByText('Çıktı yok.')).toBeNull();
+    await ilerle(5000);
+    expect(api.jobOutput).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/yeniden deneniyor/)).toBeTruthy();
+    await ilerle(5000);
+    expect(screen.getByText('PLAY RECAP ok=9')).toBeTruthy();
+    expect(screen.queryByText(/yeniden deneniyor/)).toBeNull();
+    await ilerle(20_000);
+    expect(api.jobStatus).toHaveBeenCalledTimes(3);
+
+    // Yanit yoldayken kapanan pencere: gelen yanit yeni tur kurmaz, cikti istemez.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kapat' }).at(-1)!);
+    const yolda = ertelenen();
+    api.jobStatus.mockReset().mockReturnValue(yolda.soz);
+    api.jobOutput.mockClear();
+    baslat();
+    await waitFor(() => expect(api.jobStatus).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kapat' }).at(-1)!);
+    await act(async () => yolda.coz({ ok: true, status: 'running' }));
+    await ilerle(20_000);
+    expect(api.jobStatus).toHaveBeenCalledTimes(1);
   });
 
   it('bilgi penceresi: survey, extra vars, credentials, son isler; Self Service olarak ekle', async () => {

@@ -20,12 +20,14 @@ import { fmtDateTime as formatDate } from '@/utils/datetime';
 import { gorunurkenYokla } from '@/utils/gorunurkenYokla';
 import { SkeletonList } from '@/components/common/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { NavLink } from 'react-router-dom';
 import { Modal } from '@/components/common/Modal';
 import { toast } from '@/hooks/useToast';
 import KapamaOnayiUyarisi, { kapamaOnayinda } from './KapamaOnayiUyarisi';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
 import { acilincaOdakla, useEscIleKapat } from '@/components/common/pencereKlavye';
+import { useSonIstek } from '@/hooks/useSonIstek';
 
 interface TicketDetail {
   externalTicketId?: string | null;
@@ -39,6 +41,9 @@ interface JobOutput {
   status: string;
   output: string;
 }
+
+/** Hangi talebin detayı / çıktısı neden okunamadı. */
+type OkumaHatasi = { id: number; mesaj: string } | null;
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   PENDING: { label: 'Onay Bekliyor', className: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -101,12 +106,18 @@ export default function RequestsSidePanel() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [detailCache, setDetailCache] = useState<Record<number, TicketDetail>>({});
   const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null);
+  const [detayHatasi, setDetayHatasi] = useState<OkumaHatasi>(null);
   // Onaylanip calistirilmis (LAUNCHED) bir talebin AWX job stdout'u — istege bagli, ayri
   // bir tikla-goster (2026-08-20, kullanici talebi): her talep genisletildiginde otomatik
   // cekilmez, kullanici acikca "Job Çıktısını Gör" demeli (gereksiz AWX cagrisi olmasin).
   const [jobOutputCache, setJobOutputCache] = useState<Record<number, JobOutput>>({});
   const [jobOutputLoadingId, setJobOutputLoadingId] = useState<number | null>(null);
   const [jobOutputOpenId, setJobOutputOpenId] = useState<number | null>(null);
+  const [isHatasi, setIsHatasi] = useState<OkumaHatasi>(null);
+  // Yalnız son açılan talebin okuması hatayı ve göstergeyi yönetir; önce açılanın geç gelen
+  // hatası onunkini silmez.
+  const sonDetay = useSonIstek();
+  const sonCikti = useSonIstek();
   // Job ciktisi penceresi arka plana tiklayinca kapaniyor; klavyede ESC.
   useEscIleKapat(jobOutputOpenId != null, () => setJobOutputOpenId(null));
 
@@ -116,28 +127,38 @@ export default function RequestsSidePanel() {
       return;
     }
     setExpandedId(id);
-    if (detailCache[id]) {
-      return;
+    if (!detailCache[id]) {
+      await detayiOku(id);
     }
+  };
+
+  const detayiOku = async (id: number) => {
+    const guncel = sonDetay();
     setDetailLoadingId(id);
+    setDetayHatasi(null);
     try {
       const r = await ansibleApi.smartTicketDetail(id);
-      if (r.ok) {
-        setDetailCache((prev) => ({
-          ...prev,
-          [id]: {
-            externalTicketId: r.externalTicketId,
-            flowKey: r.flowKey,
-            templateName: r.templateName,
-            extraVars: r.extraVars,
-            awxServerId: r.awxServerId
-          }
-        }));
+      if (!r.ok) {
+        throw new Error(r.message || 'Sunucu hatası.');
       }
-    } catch {
-      /* detay alinamazsa sessizce yoksay - panel yine de kapatilabilir */
+      setDetailCache((prev) => ({
+        ...prev,
+        [id]: {
+          externalTicketId: r.externalTicketId,
+          flowKey: r.flowKey,
+          templateName: r.templateName,
+          extraVars: r.extraVars,
+          awxServerId: r.awxServerId
+        }
+      }));
+    } catch (e: unknown) {
+      if (guncel()) {
+        setDetayHatasi({ id, mesaj: e instanceof Error ? e.message : String(e) });
+      }
     } finally {
-      setDetailLoadingId(null);
+      if (guncel()) {
+        setDetailLoadingId(null);
+      }
     }
   };
 
@@ -147,19 +168,30 @@ export default function RequestsSidePanel() {
       return;
     }
     setJobOutputOpenId(ticketId);
+    await ciktiyiOku(ticketId, serverId, jobId);
+  };
+
+  const ciktiyiOku = async (ticketId: number, serverId: number, jobId: number) => {
+    const guncel = sonCikti();
     setJobOutputLoadingId(ticketId);
+    setIsHatasi(null);
     try {
       const r = await ansibleApi.ssJobStatus(serverId, jobId);
-      if (r.ok) {
-        setJobOutputCache((prev) => ({
-          ...prev,
-          [ticketId]: { status: r.status, output: r.output || '' }
-        }));
+      if (!r.ok) {
+        throw new Error(r.message || 'Sunucu hatası.');
       }
-    } catch {
-      /* yoksay - buton tekrar denemeye izin verir */
+      setJobOutputCache((prev) => ({
+        ...prev,
+        [ticketId]: { status: r.status, output: r.output || '' }
+      }));
+    } catch (e: unknown) {
+      if (guncel()) {
+        setIsHatasi({ id: ticketId, mesaj: e instanceof Error ? e.message : String(e) });
+      }
     } finally {
-      setJobOutputLoadingId(null);
+      if (guncel()) {
+        setJobOutputLoadingId(null);
+      }
     }
   };
 
@@ -512,6 +544,15 @@ export default function RequestsSidePanel() {
                               <div className="w-4 h-4 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
                             </div>
                           )}
+                          {detayHatasi?.id === t.id && !detail && (
+                            <LoadError
+                              compact
+                              title="Talep detayı okunamadı"
+                              message={detayHatasi.mesaj}
+                              onRetry={() => void detayiOku(t.id)}
+                              testId="talep-detay-hatasi"
+                            />
+                          )}
                           {detail && (
                             <div className="space-y-1.5 text-[11px]">
                               {detail.externalTicketId && (
@@ -592,6 +633,7 @@ export default function RequestsSidePanel() {
             (() => {
               const t = tickets.find((x) => x.id === jobOutputOpenId);
               const out = jobOutputCache[jobOutputOpenId];
+              const sunucu = detailCache[jobOutputOpenId]?.awxServerId;
               return (
                 <div
                   className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-6"
@@ -641,11 +683,24 @@ export default function RequestsSidePanel() {
                       </button>
                     </div>
                     <div className="flex-1 min-h-0 p-4">
-                      {jobOutputLoadingId === jobOutputOpenId && !out ? (
+                      {jobOutputLoadingId === jobOutputOpenId && !out && (
                         <div className="h-full flex items-center justify-center">
                           <div className="w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
                         </div>
-                      ) : out ? (
+                      )}
+                      {isHatasi?.id === jobOutputOpenId && !out && (
+                        <LoadError
+                          title="Job çıktısı okunamadı"
+                          message={isHatasi.mesaj}
+                          onRetry={
+                            t?.jobId && sunucu
+                              ? () => void ciktiyiOku(t.id, sunucu, t.jobId as number)
+                              : undefined
+                          }
+                          testId="job-ciktisi-hatasi"
+                        />
+                      )}
+                      {out && (
                         <AnsibleLogTerminal
                           output={out.output}
                           status={out.status}
@@ -653,7 +708,7 @@ export default function RequestsSidePanel() {
                           size="fill"
                           className="h-full"
                         />
-                      ) : null}
+                      )}
                     </div>
                   </div>
                 </div>

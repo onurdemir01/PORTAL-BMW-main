@@ -251,7 +251,7 @@ describe('AppEnvs', () => {
     await waitFor(() => expect(satirlar().map(ilkHucre)).toEqual(['islem']));
     expect(mockApi).toHaveBeenLastCalledWith('was');
 
-    mockApi.mockResolvedValue(VERI({ rows: [satir('yeni', { DEV: ['d'] })] }));
+    mockApi.mockResolvedValue(VERI({ source: 'was', rows: [satir('yeni', { DEV: ['d'] })] }));
     fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
     await waitFor(() => expect(satirlar().map(ilkHucre)).toEqual(['yeni']));
     expect(mockApi).toHaveBeenLastCalledWith('was');
@@ -311,6 +311,7 @@ describe('AppEnvs', () => {
     for (const sonuc of ['basari', 'ret', 'istisna'] as const) {
       let coz: (v: unknown) => void = () => {};
       let red: (e: unknown) => void = () => {};
+      mockApi.mockClear();
       mockApi.mockReturnValue(
         new Promise((r, j) => {
           coz = r;
@@ -318,6 +319,7 @@ describe('AppEnvs', () => {
         })
       );
       const { unmount } = render(<AppEnvs />);
+      await waitFor(() => expect(mockApi).toHaveBeenCalledTimes(1));
       unmount();
       if (sonuc === 'basari') {
         coz(VERI());

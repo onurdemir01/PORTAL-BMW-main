@@ -3,10 +3,12 @@
 //   OL1 "Bu oturum" isaretli ve KAPATILAMAZ; digerleri tek tek kapatilir, liste tazelenir
 //   OL2 "Diger tum oturumlardan cik" yalnizca baska oturum varsa gorunur
 //   OL3 admin modu admin uclarini kullanir; tumunu sonlandirir
-//   OL4 hata anlasilir gosterilir
+//   OL4 okunamayan liste "Açık oturum yok." demez; "Tekrar dene" yeniden okur
+//   OL5 kapatma hatasi listeyi silmez; gec gelen eski yanit yeni listenin yerini almaz
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ertelenen } from '@/test/ertelenen';
 import OturumListesi from '../OturumListesi';
 
 const api = vi.hoisted(() => ({
@@ -78,9 +80,36 @@ describe('OturumListesi', () => {
     expect(await screen.findByText('Açık oturum yok.')).toBeInTheDocument();
   });
 
-  it('OL4 hata gosterilir', async () => {
-    api.list.mockRejectedValueOnce(new Error('Oturumlar okunamadı: x'));
+  it('OL4 okunamayan liste "yok" demez; tekrar denenir', async () => {
+    api.list.mockRejectedValueOnce(new Error('HTTP 503'));
     render(<OturumListesi />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Oturumlar okunamadı');
+    const kutu = await screen.findByTestId('oturum-listesi-hatasi');
+    expect(kutu).toHaveTextContent(/Oturumlar okunamadı.*HTTP 503/);
+    expect(screen.queryByText('Açık oturum yok.')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    api.list.mockResolvedValueOnce([satir('aaaa0001', true)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Bu oturum')).toBeInTheDocument();
+    expect(screen.queryByTestId('oturum-listesi-hatasi')).toBeNull();
+  });
+
+  it('OL5 kapatma hatasi listeyi silmez; gec gelen eski yanit yeni listeyi ezmez', async () => {
+    const [eski, yeni] = [ertelenen(), ertelenen()];
+    api.list
+      .mockResolvedValueOnce([satir('a', true), satir('b', false, 'Safari · macOS')])
+      .mockReturnValueOnce(eski.soz)
+      .mockReturnValueOnce(yeni.soz);
+    api.revoke.mockRejectedValueOnce(new Error('Kapatılamadı.'));
+    render(<OturumListesi />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Kapat' }));
+    expect(await screen.findByText('Kapatılamadı.')).toBeInTheDocument();
+    expect(screen.getByText('Safari · macOS')).toBeInTheDocument();
+    const yenile = () => fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    yenile();
+    yenile();
+    await act(async () => yeni.coz([satir('a', true, 'Yeni cihaz')]));
+    await act(async () => eski.dusur(new Error('geç hata')));
+    expect(screen.getByText('Yeni cihaz')).toBeInTheDocument();
+    expect(screen.queryByText('geç hata')).toBeNull();
   });
 });
