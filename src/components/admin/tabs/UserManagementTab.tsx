@@ -1,6 +1,6 @@
 // src/components/admin/tabs/UserManagementTab.tsx — Admin > Kullanicilar
 import React, { useCallback, useEffect, useState } from 'react';
-import { roleApi } from '@/api/adminApi';
+import { roleApi, type RolSonucu } from '@/api/adminApi';
 import { useToast } from '@/hooks/useToast';
 import {
   PencilSquareIcon,
@@ -50,6 +50,19 @@ export default function UserManagementTab() {
     void cek();
   };
 
+  function bildir(metin: string, { sessionsRevoked, sessionsRevokeFailed }: RolSonucu) {
+    if (sessionsRevokeFailed) {
+      toast.warning(
+        `${metin} Açık oturumları kapatılamadı (veritabanı hatası): şu anki oturumu User ` +
+          'yetkisiyle sürer, yeni rol yeniden girişte geçerli olur.'
+      );
+      return;
+    }
+    toast.success(
+      metin + (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
+    );
+  }
+
   async function handleAdd() {
     const u = addUser.trim().toLowerCase();
     if (!u) {
@@ -57,13 +70,10 @@ export default function UserManagementTab() {
     }
     setSaving(true);
     try {
-      const { sessionsRevoked } = await roleApi.set(u, addRole);
+      const sonuc = await roleApi.set(u, addRole);
       setRoles((r) => ({ ...r, [u]: addRole }));
       setAddUser('');
-      toast.success(
-        `${u} kullanıcısına ${addRole} rolü atandı.` +
-          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
-      );
+      bildir(`${u} kullanıcısına ${addRole} rolü atandı.`, sonuc);
     } catch (e: unknown) {
       toast.error((e as Error).message);
     } finally {
@@ -73,12 +83,9 @@ export default function UserManagementTab() {
 
   async function handleChange(username: string, role: 'Admin' | 'User') {
     try {
-      const { sessionsRevoked } = await roleApi.set(username, role);
+      const sonuc = await roleApi.set(username, role);
       setRoles((r) => ({ ...r, [username]: role }));
-      toast.success(
-        `${username}: ${role}` +
-          (sessionsRevoked > 0 ? ` — ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
-      );
+      bildir(`${username} kullanıcısının rolü ${role} oldu.`, sonuc);
     } catch (e: unknown) {
       toast.error((e as Error).message);
     }
@@ -86,16 +93,13 @@ export default function UserManagementTab() {
 
   async function handleRemove(username: string) {
     try {
-      const { sessionsRevoked } = await roleApi.remove(username);
+      const sonuc = await roleApi.remove(username);
       setRoles((r) => {
         const n = { ...r };
         delete n[username];
         return n;
       });
-      toast.success(
-        `${username} rolü sıfırlandı (LDAP/varsayılan geçerli).` +
-          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
-      );
+      bildir(`${username} rolü sıfırlandı (LDAP/varsayılan geçerli).`, sonuc);
     } catch (e: unknown) {
       toast.error((e as Error).message);
     }

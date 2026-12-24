@@ -4,6 +4,7 @@
 // Called once at server startup.
 
 const { getPool } = require('../inventory/mssql.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 // OCO senkron tablolari (2026-12-14, server/oco/senkron.cjs); TABLES listesinde adla anilir.
 const OCO_KAYIT_DDL = `
@@ -4340,9 +4341,7 @@ async function silinenVarsayilanAnahtarlari(pool) {
     const r = await pool.request().query(`SELECT key_name FROM ansible_playbook_registry_silinen`);
     return new Set((r.recordset || []).map((x) => x.key_name));
   } catch (err) {
-    // 208 = tablo yok (oturum dilinden bagimsiz); metin yalniz yedek.
-    const no = err?.number ?? err?.originalError?.info?.number;
-    if (no === 208 || /Invalid object name/i.test(String(err?.message))) {
+    if (tabloYokMu(err)) {
       return new Set();
     }
     console.warn(

@@ -8,21 +8,18 @@
 
 const db = require('../db/index.cjs');
 
+/** Atanmis roller. DB okunamazsa FIRLATIR: bos nesne ekranda "atama yok" diye gorunurdu. */
 async function readRoles() {
-  try {
-    // is_active=0 satirlar admin listesinde ARTIK gorunmez (login'de de uygulanmaz) —
-    // pasife alma, silmeden "gecici olarak devre disi birak" imkani verir.
-    const { rows } = await db.query(
-      `SELECT username, role FROM user_role_overrides WHERE is_active = 1`
-    );
-    const map = {};
-    for (const r of rows) {
-      map[r.username] = r.role;
-    }
-    return map;
-  } catch {
-    return {};
+  // is_active=0 satirlar admin listesinde ARTIK gorunmez (login'de de uygulanmaz) —
+  // pasife alma, silmeden "gecici olarak devre disi birak" imkani verir.
+  const { rows } = await db.query(
+    `SELECT username, role FROM user_role_overrides WHERE is_active = 1`
+  );
+  const map = {};
+  for (const r of rows) {
+    map[r.username] = r.role;
   }
+  return map;
 }
 
 // UPDATE-once, INSERT-only-if-0-rows deseni (bkz. server/auth/users.cjs recordLogin/setPref) —
@@ -64,32 +61,24 @@ async function removeRoleOverride(username) {
   ]);
 }
 
+/** Kullaniciya atanmis rol; atama yoksa null. DB okunamazsa FIRLATIR ("atama yok" degildir). */
 async function getRoleOverride(username) {
-  try {
-    const { rows } = await db.query(
-      `SELECT role FROM user_role_overrides WHERE LOWER(username) = $1 AND is_active = 1`,
-      [
-        String(username || '')
-          .trim()
-          .toLowerCase()
-      ]
-    );
-    if (!rows[0]) {
-      return null;
-    }
-    // Best-effort — son uygulanma zamanini kaydeder, login akisini bloklamaz.
-    db.query(
-      `UPDATE user_role_overrides SET last_applied_at = GETUTCDATE() WHERE LOWER(username) = $1`,
-      [
-        String(username || '')
-          .trim()
-          .toLowerCase()
-      ]
-    ).catch(() => {});
-    return rows[0].role;
-  } catch {
+  const ad = String(username || '')
+    .trim()
+    .toLowerCase();
+  const { rows } = await db.query(
+    `SELECT role FROM user_role_overrides WHERE LOWER(username) = $1 AND is_active = 1`,
+    [ad]
+  );
+  if (!rows[0]) {
     return null;
   }
+  // Best-effort — son uygulanma zamanini kaydeder, login akisini bloklamaz.
+  db.query(
+    `UPDATE user_role_overrides SET last_applied_at = GETUTCDATE() WHERE LOWER(username) = $1`,
+    [ad]
+  ).catch(() => {});
+  return rows[0].role;
 }
 
 module.exports = {

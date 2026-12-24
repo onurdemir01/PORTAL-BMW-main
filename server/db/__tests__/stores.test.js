@@ -61,7 +61,7 @@ test('verifyChain(): bozulmus kayit tespit edilir', async (t) => {
     }
     return { rows };
   });
-  const { createAuditChain } = require('../../audit/index.cjs');
+  const { createAuditChain } = require('../../audit/zincir.cjs');
   const result = await createAuditChain('portal_audit_logs').verifyChain();
   assert.equal(result.ok, false);
   assert.equal(result.broken, 1);

@@ -12,6 +12,7 @@
 
 const db = require('../db/index.cjs');
 const sessionPolicy = require('./session-policy.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 // kunyesiz (eski) satirlar icin
 const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000;
@@ -215,6 +216,9 @@ function createMssqlSessionStore(session) {
 // JSON'da kacisli bir karakter (`\`, `"`) iceren ad hic eslesmez, `_`/`%` iceren ad
 // BASKA kullanicilarin oturumlarini da silerdi. LIKE yalnizca sutunu henuz bos olan
 // (bu surumden once yazilmis) satirlar icin kalir.
+//
+// SILINEMEDI, "OTURUMU YOKTU" DEGILDIR: DB hatasi FIRLATIR (cagiran ekrana yazar). Yalniz tablo hic
+// yoksa (MemoryStore kurulumu) silinecek satir da yoktur.
 async function revokeSessionsForUser(username) {
   if (!username) {
     return 0;
@@ -229,9 +233,11 @@ async function revokeSessionsForUser(username) {
       );
       return rowCount || 0;
     } catch (err) {
-      if (!kolonHatasi(err)) {
+      if (tabloYokMu(err)) {
         return 0;
-        // tablo yoksa (MemoryStore kurulumu) sessizce yoksay
+      }
+      if (!kolonHatasi(err)) {
+        throw err;
       }
       kolonlarVar = false;
     }
@@ -241,8 +247,11 @@ async function revokeSessionsForUser(username) {
       needle
     ]);
     return rowCount || 0;
-  } catch {
-    return 0;
+  } catch (err) {
+    if (tabloYokMu(err)) {
+      return 0;
+    }
+    throw err;
   }
 }
 

@@ -198,8 +198,11 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
   setMockModule(
     '../logx/v2/ocp-inventory.cjs',
     {
-      getNamespaces: async () => ({ items: ['ns-orders', 'ns-payments'] }),
-      getApps: async () => ({ items: [{ name: 'orders-svc' }] })
+      getNamespaces: async () => ({
+        items: ['ns-orders', 'ns-payments'],
+        source: 'openshift_inventory'
+      }),
+      getApps: async () => ({ items: [{ name: 'orders-svc' }], source: 'openshift_inventory' })
     },
     backups
   );
@@ -406,6 +409,37 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
   });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).jobId, 7701);
+
+  // OpsX ayari OKUNAMAZSA is varsayilan degisken adlariyla baslatilmaz; yonetim ekrani da bos
+  // ayari kayitliymis gibi gostermez.
+  const ayarModulu = require('../opsx/config.cjs');
+  const okunur = ayarModulu.getConfig;
+  ayarModulu.getConfig = async () => {
+    throw Object.assign(new Error('OpsX ayarı okunamadı, lütfen tekrar deneyin.'), { status: 503 });
+  };
+  for (const istek of [
+    () =>
+      fetch(`${base}/api/opsx/run`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          platform: 'legacy',
+          application: 'orders-api',
+          hosts: ['APP01'],
+          hostMajors: ['8'],
+          operation: 'restart',
+          serverConfigMap: { APP01: [{ name: 'srv-1', jbossMajor: '8' }] }
+        })
+      }),
+    () => fetch(`${base}/api/opsx/smart-config`, { headers: { 'x-role': 'Admin' } })
+  ]) {
+    const y = await istek();
+    const g = await y.json();
+    assert.deepEqual([y.status, g.ok, g.jobId, g.smart], [503, false, undefined, undefined]);
+    assert.match(g.message, /OpsX ayarı okunamadı/);
+  }
+  ayarModulu.getConfig = okunur;
+
   // Kalkan katidir: temizlenmemis ad (kesif sonucu ham gelseydi) restart'i baslatmaz.
   r = await fetch(`${base}/api/opsx/run`, {
     method: 'POST',

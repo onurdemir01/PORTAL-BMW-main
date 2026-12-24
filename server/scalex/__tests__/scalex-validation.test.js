@@ -2280,7 +2280,9 @@ test('P5b sinirin ALTINDAKI sonuc oldugu gibi saklanir', async () => {
 test('P6 denetim sorgusu MODUL izini getirebiliyor', () => {
   // Onceden yalnizca TAM ESITLIK vardi: bir modulun izine bakmak icin aksiyon
   // adlarini tek tek ve ezberden yazmak gerekiyordu.
-  const audit = codeOnly(fs.readFileSync(path.join(SRC_DIR, '..', 'audit', 'index.cjs'), 'utf8'));
+  const audit = ['index.cjs', 'zincir.cjs']
+    .map((ad) => codeOnly(fs.readFileSync(path.join(SRC_DIR, '..', 'audit', ad), 'utf8')))
+    .join('\n');
   assert.match(audit, /actionPrefix/, 'modul izi filtresi yok');
   assert.match(audit, /action LIKE \$/, 'LIKE parametreli kullanilmiyor');
   assert.match(audit, /dateFrom/, 'tarih araligi filtresi yok');

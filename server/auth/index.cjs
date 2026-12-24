@@ -34,6 +34,26 @@ const { initSessionsRoutes, esanliSiniriUygula } = require('./sessions-routes.cj
 const SESSION_SECRET =
   process.env.SESSION_SECRET || require('node:crypto').randomBytes(32).toString('hex');
 
+/**
+ * Girisin rolu: Admin panelinden atanan rol, kimlik kaynagindan gelenin ustune gecer. Atama
+ * OKUNAMAZSA "atama yok" sayilmaz: kimlik kaynagindan gelen Admin rolu dogrulanamadigi icin giris
+ * 503 alir. Yerel yonetici hesabi (acil durum girisi) DB'siz de calisir.
+ */
+async function etkinRol(user) {
+  try {
+    return (await roleStore.getRoleOverride(user.username)) || user.role;
+  } catch (e) {
+    console.warn('[Auth] rol atamasi okunamadi:', e.message);
+    if (user.role === 'Admin' && user.authSource !== 'local') {
+      throw Object.assign(new Error('Rol atamanız okunamadı, lütfen tekrar deneyin.'), {
+        status: 503,
+        code: 'rol_okunamadi'
+      });
+    }
+    return user.role;
+  }
+}
+
 // ── Auth init ────────────────────────────────────────────────────────────────
 function initAuth(app) {
   // Session store: VARSAYILAN MSSQL (portal_sessions) — restart-dayanikli, kullanicilar
@@ -154,10 +174,7 @@ function initAuth(app) {
       // ayri bir servis hesabi kullanilir.
 
       // Manuel role override kontrolu (admin panel uzerinden atanmis)
-      const override = await roleStore.getRoleOverride(user.username);
-      if (override) {
-        user.role = override;
-      }
+      user.role = await etkinRol(user);
 
       // Kullanici profili: portal_users'a MERGE (last_login/login_count) — best-effort,
       // login'i bloklamaz (bkz. server/auth/users.cjs).
