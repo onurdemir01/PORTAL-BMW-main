@@ -14,7 +14,7 @@ import {
   ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
 import { scalexApi, type ScaleXStoppedItem } from '@/api/scalexApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { fmtRelative } from '@/utils/datetime';
@@ -231,10 +231,7 @@ const StoppedPanel: React.FC<Props> = ({
   // Bu yuzden `loading` yalnizca ILK yuklemede kullanilir; sonraki tazelemeler sessiz.
   const sonIstek = useSonIstek();
   const kapsam = `${env}/${tenant}`;
-  const kapsamRef = useRef(kapsam);
-  useEffect(() => {
-    kapsamRef.current = kapsam;
-  }, [kapsam]);
+  const kapsamRef = useGuncelRef(kapsam);
   const load = useCallback(
     async (opts: { silent?: boolean } = {}) => {
       // Süren tarama / geri alma, başladığı kapsamın `load`unu tutar: ekran başka kapsama geçtiyse
@@ -266,7 +263,7 @@ const StoppedPanel: React.FC<Props> = ({
         bitti: () => setLoading(false)
       });
     },
-    [env, tenant, kapsam, sonIstek]
+    [env, tenant, kapsam, kapsamRef, sonIstek]
   );
 
   // KESIN DURUM (2026-12-11): yonetici kaydi silebilir / duzeltebilir; islem bitince liste sessizce tazelenir.

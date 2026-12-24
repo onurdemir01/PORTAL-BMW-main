@@ -36,7 +36,7 @@ import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
 import { kalanGun } from './RetirementAkis';
 import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
@@ -2354,10 +2354,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   >({});
   const [trafikOnay, setTrafikOnay] = useState(false);
   const [olcumuBekleme, setOlcumuBekleme] = useState(false);
-  const askRef = useRef<{ ts: RtTarget[] } | null>(null);
-  useEffect(() => {
-    askRef.current = ask;
-  }, [ask]);
+  const askRef = useGuncelRef(ask);
 
   // KUYRUK GORUNUMU (2026-10-12): zamanlayicinin sonraki turu + suren islerin AWX durumu.
   const [kuyruk, setKuyruk] = useState<{ zamanlayici?: RtZamanlayici; isler?: RtIsler }>({});

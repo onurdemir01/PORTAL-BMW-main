@@ -1011,6 +1011,8 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
       .sort((a, b) => b.deviationCount - a.deviationCount || a.host.localeCompare(b.host));
   }, [shown, q, onlyDiff]);
 
+  const satirSayisi = (view === 'script' ? scripts : hostRows).length;
+
   // OKUNAMADI (2026-11-27): hata eskiden TUM ekrani tek bir kutuyla degistiriyordu; kok secimi ve
   // Yenile de kayboluyor, okunamayan bir koke gecen kullanici sayfayi yenilemeden geri donemiyordu.
   // Arac cubugu kalir; ozet ve tablolar yerine LoadError (onceki kokun verisi yeni kokun altinda
@@ -1117,7 +1119,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           <span>Sadece farkı olanlar</span>
         </label>
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
-          {!err && (view === 'script' ? `${scripts.length} script` : `${hostRows.length} sunucu`)}
+          {!err && `${satirSayisi} ${view === 'script' ? 'script' : 'sunucu'}`}
         </span>
 
         <div className="ml-auto flex items-center gap-2">
@@ -1191,7 +1193,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                     ])
                   )
             }
-            disabled={!!err}
+            disabled={!!err || !satirSayisi}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)] disabled:opacity-40"
           >
             <ArrowDownTrayIcon className="w-3.5 h-3.5" /> CSV

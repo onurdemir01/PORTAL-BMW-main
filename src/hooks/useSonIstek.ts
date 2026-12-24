@@ -3,7 +3,7 @@
 // Seçim değişince yeni istek başlar ama öncekinin yanıtı hâlâ yoldadır; yanıtlar sırayla gelmek
 // zorunda değildir. Eskisi sonra gelirse başka ortamın verisi ekrandaki seçimin adıyla görünür ve
 // oradan başlatılan iş yanlış veriye dayanır. Kural: ekrana yalnız SON BAŞLAYAN istek yazar.
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * @returns Her istekten hemen önce çağrılır; dönen işlev "bu istek hâlâ sonuncu mu?" sorusunu
@@ -16,6 +16,18 @@ export function useSonIstek(): () => () => boolean {
     const benim = sira.current;
     return () => sira.current === benim;
   }, []);
+}
+
+/**
+ * Ekrandaki değer: yanıt geldiğinde "seçim hâlâ bu mu?" diye bakılır. `useLayoutEffect`: ekranla AYNI
+ * anda güncellenir. `useEffect` çizimden sonra çalışır; arada gelen yanıt önceki seçimi geçerli sanırdı.
+ */
+export function useGuncelRef<T>(deger: T): RefObject<T> {
+  const ref = useRef(deger);
+  useLayoutEffect(() => {
+    ref.current = deger;
+  }, [deger]);
+  return ref;
 }
 
 interface Yanit {

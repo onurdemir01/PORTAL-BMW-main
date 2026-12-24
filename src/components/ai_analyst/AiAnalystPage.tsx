@@ -24,7 +24,7 @@ import {
 } from '@/api/aiAnalystApi';
 import LogAnalysisPanel from './LogAnalysisPanel';
 import { useOnay } from '@/components/common/OnayPenceresi';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import LoadError from '@/components/common/LoadError';
 import { toast } from '@/hooks/useToast';
@@ -118,10 +118,7 @@ const AiAnalystPage: React.FC = () => {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [sohbetHatasi, setSohbetHatasi] = useState<string | null>(null);
-  const acikSohbet = useRef(conversationId);
-  useEffect(() => {
-    acikSohbet.current = conversationId;
-  }, [conversationId]);
+  const acikSohbet = useGuncelRef(conversationId);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 

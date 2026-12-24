@@ -15,7 +15,7 @@
 //    ayrı bir "önce oku" adımı bırakılmaz); okuma sonrası grup değiştirilemez olduysa sihirbaz
 //    engel metniyle kapanır.
 //  * Talep açıldıktan sonra takip kartı çıkar; ekranda beklemek gerekmez.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowPathIcon,
   EyeIcon,
@@ -615,7 +615,7 @@ export function NodePanel({
     sihirbazRef.current = sihirbaz;
   }, [sihirbaz]);
   const okumaIsRef = useRef<typeof okumaIs>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     okumaIsRef.current = okumaIs;
   }, [okumaIs]);
   const baslangicRef = useRef<NodeBaslangic | null | undefined>(baslangic);

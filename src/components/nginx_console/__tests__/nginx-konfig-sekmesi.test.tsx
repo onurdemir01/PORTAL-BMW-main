@@ -659,8 +659,18 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(dugme(/^odeme\.conf/));
     await acilir('ORNGXP01', DOSYA);
     yayinla();
+    // En dar an: yanit, yeni dosya ekrana cizilir cizilmez gelir.
+    let geldi = false;
+    const gozlemci = new MutationObserver(() => {
+      if (!geldi && editor().value === `ORNGXP01 ${NGINX_CONF}`) {
+        geldi = true;
+        coz({ ok: true, path: DOSYA, variants: 1, rows: [] });
+      }
+    });
+    gozlemci.observe(document.body, { childList: true, subtree: true, characterData: true });
     fireEvent.click(dugme(/^nginx\.conf/));
-    await acilir('ORNGXP01', NGINX_CONF);
+    await waitFor(() => expect(geldi).toBe(true));
+    gozlemci.disconnect();
     await yanitGelir();
     expect(screen.queryByRole('dialog')).toBeNull();
     // Baska sunucuda ayni yol: hedef sunucu eskisi olarak kalmasin.

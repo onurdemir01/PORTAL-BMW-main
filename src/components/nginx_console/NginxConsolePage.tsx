@@ -32,6 +32,7 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useAuth } from '@/contexts/AuthContext';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
+import { useGuncelRef } from '@/hooks/useSonIstek';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -610,34 +611,33 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
 
   // GEC GELEN YANIT: sunucu, dosya ya da secim bu arada degistiyse eskisinin yaniti ekrana yazilmaz.
   const acikYol = mode === 'create' ? newPath.trim() : file?.path || '';
-  const curRef = useRef(cur);
-  const acikYolRef = useRef(acikYol);
-  useEffect(() => {
-    curRef.current = cur;
-    acikYolRef.current = acikYol;
-  }, [cur, acikYol]);
+  const curRef = useGuncelRef(cur);
+  const acikYolRef = useGuncelRef(acikYol);
   const dosyaIstegi = useRef(0);
   const acilanUygulama = useRef('');
-  const loadTree = useCallback(async (h: string) => {
-    if (curRef.current !== h) {
-      return;
-    }
-    setTreeLoading(true);
-    setTreeErr(null);
-    let t: NcTree | null = null;
-    let hata: string | null = null;
-    try {
-      t = await nginxConsoleApi.tree(h);
-      hata = t.ok ? null : t.message || 'Konfigürasyon ağacı alınamadı.';
-    } catch (e) {
-      hata = e instanceof Error ? e.message : String(e);
-    }
-    if (curRef.current === h) {
-      setTree(t);
-      setTreeErr(hata);
-      setTreeLoading(false);
-    }
-  }, []);
+  const loadTree = useCallback(
+    async (h: string) => {
+      if (curRef.current !== h) {
+        return;
+      }
+      setTreeLoading(true);
+      setTreeErr(null);
+      let t: NcTree | null = null;
+      let hata: string | null = null;
+      try {
+        t = await nginxConsoleApi.tree(h);
+        hata = t.ok ? null : t.message || 'Konfigürasyon ağacı alınamadı.';
+      } catch (e) {
+        hata = e instanceof Error ? e.message : String(e);
+      }
+      if (curRef.current === h) {
+        setTree(t);
+        setTreeErr(hata);
+        setTreeLoading(false);
+      }
+    },
+    [curRef]
+  );
   useAsyncEffect(async () => {
     if (!cur) {
       return;

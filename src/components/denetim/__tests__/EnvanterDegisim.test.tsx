@@ -228,6 +228,29 @@ describe('EnvanterDegisim', () => {
     expect(screen.getByText('+ SON-KAYIT')).toBeTruthy();
   });
 
+  it('gec gelen tablo listesi secimi geri almaz; yeniden okunan bos liste hatayi kaldirir', async () => {
+    const eski = ertelenen();
+    api.historyTables.mockReturnValueOnce(eski.soz);
+    const { unmount } = render(<EnvanterDegisim />);
+    await waitFor(() => expect(api.historyTables).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    await screen.findByText('+ ORNAPP09');
+    const secili = () => (screen.getByLabelText(/^Tablo/) as HTMLSelectElement).value;
+    fireEvent.change(screen.getByLabelText(/^Tablo/), { target: { value: 'sessiz' } });
+    const liste = await api.historyTables();
+    await act(async () => eski.coz(liste));
+    expect(secili()).toBe('sessiz');
+    unmount();
+
+    api.historyTables.mockRejectedValueOnce(new Error('ag yok'));
+    render(<EnvanterDegisim />);
+    await screen.findByTestId('degisim-hatasi');
+    api.historyTables.mockResolvedValueOnce({ ok: true, tables: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Henüz geçmiş birikmedi.')).toBeTruthy();
+    expect(screen.queryByTestId('degisim-hatasi')).toBeNull();
+  });
+
   it('yukleme hatasi; tablo listesi hatasi; tablo yoksa yukleme biter', async () => {
     api.historyRuns.mockRejectedValueOnce(new Error('baglanti koptu'));
     const { unmount } = render(<EnvanterDegisim />);

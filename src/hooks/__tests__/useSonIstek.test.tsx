@@ -5,9 +5,11 @@
 //   SI4 yanıt yazılır; sunucunun reddi ve kopan istek sebebiyle bildirilir; okuma her durumda biter
 //   SI5 önceki isteğin yanıtı da hatası da bitişi de yazılmaz
 //   SI6 yanıt yazılırken çıkan hata yutulmaz; bitiş işlevi isteğe bağlıdır
-import { renderHook } from '@testing-library/react';
+//   SI7 useGuncelRef ekranla aynı anda güncellenir: çizimden sonraki etkiler beklenmez
+import React, { useEffect, useState } from 'react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { guncelOku, useSonIstek } from '../useSonIstek';
+import { guncelOku, useGuncelRef, useSonIstek } from '../useSonIstek';
 
 describe('useSonIstek', () => {
   it('SI1 yalnız son istek geçerlidir', () => {
@@ -34,6 +36,33 @@ describe('useSonIstek', () => {
     const guncel = result.current();
     renderHook(() => useSonIstek()).result.current();
     expect(guncel()).toBe(true);
+  });
+});
+
+describe('useGuncelRef', () => {
+  it('SI7 ekranla aynı anda güncellenir; çizimden sonraki etkiler beklenmez', async () => {
+    let sec: (d: string) => void = () => {};
+    let ekrandaki = () => '';
+    function Kutu() {
+      const [secim, setSecim] = useState('eski');
+      const ref = useGuncelRef(secim);
+      useEffect(() => {
+        sec = setSecim;
+        ekrandaki = () => ref.current;
+      }, [ref]);
+      return <output>{secim}</output>;
+    }
+    render(<Kutu />);
+    expect(ekrandaki()).toBe('eski');
+    // Gözlemci, ekran değişir değişmez çalışır: o anda gelen yanıt da yeni seçimi görmelidir.
+    const gorulen: string[] = [];
+    const gozlemci = new MutationObserver(() => {
+      gorulen.push(`${screen.getByRole('status').textContent} / ${ekrandaki()}`);
+    });
+    gozlemci.observe(document.body, { characterData: true, childList: true, subtree: true });
+    globalThis.setTimeout(() => sec('yeni'));
+    await waitFor(() => expect(gorulen).toEqual(['yeni / yeni']));
+    gozlemci.disconnect();
   });
 });
 

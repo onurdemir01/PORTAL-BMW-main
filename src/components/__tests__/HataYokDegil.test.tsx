@@ -817,6 +817,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(cagriSayisi(s.uc)).toBeGreaterThan(once);
     expect((await screen.findAllByText(s.bosMetni)).length).toBeGreaterThan(0);
     await waitFor(() => expect(bekleyenler()).toEqual([]));
+    expect(csvDugmeleri().filter((d) => !d.disabled)).toEqual([]);
   });
 
   it.each([...SENARYOLAR, ...LISTELER] as Pick<
@@ -827,6 +828,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     ciz(s);
     await waitFor(() => expect(cagriSayisi(s.uc)).toBeGreaterThan(0));
     expect(screen.queryByText(s.yokMetni)).toBeNull();
+    expect(csvDugmeleri().filter((d) => !d.disabled)).toEqual([]);
   });
 
   it.each(LISTELER)('HY17 $ad: hata gorunurken "yok" satiri cizilmez', async (s) => {
@@ -907,6 +909,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
       ciz(s);
       expect(await screen.findByText('k1')).toBeTruthy();
       expect(screen.queryByText(s.bosMetni)).toBeNull();
+      expect(screen.queryByText(/Süzgece uyan/)).toBeNull();
       expect(bekleyenler()).toEqual([]);
       expect(csvDugmeleri().filter((b) => b.disabled)).toEqual([]);
       fetchKur([[s.uc, HATA('Geçici hata')]]);
