@@ -381,9 +381,11 @@ export default function OcoTakvimiPage() {
               }}
             >
               {s.label}
-              <span className="ml-1.5 tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                {s.n}
-              </span>
+              {data?.ok && (
+                <span className="ml-1.5 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                  {s.n}
+                </span>
+              )}
             </button>
           ))}
         </div>

@@ -521,7 +521,8 @@ const SENARYOLAR: Senaryo[] = [
     adres: '/oco-takvimi?gorunum=tablo',
     uc: '/api/oco/calendar',
     kutu: 'oco-liste-hatasi',
-    yokMetni: /eşleşen OCO yok|0 \/ 0 OCO/,
+    // Üstteki sayaçlar da (Tümü / Açtığımız / Bize açılan) okunmadan "0" yazmaz.
+    yokMetni: /eşleşen OCO yok|0 \/ 0 OCO|^0$/,
     bosYanit: { ok: true, rows: [] },
     bosMetni: /eşleşen OCO yok/
   },
