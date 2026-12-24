@@ -29,6 +29,7 @@ vi.mock('@/components/server_hub/RetirementTab', () => ({
 vi.mock('@/api/bmwHubApi', () => ({
   bmwHubApi: {
     liste: vi.fn(async () => ({
+      ok: true,
       isler: [],
       ozet: { acik: 0, gecikmis: 0, buHafta: 0, sahipsiz: 0, tamamlanan30: 0 },
       bugun: '2026-11-11',

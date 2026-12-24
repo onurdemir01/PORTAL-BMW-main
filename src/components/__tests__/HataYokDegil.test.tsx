@@ -105,6 +105,14 @@ const cagriSayisi = (parca: string) =>
     String(c[0]).includes(parca)
   ).length;
 
+/** Suren bekleme gostergesi (donen logo, iskelet). Gizli kaptaki sayilmaz. */
+const bekleyenler = () =>
+  [...document.querySelectorAll('.portal-loading-logo, .skeleton')].filter(
+    (e) => !e.closest('[hidden]')
+  );
+const csvDugmeleri = () =>
+  screen.queryAllByRole('button', { name: /CSV|Excel/ }) as HTMLButtonElement[];
+
 describe('LoadError bileseni', () => {
   it('HY1 ne okunamadigini, sebebini soyler; "Tekrar dene" cagirir; deneme surerken kapali', () => {
     const tekrar = vi.fn();
@@ -756,6 +764,9 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(kutu.textContent).toMatch(/okunamadı/);
     expect(kutu.textContent).toMatch(/Veritabanına ulaşılamadı\./);
     expect(screen.queryByText(s.yokMetni)).toBeNull();
+    // Okuma bitti: "suruyor" gorunumu kalmaz, okunmamis liste dosyaya inmez.
+    await waitFor(() => expect(bekleyenler()).toEqual([]));
+    expect(csvDugmeleri().filter((d) => !d.disabled)).toEqual([]);
   });
 
   it.each(SENARYOLAR)('HY3 $ad: "Tekrar dene" yeniden ceker; basarida hata gider', async (s) => {
@@ -774,6 +785,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     await waitFor(() => expect(screen.queryByTestId(s.kutu)).toBeNull());
     expect(cagriSayisi(s.uc)).toBeGreaterThan(once);
     expect((await screen.findAllByText(s.bosMetni)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(bekleyenler()).toEqual([]));
   });
 
   it.each([...SENARYOLAR, ...LISTELER] as Pick<

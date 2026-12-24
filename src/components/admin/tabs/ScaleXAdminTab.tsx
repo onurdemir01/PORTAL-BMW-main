@@ -1271,7 +1271,12 @@ function ClusterCapsPanel() {
           setTtl(r.ttlDays ?? null);
           setErr(null);
         },
-        hata: setErr,
+        // Okunamazsa önceki kapsamın satırları yeni kapsamın altında kalmaz.
+        hata: (sebep) => {
+          setRows([]);
+          setOkundu(false);
+          setErr(sebep);
+        },
         bitti: () => setLoading(false)
       });
     },

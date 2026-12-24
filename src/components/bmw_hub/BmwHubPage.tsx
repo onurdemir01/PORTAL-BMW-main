@@ -46,7 +46,7 @@ import { Field, TextInput, Textarea, Select } from '@/components/ui/Form';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 
 type Gorunum = 'acik' | 'benim' | 'gecikmis' | 'sahipsiz' | 'kapali' | 'hepsi';
@@ -925,26 +925,18 @@ function AcikIsler() {
   // Her değişiklikten sonra liste yeniden okunur; geç gelen eski liste yenisinin yerini almaz.
   const sonListe = useSonIstek();
   const yukle = useCallback(async () => {
-    const guncel = sonListe();
     setYukleniyor(true);
-    try {
-      const r = await bmwHubApi.liste();
-      if (guncel()) {
+    await guncelOku(sonListe(), bmwHubApi.liste(), {
+      yaz: (r) => {
         setIsler(r.isler);
         setOzet(r.ozet);
         setBugun(r.bugun);
         setTavan(r.tavan);
         setHata('');
-      }
-    } catch (e) {
-      if (guncel()) {
-        setHata((e as Error).message);
-      }
-    } finally {
-      if (guncel()) {
-        setYukleniyor(false);
-      }
-    }
+      },
+      hata: setHata,
+      bitti: () => setYukleniyor(false)
+    });
   }, [sonListe]);
 
   useAsyncEffect(async () => {

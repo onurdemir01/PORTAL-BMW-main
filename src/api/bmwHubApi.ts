@@ -55,12 +55,14 @@ export type BmwIsGirdi = Partial<
 const JSON_HDR = { 'Content-Type': 'application/json' };
 
 export const bmwHubApi = {
-  async liste(): Promise<{ isler: BmwIs[]; ozet: BmwOzet; bugun: string; tavan: number | null }> {
-    const j = await okJson(await fetch(`${BASE}/isler`));
-    if (j.ok === false) {
-      throw new Error(j.error || 'İşler okunamadı.');
-    }
-    return j;
+  async liste(): Promise<{
+    ok: boolean;
+    isler: BmwIs[];
+    ozet: BmwOzet;
+    bugun: string;
+    tavan: number | null;
+  }> {
+    return okJson(await fetch(`${BASE}/isler`));
   },
   async detay(id: string): Promise<{ is: BmwIs; notlar: BmwNot[] }> {
     const j = await okJson(await fetch(`${BASE}/isler/${encodeURIComponent(id)}`));

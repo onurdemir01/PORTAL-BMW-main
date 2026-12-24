@@ -618,10 +618,10 @@ const EnvanterPage: React.FC = () => {
           </button>
           <button
             onClick={handleExportCsv}
-            disabled={rows.length === 0 || csvExporting}
+            disabled={!rows.length || !visibleCols.length || csvExporting}
             title={
               totalActiveFilters > 0
-                ? `Aktif filtrelerle tüm sonuçları indir${toplam ? ` (${toplam} kayıt)` : ''}`
+                ? 'Aktif filtrelerle tüm sonuçları indir'
                 : 'Tümünü CSV olarak indir'
             }
             className="flex items-center gap-1.5 px-3 py-2 text-sm border border-gray-200 rounded-xl hover:bg-gray-50 disabled:opacity-40 transition-colors"

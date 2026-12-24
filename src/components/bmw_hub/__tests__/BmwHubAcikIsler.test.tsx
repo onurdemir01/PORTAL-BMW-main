@@ -75,6 +75,7 @@ const ISLER = [
   is('i8', { oncelik: 'dusuk', guncelleme: gunOnce(0.1), baslik: 'Dusuk tarihsiz' })
 ];
 const LISTE = {
+  ok: true,
   isler: ISLER,
   ozet: { acik: 4, gecikmis: 1, buHafta: 2, sahipsiz: 1, tamamlanan30: 1 },
   bugun: '2026-11-11',
