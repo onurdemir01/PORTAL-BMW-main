@@ -14,6 +14,7 @@ import { type DenetimAccessGrant } from '@/api/adminApi';
 import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { LdapUserPicker } from '../LdapUserPicker';
 import { useOnay } from '@/components/common/OnayPenceresi';
 
@@ -325,7 +326,15 @@ export function TabAccessPanel({
         >
           Erişimi olanlar {grants.length ? `(${grants.length})` : ''}
         </div>
-        {err && <div className="px-4 py-3 text-xs text-red-600">{err}</div>}
+        {err && (
+          <LoadError
+            title="Erişim listesi okunamadı"
+            message={err}
+            onRetry={load}
+            retrying={loading}
+            testId="erisim-listesi-hatasi"
+          />
+        )}
         {loading && !grants.length && <LoadingLogo compact />}
         {!loading && !grants.length && !err && (
           <div className="px-4 py-4 text-xs" style={{ color: 'var(--text-muted)' }}>

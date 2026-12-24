@@ -25,6 +25,7 @@ import { ansibleApi, type AdminOcoSchedule } from '@/api/ansibleApi';
 import { Select } from '@/components/ui/Form';
 import { fmtDateTime as fmt } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { useOnay } from '@/components/common/OnayPenceresi';
 
 const PAGE_SIZE = 50;
@@ -75,8 +76,10 @@ function relative(iso: string) {
 
 export default function OcoSchedulesPanel() {
   const { onayla, onayPenceresi } = useOnay();
-  const [rows, setRows] = useState<AdminOcoSchedule[]>([]);
-  const [total, setTotal] = useState(0);
+  // null: liste okunmadı ya da okunamadı; "0 kayıt" yalnız okununca yazılır.
+  const [liste, setListe] = useState<{ rows: AdminOcoSchedule[]; total: number } | null>(null);
+  const rows = liste?.rows ?? [];
+  const total = liste?.total ?? 0;
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
@@ -94,11 +97,11 @@ export default function OcoSchedulesPanel() {
       sonIstek(),
       ansibleApi.ocoScheduledAll({ limit: PAGE_SIZE, offset, status, q }),
       {
-        yaz: (r) => {
-          setRows(r.items || []);
-          setTotal(r.total || 0);
+        yaz: (r) => setListe({ rows: r.items || [], total: r.total || 0 }),
+        hata: (sebep) => {
+          setListe(null);
+          setErr(sebep);
         },
-        hata: setErr,
         bitti: () => setLoading(false)
       }
     );
@@ -205,9 +208,11 @@ export default function OcoSchedulesPanel() {
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
-          {total} kayıt
-        </span>
+        {liste && (
+          <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+            {total} kayıt
+          </span>
+        )}
         {pending > 0 && (
           <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 flex items-center gap-1">
             <ClockIcon className="w-3.5 h-3.5" /> Bu sayfada bekleyen: {pending}
@@ -216,9 +221,13 @@ export default function OcoSchedulesPanel() {
       </div>
 
       {err && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Zamanlanmış işler okunamadı"
+          message={err}
+          onRetry={() => void load()}
+          testId="oco-zamanlama-hatasi"
+        />
       )}
 
       <div className="overflow-x-auto rounded-xl border border-[var(--border)]">

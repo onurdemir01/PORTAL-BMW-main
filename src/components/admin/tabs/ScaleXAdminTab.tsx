@@ -37,6 +37,7 @@ import { fmtDateTime } from '@/utils/datetime';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import ScaleXKapiDurumu from './ScaleXKapiDurumu';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 
 const RUN_KEY = 'scalex_run';
 const DISCOVERY_KEY = 'scalex_discovery';
@@ -912,7 +913,9 @@ function uygulamalariCoz(json: string | null): string[] {
  * Sunucuda SIFIR degisiklik: yalnizca ekran.
  */
 export function IsGecmisiPanel() {
-  const [rows, setRows] = useState<ScaleXHistoryRow[]>([]);
+  // null: geçmiş okunmadı; "0 / 0" yalnız okununca yazılır.
+  const [liste, setListe] = useState<ScaleXHistoryRow[] | null>(null);
+  const rows = useMemo(() => liste ?? [], [liste]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -927,7 +930,7 @@ export function IsGecmisiPanel() {
     try {
       const r = await scalexApi.history();
       if (r.ok) {
-        setRows(r.items || []);
+        setListe(r.items || []);
         setUnknownSaat(typeof r.unknownAfterHours === 'number' ? r.unknownAfterHours : null);
         setErr(null);
       } else {
@@ -1060,12 +1063,14 @@ export function IsGecmisiPanel() {
       </div>
 
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="İş geçmişi okunamadı"
+          message={err}
+          onRetry={load}
+          retrying={loading}
+          testId="scalex-gecmis-hatasi"
+        />
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -1103,14 +1108,13 @@ export function IsGecmisiPanel() {
           ))}
         </select>
         <span className="text-xs text-[var(--text-muted)]">
-          {suzulmus.length} / {rows.length}
+          {liste && `${suzulmus.length} / ${rows.length}`}
           {rows.length >= 200 && ' · liste 200 satırda kırpılıyor'}
         </span>
       </div>
 
-      {loading && !rows.length ? (
-        <LoadingLogo compact />
-      ) : (
+      {!liste && !err && <LoadingLogo compact />}
+      {liste && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -1125,7 +1129,7 @@ export function IsGecmisiPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {!suzulmus.length && (rows.length > 0 || !err) && (
+              {!suzulmus.length && (
                 <TableEmptyRow
                   colSpan={7}
                   title={rows.length ? 'Süzgece uyan kayıt yok.' : 'Henüz ScaleX işlemi yok.'}
@@ -1243,6 +1247,7 @@ export function IsGecmisiPanel() {
 
 function ClusterCapsPanel() {
   const [rows, setRows] = useState<Awaited<ReturnType<typeof scalexApi.clusterCaps>>['items']>([]);
+  const [okundu, setOkundu] = useState(false);
   const [ttl, setTtl] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1262,6 +1267,7 @@ function ClusterCapsPanel() {
       await guncelOku(sonIstek(), scalexApi.clusterCaps(secim), {
         yaz: (r) => {
           setRows(r.items || []);
+          setOkundu(true);
           setTtl(r.ttlDays ?? null);
           setErr(null);
         },
@@ -1287,15 +1293,14 @@ function ClusterCapsPanel() {
     }
   }, []);
 
-  /** Listedeki EN YENI tarama damgasi — not bunu gosterir. */
-  const enYeniTarama = useMemo(
-    () =>
-      rows
-        .map((r) => r.fetchedAt)
-        .sort((a, b) => a.localeCompare(b))
-        .slice(-1)[0] || '',
-    [rows]
-  );
+  /** Listedeki EN YENI tarama damgasi — not bunu gosterir. Liste okunmadiysa tarih de "kayit yok" da yazilmaz. */
+  const enYeniTarama = useMemo(() => {
+    if (rows.length) {
+      const damgalar = rows.map((r) => r.fetchedAt).sort((a, b) => a.localeCompare(b));
+      return fmtDateTime(damgalar.at(-1));
+    }
+    return okundu ? null : undefined;
+  }, [rows, okundu]);
 
   const tenantlar = useMemo(() => Object.keys(tree[env] || {}), [tree, env]);
   const clusterlar = useMemo(
@@ -1425,7 +1430,7 @@ function ClusterCapsPanel() {
           tekrarlayan kullanici sorusu. Damga EN YENI satirdan alinir; hic
           satir yoksa `null` gecilir ve not "tarama kaydi yok" der (VERI YOK
           ile TARAMA DAMGASI YOK ayri seylerdir). */}
-      <SourceNote source={SCALEX_CAPS} scanDate={rows.length ? fmtDateTime(enYeniTarama) : null} />
+      <SourceNote source={SCALEX_CAPS} scanDate={enYeniTarama} />
 
       {taramaNotu && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-2.5 text-xs text-blue-800">
@@ -1434,12 +1439,14 @@ function ClusterCapsPanel() {
       )}
 
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Cluster yetenekleri okunamadı"
+          message={err}
+          onRetry={() => void load(env && tenant ? { env, tenant } : undefined)}
+          retrying={loading}
+          testId="scalex-yetenek-hatasi"
+        />
       )}
 
       {loading && !rows.length && (

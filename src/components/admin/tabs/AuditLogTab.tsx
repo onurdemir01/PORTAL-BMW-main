@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { downloadCsv as csvIndir } from '@/utils/csv';
 import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { isTetiklemeEtiketi, isTetiklemeOzeti } from './denetimIsTetikleme';
@@ -49,6 +50,18 @@ interface ChainResult {
   firstBrokenId: number | null;
   // v2 hash şeması öncesi (doğrulama kapsamı dışı) kayıt sayısı
   legacyCount?: number;
+  // Diskte bekleyen, zincire henüz girmemiş kayıt sayısı
+  pendingSpool?: number;
+}
+
+/** Kırık zincir de `ok: false` döner; sayılar gelmediyse zincir kırık değil, doğrulanamamıştır. */
+async function zinciriDogrula(uc: string): Promise<{ ok: true; sonuc: ChainResult }> {
+  const r = await fetch(uc);
+  const d = await r.json().catch(() => ({}));
+  if (typeof d.broken !== 'number') {
+    throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
+  }
+  return { ok: true, sonuc: d };
 }
 
 const ROW_HEIGHT = 44;
@@ -95,6 +108,7 @@ const AuditLogTab: React.FC = () => {
 
   const [verifying, setVerifying] = useState(false);
   const [chainResult, setChainResult] = useState<ChainResult | null>(null);
+  const [zincirHatasi, setZincirHatasi] = useState('');
 
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -172,22 +186,15 @@ const AuditLogTab: React.FC = () => {
 
   const sonDogrulama = useSonIstek();
   async function verifyChain() {
-    const guncel = sonDogrulama();
     setVerifying(true);
     setChainResult(null);
-    let sonuc: ChainResult = { ok: false, verified: 0, broken: -1, firstBrokenId: null };
-    try {
-      const r = await fetch(
-        source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify'
-      );
-      sonuc = await r.json();
-    } catch {
-      /* `broken: -1`: ekran "Doğrulama sırasında hata oluştu." yazar */
-    }
-    if (guncel()) {
-      setChainResult(sonuc);
-      setVerifying(false);
-    }
+    setZincirHatasi('');
+    const uc = source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify';
+    await guncelOku(sonDogrulama(), zinciriDogrula(uc), {
+      yaz: (r) => setChainResult(r.sonuc),
+      hata: setZincirHatasi,
+      bitti: () => setVerifying(false)
+    });
   }
 
   const loadRef = useRef(load);
@@ -199,6 +206,7 @@ const AuditLogTab: React.FC = () => {
     setPage(1);
     sonDogrulama();
     setChainResult(null);
+    setZincirHatasi('');
     setVerifying(false);
     void loadRef.current(1);
   }, [source, sonDogrulama]);
@@ -261,7 +269,7 @@ const AuditLogTab: React.FC = () => {
             ))}
           </div>
           <p className="text-sm text-gray-500">
-            {logs.length} kayıt (Sayfa {page})
+            {loading || error ? `Sayfa ${page}` : `${logs.length} kayıt (Sayfa ${page})`}
           </p>
           {/* K-02: db_error lejanti. Eski metin "● db_error kırmızı" idi: ic durum kodunu
               ve bir renk adini yan yana basiyor, ne anlama geldigini soylemiyordu. */}
@@ -296,6 +304,15 @@ const AuditLogTab: React.FC = () => {
         </div>
       </div>
 
+      {zincirHatasi && (
+        <LoadError
+          compact
+          title="Zincir doğrulanamadı"
+          message={zincirHatasi}
+          onRetry={verifyChain}
+          testId="zincir-hatasi"
+        />
+      )}
       {/* Chain verify result */}
       {chainResult && (
         <div
@@ -312,8 +329,6 @@ const AuditLogTab: React.FC = () => {
                 <strong>Zincir bütünlüğü doğrulandı.</strong> {chainResult.verified} kayıt kontrol
                 edildi.
               </span>
-            ) : chainResult.broken === -1 ? (
-              <span className="text-red-700">Doğrulama sırasında hata oluştu.</span>
             ) : (
               <span className="text-red-700">
                 <strong>Zincir kırık!</strong> {chainResult.verified} kayıttan {chainResult.broken}{' '}
@@ -332,6 +347,12 @@ const AuditLogTab: React.FC = () => {
                 className={`text-xs ${chainResult.ok ? 'text-green-600' : 'text-red-500'} opacity-80`}
               >
                 {chainResult.legacyCount} eski-format kayıt doğrulama kapsamı dışında (v2 öncesi).
+              </p>
+            )}
+            {(chainResult.pendingSpool ?? 0) > 0 && (
+              <p className="text-xs text-amber-700">
+                {chainResult.pendingSpool} kayıt diskte bekliyor; veritabanına yazılınca zincire
+                girecek.
               </p>
             )}
           </div>
@@ -434,12 +455,13 @@ const AuditLogTab: React.FC = () => {
 
       {loading && <LoadingLogo compact />}
       {error && (
-        <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">
-          {error}
-          <button onClick={() => load()} className="ml-3 underline">
-            Tekrar dene
-          </button>
-        </div>
+        <LoadError
+          compact
+          title="Denetim kayıtları okunamadı"
+          message={error}
+          onRetry={() => void load()}
+          testId="denetim-kaydi-hatasi"
+        />
       )}
 
       {!loading && !error && (

@@ -37,6 +37,14 @@ type TemplateSummary = {
   error?: string;
 };
 
+/** Sunucu listesi taşımayan yanıt AWX'in değil, okumanın hatasıdır. */
+function baglantiBasligi(health: HealthStatus): string {
+  if (health.ok) {
+    return 'AWX Bağlı';
+  }
+  return health.servers ? 'AWX Erişilemiyor' : 'AWX durumu okunamadı';
+}
+
 /** İlk yanıt gelene dek "erişilemiyor" denmez. */
 function BaglantiKutusu({ health }: Readonly<{ health: HealthStatus | null }>) {
   if (!health) {
@@ -60,7 +68,7 @@ function BaglantiKutusu({ health }: Readonly<{ health: HealthStatus | null }>) {
       )}
       <div>
         <p className={`text-sm font-medium ${health.ok ? 'text-green-800' : 'text-red-700'}`}>
-          {health.ok ? 'AWX Bağlı' : 'AWX Erişilemiyor'}
+          {baglantiBasligi(health)}
         </p>
         {/* Sunucu `message`i yalnız bağlantı yokken gönderir: sebeptir. */}
         {health.message && <p className="text-xs text-red-500 mt-0.5">{health.message}</p>}
@@ -176,7 +184,7 @@ export default function AnsibleConfigTab() {
       if (h.status === 'fulfilled') {
         setHealth(h.value);
       } else {
-        setHealth({ ok: false, message: 'Bağlanamadı' });
+        setHealth({ ok: false, message: (h.reason as Error).message });
       }
       if (t.status === 'fulfilled') {
         setSummary(t.value.summary || []);

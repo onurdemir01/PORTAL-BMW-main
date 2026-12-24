@@ -6,7 +6,7 @@
 // 2026-12-08 kim hangi AWX isini tetikledi: "AWX isleri" modul onegi, ayrintida ara (detailContains), is tetikleme
 // satirinin okunur ozeti ve eylem etiketi.
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ertelenen } from '@/test/ertelenen';
 
@@ -284,13 +284,26 @@ describe('AuditLogTab', () => {
     fireEvent.click(dugme(/Zincir Doğrula/));
     expect(await screen.findByText('Zincir kırık!')).toBeTruthy();
     expect(screen.getByText('77')).toBeTruthy();
+    // Dogrulama YAPILAMADIYSA zincir hakkinda bir sey soylenmez: ne "kirik" ne "saglam".
+    yanitlar = [{ body: { ok: false, error: 'Veritabanı kapalı.' } }];
+    fireEvent.click(dugme(/Zincir Doğrula/));
+    const kutu = await screen.findByTestId('zincir-hatasi');
+    expect(kutu.textContent).toMatch(/Zincir doğrulanamadı.*Veritabanı kapalı\./);
+    expect(screen.queryByText('Zincir kırık!')).toBeNull();
+    yanitlar = [
+      { body: { ok: true, verified: 5, broken: 0, firstBrokenId: null, pendingSpool: 4 } }
+    ];
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Zincir bütünlüğü doğrulandı.')).toBeTruthy();
+    expect(screen.queryByTestId('zincir-hatasi')).toBeNull();
+    expect(screen.getByText(/^4 kayıt diskte bekliyor/)).toBeTruthy();
     yanitlar = [{ body: new Error('json degil') }];
     fireEvent.click(dugme(/Zincir Doğrula/));
-    expect(await screen.findByText('Doğrulama sırasında hata oluştu.')).toBeTruthy();
+    expect((await screen.findByTestId('zincir-hatasi')).textContent).toMatch(/HTTP/);
     // LogX kaynaginda dogrulama LogX ucuna gider; kaynak degisince sonuc temizlenir.
     audit.list.mockResolvedValue([]);
     fireEvent.click(dugme('LogX'));
-    await waitFor(() => expect(screen.queryByText('Doğrulama sırasında hata oluştu.')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('zincir-hatasi')).toBeNull());
     yanitlar = [{ body: { ok: false, verified: 5, broken: 1, firstBrokenId: null } }];
     fireEvent.click(dugme(/Zincir Doğrula/));
     expect(await screen.findByText('Zincir kırık!')).toBeTruthy();
