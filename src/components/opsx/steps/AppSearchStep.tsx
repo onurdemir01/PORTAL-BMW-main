@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MagnifyingGlassIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { opsxApi } from '@/api/opsxApi';
+import { guncelOku } from '@/hooks/useSonIstek';
 import { tekTamEslesme } from '@/utils/derinBaglanti';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 import AramaListesiNotu, { type AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
@@ -36,12 +37,12 @@ const AppSearchStep: React.FC<{
   }, [onSelect]);
 
   useEffect(() => {
+    let guncel = true;
     const timer = setTimeout(() => {
       setLoading(true);
       setError(null);
-      opsxApi
-        .searchApps(search)
-        .then((r) => {
+      void guncelOku(() => guncel, opsxApi.searchApps(search), {
+        yaz: (r) => {
           const liste = r.apps ?? [];
           setApps(liste);
           setDurum(r);
@@ -63,11 +64,15 @@ const AppSearchStep: React.FC<{
               ? `“${hedef}” envanterde bulunamadı — uygulamayı arayıp seçin.`
               : `“${hedef}” için ${liste.length} eşleşme var — işlem yapılacak uygulamayı seçin.`
           );
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-        .finally(() => setLoading(false));
+        },
+        hata: setError,
+        bitti: () => setLoading(false)
+      });
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      guncel = false;
+      clearTimeout(timer);
+    };
   }, [search]);
 
   return (

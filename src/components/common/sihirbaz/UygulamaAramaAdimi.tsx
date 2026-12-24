@@ -4,13 +4,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
+import { guncelOku } from '@/hooks/useSonIstek';
 import AramaListesiNotu, { type AramaDurumu } from './AramaListesiNotu';
 
 const UygulamaAramaAdimi: React.FC<{
   onSelect: (app: string) => void;
   busy?: boolean;
   /** Modulun uygulama arama ucu (searchApps). */
-  ara: (search: string) => Promise<{ apps?: string[] } & AramaDurumu>;
+  ara: (search: string) => Promise<{ ok: boolean; apps?: string[] } & AramaDurumu>;
   /**
    * Adim acilinca odak arama kutusuna (adim kullanici secimiyle aciliyorsa). Kutu sayfanin ILK icerigiyse odak
    * tasinmaz: ekran okuyucu kullanicisi sayfanin basini atlamasin (Sonar S9379; autoFocus yok).
@@ -29,19 +30,23 @@ const UygulamaAramaAdimi: React.FC<{
   }, [ara]);
 
   useEffect(() => {
+    let guncel = true;
     const timer = setTimeout(() => {
       setLoading(true);
       setError(null);
-      araRef
-        .current(search)
-        .then((r) => {
+      void guncelOku(() => guncel, araRef.current(search), {
+        yaz: (r) => {
           setApps(r.apps ?? []);
           setDurum(r);
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-        .finally(() => setLoading(false));
+        },
+        hata: setError,
+        bitti: () => setLoading(false)
+      });
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      guncel = false;
+      clearTimeout(timer);
+    };
   }, [search]);
 
   return (

@@ -782,7 +782,7 @@ function OcoDiagnosePanel() {
           {/* KAPI SİMÜLASYONU — "bu numarayla apply denesen ne olurdu" */}
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-inset)] p-3 text-xs space-y-1">
             <p className="font-semibold text-[var(--text-primary)]">
-              Kapı simülasyonu ({res.scope?.env} · {res.scope?.action} · apply)
+              Kapı simülasyonu (OCO {res.number} · {res.scope?.env} · {res.scope?.action} · apply)
             </p>
             <p className="text-[var(--text-secondary)]">
               <span className="font-mono">{res.simulation?.outcome}</span> —{' '}
@@ -1065,7 +1065,7 @@ export function IsGecmisiPanel() {
       {err && (
         <LoadError
           compact
-          title="İş geçmişi okunamadı"
+          title={liste ? 'İş geçmişi tazelenemedi; liste önceki okumadan' : 'İş geçmişi okunamadı'}
           message={err}
           onRetry={load}
           retrying={loading}
@@ -1246,8 +1246,11 @@ export function IsGecmisiPanel() {
 }
 
 function ClusterCapsPanel() {
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof scalexApi.clusterCaps>>['items']>([]);
-  const [okundu, setOkundu] = useState(false);
+  // null: bu kapsamın listesi okunmadı; okunamazsa önceki kapsamın satırları yenisinin altında kalmaz.
+  const [liste, setListe] = useState<
+    Awaited<ReturnType<typeof scalexApi.clusterCaps>>['items'] | null
+  >(null);
+  const rows = useMemo(() => liste ?? [], [liste]);
   const [ttl, setTtl] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1266,15 +1269,12 @@ function ClusterCapsPanel() {
       const secim = kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {};
       await guncelOku(sonIstek(), scalexApi.clusterCaps(secim), {
         yaz: (r) => {
-          setRows(r.items || []);
-          setOkundu(true);
+          setListe(r.items || []);
           setTtl(r.ttlDays ?? null);
           setErr(null);
         },
-        // Okunamazsa önceki kapsamın satırları yeni kapsamın altında kalmaz.
         hata: (sebep) => {
-          setRows([]);
-          setOkundu(false);
+          setListe(null);
           setErr(sebep);
         },
         bitti: () => setLoading(false)
@@ -1304,8 +1304,8 @@ function ClusterCapsPanel() {
       const damgalar = rows.map((r) => r.fetchedAt).sort((a, b) => a.localeCompare(b));
       return fmtDateTime(damgalar.at(-1));
     }
-    return okundu ? null : undefined;
-  }, [rows, okundu]);
+    return liste ? null : undefined;
+  }, [rows, liste]);
 
   const tenantlar = useMemo(() => Object.keys(tree[env] || {}), [tree, env]);
   const clusterlar = useMemo(

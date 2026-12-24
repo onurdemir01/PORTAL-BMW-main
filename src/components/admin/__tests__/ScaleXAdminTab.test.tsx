@@ -178,6 +178,15 @@ describe('ScaleXAdminTab', () => {
     await waitFor(() =>
       expect(sx.clusterCaps).toHaveBeenLastCalledWith({ env: 'prod', tenant: 'kart' })
     );
+    // Okunamayan kapsamin altinda onceki kapsamin satirlari kalmaz; "yok" da denmez.
+    sx.clusterCaps.mockResolvedValueOnce({ ok: false, message: 'Envanter kilitli' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'bu kapsamı listele' }));
+    expect(await within(panel).findByText('Envanter kilitli')).toBeTruthy();
+    expect(within(panel).queryByText('KafkaConnect, Redis')).toBeNull();
+    expect(within(panel).queryByText(/taranmış cluster yok/)).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await within(panel).findByText('KafkaConnect, Redis')).toBeTruthy();
+    expect(within(panel).queryByText('Envanter kilitli')).toBeNull();
 
     sx.discover.mockResolvedValueOnce({ ok: false, message: 'AWX kayit yok' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Tara (2 cluster)' }));
@@ -273,8 +282,10 @@ describe('ScaleXAdminTab', () => {
     expect(await within(panel).findByText('ag koptu')).toBeTruthy();
 
     fireEvent.change(within(panel).getByDisplayValue('prod'), { target: { value: 'test' } });
+    // Sonuç kutudaki yeni numaranın değil, sorgulanan numaranındır: başlık onu yazar.
     sx.ocoDiagnose.mockResolvedValueOnce({
       ok: true,
+      number: '22502813',
       scope: { env: 'test', action: 'stop' },
       simulation: { outcome: 'ALLOW', message: 'Pencere icinde' },
       window: { windowStartText: '01.12 22:00', windowEndText: '01.12 22:00', equal: true },
@@ -299,7 +310,9 @@ describe('ScaleXAdminTab', () => {
       fieldsTruncated: true
     });
     fireEvent.click(sorgula);
-    expect(await within(panel).findByText('Kapı simülasyonu (test · stop · apply)')).toBeTruthy();
+    expect(
+      await within(panel).findByText('Kapı simülasyonu (OCO 22502813 · test · stop · apply)')
+    ).toBeTruthy();
     expect(within(panel).getByText('ALLOW')).toBeTruthy();
     expect(within(panel).getByText(/başlangıç = bitiş verilmiş/)).toBeTruthy();
     expect(within(panel).getByText(/kaynak: PlannedInterruption/)).toBeTruthy();

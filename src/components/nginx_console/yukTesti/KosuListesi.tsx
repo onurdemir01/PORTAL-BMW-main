@@ -315,7 +315,7 @@ export default function KosuListesi({
       {hata && (
         <LoadError
           compact
-          title="Koşular okunamadı"
+          title={kosular ? 'Koşular tazelenemedi; liste önceki okumadan' : 'Koşular okunamadı'}
           message={hata}
           onRetry={() => void yukle()}
           retrying={yukleniyor}

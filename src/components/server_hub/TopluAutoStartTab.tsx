@@ -36,6 +36,7 @@ import {
   TopluIsBasligi,
   planKalanMs,
   useIlkDurumOkuma,
+  useIzlenenMi,
   useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
@@ -342,35 +343,45 @@ export default function TopluAutoStartTab() {
   }, [gorunur]);
 
   const [simdi, setSimdi] = useState(() => Date.now());
-  const durumOku = useCallback(async (id: number) => {
-    const r = await serverHubApi.topluAutoStartDurum(id);
-    setSimdi(Date.now());
-    if (!r.ok || !r.is) {
-      return r.message || 'Sunucu hatası.';
-    }
-    setIs(r.is);
-    const og = r.ogeler || [];
-    setOgeler(og);
-    const y = yayilan.current;
-    if (y.isId !== id) {
-      // ilk okuma: bu ana kadar dogrulananlar eski sonuc, yayilmaz
-      yayilan.current = { isId: id, ids: new Set(og.filter((o) => o.dogrulandi).map((o) => o.id)) };
-      return null;
-    }
-    for (const o of og) {
-      if (!o.dogrulandi || y.ids.has(o.id)) {
-        continue;
+  const izlenenMi = useIzlenenMi(izlenen);
+  const durumOku = useCallback(
+    async (id: number) => {
+      const r = await serverHubApi.topluAutoStartDurum(id);
+      if (!izlenenMi(id)) {
+        return null;
       }
-      y.ids.add(o.id);
-      autoStartSonucYay(o.host, o.gen, o.jvm, {
-        tur: o.durum === 'SKIP' ? 'skip' : 'ok',
-        mesaj: o.neden || '',
-        deger: o.hedef === 'false' ? 'false' : 'true',
-        jobId: o.awxJobId
-      });
-    }
-    return null;
-  }, []);
+      setSimdi(Date.now());
+      if (!r.ok || !r.is) {
+        return r.message || 'Sunucu hatası.';
+      }
+      setIs(r.is);
+      const og = r.ogeler || [];
+      setOgeler(og);
+      const y = yayilan.current;
+      if (y.isId !== id) {
+        // ilk okuma: bu ana kadar dogrulananlar eski sonuc, yayilmaz
+        yayilan.current = {
+          isId: id,
+          ids: new Set(og.filter((o) => o.dogrulandi).map((o) => o.id))
+        };
+        return null;
+      }
+      for (const o of og) {
+        if (!o.dogrulandi || y.ids.has(o.id)) {
+          continue;
+        }
+        y.ids.add(o.id);
+        autoStartSonucYay(o.host, o.gen, o.jvm, {
+          tur: o.durum === 'SKIP' ? 'skip' : 'ok',
+          mesaj: o.neden || '',
+          deger: o.hedef === 'false' ? 'false' : 'true',
+          jobId: o.awxJobId
+        });
+      }
+      return null;
+    },
+    [izlenenMi]
+  );
 
   const ilkOkuma = useIlkDurumOkuma(izlenen, durumOku);
 

@@ -235,6 +235,8 @@ export default function YeniKosu({
   // On kontrol: baslatilan is ve formun o anki imzasi; kayit (sonuc) is bitince okunur.
   const [ok, setOk] = useState<{ kosuId: number; jobId: number | null; imza: string } | null>(null);
   const [okKayit, setOkKayit] = useState<NlKosuAyrinti | null>(null);
+  // İzlenen ön kontrol: öncekinin geç gelen kaydı onun sonucu sayılmaz (başlatma kararı kayda bakar).
+  const izlenenOk = useRef<number | null>(null);
   // Kaydin okundugu an: sunucunun verdigi yas (onKontrolYasSn) bu andan sayilir (istemci saati kaymis olabilir).
   const [okAlindi, setOkAlindi] = useState<number | null>(null);
   const [okEski, setOkEski] = useState('');
@@ -297,6 +299,9 @@ export default function YeniKosu({
   const okKayitOku = useCallback(async (id: number) => {
     try {
       const k = (await nginxLoadtestApi.kosu(id)).kosu;
+      if (izlenenOk.current !== id) {
+        return;
+      }
       setOkKayit(k);
       setOkAlindi(Date.now());
     } catch {
@@ -752,6 +757,7 @@ export default function YeniKosu({
         return;
       }
       setGirdiRet(null);
+      izlenenOk.current = r.kosuId;
       setOk({ kosuId: r.kosuId, jobId: r.jobId ?? null, imza });
       setOkKayit(null);
       setOkEski('');

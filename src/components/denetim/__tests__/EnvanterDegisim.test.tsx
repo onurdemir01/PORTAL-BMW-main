@@ -3,8 +3,9 @@
 // listeleri, en cok degisen kolonlar, tarama sagligi durum rozetleri, sessiz tablolar (hic degismemis / bir haftadir
 // degismemis), suzgeclerin sorguya gitmesi, gecmis birikmedi durumu ve yukleme hatasi.
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   historyTables: vi.fn(),
@@ -157,19 +158,63 @@ describe('EnvanterDegisim', () => {
   });
 
   it('okunamayan parca "gecmis birikmedi" sayilmaz: sebep yazilir, okunan parcalar gorunur', async () => {
-    api.historyDiff.mockResolvedValueOnce({ ok: false, message: 'fark okunamadi' });
-    const { unmount } = render(<EnvanterDegisim />);
-    expect(await screen.findByText('fark okunamadi')).toBeTruthy();
-    expect(screen.getByText('en yüksek 120')).toBeTruthy();
-    expect(screen.queryByText('Gelen')).toBeNull();
-    unmount();
+    // Dusen istek de sunucunun reddi gibidir: oteki iki parca ekranda kalir, "Tekrar dene" hepsini okur.
+    for (const oku of [
+      () => api.historyDiff.mockResolvedValueOnce({ ok: false, message: 'fark okunamadi' }),
+      () => api.historyDiff.mockRejectedValueOnce(new Error('fark okunamadi'))
+    ]) {
+      oku();
+      const { unmount } = render(<EnvanterDegisim />);
+      const kutu = await screen.findByTestId('degisim-hatasi');
+      expect(kutu.textContent).toBe('Değişim verisi okunamadıfark okunamadiTekrar dene');
+      expect(screen.getByText('en yüksek 120')).toBeTruthy();
+      expect(screen.getByText('Tarama sağlığı')).toBeTruthy();
+      expect(screen.queryByText('Gelen')).toBeNull();
+      expect(screen.queryByRole('status')).toBeNull();
+      fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+      expect(await screen.findByText('Gelen')).toBeTruthy();
+      expect(screen.queryByTestId('degisim-hatasi')).toBeNull();
+      unmount();
+    }
     // Hepsi dustu: bos veri "birikmedi" diye sunulmaz.
     for (const uc of [api.historySeries, api.historyDiff, api.historyRuns]) {
       uc.mockResolvedValue({ ok: false });
     }
     render(<EnvanterDegisim />);
-    expect(await screen.findByText('Değişim verisi okunamadı.')).toBeTruthy();
+    expect((await screen.findByTestId('degisim-hatasi')).textContent).toContain('Sunucu hatası.');
     expect(screen.queryByText('Henüz geçmiş birikmedi.')).toBeNull();
+  });
+
+  it('tablo degisince onceki tablonun verisi kalmaz, gec gelen yaniti yazilmaz', async () => {
+    const seri = (count: number) => ({ ok: true, series: [{ date: '2026-11-26', count }] });
+    const fark = (key: string) => ({
+      ok: true,
+      added: [{ key, data: {} }],
+      removed: [],
+      changed: []
+    });
+    render(<EnvanterDegisim />);
+    await screen.findByText('+ ORNAPP09');
+    const eski = ertelenen();
+    api.historyDiff.mockReturnValueOnce(eski.soz);
+    api.historySeries.mockResolvedValueOnce(seri(555));
+    const sec = (value: string) =>
+      fireEvent.change(screen.getByLabelText(/^Tablo/), { target: { value } });
+    sec('uygulamalar');
+    // Yeni tablo okunurken onceki tablonun satirlari onun adiyla durmaz.
+    await waitFor(() => expect(screen.queryByText('+ ORNAPP09')).toBeNull());
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.queryByText('Henüz geçmiş birikmedi.')).toBeNull();
+
+    api.historyDiff.mockResolvedValueOnce(fark('YENI-KAYIT'));
+    api.historySeries.mockResolvedValueOnce(seri(777));
+    sec('sessiz');
+    expect(await screen.findByText('+ YENI-KAYIT')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    await act(async () => eski.coz(fark('ESKI-KAYIT')));
+    expect(screen.queryByText('+ ESKI-KAYIT')).toBeNull();
+    expect(screen.getByText('+ YENI-KAYIT')).toBeTruthy();
+    expect(screen.getByText('en yüksek 777')).toBeTruthy();
   });
 
   it('yukleme hatasi; tablo listesi hatasi; tablo yoksa yukleme biter', async () => {
@@ -178,25 +223,36 @@ describe('EnvanterDegisim', () => {
     expect(await screen.findByText('baglanti koptu')).toBeTruthy();
     unmount();
 
-    api.historyTables.mockResolvedValueOnce({ ok: false, message: 'Yetki yok' });
-    const ikinci = render(<EnvanterDegisim />);
-    expect(await screen.findByText('Yetki yok')).toBeTruthy();
-    ikinci.unmount();
-
-    api.historyTables.mockResolvedValueOnce({ ok: false });
-    const ucuncu = render(<EnvanterDegisim />);
-    expect(await screen.findByText('Tablo listesi alınamadı.')).toBeTruthy();
-    ucuncu.unmount();
-
-    api.historyTables.mockRejectedValueOnce('ag hatasi');
-    const dorduncu = render(<EnvanterDegisim />);
-    expect(await screen.findByText('ag hatasi')).toBeTruthy();
-    dorduncu.unmount();
+    // Tablo listesi okunamadi: secili tablo yok, iki dugme de listeyi yeniden okur.
+    for (const [yanit, sebep] of [
+      [
+        () => api.historyTables.mockResolvedValueOnce({ ok: false, message: 'Yetki yok' }),
+        'Yetki yok'
+      ],
+      [() => api.historyTables.mockResolvedValueOnce({ ok: false }), 'Veri alınamadı.'],
+      [() => api.historyTables.mockRejectedValueOnce('ag hatasi'), 'ag hatasi']
+    ] as [() => unknown, string][]) {
+      api.historyTables.mockClear();
+      yanit();
+      const ekran = render(<EnvanterDegisim />);
+      const kutu = await screen.findByTestId('degisim-hatasi');
+      expect(kutu.textContent).toBe(`Tablo listesi okunamadı${sebep}Tekrar dene`);
+      expect(screen.queryByRole('status')).toBeNull();
+      yanit();
+      fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+      expect(api.historyTables).toHaveBeenCalledTimes(2);
+      expect(await screen.findByTestId('degisim-hatasi')).toBeTruthy();
+      fireEvent.click(await screen.findByRole('button', { name: 'Tekrar dene' }));
+      expect(await screen.findByText('Gelen ve giden kayıtlar')).toBeTruthy();
+      expect(screen.queryByTestId('degisim-hatasi')).toBeNull();
+      ekran.unmount();
+    }
+    api.historySeries.mockClear();
 
     // Gecmis tablosu tanimli degilse ekran sonsuza dek "yukleniyor" kalmaz.
     api.historyTables.mockResolvedValueOnce({ ok: true, tables: [] });
     render(<EnvanterDegisim />);
     expect(await screen.findByText('Henüz geçmiş birikmedi.')).toBeTruthy();
-    expect(api.historySeries).toHaveBeenCalledTimes(1);
+    expect(api.historySeries).not.toHaveBeenCalled();
   });
 });

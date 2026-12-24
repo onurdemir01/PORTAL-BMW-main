@@ -12,8 +12,9 @@
 // calisir, yalnizca `fetch` sahtedir. Boylece istemcinin hata sozlesmesi (okJson) ile adimin
 // davranisi birlikte sinanir. OpsX ve LogX adimlari 2026-12-22'de eklendi: ayni kusur orada da vardi.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen, type Ertelenen } from '@/test/ertelenen';
 import TelnetAppSearch from '@/components/telnet/steps/AppSearchStep';
 import TelnetJboss from '@/components/telnet/steps/JbossVersionStep';
 import TelnetHosts from '@/components/telnet/steps/HostSelectStep';
@@ -107,6 +108,52 @@ describe('Liste API hatasi: adim cokmez, mesaj gorunur', () => {
     // Render dustuyse React agaci bosaltir; bir sure sonra hala icerik olmali.
     await new Promise((r) => setTimeout(r, 350));
     expect(container.textContent?.length).toBeGreaterThan(0);
+  });
+});
+
+// Yazarken önceki harflerin yanıtı geç gelebilir: liste ekrandaki metnin sonucu olmalı.
+describe('Uygulama araması: geç gelen yanıt yeni aramanın altına yazılmaz', () => {
+  it.each([
+    ['Telnet', () => <TelnetAppSearch onSelect={bos} />],
+    ['FileX', () => <FilexAppSearch onSelect={bos} />],
+    ['OpsX', () => <OpsxAppSearch onSelect={bos} />],
+    ['OpsX WAS', () => <OpsxWasAppSearch onSubmit={bos} />],
+    ['LogX', () => <LogxAppSearch onSelect={bos} />]
+  ] as [string, () => React.ReactElement][])('LU8 %s', async (_ad, bilesen) => {
+    const istekler = new Map<string, Ertelenen<Response>>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((adres: string) => {
+        const istek = ertelenen<Response>();
+        istekler.set(new URL(adres, 'http://localhost').searchParams.get('search') ?? '', istek);
+        return istek.soz;
+      })
+    );
+    render(bilesen());
+    const yaz = async (metin: string) => {
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: metin } });
+      await waitFor(() => expect(istekler.has(metin)).toBe(true));
+    };
+    const gelsin = (metin: string, app: string) =>
+      act(async () => istekler.get(metin)?.coz(json(200, { ok: true, apps: [app] })()));
+
+    await yaz('ab');
+    await yaz('abc');
+    // Eskisi önce gelse de yenisi hâlâ sorulmaktadır.
+    await gelsin('ab', 'ESKI-APP');
+    expect(screen.queryByText('ESKI-APP')).toBeNull();
+    expect(screen.getByText('Aranıyor...')).toBeTruthy();
+    await gelsin('abc', 'YENI-APP');
+    expect(await screen.findByText('YENI-APP')).toBeTruthy();
+    expect(screen.queryByText('Aranıyor...')).toBeNull();
+
+    await yaz('abcd');
+    await yaz('abcde');
+    await gelsin('abcde', 'SON-APP');
+    expect(await screen.findByText('SON-APP')).toBeTruthy();
+    await act(async () => istekler.get('abcd')?.dusur(new Error('geç gelen hata')));
+    expect(screen.queryByText('geç gelen hata')).toBeNull();
+    expect(screen.getByText('SON-APP')).toBeTruthy();
   });
 });
 

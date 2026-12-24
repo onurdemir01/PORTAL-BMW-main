@@ -14,6 +14,7 @@ import {
   ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { scalexApi, type ScaleXStoppedItem } from '@/api/scalexApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { fmtRelative } from '@/utils/datetime';
@@ -228,41 +229,44 @@ const StoppedPanel: React.FC<Props> = ({
   // asagidaki erken `return` tum govdeyi "yukleniyor…" ile degistiriyor. Sonuc, toplu
   // gerekce yazarken input'un REMOUNT olmasi ve kullanicinin IMLECI KAYBETMESI olurdu.
   // Bu yuzden `loading` yalnizca ILK yuklemede kullanilir; sonraki tazelemeler sessiz.
+  const sonIstek = useSonIstek();
+  const kapsam = `${env}/${tenant}`;
+  const kapsamRef = useRef(kapsam);
+  useEffect(() => {
+    kapsamRef.current = kapsam;
+  }, [kapsam]);
   const load = useCallback(
     async (opts: { silent?: boolean } = {}) => {
+      // Süren tarama / geri alma, başladığı kapsamın `load`unu tutar: ekran başka kapsama geçtiyse
+      // bu okuma onun listesini ezmesin.
+      if (kapsamRef.current !== kapsam) {
+        return;
+      }
       if (!opts.silent) {
         setLoading(true);
+        setError(null);
       }
-      setError(null);
-      // Hata metni NEYIN okunamadigini soyler: ScaleX acilisinda uc istek gider; ucu de
-      // dustugunde ekranda ayirt edilemeyen uc "Sunucu hatasi" kutusu duruyordu.
-      try {
-        const r = await scalexApi.stopped(env, tenant);
-        if (!aliveRef.current) {
-          return;
-        }
-        if (r.ok) {
-          setItems(r.items || []);
+      await guncelOku(sonIstek(), scalexApi.stopped(env, tenant), {
+        yaz: (r) => {
+          const liste = r.items || [];
+          setItems(liste);
           setHiddenCount(r.hiddenCount || 0);
           setHiddenByOwnership(r.hiddenByOwnership || 0);
           setTruncated(r.truncated === true);
-          onSayimRef.current?.((r.items || []).length);
-        } else {
-          setError(`Durdurulmuş uygulama listesi okunamadı: ${r.message || 'sunucu hata döndü'}`);
+          setError(null);
+          onSayimRef.current?.(liste.length);
+        },
+        // Hata metni NEYIN okunamadigini soyler: ScaleX acilisinda uc istek gider; ucu de
+        // dustugunde ekranda ayirt edilemeyen uc "Sunucu hatasi" kutusu duruyordu.
+        hata: (sebep) => {
+          setError(`Durdurulmuş uygulama listesi okunamadı: ${sebep}`);
           onSayimRef.current?.(null);
-        }
-      } catch (e) {
-        if (aliveRef.current) {
-          setError(`Durdurulmuş uygulama listesi okunamadı: ${(e as Error).message}`);
-          onSayimRef.current?.(null);
-        }
-      } finally {
-        if (aliveRef.current && !opts.silent) {
-          setLoading(false);
-        }
-      }
+        },
+        // Sessiz istek de "yükleniyor"u bitirir: açılıştaki okumayı geçersiz kılmış olabilir.
+        bitti: () => setLoading(false)
+      });
     },
-    [env, tenant]
+    [env, tenant, kapsam, sonIstek]
   );
 
   // KESIN DURUM (2026-12-11): yonetici kaydi silebilir / duzeltebilir; islem bitince liste sessizce tazelenir.
@@ -279,8 +283,11 @@ const StoppedPanel: React.FC<Props> = ({
     };
   }, []);
 
-  // Kapsam SECILMEDEN de yuklenir: panel ilk ekranda da gorunuyor.
+  // Kapsam SECILMEDEN de yuklenir: panel ilk ekranda da gorunuyor. Kapsam degisince onceki kapsamin
+  // satirlari ve basliktaki sayisi silinir: yeni kapsam okunamazsa suren islem yoklamasi da geri getirmesin.
   useAsyncEffect(async () => {
+    setItems([]);
+    onSayimRef.current?.(null);
     await load();
   }, [load]);
 

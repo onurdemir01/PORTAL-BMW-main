@@ -34,7 +34,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import { BTN, btnStil } from './RetireEtiketleri';
 import { ProdOnayPenceresi } from './ProdOnayPenceresi';
-import { TopluIsBasligi, planKalanMs, useTopluYoklama } from './topluOrtak';
+import { TopluIsBasligi, planKalanMs, useIzlenenMi, useTopluYoklama } from './topluOrtak';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 
 /** Prod onay kutusunun metni (tasarım önerisi; Smart onayı yok). */
@@ -467,9 +467,13 @@ export default function KopyaKapatPaneli({
   const [simdi, setSimdi] = useState(() => Date.now());
   const oncekiDurum = useRef<string | null>(null);
 
+  const izlenenMi = useIzlenenMi(isId);
   const durumOku = useCallback(
     async (id: number) => {
       const r = await serverHubApi.kopyaKapatDurum(id);
+      if (!izlenenMi(id)) {
+        return;
+      }
       if (!r.ok || !r.is) {
         setMesaj(r.message || `Kopya kapatma işi #${id} okunamadı.`);
         return;
@@ -486,7 +490,7 @@ export default function KopyaKapatPaneli({
         onBitti();
       }
     },
-    [onIsDurumu, onBitti]
+    [izlenenMi, onIsDurumu, onBitti]
   );
 
   useAsyncEffect(async () => {

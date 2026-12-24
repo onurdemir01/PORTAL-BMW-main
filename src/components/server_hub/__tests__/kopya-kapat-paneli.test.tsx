@@ -20,8 +20,9 @@
 //   KKP12 toplu iş PLAN_HAZIR: Uygulama kolonu, tüm grupların dokunulmazları; onayda ifade yalnız plandan GEÇEN prod
 //         grupları sayar (prod grubu düştüyse kutu / ifade istenmez)
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import type { ShKopyaGrubu, ShKopya, ShKopyaKapatOge } from '@/api/serverHubApi';
 
 const m = vi.hoisted(() => ({
@@ -677,5 +678,34 @@ describe('Kopya kapatma paneli', () => {
       onayAdi: '2 PROD GRUP'
     });
     await waitFor(() => expect(props.onIsAcildi).toHaveBeenCalledWith(9));
+  });
+
+  it('KKP14 önceki işin geç gelen durumu ve reddi yeni işin yerini almaz', async () => {
+    for (const yanit of [
+      { ok: true, is: isSatiri('BITTI'), grup: grupOzeti(false), ogeler: [] },
+      { ok: false, message: 'eski iş okunamadı' }
+    ]) {
+      const eski = ertelenen();
+      m.kopyaKapatDurum.mockImplementation(async (id: number) =>
+        id === 9
+          ? eski.soz
+          : {
+              ok: true,
+              is: isSatiri('CALISIYOR', { id }),
+              grup: grupOzeti(false),
+              ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'DURDURULUYOR')]
+            }
+      );
+      props.onIsDurumu.mockReset();
+      const { rerender, unmount } = render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+      await waitFor(() => expect(m.kopyaKapatDurum).toHaveBeenCalledWith(9));
+      rerender(<KopyaKapatPaneli {...props} grup={null} isId={10} />);
+      expect((await screen.findByTestId('kk-is-durumu')).textContent).toMatch(/uygulanıyor/);
+      await act(async () => eski.coz(yanit));
+      expect(screen.getByTestId('kk-is-durumu').textContent).toMatch(/uygulanıyor/);
+      expect(screen.queryByText('eski iş okunamadı')).toBeNull();
+      expect(props.onIsDurumu.mock.calls.map(([is]) => is.id)).toEqual([10]);
+      unmount();
+    }
   });
 });

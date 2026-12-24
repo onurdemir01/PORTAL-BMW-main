@@ -18,6 +18,7 @@
 //         hepsini seç" süzülmüş satırları seçer; toplu düğme toplu paneli açar; JVM tavanı ve aktif iş düğmeyi kapatır;
 //         saf kdTopluSecim
 //   KDT13 sunucu paneli yalnız o sunucunun etiketlerini okur; okunamazsa sebebi panele geçer
+//   KDT14 bir grubun ret metni, sonra açılan grubun planında kalmaz
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +30,7 @@ const m = vi.hoisted(() => ({
   kopyaDurumu: vi.fn(),
   kopyaKapatListe: vi.fn(),
   kopyaKapatDurum: vi.fn(),
+  kopyaKapatOlustur: vi.fn(),
   retireEtiketleri: vi.fn()
 }));
 const csvM = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
@@ -187,6 +189,7 @@ beforeEach(() => {
   m.kopyaDurumu.mockReset().mockResolvedValue(yanit());
   m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: null, son: [] });
   m.kopyaKapatDurum.mockReset();
+  m.kopyaKapatOlustur.mockReset();
   m.retireEtiketleri.mockReset().mockResolvedValue({ ok: true, etiketler: [], kurallar: [] });
   csvM.downloadCsv.mockReset();
 });
@@ -578,5 +581,27 @@ describe('Kopya Durumu', () => {
       'Kopya kapatma işi #7 sürüyor; bitince yeniden deneyin.'
     );
     expect(kdTopluSecim([sifK], new Set([sifK.anahtar]), null).engel).toBeUndefined();
+  });
+
+  it('KDT14 bir grubun ret metni sonra açılan grubun planında kalmaz', async () => {
+    m.kopyaDurumu.mockReset().mockResolvedValue({
+      ...yanit(),
+      gruplar: [PAY, ESKI].map((g) => ({ ...g, kapat: kapatKarari('UYGUN', 1) }))
+    });
+    m.kopyaKapatOlustur.mockResolvedValue({ ok: false, message: 'PAY taraması bayat.' });
+    render(<KopyaDurumuTab />);
+    const [pay, eski] = await screen.findAllByTestId('kopya-satiri');
+    const panel = () => screen.getByTestId('kopya-kapat-paneli');
+    const ac = (satir: HTMLElement) =>
+      fireEvent.click(within(satir).getByRole('button', { name: 'Durdur + auto-start kapat' }));
+    ac(pay);
+    fireEvent.click(within(panel()).getByRole('button', { name: /^Planla/ }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Planla' })
+    );
+    expect((await within(panel()).findByRole('alert')).textContent).toBe('PAY taraması bayat.');
+    ac(eski);
+    expect(within(panel()).getByRole('heading').textContent).toMatch(/ESKI/);
+    expect(within(panel()).queryByRole('alert')).toBeNull();
   });
 });
