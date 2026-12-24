@@ -70,9 +70,12 @@ export const dynatraceApi = {
     }
     return fetch(`${BASE}/health`)
       .then(safeJson)
-      .then((d) => {
-        _healthCache = d;
-        _healthCacheAt = Date.now();
+      .then((d: DtHealth) => {
+        // Yalnız kurulan bağlantı saklanır: "Tekrar dene" beş dakika aynı hatayı göstermesin.
+        if (d.mcpConnected) {
+          _healthCache = d;
+          _healthCacheAt = Date.now();
+        }
         return d;
       });
   },

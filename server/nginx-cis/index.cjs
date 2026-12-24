@@ -9,6 +9,7 @@
 const express = require('express');
 const { scoreAll } = require('./score.cjs');
 const { ITEMS, BY_ID } = require('./catalog.cjs');
+const { tabloYoksaBos } = require('../util/tablo-yok.cjs');
 
 const REGISTRY_KEY = 'nginx_cis_scan';
 const HOST_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/;
@@ -48,17 +49,18 @@ async function loadRaw() {
   return { tableMissing: false, results, hosts };
 }
 
+/** Istisna ve kurum referanslari. Okunamazsa skor HESAPLANMAZ: istisnasiz skor yanlis bulgu uretir. */
 async function loadPortalRules() {
   const db = require('../db/index.cjs');
   const [exceptions, overrides] = await Promise.all([
     db
       .query(`SELECT id, item_id, host, note, created_by, created_at FROM nginx_cis_exceptions`)
       .then((r) => r.rows || [])
-      .catch(() => []),
+      .catch(tabloYoksaBos),
     db
       .query(`SELECT id, item_id, expected, note, created_by, created_at FROM nginx_cis_overrides`)
       .then((r) => r.rows || [])
-      .catch(() => [])
+      .catch(tabloYoksaBos)
   ]);
   return { exceptions, overrides };
 }

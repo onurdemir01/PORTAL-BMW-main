@@ -5,6 +5,7 @@
 // orada kayboluyordu. Artık Admin > LogX Yönetimi (LogXAdminTab) tek sayfasında.
 import React, { useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   logxV2Api,
   type EnvSuffixRow,
@@ -16,6 +17,7 @@ import {
 import SimpleCrudTable, { type ColumnDef } from './SimpleCrudTable';
 import { useCrudSection } from './useCrudSection';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { downloadCsv } from '@/utils/csv';
 import { fmtDateTime } from '@/utils/datetime';
@@ -46,7 +48,15 @@ export const EnvSuffixSection: React.FC = () => {
     return <LoadingLogo compact />;
   }
   if (envSuffix.error) {
-    return <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{envSuffix.error}</div>;
+    return (
+      <LoadError
+        compact
+        title="Ortam son ekleri okunamadı"
+        message={envSuffix.error}
+        onRetry={envSuffix.reload}
+        testId="logx-ortam-eki-hatasi"
+      />
+    );
   }
   return (
     <SimpleCrudTable
@@ -74,7 +84,8 @@ export const EnvSuffixSection: React.FC = () => {
  * "maskeleme var" sanip yanlis bir guvence hissetmesin.
  */
 export const MaskRulesSection: React.FC = () => {
-  const [rows, setRows] = useState<MaskRuleRow[]>([]);
+  // null: kurallar okunmadı; "Kayıt yok" ve "Ekle" yalnız okununca çizilir.
+  const [rows, setRows] = useState<MaskRuleRow[] | null>(null);
   const [reddedilen, setReddedilen] = useState<MaskRuleRed[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -148,16 +159,17 @@ export const MaskRulesSection: React.FC = () => {
         </div>
       )}
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Maskeleme kuralları okunamadı"
+          message={err}
+          onRetry={load}
+          retrying={loading}
+          testId="maske-kurali-hatasi"
+        />
       )}
-      {loading && !rows.length ? (
-        <LoadingLogo compact />
-      ) : (
+      {!rows && !err && <LoadingLogo compact />}
+      {rows && (
         <SimpleCrudTable<MaskRuleRow>
           columns={columns}
           rows={rows}
@@ -204,31 +216,36 @@ const SURUYOR = new Set([
  * "kullanici bekliyor ama neden" sorusunun tek cevap yeriydi.
  */
 export const RequestsSection: React.FC = () => {
-  const [rows, setRows] = useState<AdminRequestRow[]>([]);
+  // null: istekler okunmadı.
+  const [rows, setRows] = useState<AdminRequestRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [state, setState] = useState('');
   const [platform, setPlatform] = useState('');
 
+  const sonIstek = useSonIstek();
   const load = React.useCallback(async () => {
     setLoading(true);
-    try {
-      const r = await logxV2Api.admin.listRequests({
-        ...(state ? { state } : {}),
-        ...(platform ? { platform } : {})
-      });
-      setRows(r.requests || []);
-      setErr(null);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [state, platform]);
+    const suzgec = { ...(state ? { state } : {}), ...(platform ? { platform } : {}) };
+    await guncelOku(sonIstek(), logxV2Api.admin.listRequests(suzgec), {
+      yaz: (r) => {
+        setRows(r.requests || []);
+        setErr(null);
+      },
+      // Okunamazsa önceki süzgecin satırları yeni süzgecin altında kalmaz.
+      hata: (sebep) => {
+        setRows(null);
+        setErr(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
+  }, [state, platform, sonIstek]);
 
   useAsyncEffect(
     async (alive) => {
       if (alive()) {
+        // Süzgeç değişti: önceki süzgecin satırları yenisinin altında beklemez.
+        setRows(null);
         await load();
       }
     },
@@ -236,8 +253,9 @@ export const RequestsSection: React.FC = () => {
   );
 
   const durumlar = React.useMemo(
-    () => [...new Set(rows.map((r) => r.state).filter(Boolean))],
-    [rows]
+    // Seçili durum listede hep vardır: sonuç boşken kutu "tüm durumlar" göstermez.
+    () => [...new Set([state, ...(rows ?? []).map((r) => r.state)].filter(Boolean))],
+    [rows, state]
   );
 
   return (
@@ -275,7 +293,7 @@ export const RequestsSection: React.FC = () => {
         </button>
         <button
           type="button"
-          disabled={!rows.length}
+          disabled={!rows?.length}
           onClick={() =>
             downloadCsv(
               'logx_istekler',
@@ -289,7 +307,7 @@ export const RequestsSection: React.FC = () => {
                 'Güncelleme',
                 'Son kullanma'
               ],
-              rows.map((r) => [
+              (rows ?? []).map((r) => [
                 r.id,
                 r.username,
                 r.platform,
@@ -305,21 +323,22 @@ export const RequestsSection: React.FC = () => {
         >
           CSV
         </button>
-        <span className="text-xs text-[var(--text-muted)]">{rows.length} kayıt</span>
+        {rows && <span className="text-xs text-[var(--text-muted)]">{rows.length} kayıt</span>}
       </div>
 
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="LogX istekleri okunamadı"
+          message={err}
+          onRetry={load}
+          retrying={loading}
+          testId="logx-istek-hatasi"
+        />
       )}
 
-      {loading && !rows.length ? (
-        <LoadingLogo compact />
-      ) : (
+      {!rows && !err && <LoadingLogo compact />}
+      {rows && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>

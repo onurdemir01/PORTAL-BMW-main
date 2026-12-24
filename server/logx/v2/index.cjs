@@ -17,6 +17,7 @@ const adminData = require('./admin.cjs');
 const cleanup = require('./cleanup.cjs');
 const audit = require('../audit.cjs');
 const { varsayilanSira } = require('../../util/siralama.cjs');
+const { tabloYoksaBos } = require('../../util/tablo-yok.cjs');
 
 // `groups` SART (2026-10-01): kisitlamalarin grup izinleri `user.groups`'tan okunur
 // (restrictions.cjs). Bu alan eskiden ATILIYORDU ve grup izinleri HICBIR ZAMAN
@@ -1053,7 +1054,7 @@ function initLogXv2(app) {
     requireAdmin,
     asyncRoute(async (req, res) => {
       const cfg = require('./ocp-runtime-config.cjs');
-      res.json({ ok: true, config: await cfg.getConfig(), defaults: cfg.DEFAULTS });
+      res.json({ ok: true, config: await cfg.okuKesin(), defaults: cfg.DEFAULTS });
     })
   );
   router.put(
@@ -1232,7 +1233,7 @@ function initLogXv2(app) {
       const user = currentUser(req);
       const admin = user.role === 'Admin';
       const kisitlar = await restrictions.listRestrictions();
-      const tumSahipler = await owners.listAllOwners().catch(() => []);
+      const tumSahipler = await owners.listAllOwners().catch(tabloYoksaBos);
       const anahtar = (t, k) => `${t}\u0000${k}`;
       const kaynaklar = new Map();
       const ekle = (t, k) => {
@@ -1474,10 +1475,10 @@ function initLogXv2(app) {
         }
         etiket.get(k).add(kaynak);
       };
-      for (const r of await adminData.listClusterIndex().catch(() => [])) {
+      for (const r of await adminData.listClusterIndex().catch(tabloYoksaBos)) {
         ekle(r.env, 'ocp');
       }
-      for (const r of await adminData.listEnvSuffixMap().catch(() => [])) {
+      for (const r of await adminData.listEnvSuffixMap().catch(tabloYoksaBos)) {
         ekle(r.env_label, 'legacy');
       }
       res.json({
@@ -1495,7 +1496,7 @@ function initLogXv2(app) {
     '/manage/infra',
     requireAdmin,
     asyncRoute(async (req, res) => {
-      const rows = await adminData.listClusterIndex().catch(() => []);
+      const rows = await adminData.listClusterIndex().catch(tabloYoksaBos);
       res.json({
         ok: true,
         clusters: rows.map((r) => ({

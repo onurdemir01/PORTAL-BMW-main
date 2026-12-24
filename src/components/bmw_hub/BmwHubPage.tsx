@@ -46,6 +46,7 @@ import { Field, TextInput, Textarea, Select } from '@/components/ui/Form';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 
 type Gorunum = 'acik' | 'benim' | 'gecikmis' | 'sahipsiz' | 'kapali' | 'hepsi';
@@ -174,7 +175,8 @@ function OzetKutu({
   onClick
 }: Readonly<{
   label: string;
-  value: number;
+  /** undefined: özet henüz okunmadı. */
+  value: number | undefined;
   aktif: boolean;
   ton?: string;
   onClick: () => void;
@@ -199,7 +201,7 @@ function OzetKutu({
           color: ton || 'var(--text-primary)'
         }}
       >
-        {value}
+        {value ?? '—'}
       </div>
     </button>
   );
@@ -920,21 +922,22 @@ function AcikIsler() {
       { replace: k !== 'is' }
     );
 
+  // Her değişiklikten sonra liste yeniden okunur; geç gelen eski liste yenisinin yerini almaz.
+  const sonListe = useSonIstek();
   const yukle = useCallback(async () => {
     setYukleniyor(true);
-    try {
-      const r = await bmwHubApi.liste();
-      setIsler(r.isler);
-      setOzet(r.ozet);
-      setBugun(r.bugun);
-      setTavan(r.tavan);
-      setHata('');
-    } catch (e) {
-      setHata((e as Error).message);
-    } finally {
-      setYukleniyor(false);
-    }
-  }, []);
+    await guncelOku(sonListe(), bmwHubApi.liste(), {
+      yaz: (r) => {
+        setIsler(r.isler);
+        setOzet(r.ozet);
+        setBugun(r.bugun);
+        setTavan(r.tavan);
+        setHata('');
+      },
+      hata: setHata,
+      bitti: () => setYukleniyor(false)
+    });
+  }, [sonListe]);
 
   useAsyncEffect(async () => {
     await yukle();
@@ -1100,39 +1103,39 @@ function AcikIsler() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <OzetKutu
               label="Açık"
-              value={ozet?.acik ?? 0}
+              value={ozet?.acik}
               aktif={gorunum === 'acik'}
               onClick={() => paramDegis('gorunum', null)}
             />
             <OzetKutu
               label="Benim işlerim"
-              value={benimSayi}
+              value={ozet ? benimSayi : undefined}
               aktif={gorunum === 'benim'}
               onClick={() => paramDegis('gorunum', 'benim')}
             />
             <OzetKutu
               label="Geciken"
-              value={ozet?.gecikmis ?? 0}
+              value={ozet?.gecikmis}
               aktif={gorunum === 'gecikmis'}
               ton={ozet?.gecikmis ? 'var(--status-danger)' : undefined}
               onClick={() => paramDegis('gorunum', 'gecikmis')}
             />
             <OzetKutu
               label="7 gün içinde"
-              value={ozet?.buHafta ?? 0}
+              value={ozet?.buHafta}
               aktif={false}
               ton={ozet?.buHafta ? 'var(--status-warning-text)' : undefined}
               onClick={() => paramDegis('gorunum', null)}
             />
             <OzetKutu
               label="Sahipsiz"
-              value={ozet?.sahipsiz ?? 0}
+              value={ozet?.sahipsiz}
               aktif={gorunum === 'sahipsiz'}
               onClick={() => paramDegis('gorunum', 'sahipsiz')}
             />
             <OzetKutu
               label="Son 30 günde biten"
-              value={ozet?.tamamlanan30 ?? 0}
+              value={ozet?.tamamlanan30}
               aktif={gorunum === 'kapali'}
               ton="var(--status-success)"
               onClick={() => paramDegis('gorunum', 'kapali')}
@@ -1391,9 +1394,10 @@ function AcikIsler() {
                         className="text-[12px] tabular-nums"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {kart.length}
+                        {ozet ? kart.length : '—'}
                       </span>
                     </header>
+                    {!ozet && <div className="h-24 skeleton rounded" />}
                     {kart.map((i) => (
                       <PanoKart
                         key={i.id}
@@ -1402,7 +1406,7 @@ function AcikIsler() {
                         onAc={() => paramDegis('is', i.id)}
                       />
                     ))}
-                    {!kart.length && (
+                    {ozet && !kart.length && (
                       <p
                         className="px-1 py-4 text-center text-[12px]"
                         style={{ color: 'var(--text-muted)' }}

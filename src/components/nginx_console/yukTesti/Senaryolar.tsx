@@ -21,6 +21,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDateTime, fmtNumber, fmtRelative } from '@/utils/datetime';
 import {
   BTN_TEHLIKE,
@@ -89,10 +90,10 @@ export default function Senaryolar({
   const busyRef = useRef(false);
 
   const yukle = useCallback(async () => {
+    setHata('');
     try {
       const r = await nginxLoadtestApi.senaryolar();
       setListe(r.senaryolar || []);
-      setHata('');
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     }
@@ -172,19 +173,23 @@ export default function Senaryolar({
       >
         {hata && (
           <div className="p-3">
-            <UyariKutusu ton="hata" rol="alert" baslik="Senaryolar okunamadı">
-              {hata}
-            </UyariKutusu>
+            <LoadError
+              compact
+              title="Senaryolar okunamadı"
+              message={hata}
+              onRetry={() => void yukle()}
+              testId="senaryo-listesi-hatasi"
+            />
           </div>
         )}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" hidden={!liste && !!hata}>
           <table
             className="pf-table-sticky w-full min-w-[32rem] table-fixed border-collapse"
             aria-label="Senaryolar"
           >
             <TabloIskelet kolonlar={LISTE_KOLONLARI} />
             <tbody className="text-[12px]" style={{ color: 'var(--text-primary)' }}>
-              {liste == null && !hata ? (
+              {liste == null ? (
                 <tr>
                   <td colSpan={LISTE_KOLONLARI.length} className="px-3 py-6">
                     <div className="skeleton h-12 rounded-lg" aria-busy="true">
@@ -192,7 +197,7 @@ export default function Senaryolar({
                     </div>
                   </td>
                 </tr>
-              ) : liste?.length ? (
+              ) : liste.length ? (
                 liste.map((s) => (
                   <tr
                     key={s.id}

@@ -13,7 +13,9 @@ import {
 } from '@heroicons/react/24/outline';
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { downloadCsv as csvIndir } from '@/utils/csv';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { isTetiklemeEtiketi, isTetiklemeOzeti } from './denetimIsTetikleme';
 
 const PAGE_SIZE = 50;
@@ -48,6 +50,18 @@ interface ChainResult {
   firstBrokenId: number | null;
   // v2 hash şeması öncesi (doğrulama kapsamı dışı) kayıt sayısı
   legacyCount?: number;
+  // Diskte bekleyen, zincire henüz girmemiş kayıt sayısı
+  pendingSpool?: number;
+}
+
+/** Kırık zincir de `ok: false` döner; sayılar gelmediyse zincir kırık değil, doğrulanamamıştır. */
+async function zinciriDogrula(uc: string): Promise<{ ok: true; sonuc: ChainResult }> {
+  const r = await fetch(uc);
+  const d = await r.json().catch(() => ({}));
+  if (typeof d.broken !== 'number') {
+    throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
+  }
+  return { ok: true, sonuc: d };
 }
 
 const ROW_HEIGHT = 44;
@@ -94,6 +108,7 @@ const AuditLogTab: React.FC = () => {
 
   const [verifying, setVerifying] = useState(false);
   const [chainResult, setChainResult] = useState<ChainResult | null>(null);
+  const [zincirHatasi, setZincirHatasi] = useState('');
 
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -104,83 +119,82 @@ const AuditLogTab: React.FC = () => {
     overscan: 10
   });
 
+  async function kayitlariGetir(p: number): Promise<{ ok: boolean; logs: AuditLog[] }> {
+    const params = {
+      username: filters.username || undefined,
+      targetHost: filters.targetHost || undefined,
+      action: filters.action || undefined,
+      // fetch one extra to detect hasMore
+      limit: PAGE_SIZE + 1,
+      offset: (p - 1) * PAGE_SIZE
+    };
+    if (source !== 'portal') {
+      return { ok: true, logs: await auditApi.list(params) };
+    }
+    const qs = new URLSearchParams();
+    if (params.username) {
+      qs.set('username', params.username);
+    }
+    if (params.action) {
+      qs.set('action', params.action);
+    }
+    // `targetHost` UZUN SURE GONDERILMIYORDU: kutu ekranda vardi, yazilan deger
+    // sorguya hic girmiyordu — olu bir filtre.
+    if (params.targetHost) {
+      qs.set('targetHost', params.targetHost);
+    }
+    if (filters.module) {
+      qs.set('actionPrefix', filters.module);
+    }
+    if (filters.dateFrom) {
+      qs.set('dateFrom', filters.dateFrom);
+    }
+    // Bitis GUNUN SONUNU kapsamali: kullanici "2 Eylul" dediginde 2 Eylul'un
+    // kayitlarini gormek ister, gun basina kadar olanlari degil.
+    if (filters.dateTo) {
+      qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
+    }
+    if (filters.detay.trim()) {
+      qs.set('detailContains', filters.detay.trim());
+    }
+    qs.set('limit', String(params.limit));
+    qs.set('offset', String(params.offset));
+    const r = await fetch(`/api/portal-audit?${qs.toString()}`);
+    // Sunucunun metni `message` ya da `error` alaninda gelir; eskiden yalniz `error`
+    // okunuyor, digerinde ekranda ciplak "HTTP 500" kaliyordu. JSON olmayan govde
+    // (gecit hatasi) ayristirma istisnasi yerine anlasilir bir metne dusmeli.
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
+    }
+    return d;
+  }
+
+  const sonIstek = useSonIstek();
   async function load(p = page) {
     setLoading(true);
     setError(null);
-    try {
-      const params = {
-        username: filters.username || undefined,
-        targetHost: filters.targetHost || undefined,
-        action: filters.action || undefined,
-        // fetch one extra to detect hasMore
-        limit: PAGE_SIZE + 1,
-        offset: (p - 1) * PAGE_SIZE
-      };
-      let data: AuditLog[];
-      if (source === 'portal') {
-        const qs = new URLSearchParams();
-        if (params.username) {
-          qs.set('username', params.username);
-        }
-        if (params.action) {
-          qs.set('action', params.action);
-        }
-        // `targetHost` UZUN SURE GONDERILMIYORDU: kutu ekranda vardi, yazilan deger
-        // sorguya hic girmiyordu — olu bir filtre.
-        if (params.targetHost) {
-          qs.set('targetHost', params.targetHost);
-        }
-        if (filters.module) {
-          qs.set('actionPrefix', filters.module);
-        }
-        if (filters.dateFrom) {
-          qs.set('dateFrom', filters.dateFrom);
-        }
-        // Bitis GUNUN SONUNU kapsamali: kullanici "2 Eylul" dediginde 2 Eylul'un
-        // kayitlarini gormek ister, gun basina kadar olanlari degil.
-        if (filters.dateTo) {
-          qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
-        }
-        if (filters.detay.trim()) {
-          qs.set('detailContains', filters.detay.trim());
-        }
-        qs.set('limit', String(params.limit));
-        qs.set('offset', String(params.offset));
-        const r = await fetch(`/api/portal-audit?${qs.toString()}`);
-        // Sunucunun metni `message` ya da `error` alaninda gelir; eskiden yalniz `error`
-        // okunuyor, digerinde ekranda ciplak "HTTP 500" kaliyordu. JSON olmayan govde
-        // (gecit hatasi) ayristirma istisnasi yerine anlasilir bir metne dusmeli.
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok) {
-          throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
-        }
-        data = d.logs as AuditLog[];
-      } else {
-        data = await auditApi.list(params);
-      }
-      setHasMore(data.length > PAGE_SIZE);
-      setLogs(data.slice(0, PAGE_SIZE));
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
+    await guncelOku(sonIstek(), kayitlariGetir(p), {
+      yaz: (r) => {
+        setHasMore(r.logs.length > PAGE_SIZE);
+        setLogs(r.logs.slice(0, PAGE_SIZE));
+      },
+      hata: setError,
+      bitti: () => setLoading(false)
+    });
   }
 
+  const sonDogrulama = useSonIstek();
   async function verifyChain() {
     setVerifying(true);
     setChainResult(null);
-    try {
-      const r = await fetch(
-        source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify'
-      );
-      const data = await r.json();
-      setChainResult(data);
-    } catch {
-      setChainResult({ ok: false, verified: 0, broken: -1, firstBrokenId: null });
-    } finally {
-      setVerifying(false);
-    }
+    setZincirHatasi('');
+    const uc = source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify';
+    await guncelOku(sonDogrulama(), zinciriDogrula(uc), {
+      yaz: (r) => setChainResult(r.sonuc),
+      hata: setZincirHatasi,
+      bitti: () => setVerifying(false)
+    });
   }
 
   const loadRef = useRef(load);
@@ -190,9 +204,12 @@ const AuditLogTab: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
+    sonDogrulama();
     setChainResult(null);
+    setZincirHatasi('');
+    setVerifying(false);
     void loadRef.current(1);
-  }, [source]);
+  }, [source, sonDogrulama]);
 
   function applyFilters() {
     setPage(1);
@@ -252,7 +269,7 @@ const AuditLogTab: React.FC = () => {
             ))}
           </div>
           <p className="text-sm text-gray-500">
-            {logs.length} kayıt (Sayfa {page})
+            {loading || error ? `Sayfa ${page}` : `${logs.length} kayıt (Sayfa ${page})`}
           </p>
           {/* K-02: db_error lejanti. Eski metin "● db_error kırmızı" idi: ic durum kodunu
               ve bir renk adini yan yana basiyor, ne anlama geldigini soylemiyordu. */}
@@ -287,6 +304,15 @@ const AuditLogTab: React.FC = () => {
         </div>
       </div>
 
+      {zincirHatasi && (
+        <LoadError
+          compact
+          title="Zincir doğrulanamadı"
+          message={zincirHatasi}
+          onRetry={verifyChain}
+          testId="zincir-hatasi"
+        />
+      )}
       {/* Chain verify result */}
       {chainResult && (
         <div
@@ -303,8 +329,6 @@ const AuditLogTab: React.FC = () => {
                 <strong>Zincir bütünlüğü doğrulandı.</strong> {chainResult.verified} kayıt kontrol
                 edildi.
               </span>
-            ) : chainResult.broken === -1 ? (
-              <span className="text-red-700">Doğrulama sırasında hata oluştu.</span>
             ) : (
               <span className="text-red-700">
                 <strong>Zincir kırık!</strong> {chainResult.verified} kayıttan {chainResult.broken}{' '}
@@ -323,6 +347,12 @@ const AuditLogTab: React.FC = () => {
                 className={`text-xs ${chainResult.ok ? 'text-green-600' : 'text-red-500'} opacity-80`}
               >
                 {chainResult.legacyCount} eski-format kayıt doğrulama kapsamı dışında (v2 öncesi).
+              </p>
+            )}
+            {(chainResult.pendingSpool ?? 0) > 0 && (
+              <p className="text-xs text-amber-700">
+                {chainResult.pendingSpool} kayıt diskte bekliyor; veritabanına yazılınca zincire
+                girecek.
               </p>
             )}
           </div>
@@ -408,7 +438,7 @@ const AuditLogTab: React.FC = () => {
           <div className="col-span-3 flex justify-end gap-2">
             <button
               onClick={exportCsv}
-              disabled={!logs.length}
+              disabled={loading || !!error || !logs.length}
               className="px-4 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors disabled:opacity-50"
             >
               CSV indir
@@ -425,12 +455,13 @@ const AuditLogTab: React.FC = () => {
 
       {loading && <LoadingLogo compact />}
       {error && (
-        <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">
-          {error}
-          <button onClick={() => load()} className="ml-3 underline">
-            Tekrar dene
-          </button>
-        </div>
+        <LoadError
+          compact
+          title="Denetim kayıtları okunamadı"
+          message={error}
+          onRetry={() => void load()}
+          testId="denetim-kaydi-hatasi"
+        />
       )}
 
       {!loading && !error && (

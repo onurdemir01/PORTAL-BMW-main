@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalystEvent } from '@/api/aiAnalystApi';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   health: vi.fn(),
@@ -16,6 +17,8 @@ const api = vi.hoisted(() => ({
   analyzeLogs: vi.fn()
 }));
 vi.mock('@/api/aiAnalystApi', () => ({ aiAnalystApi: api }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock('@/hooks/useToast', () => ({ toast }));
 vi.mock('../LogAnalysisPanel', () => ({
   default: (p: {
     initialText?: string;
@@ -63,7 +66,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
-  api.health.mockResolvedValue({ configured: true });
+  api.health.mockResolvedValue({ ok: true, configured: true });
   api.listConversations.mockResolvedValue([]);
   api.deleteConversation.mockResolvedValue(true);
   api.chat.mockResolvedValue(undefined);
@@ -74,7 +77,7 @@ afterEach(() => {
 
 describe('AiAnalystPage', () => {
   it('anahtar tanimsizsa uyari, giris ve hazir analizler kapali', async () => {
-    api.health.mockResolvedValue({ configured: false, message: 'Anahtar yok (ornek)' });
+    api.health.mockResolvedValue({ ok: true, configured: false, message: 'Anahtar yok (ornek)' });
     goster();
     expect(await screen.findByText('Anahtar yok (ornek)')).toBeTruthy();
     expect((screen.getByLabelText('AI Analist sorusu') as HTMLInputElement).disabled).toBe(true);
@@ -87,12 +90,85 @@ describe('AiAnalystPage', () => {
     ).toBe(true);
   });
 
-  it('saglik okunamazsa da kapali sayilir (varsayilan uyari metni)', async () => {
-    api.health.mockRejectedValue(new Error('ag'));
+  it('durum okunamazsa "anahtar yok" denmez, giris acik kalir; "Tekrar dene" yeniden okur', async () => {
+    api.health
+      .mockRejectedValueOnce(new Error('ag'))
+      .mockResolvedValueOnce({ ok: false, message: 'Oturum yok (ornek)' })
+      .mockResolvedValueOnce({ ok: true, configured: false });
     goster();
+    const kutu = async () => (await screen.findByTestId('ai-durum-hatasi')).textContent;
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    const giris = () => screen.getByLabelText('AI Analist sorusu') as HTMLInputElement;
+    expect(await kutu()).toMatch(/AI Analist durumu okunamadı.*ag/);
+    expect(screen.queryByText(/devre dışı/)).toBeNull();
+    expect(giris().disabled).toBe(false);
+    tekrar();
+    await waitFor(async () => expect(await kutu()).toMatch(/Oturum yok \(ornek\)/));
+    tekrar();
     expect(
       await screen.findByText('AI sağlayıcı anahtarı tanımlı değil — AI Analist devre dışı.')
     ).toBeTruthy();
+    expect(screen.queryByTestId('ai-durum-hatasi')).toBeNull();
+    expect(giris().disabled).toBe(true);
+  });
+
+  it('sohbet listesi okunamazsa sebep yazilir, eldeki liste kalir', async () => {
+    api.listConversations.mockRejectedValueOnce(new Error('Sohbet listesi alınamadı.'));
+    goster();
+    const kutu = await screen.findByTestId('ai-sohbet-hatasi');
+    expect(kutu.textContent).toMatch(/Kayıtlı sohbetler okunamadı.*Sohbet listesi alınamadı\./);
+    api.listConversations.mockResolvedValueOnce([{ id: 7, title: 'Yedi' }]);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByTitle('Kayitli sohbetler')).toBeTruthy();
+    expect(screen.queryByTestId('ai-sohbet-hatasi')).toBeNull();
+    // Sonraki tazeleme duserse eldeki sohbetler secilebilir kalir.
+    api.listConversations.mockRejectedValueOnce(new Error('ag'));
+    api.chat.mockImplementationOnce(async (_g: unknown, olay: (e: AnalystEvent) => void) =>
+      olay({ type: 'conversation', id: 7 } as AnalystEvent)
+    );
+    const soru = screen.getByLabelText('AI Analist sorusu');
+    fireEvent.change(soru, { target: { value: 'x' } });
+    fireEvent.keyDown(soru, { key: 'Enter' });
+    expect(await screen.findByTestId('ai-sohbet-hatasi')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Yedi' })).toBeTruthy();
+  });
+
+  it('silinemeyen sohbet ekranda kalir; silinirken acilan baska sohbet kapanmaz', async () => {
+    api.listConversations.mockResolvedValue([
+      { id: 7, title: 'Yedi' },
+      { id: 8, title: 'Sekiz' }
+    ]);
+    api.getConversation.mockImplementation(async (id: number) => ({
+      conversation: { id },
+      messages: [{ role: 'assistant', content: `sohbet ${id} metni` }]
+    }));
+    goster();
+    const secim = (await screen.findByTitle('Kayitli sohbetler')) as HTMLSelectElement;
+    const ac = async (id: number) => {
+      fireEvent.change(secim, { target: { value: String(id) } });
+      expect(await screen.findByText(`sohbet ${id} metni`)).toBeTruthy();
+    };
+    const sil = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sohbeti Sil' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Sil' }));
+    };
+    await ac(7);
+    api.deleteConversation.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('ag'));
+    for (const kacinci of [1, 2]) {
+      await sil();
+      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(kacinci));
+      expect(toast.error).toHaveBeenLastCalledWith('Sohbet silinemedi.');
+      expect(screen.getByText('sohbet 7 metni')).toBeTruthy();
+    }
+
+    const yolda = ertelenen<boolean>();
+    api.deleteConversation.mockReturnValueOnce(yolda.soz);
+    await sil();
+    await waitFor(() => expect(api.deleteConversation).toHaveBeenCalledTimes(3));
+    await ac(8);
+    await act(async () => yolda.coz(true));
+    expect(screen.getByText('sohbet 8 metni')).toBeTruthy();
+    expect(secim.value).toBe('8');
   });
 
   it('akan olaylar: sohbet kimligi, durum, adim + sonuc, birlesen metin, hata', async () => {
@@ -184,13 +260,57 @@ describe('AiAnalystPage', () => {
     await waitFor(() => expect(screen.queryByText('restart firtinasi')).toBeNull());
   });
 
-  it('getConversation bos donerse ekran degismez', async () => {
+  it('gec acilan sohbet, sonradan secilenin ya da yeni sohbetin yerine gecmez', async () => {
+    const sohbet = (metin: string) => ({
+      conversation: { id: 1 },
+      messages: [{ role: 'assistant', content: metin }]
+    });
+    api.listConversations.mockResolvedValue([
+      { id: 7, title: 'Yedi' },
+      { id: 8, title: 'Sekiz' }
+    ]);
+    const yolda = new Map([7, 8].map((id) => [id, ertelenen()]));
+    api.getConversation.mockImplementation((id: number) => yolda.get(id)?.soz);
+    goster();
+    const secim = (await screen.findByTitle('Kayitli sohbetler')) as HTMLSelectElement;
+    const sec = (id: string) => fireEvent.change(secim, { target: { value: id } });
+    sec('7');
+    sec('8');
+    await act(async () => yolda.get(8)?.coz(sohbet('sekizin metni')));
+    await act(async () => yolda.get(7)?.coz(sohbet('yedinin metni')));
+    expect(screen.queryByText('yedinin metni')).toBeNull();
+    expect(screen.getByText('sekizin metni')).toBeTruthy();
+    expect(secim.value).toBe('8');
+
+    // Yeni sohbete gecince yoldaki sohbet acilmaz.
+    yolda.set(7, ertelenen());
+    sec('7');
+    sec('');
+    await act(async () => yolda.get(7)?.coz(sohbet('yedinin metni')));
+    expect(screen.queryByText('yedinin metni')).toBeNull();
+
+    // Mesaj gonderilince de: soru ekranda gorunen (yeni) sohbete gider.
+    yolda.set(7, ertelenen());
+    sec('7');
+    const soru = screen.getByLabelText('AI Analist sorusu');
+    fireEvent.change(soru, { target: { value: 'yeni soru' } });
+    fireEvent.keyDown(soru, { key: 'Enter' });
+    await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(1));
+    expect(api.chat.mock.calls[0][0].conversationId ?? null).toBeNull();
+    await act(async () => yolda.get(7)?.coz(sohbet('yedinin metni')));
+    expect(screen.queryByText('yedinin metni')).toBeNull();
+    expect(screen.getByText('yeni soru')).toBeTruthy();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('getConversation bos donerse ekran degismez, sebep soylenir', async () => {
     api.listConversations.mockResolvedValue([{ id: 9, title: 'Bozuk' }]);
     api.getConversation.mockResolvedValue(null);
     goster();
     const secim = (await screen.findByTitle('Kayitli sohbetler')) as HTMLSelectElement;
     fireEvent.change(secim, { target: { value: '9' } });
     await waitFor(() => expect(api.getConversation).toHaveBeenCalledWith(9));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Sohbet açılamadı.'));
     expect(screen.queryByRole('button', { name: 'Sohbeti Sil' })).toBeNull();
   });
 

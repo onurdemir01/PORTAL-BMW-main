@@ -180,8 +180,22 @@ test('SA5 DB OKUNAMAZSA ortam degiskenine duser ve bunu SOYLER', async () => {
       const a = await m.sccAyar();
       assert.equal(a.to, 'env@x.com');
       assert.match(String(a.dbHatasi), /db yok/, 'okuma hatasi gizlendi');
+      assert.equal(m.sccGitmemeSebebi(a), null);
     } finally {
       restore();
+    }
+  });
+  await envIle(null, null, async () => {
+    for (const [okumaHatasi, sebep] of [
+      [true, /adresi okunamadı \(db yok\)$/],
+      [false, /adresi tanımlı değil/]
+    ]) {
+      const { m, restore } = yukle(null, { okumaHatasi });
+      try {
+        assert.match(m.sccGitmemeSebebi(await m.sccAyar()), sebep);
+      } finally {
+        restore();
+      }
     }
   });
 });

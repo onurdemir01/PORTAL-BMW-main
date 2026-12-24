@@ -32,6 +32,7 @@ const {
 const history = require('./history.cjs');
 const { computeDrift } = require('./drift.cjs');
 const eskiSunucu = require('./eski-sunucu.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 const REGISTRY_KEYS = Object.freeze({
   fetch: 'nginx_console_fetch',
@@ -1928,7 +1929,7 @@ function initNginxConsole(app) {
     } catch (err) {
       // Tablo yoksa ekran calismaya devam etsin ama SEBEBI soylesin: "limit yok" ile
       // "tarama hic kosmadi" ayri seylerdir.
-      const yok = /Invalid object name/i.test(err.message || '');
+      const yok = tabloYokMu(err);
       res.status(yok ? 200 : 503).json({
         ok: yok,
         tableMissing: yok,

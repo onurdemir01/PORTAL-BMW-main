@@ -1074,10 +1074,8 @@ export const denetimApi = {
       .then(safeJson)
       .then(eskiGizliKaydet('apiLocations')),
 
-  nginxApi: (scanDate?: string): Promise<NginxApiResult> =>
-    fetch(`${BASE}/nginx-api${scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : ''}`)
-      .then(safeJson)
-      .then(eskiGizliKaydet('api')),
+  nginxApi: (): Promise<NginxApiResult> =>
+    fetch(`${BASE}/nginx-api`).then(safeJson).then(eskiGizliKaydet('api')),
 
   // fresh=true: sunucu onbellegini atla (Yenile dugmesi). Varsayilan: 60 sn onbellek.
   nginxAudit: (fresh = false): Promise<NginxAuditResult> =>

@@ -24,6 +24,7 @@ const { summarizeAudit, readLatestAuditDate } = require('./nginx-audit.cjs');
 const { scanStamp } = require('./scan-stamp.cjs');
 
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { tabloYoksaBos } = require('../util/tablo-yok.cjs');
 
 function initDenetim(app) {
   const { requireAuth } = require('../auth/index.cjs');
@@ -174,18 +175,19 @@ function initDenetim(app) {
       .then((r) => r.recordset || [])
       .catch(() => []);
 
-    // Kabul edilen degerler (nginx_audit_allowed_values, Portal DB); tablo yoksa bos.
+    // Kabul edilen degerler (nginx_audit_allowed_values, Portal DB); tablo yoksa bos. Okunamayan kural
+    // "kural yok" sayilmaz: istisnali sunucu hatali listelenir, sonuc da saatlerce onbellekte kalirdi.
     const allowedQ = require('../db/index.cjs')
       .query(`SELECT id, directive, value, note FROM nginx_audit_allowed_values`)
       .then((r) => r.rows || [])
-      .catch(() => []);
+      .catch(tabloYoksaBos);
     // Istisnalar Portal DB'sinde (nginx_audit_exceptions); tablo yoksa bos.
     const excQ = require('../db/index.cjs')
       .query(
         `SELECT host, note, created_by, created_at, updated_by, updated_at FROM nginx_audit_exceptions`
       )
       .then((r) => r.rows || [])
-      .catch(() => []);
+      .catch(tabloYoksaBos);
     const [hosts, servers, locations, upstreams, settings, files, inventory, exceptions, allowed] =
       await Promise.all([
         q(`SELECT host, status, status_msg, files, server_blocks, locations,

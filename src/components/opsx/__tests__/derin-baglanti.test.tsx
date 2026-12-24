@@ -63,7 +63,7 @@ beforeEach(() => {
 
 describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
   it('DB1 JBoss tek tam eşleşme: JBoss Sürümü adımına gelinir, URL temizlenir', async () => {
-    m.searchApps.mockResolvedValue({ apps: ['FOO-APP'], fallbackMode: false });
+    m.searchApps.mockResolvedValue({ ok: true, apps: ['FOO-APP'], fallbackMode: false });
     ac('/opsx?platform=jboss&app=foo-app');
     expect(await screen.findByText('JBoss Sürümü')).toBeTruthy();
     expect(m.searchApps).toHaveBeenCalledWith('foo-app');
@@ -75,7 +75,7 @@ describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
   });
 
   it('DB2 JBoss taban ad + -D/-T varyantları: otomatik seçim yok, arama dolu, not görünür', async () => {
-    m.searchApps.mockResolvedValue({ apps: ['FOO-D', 'FOO-T'], fallbackMode: false });
+    m.searchApps.mockResolvedValue({ ok: true, apps: ['FOO-D', 'FOO-T'], fallbackMode: false });
     ac('/opsx?platform=jboss&app=FOO');
     expect(await screen.findByTestId('opsx-app-ondolum-notu')).toBeTruthy();
     expect(screen.getByText('Uygulama Seçimi')).toBeTruthy();
@@ -89,7 +89,7 @@ describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
   });
 
   it('DB3 otomatik seçimden sonra Geri: uygulama listesinde kalınır (tekrar ileri itilmez)', async () => {
-    m.searchApps.mockResolvedValue({ apps: ['FOO-APP'], fallbackMode: false });
+    m.searchApps.mockResolvedValue({ ok: true, apps: ['FOO-APP'], fallbackMode: false });
     ac('/opsx?platform=jboss&app=FOO-APP');
     expect(await screen.findByText('JBoss Sürümü')).toBeTruthy();
     fireEvent.click(screen.getByTitle('Önceki adıma dön'));

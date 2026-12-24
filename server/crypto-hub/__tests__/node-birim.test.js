@@ -408,6 +408,26 @@ test('N3b ekran gruplari: rozetler, engel sirasi, BTC/LTC ortak bekleyen; aday a
   assert.doesNotMatch(JSON.stringify(g), /katalog/i);
 });
 
+test('N3e okuma engelleri: ekrandaki sebep, talep ucunun reddettigi sebeple aynidir', () => {
+  const acik = { nodeAcik: true, talepYetkisi: true, bekleyenler: new Map() };
+  const izinsiz = H.satirlar().filter(
+    (l) => !(l.startsWith('NODEALLOW\t') && l.includes(`\t${H.G_EVM}\t`))
+  );
+  for (const [parsed, ad, kod] of [
+    [NODE.parseNodeLines(izinsiz), 'aileYok', 'node_izin_yok'],
+    [okuma({ kaynak: 'belirsiz' }).parsed, 'olculemedi', 'node_olculemedi'],
+    [okuma({ kaynak: 'secretRef' }).parsed, 'referans', 'node_referans'],
+    [okuma({ gitops: { adapter: 'evet' } }).parsed, 'gitops', 'node_gitops'],
+    [okuma({ stdin: 'yok', patch: 'yok' }).parsed, 'aracYok', 'node_arac_yok']
+  ]) {
+    const evm = NODE.gruplariKur(parsed, acik).find((x) => x.id === H.G_EVM);
+    assert.equal(evm.engel, NODE.METIN[ad], ad);
+    assert.equal(evm.degistirilebilir, false, ad);
+    const plan = NODE.grupPlaniKur({ parsed, at: Date.now() }, H.G_EVM, H.YENI_GOVDE[H.G_EVM]);
+    assert.equal(plan.blocked, kod);
+  }
+});
+
 test('N4 nodeExtraVars: sozlesme 1.1 anahtar kumesi birebir; yeni_b64 yer tutucu; node id yok', () => {
   const p = NODE.grupPlaniKur(okuma(), H.G_DOT, H.YENI_GOVDE[H.G_DOT]);
   const ev = NODE.nodeExtraVars({

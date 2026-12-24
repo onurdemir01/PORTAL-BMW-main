@@ -6,7 +6,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { dnsIpOzeti, ipOf } = require('../dns-ip.cjs');
+const { dnsIpOzeti, dnsIpHesapla, ipOf } = require('../dns-ip.cjs');
 
 const REC = {
   dnsReuse: false,
@@ -136,4 +136,78 @@ test("DI6 sertifika envanteri de paylasim kaniti: ayni IP'de baska server_name v
     taranan
   });
   assert.equal(o.vhostIp.find((x) => x.ip === '10.2.2.7').durum, 'iade_edilmez');
+});
+
+const durumlar = (liste, ad) => Object.fromEntries(liste.map((x) => [x[ad], x.durum]));
+const DNS1 = 'recon.fw.sirket.invalid';
+const DNS2 = 'recon2.fw.sirket.invalid';
+const [VIP1, VIP2] = [DNS1, DNS2].map((ad) => COZ[ad].ips[0]);
+const [IP1, IP2] = [VHOST[0], VHOST[2]].map((v) => ipOf(v.listen));
+
+test('DI7 web sunucusu taranmamis DNS "silinecek", ona cozulen VIP "iade" DEGIL: paylasim olculemedi', () => {
+  const o = dnsIpOzeti(REC, {
+    vhostRows: VHOST.filter((v) => v.host !== 'ORNGXP10'),
+    cozum: COZ,
+    taranan: new Set(['ORNGXP11', 'ORNGXP12'])
+  });
+  assert.deepEqual(durumlar(o.dns, 'ad'), { [DNS1]: 'olculemedi', [DNS2]: 'silinecek' });
+  assert.deepEqual(durumlar(o.vip, 'ip'), { [VIP1]: 'olculemedi', [VIP2]: 'iade' });
+  assert.match(o.vip[0].sebep, /paylaşımı ölçülemedi: recon\.fw\.sirket\.invalid/);
+  assert.equal(o.vip[1].sebep, null);
+  // Ayni ad iki web sunucusunda: birinin taranmis olmasi yetmez.
+  const iki = structuredClone(REC);
+  iki.targets[0].web.push({ host: 'ORNGXP12', serverName: 'recon.fw.sirket.invalid', port: '443' });
+  const yari = dnsIpOzeti(iki, { vhostRows: [], cozum: COZ, taranan: new Set(['ORNGXP12']) });
+  assert.equal(durumlar(yari.dns, 'ad')[DNS1], 'olculemedi');
+  // "DNS / LB kullanilmaya devam edecek" secimi olcumden bagimsizdir.
+  const kalan = dnsIpOzeti(
+    { ...REC, dnsReuse: true, lbReuse: true },
+    { vhostRows: [], cozum: COZ }
+  );
+  assert.ok([...kalan.dns, ...kalan.vip].every((x) => x.durum === 'kalacak'));
+});
+
+test('DI8 sertifika envanteri okunamadiysa (null) web sunucusu IPsi iade edilmez; bos liste okunmustur', () => {
+  const iade = (certRows) =>
+    durumlar(dnsIpOzeti(REC, { vhostRows: VHOST, certRows, cozum: COZ, taranan }).vhostIp, 'ip');
+  assert.deepEqual(iade([]), { [IP1]: 'iade', [IP2]: 'iade_edilmez' });
+  assert.deepEqual(iade(null), { [IP1]: 'olculemedi', [IP2]: 'iade_edilmez' });
+});
+
+test('DI9 dnsIpHesapla: okunamayan kaynak yanitta soylenir, silinecek / iade uretmez; tablo yoksa sertifika bostur', async (t) => {
+  t.mock.method(require('node:dns').promises, 'lookup', async (ad) =>
+    (COZ[ad]?.ips || []).map((address) => ({ address, family: 4 }))
+  );
+  const hesapla = (dusen) =>
+    dnsIpHesapla(REC, {
+      db: {
+        query: async (s) => {
+          for (const [tablo, metin] of Object.entries(dusen)) {
+            if (s.includes(tablo)) {
+              throw new Error(metin);
+            }
+          }
+          return { recordset: s.includes('Server_Hub_Vhosts') ? VHOST : [] };
+        }
+      }
+    });
+  const saglam = await hesapla({});
+  assert.deepEqual([saglam.hubHata, saglam.certHata, saglam.taranmayan], [null, null, []]);
+  assert.equal(durumlar(saglam.dns, 'ad')[DNS1], 'silinecek');
+
+  const hubsuz = await hesapla({ Server_Hub_Vhosts: 'zaman asimi' });
+  assert.equal(hubsuz.hubHata, 'zaman asimi');
+  for (const x of [...hubsuz.dns, ...hubsuz.vip, ...hubsuz.vhostIp]) {
+    assert.equal(x.durum, 'olculemedi', JSON.stringify(x));
+  }
+  assert.ok(hubsuz.dns.length > 0 && hubsuz.vip.length > 0);
+
+  const sertsiz = await hesapla({ BMW_Certificates_Inventory: 'zaman asimi' });
+  assert.equal(sertsiz.certHata, 'zaman asimi');
+  assert.equal(durumlar(sertsiz.vhostIp, 'ip')[IP1], 'olculemedi');
+  assert.equal(durumlar(sertsiz.dns, 'ad')[DNS1], 'silinecek');
+
+  const tablosuz = await hesapla({ BMW_Certificates_Inventory: "Invalid object name 'x'." });
+  assert.equal(tablosuz.certHata, null);
+  assert.equal(durumlar(tablosuz.vhostIp, 'ip')[IP1], 'iade');
 });

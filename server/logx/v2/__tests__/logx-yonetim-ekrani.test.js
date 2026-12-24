@@ -221,3 +221,40 @@ test('Y4 altyapi: eksik kimlik alanlari; bastion yedegi EKSIK sayilmaz', async (
   assert.deepEqual(c2.eksik, ['api_url', 'vault anahtarı']);
   assert.equal(r.body.clusters.find((c) => c.cluster === 'c3').active, false);
 });
+
+test('Y5 okunamayan katalog bos liste gibi donmez; tablo hic yoksa liste bostur', async () => {
+  const asil = { c: adminData.listClusterIndex, s: adminData.listEnvSuffixMap };
+  const dusen = (metin) => async () => {
+    throw new Error(metin);
+  };
+  try {
+    adminData.listClusterIndex = dusen('zaman asimi');
+    for (const yol of ['/manage/infra', '/manage/env-labels']) {
+      const r = await al(yol, admin);
+      assert.deepEqual([r.status, r.body.ok, r.body.message], [500, false, 'zaman asimi'], yol);
+    }
+    adminData.listClusterIndex = asil.c;
+    adminData.listEnvSuffixMap = dusen('zaman asimi');
+    assert.equal((await al('/manage/env-labels', admin)).status, 500);
+    adminData.listClusterIndex = dusen("Invalid object name 'logx_v2_clusters'.");
+    assert.deepEqual((await al('/manage/infra', admin)).body.clusters, []);
+  } finally {
+    adminData.listClusterIndex = asil.c;
+    adminData.listEnvSuffixMap = asil.s;
+  }
+});
+
+test('Y6 kaynak sahipleri okunamazsa kaynaklar "sahipsiz" listelenmez', async () => {
+  const owners = require('../owners.cjs');
+  const asil = owners.listAllOwners;
+  owners.listAllOwners = async () => {
+    throw new Error('zaman asimi');
+  };
+  try {
+    const r = await al('/manage/resources', admin);
+    assert.deepEqual([r.status, r.body.resources], [500, undefined]);
+  } finally {
+    owners.listAllOwners = asil;
+  }
+  assert.equal((await al('/manage/resources', admin)).status, 200);
+});

@@ -292,6 +292,17 @@ export const elementsApi = {
 
 // ── Role Overrides ────────────────────────────────────────────────────────────
 
+/** Rol degisiminin acik oturumlara etkisi: sonlandirilan sayi ya da sonlandirilamadigi (DB). */
+export interface RolSonucu {
+  sessionsRevoked: number;
+  sessionsRevokeFailed: boolean;
+}
+
+const rolSonucu = (d: Partial<RolSonucu>): RolSonucu => ({
+  sessionsRevoked: d.sessionsRevoked || 0,
+  sessionsRevokeFailed: d.sessionsRevokeFailed === true
+});
+
 export const roleApi = {
   async list(): Promise<Record<string, string>> {
     const res = await fetch('/api/roles');
@@ -300,12 +311,7 @@ export const roleApi = {
     return d.roles ?? {};
   },
 
-  // sessionsRevoked: bu degisiklik sonrasi zorla sonlandirilan aktif oturum sayisi.
-  async set(
-    username: string,
-    role: 'Admin' | 'User',
-    description?: string
-  ): Promise<{ sessionsRevoked: number }> {
+  async set(username: string, role: 'Admin' | 'User', description?: string): Promise<RolSonucu> {
     const res = await fetch(`/api/roles/${encodeURIComponent(username)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -315,18 +321,16 @@ export const roleApi = {
       const d = await safeJson(res).catch(() => ({}));
       throw new Error(hataMetni(d, res));
     }
-    const d: { sessionsRevoked?: number } = await safeJson(res);
-    return { sessionsRevoked: d.sessionsRevoked || 0 };
+    return rolSonucu(await safeJson(res));
   },
 
-  async remove(username: string): Promise<{ sessionsRevoked: number }> {
+  async remove(username: string): Promise<RolSonucu> {
     const res = await fetch(`/api/roles/${encodeURIComponent(username)}`, { method: 'DELETE' });
     if (!res.ok) {
       const d = await safeJson(res).catch(() => ({}));
       throw new Error(hataMetni(d, res));
     }
-    const d: { sessionsRevoked?: number } = await safeJson(res);
-    return { sessionsRevoked: d.sessionsRevoked || 0 };
+    return rolSonucu(await safeJson(res));
   }
 };
 

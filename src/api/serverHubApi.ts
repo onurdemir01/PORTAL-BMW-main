@@ -446,6 +446,8 @@ export interface ShOverview {
   rollback?: ShRollback;
   /** C3: sys.columns okunamadi - tum eylemler kapali, sonuc onbellekte degil. */
   schemaUnknown?: boolean;
+  /** Okunamayan istege bagli tablolar: onlara dayanan sayi ve bulgular eksiktir (0 degil). */
+  okunamayanKaynak?: string[];
   /** Admin'in degistirdigi bulgu seviyesi sayisi; okunamadi = varsayilanlar uygulandi. */
   ayar?: { okunamadi: boolean; seviyeDegisen: number } | null;
 }
@@ -488,6 +490,7 @@ export interface ShFindingsResult {
   findings: ShFindingRow[];
   staleFleet?: ShStaleFleet;
   schemaUnknown?: boolean;
+  okunamayanKaynak?: string[];
   /** Elle kontrol kayitlari: okunamadiysa isaretler UYGULANMADI (okunamadi != yok). */
   elleKontrol?: { okunamadi: boolean; sayi: number } | null;
   /** Son tam taramada gorulmeyen sunucular - bulgulara girmez, ayri gosterilir (2026-10-08). */

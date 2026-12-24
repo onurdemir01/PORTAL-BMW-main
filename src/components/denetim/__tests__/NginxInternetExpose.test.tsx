@@ -221,10 +221,23 @@ describe('NginxInternetExpose', () => {
     await waitFor(() => expect(expose.apis.mock.calls).toHaveLength(n + 1));
   });
 
-  it('yonetici: AWX sunucu listesi alinamadi', async () => {
+  it('yonetici: AWX sunucu listesi okunamazsa sebep yazilir, kayitli sunucu secili gorunur; tekrar denenir', async () => {
     kim.role = 'Admin';
-    ansible.servers.mockRejectedValueOnce(new Error('x'));
+    expose.apis.mockResolvedValue(
+      veri({ config: { awxServerId: 1, templateId: 412, targetHost: '' } })
+    );
+    ansible.servers.mockRejectedValueOnce(new Error('ag koptu'));
     render(<NginxInternetExpose />);
-    expect(await screen.findByText('AWX sunucu listesi alınamadı.')).toBeTruthy();
+    const kutu = await screen.findByTestId('nginx-expose-sunucu-hatasi');
+    expect(kutu.textContent).toContain('AWX sunucuları okunamadı');
+    expect(kutu.textContent).toContain('ag koptu');
+    const secici = screen.getByRole('combobox') as HTMLSelectElement;
+    expect(secici.value).toBe('1');
+    expect(secici.selectedOptions[0].textContent).toBe('#1');
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('AWX yedek (yapılandırılmamış)')).toBeTruthy();
+    expect(screen.queryByTestId('nginx-expose-sunucu-hatasi')).toBeNull();
+    expect(secici.value).toBe('1');
+    expect(screen.queryByText('#1')).toBeNull();
   });
 });

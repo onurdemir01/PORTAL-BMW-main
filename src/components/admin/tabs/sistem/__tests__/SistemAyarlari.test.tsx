@@ -446,6 +446,9 @@ describe('Admin > Sistem', () => {
     expect((kutu as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText('Zorunlu ayarların hepsi tanımlı')).toBeNull();
     expect(screen.getAllByText('Değerler okunamadı')).toHaveLength(4);
+    // Grup karti da "0/N tanimli" demez: kaci tanimli bilinmiyor.
+    expect(screen.queryByText(/^\d+\/\d+ tanımlı$/)).toBeNull();
+    expect(screen.getAllByText(/^\d+ ayar$/).length).toBeGreaterThan(5);
   });
 
   // ── Denetim duzeltmeleri (2026-10-15) ────────────────────────────────────────────────────

@@ -119,15 +119,16 @@ const FLOW_KEY_ENV = Object.freeze({
 // yasandi. Burada o sinif GENISLEME uretemez: her iki kaynak da YALNIZ admin tarafindan
 // yazilabiliyor ve DEGER YOKSA islem REDDEDILIR. Yani bayat/bos bir satir kapiyi en kotu
 // halde DAHA SIKI yapar, hicbir durumda gevsetmez.
+/** @returns {Promise<{ayar: object|null, hata: Error|null}>} `hata` doluysa kayit OKUNAMADI ("yok" degil). */
 async function smartYapilandirma(plat) {
   try {
     const cfg = await require('./config.cjs').getConfig();
-    return cfg.smart?.[plat] || null;
+    return { ayar: cfg.smart?.[plat] || null, hata: null };
   } catch (e) {
     // DB okunamadiysa ortam degiskenlerine dusulur. Burada REDDETMEK de bir secenekti ama
     // gereksiz katiydi: env degeri varsa onay akisi ZATEN kurulu demektir.
     console.warn('[OpsX] Smart yapilandirmasi okunamadi, ortam degiskenine dusuluyor:', e.message);
-    return null;
+    return { ayar: null, hata: e };
   }
 }
 
@@ -145,8 +146,8 @@ async function smartOnayiEtkinMi(platform) {
   if (!FLOW_KEY_ENV[plat]) {
     return true;
   }
-  const blob = await smartYapilandirma(plat);
-  return blob?.enabled !== false;
+  const { ayar } = await smartYapilandirma(plat);
+  return ayar?.enabled !== false;
 }
 
 /**
@@ -155,6 +156,7 @@ async function smartOnayiEtkinMi(platform) {
  * FAIL-CLOSED: flow key girilmemisse `null` DONER ve cagiran istegi REDDEDER. "Onay
  * yapilandirilmamis" durumu, islemi onaysiz calistirmak icin bir gerekce DEGILDIR -
  * Self Servis tarafinda da ayni: flow key yoksa `smart_flow_key_missing` ile durur.
+ * Kayit OKUNAMADIYSA ve ortam degiskeni de bossa firlatir (503).
  *
  * @param {'legacy'|'was'|'openshift'} platform
  * @returns {Promise<{flowKey:string, metadataFields:string, integrationKey:string}|null>}
@@ -166,10 +168,14 @@ async function smartApprovalFor(platform) {
     return null;
   }
 
-  const blob = await smartYapilandirma(plat);
+  const { ayar: blob, hata } = await smartYapilandirma(plat);
 
   const flowKey = String(blob?.flowKey || '').trim() || String(process.env[envAdi] || '').trim();
   if (!flowKey) {
+    // Okunamayan kayit "tanimlanmamis" diye anlatilmaz: islem yine durur, sebebi dogru soylenir.
+    if (hata) {
+      throw Object.assign(new Error(SMART_OKUNAMADI), { status: 503, cause: hata });
+    }
     return null;
   }
 
@@ -183,6 +189,9 @@ async function smartApprovalFor(platform) {
       String(process.env.OPSX_SMART_INTEGRATION_KEY || '').trim()
   };
 }
+
+const SMART_OKUNAMADI =
+  'OpsX Smart onayı ayarı okunamadı; production işlem başlatılmadı. Lütfen tekrar deneyin.';
 
 /** Flow key eksikken dondurulecek hata govdesi - NE YAPILACAGINI soyler. */
 function flowKeyEksikYaniti(platform) {
@@ -283,7 +292,16 @@ async function opsxProductionKapisi({
     return { proceed: true };
   }
 
-  const smartApproval = await smartApprovalFor(platform);
+  let smartApproval;
+  try {
+    smartApproval = await smartApprovalFor(platform);
+  } catch (e) {
+    return {
+      proceed: false,
+      status: e.status || 503,
+      body: { ok: false, blocked: 'opsx_prod_approval_unread', reason: sebep, message: e.message }
+    };
+  }
   if (!smartApproval) {
     const y = flowKeyEksikYaniti(platform);
     return { proceed: false, status: y.status, body: { ...y.body, reason: sebep } };

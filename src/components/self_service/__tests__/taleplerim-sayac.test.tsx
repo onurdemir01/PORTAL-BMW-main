@@ -9,8 +9,12 @@
 //   TS2 son tarihi olmayan bekleyen talep: sayac gecen sureyi gosterir, ust bilgi "Süre sınırı yok"
 //   TS3 (2026-10-15 denetim) daralt / genislet: kartlar yenileme yaniti gelmeden saklanmis yanitla
 //       kurulur; kalan sure yine gercek kalan, taze yanit gelince de kaymaz
+//   TS5 okunamayan talep ayrintisi bos kalmaz: sebep + "Tekrar dene"; hata baska talebe tasinmaz
+//   TS6 okunamayan is ciktisi: ayni; gec biten okuma, sonra acilan talebin gostergesini kapatmaz
+//   TS7 canli takip (3 sn) ciktiyi okuyunca okuma hatasi kalkar
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, fireEvent, act } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   smartTicketsMine: vi.fn(),
@@ -170,5 +174,128 @@ describe('Taleplerim zaman asimi sayaci', () => {
       yanitla({ ok: true, serverNow: '2026-10-15T08:20:33.000Z', tickets: [bekleyen] });
     });
     expect(metin()).toBe('Kalan 09:27');
+  });
+});
+
+describe('Taleplerim ayrintisi ve is ciktisi', () => {
+  const ayrinti = (ek: Record<string, unknown> = {}) => ({
+    ok: true,
+    templateName: 'JBoss restart',
+    extraVars: { hedef: 'web-01' },
+    awxServerId: 3,
+    ...ek
+  });
+  const ac = async (...adlar: string[]) => {
+    api.smartTicketsMine.mockResolvedValue({
+      ok: true,
+      serverNow: SUNUCU,
+      tickets: adlar.map((templateName, i) =>
+        talep({ id: i + 1, status: 'LAUNCHED', templateName, jobId: 50 + i })
+      )
+    });
+    render(<RequestsSidePanel />);
+    await screen.findByText(adlar[0]);
+  };
+  const tikla = (ad: string) => fireEvent.click(screen.getByText(ad));
+  const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+
+  it('TS5 okunamayan ayrinti sebebiyle gorunur; tekrar denenir, baska talebe tasinmaz', async () => {
+    api.smartTicketDetail
+      .mockResolvedValueOnce({ ok: false, message: 'Kayıt okunamadı (örnek).' })
+      .mockResolvedValue(ayrinti());
+    await ac('JBoss restart', 'Log temizle');
+    tikla('JBoss restart');
+    const kutu = await screen.findByTestId('talep-detay-hatasi');
+    expect(kutu.textContent).toMatch(/Kayıt okunamadı \(örnek\)\./);
+    tikla('Log temizle');
+    expect(await screen.findByText(/web-01/)).toBeTruthy();
+    expect(screen.queryByTestId('talep-detay-hatasi')).toBeNull();
+
+    api.smartTicketDetail.mockReset().mockRejectedValueOnce(new Error('ağ yok'));
+    tikla('JBoss restart');
+    expect((await screen.findByTestId('talep-detay-hatasi')).textContent).toMatch(/ağ yok/);
+    api.smartTicketDetail.mockResolvedValueOnce(ayrinti());
+    tekrar();
+    expect(await screen.findByText(/web-01/)).toBeTruthy();
+    expect(screen.queryByTestId('talep-detay-hatasi')).toBeNull();
+  });
+
+  it('TS5b once acilan talebin gec gelen hatasi, acik olanin sebebini ve gostergesini silmez', async () => {
+    const [ilk, ikinci] = [ertelenen(), ertelenen()];
+    api.smartTicketDetail.mockReturnValueOnce(ilk.soz).mockReturnValueOnce(ikinci.soz);
+    await ac('JBoss restart', 'Log temizle');
+    tikla('JBoss restart');
+    tikla('Log temizle');
+    await act(async () => ikinci.coz({ ok: false, message: 'Yetkiniz yok.' }));
+    await act(async () => ilk.dusur(new Error('ilk talebin hatasi')));
+    expect(screen.getByTestId('talep-detay-hatasi').textContent).toMatch(/Yetkiniz yok\./);
+  });
+
+  it('TS6 okunamayan is ciktisi sebebiyle gorunur; gec biten okuma baskasinin yerine gecmez', async () => {
+    api.smartTicketDetail.mockResolvedValue(ayrinti());
+    const ilk = ertelenen();
+    const ikinci = ertelenen();
+    api.ssJobStatus.mockImplementation((_s: number, is: number) =>
+      is === 50 ? ilk.soz : ikinci.soz
+    );
+    await ac('JBoss restart', 'Log temizle');
+    const ciktiAc = async (ad: string) => {
+      tikla(ad);
+      fireEvent.click(await screen.findByRole('button', { name: 'Job Çıktısını Gör' }));
+    };
+    await ciktiAc('JBoss restart');
+    fireEvent.click(screen.getByRole('button', { name: 'Kapat' }));
+    await ciktiAc('Log temizle');
+    // Ilk talebin gec gelen hatasi ikinci talebin penceresine yazilmaz, gostergesini kapatmaz.
+    await act(async () => ilk.dusur(new Error('ilk isin hatasi')));
+    expect(screen.queryByText('ilk isin hatasi')).toBeNull();
+    expect(document.querySelectorAll('.animate-spin').length).toBeGreaterThan(0);
+    await act(async () => ikinci.coz({ ok: false, message: 'AWX yanıt vermedi.' }));
+    const kutu = await screen.findByTestId('job-ciktisi-hatasi');
+    expect(kutu.textContent).toMatch(/Job çıktısı okunamadı.*AWX yanıt vermedi\./);
+    // Yeniden okunurken onceki sebep degil gosterge cizilir.
+    const yeniden = ertelenen();
+    api.ssJobStatus.mockReturnValueOnce(yeniden.soz);
+    tekrar();
+    expect(screen.queryByTestId('job-ciktisi-hatasi')).toBeNull();
+    expect(document.querySelectorAll('.animate-spin').length).toBeGreaterThan(0);
+    await act(async () => yeniden.coz({ ok: true, status: 'successful', output: 'PLAY RECAP' }));
+    expect(screen.getAllByText(/PLAY RECAP/).length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.animate-spin')).toHaveLength(0);
+    expect(api.ssJobStatus).toHaveBeenLastCalledWith(3, 51);
+  });
+
+  it('TS6b onceki isin gec gelen hatasi, acik pencerenin sebebini silmez', async () => {
+    api.smartTicketDetail.mockResolvedValue(ayrinti());
+    const ilk = ertelenen();
+    api.ssJobStatus
+      .mockReturnValueOnce(ilk.soz)
+      .mockResolvedValue({ ok: false, message: 'AWX yanıt vermedi.' });
+    await ac('JBoss restart', 'Log temizle');
+    tikla('JBoss restart');
+    fireEvent.click(await screen.findByRole('button', { name: 'Job Çıktısını Gör' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kapat' }));
+    tikla('Log temizle');
+    fireEvent.click(await screen.findByRole('button', { name: 'Job Çıktısını Gör' }));
+    expect(await screen.findByTestId('job-ciktisi-hatasi')).toBeTruthy();
+    await act(async () => ilk.dusur(new Error('ilk isin hatasi')));
+    expect(screen.getByTestId('job-ciktisi-hatasi').textContent).toMatch(/AWX yanıt vermedi\./);
+  });
+
+  it('TS7 canli takip ciktiyi okuyunca onceki okuma hatasi kalkar', async () => {
+    const araliklar = vi.spyOn(window, 'setInterval');
+    api.smartTicketDetail.mockResolvedValue(ayrinti());
+    api.ssJobStatus
+      .mockResolvedValueOnce({ ok: false, message: 'AWX yanıt vermedi.' })
+      .mockResolvedValue({ ok: true, status: 'running', output: 'TASK [kur]' });
+    await ac('JBoss restart');
+    tikla('JBoss restart');
+    fireEvent.click(await screen.findByRole('button', { name: 'Job Çıktısını Gör' }));
+    expect(await screen.findByTestId('job-ciktisi-hatasi')).toBeTruthy();
+    const yokla = araliklar.mock.calls.filter((c) => c[1] === 3000).at(-1)?.[0] as () => unknown;
+    araliklar.mockRestore();
+    await act(async () => yokla());
+    expect(screen.getAllByText(/TASK \[kur\]/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('job-ciktisi-hatasi')).toBeNull();
   });
 });

@@ -930,6 +930,11 @@ test('N13 PS8 baska kiracinin NODESUM satiri talebi kapatamaz; gecmis okunamazsa
       r.body.gruplar.every((g) => g.degistirilebilir === false),
       'gecmis okunamazken grup degistirilebilir'
     );
+    // Sebep dogru yazilir: yetkisi olan kullaniciya "yetkiniz yok" denmez.
+    assert.equal(r.body.yetki.talep, true);
+    for (const g of r.body.gruplar) {
+      assert.match(g.engel, /^Açık talepler okunamadı/);
+    }
   }));
 
 test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING bilet yerelde iptal; sinir icinde acik', () =>
@@ -1319,4 +1324,18 @@ test('N10p prod salt goruntuleme: yalniz okuma; talep, /ops, /overview ve test o
     // Motor okunamazsa prod okumasi KAPALI (fail-closed).
     r = await h.istek('GET', `/nodes?tenant=${P}`, { ...K.prodcu, motorBozuk: true });
     assert.equal(r.status, 403);
+  }));
+
+test('N20 /overview: bilesenler okunamazsa 503; "tarama tablosu yok" yalniz tablo gercekten yoksa', () =>
+  ile(async (h) => {
+    const oku = () => h.istek('GET', `/overview?tenant=${T}&fresh=1`, K.admin);
+    h.d.componentsHata = 'zaman asimi';
+    let r = await oku();
+    assert.deepEqual([r.status, r.body.ok, r.body.message], [503, false, 'zaman asimi']);
+    h.d.componentsHata = "Invalid object name 'dbo.Crypto_Hub_Components'.";
+    r = await oku();
+    assert.deepEqual([r.status, r.body.tableMissing], [200, true]);
+    h.d.componentsHata = null;
+    r = await oku();
+    assert.deepEqual([r.status, r.body.tableMissing === true], [200, false]);
   }));

@@ -3,6 +3,7 @@
 //   TG1 kapali tablo: /data /distinct /columns ve gecmis uclari 403 (harf farkiyla da), listelerde yok; Admin'e acik
 //   TG2 gizli kolon: yanitta yok; onunla suzme, siralama, arama ve secenek listesi de yok
 //   TG3 gecmis satirlarinda gizli kolon yok; anahtar gizli kolondan kuruluysa anahtar da yok
+//   TG4 kural okunamazsa hicbir uc veri vermez (503); rol anahtari okunamayan listenin uzerine yazmaz
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -17,9 +18,20 @@ function sahte(rel, exports) {
 }
 
 const sorgular = [];
+let dusen = null;
+const yazilan = [];
 const SATIR = { hostname: 'ORNSRV01', ip: '192.0.2.7', env: 'TEST' };
 async function mssqlSorgu(q) {
   const s = String(q).replace(/\s+/g, ' ');
+  if (dusen?.test(s)) {
+    throw new Error('baglanti koptu');
+  }
+  if (/BEGIN TRAN|DELETE FROM|INSERT INTO/.test(s)) {
+    yazilan.push(s);
+  }
+  if (s.includes('SELECT table_name FROM inventory_table_visibility WHERE id')) {
+    return { recordset: [{ table_name: 'MWAppsInventory' }] };
+  }
   if (s.includes('INFORMATION_SCHEMA.TABLES')) {
     return { recordset: [{ TABLE_NAME: 'Inventory' }, { TABLE_NAME: 'MWAppsInventory' }] };
   }
@@ -103,6 +115,7 @@ let srv;
 let base;
 before(async () => {
   const app = express();
+  app.use(express.json());
   require('../index.cjs').initInventory(app);
   await new Promise((r) => {
     srv = app.listen(0, '127.0.0.1', r);
@@ -112,7 +125,10 @@ before(async () => {
 after(() => srv.close());
 beforeEach(() => {
   sorgular.length = 0;
+  yazilan.length = 0;
+  dusen = null;
   anahtar = ['hostname'];
+  require('../index.cjs')._resetVisibleTablesTestState();
 });
 
 async function al(yol, rol = 'User') {
@@ -181,4 +197,51 @@ test('TG3 gecmis satirlari gizli kolonu tasimaz', async () => {
   assert.match((await al(at, 'Admin')).metin, /192\.0\.2\.7/);
   anahtar = ['ip'];
   assert.equal(json(await al(at)).rows[0].key, '#1');
+});
+
+test('TG4 kural okunamazsa veri verilmez, kayitli liste ezilmez', async () => {
+  const eskiWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const uclar = ['/data/Inventory', '/distinct/Inventory/env', '/columns/Inventory'];
+    const TABLO = /can_view = 1|WHERE is_active = 0|inventory_table_user_override/;
+    // Gizli kolon listesi 60 sn saklanir: kimlik sorgusu dususu onu hic kullandirmaz.
+    const KOLON = /SELECT id FROM inventory_table_visibility/;
+    for (const [desen, yollar] of [
+      [TABLO, [...uclar, ...GECMIS('Inventory'), '/tables', '/table-aliases', '/history/tables']],
+      [KOLON, [...uclar, ...GECMIS('Inventory').slice(0, 2)]]
+    ]) {
+      dusen = desen;
+      for (const yol of yollar) {
+        const r = await al(yol);
+        assert.equal(r.status, 503, `${yol}: ${r.metin}`);
+        assert.equal(json(r).ok, false);
+        assert.match(r.metin, /görünürlük kuralları okunamadı/, yol);
+        assert.doesNotMatch(r.metin, /ORNSRV01|192\.0\.2\.7/, yol);
+      }
+    }
+    assert.equal(sorgular.length, 0, 'kural okunmadan tabloya sorgu atilmis');
+
+    // Okunamayan takma ad listesi de "hic takma ad yok" degildir.
+    dusen = /FROM inventory_table_aliases/;
+    assert.equal((await al('/table-aliases')).status, 503);
+
+    dusen = /can_view = 1/;
+    const degistir = () =>
+      fetch(`${base}/table-visibility/2/role`, {
+        method: 'PUT',
+        headers: { 'x-rol': 'Admin', 'content-type': 'application/json' },
+        body: JSON.stringify({ role: 'User', visible: true })
+      });
+    const red = await degistir();
+    const redMetni = await red.text();
+    assert.equal(red.status, 503, redMetni);
+    assert.match(redMetni, /okunamadı/);
+    assert.deepEqual(yazilan, [], 'okunamayan listenin uzerine yazildi');
+    dusen = null;
+    assert.equal((await degistir()).status, 200);
+    assert.equal(yazilan.length, 1);
+  } finally {
+    console.warn = eskiWarn;
+  }
 });

@@ -20,6 +20,23 @@ function oturumIptaliDenetimi(req, target, count, sebep) {
   }
 }
 
+/**
+ * Kullanicinin acik oturumlarini sonlandirir. Silinemezse (DB) "acik oturum yoktu" denmez: sonuc
+ * ekrana yazilir ve bellekteki rol kaydi, o ana kadar acilmis oturumlari User yetkisine indirir.
+ */
+async function oturumlariKapat(req, target, sebep) {
+  sessionPolicy.rolKaydiniSil(target);
+  try {
+    const revoked = await require('./mssql-session-store.cjs').revokeSessionsForUser(target);
+    oturumIptaliDenetimi(req, target, revoked, sebep);
+    return { sessionsRevoked: revoked };
+  } catch (e) {
+    console.warn('[Auth] acik oturumlar kapatilamadi:', e.message);
+    sessionPolicy.rolYukseltmesiKaydet(target, 'User');
+    return { sessionsRevoked: 0, sessionsRevokeFailed: true };
+  }
+}
+
 function initRolesRoutes(app, { requireAdmin }) {
   const router = express.Router();
   router.use(express.json());
@@ -32,7 +49,11 @@ function initRolesRoutes(app, { requireAdmin }) {
   // Eskiden hand-rolled `role !== 'Admin'` kontrolu vardi (elements route'larindan farkli
   // desen); tutarlilik icin paylasilan requireAdmin guard'ina gecirildi.
   router.get('/', requireAdmin, async (req, res) => {
-    res.json({ ok: true, roles: await roleStore.readRoles() });
+    try {
+      res.json({ ok: true, roles: await roleStore.readRoles() });
+    } catch (err) {
+      res.status(503).json({ ok: false, error: 'Rol atamaları okunamadı: ' + err.message });
+    }
   });
 
   router.put('/:username', requireAdmin, async (req, res) => {
@@ -49,14 +70,15 @@ function initRolesRoutes(app, { requireAdmin }) {
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Rol kaydedilemedi: ' + err.message });
     }
-    const store = require('./mssql-session-store.cjs');
     // YUKSELTME (Admin) oturumu DUSURMEZ, yerinde yansir (2026-10-02): eskiden her rol
     // degisikligi kullaniciyi atiyordu — "sik atiyor" sikayetinin bir kaynagi. Hem acik
     // oturum satirlari yeniden yazilir hem bellege kayit duser (o an suren bir istegin
     // eski rolle geri yazmasina karsi).
     if (role === 'Admin') {
       sessionPolicy.rolYukseltmesiKaydet(target, role);
-      const refreshed = await store.rewriteRoleForUser(target, role).catch(() => 0);
+      const refreshed = await require('./mssql-session-store.cjs')
+        .rewriteRoleForUser(target, role)
+        .catch(() => 0);
       return res.json({
         ok: true,
         username: target,
@@ -67,22 +89,21 @@ function initRolesRoutes(app, { requireAdmin }) {
     }
     // DUSURME: guvenlik — kullanici ESKI (yuksek) rolle tek istek bile yapamamali.
     // Aktif oturumlar sonlandirilir; yeniden giriste yeni rol gecerli olur.
-    sessionPolicy.rolKaydiniSil(target);
-    const revoked = await store.revokeSessionsForUser(target).catch(() => 0);
-    oturumIptaliDenetimi(req, target, revoked, 'role_downgrade');
-    res.json({ ok: true, username: target, role, sessionsRevoked: revoked });
+    const kapanan = await oturumlariKapat(req, target, 'role_downgrade');
+    res.json({ ok: true, username: target, role, ...kapanan });
   });
 
   router.delete('/:username', requireAdmin, async (req, res) => {
     const target = req.params.username.toLowerCase();
-    await roleStore.removeRoleOverride(target);
+    try {
+      await roleStore.removeRoleOverride(target);
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Rol ataması silinemedi: ' + err.message });
+    }
     // Override kaldirilinca rol LDAP'a doner — yukari mi asagi mi bilinemez: guvenli
     // yon, oturumlari sonlandirmak.
-    sessionPolicy.rolKaydiniSil(target);
-    const { revokeSessionsForUser } = require('./mssql-session-store.cjs');
-    const revoked = await revokeSessionsForUser(target).catch(() => 0);
-    oturumIptaliDenetimi(req, target, revoked, 'role_removed');
-    res.json({ ok: true, username: target, removed: true, sessionsRevoked: revoked });
+    const kapanan = await oturumlariKapat(req, target, 'role_removed');
+    res.json({ ok: true, username: target, removed: true, ...kapanan });
   });
 
   app.use('/api/roles', router);

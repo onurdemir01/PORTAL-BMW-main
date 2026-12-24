@@ -137,6 +137,8 @@ export function ValuesHistory({
             color: 'var(--text-primary)'
           }}
           value={hedef}
+          // Okuma surerken dosya degismez: gec gelen yedek listesi yeni dosyanin altinda gorunurdu.
+          disabled={!!busy}
           onChange={(e) => {
             setHedef(e.target.value);
             setListe(null);

@@ -386,7 +386,7 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
       )}
 
       <div className="divide-y divide-[var(--border)]">{bekleyen.map(satirCiz)}</div>
-      {bekleyen.length === 0 && (
+      {bekleyen.length === 0 && !error && (
         <p className="text-xs text-[var(--text-muted)]">
           Bekleyen ya da süren zamanlanmış işlem yok.
         </p>

@@ -12,6 +12,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
+import { ertelenen } from '@/test/ertelenen';
 import { render } from '@/test/test-utils';
 import SelfServicePage from '@/components/SelfServicePage';
 import type { AnsibleSsItem, LaunchOptions, OcoWindowInfo, SurveyField } from '@/api/ansibleApi';
@@ -309,14 +310,18 @@ describe('Self Servis survey formu', () => {
         jobExplanation: 'x'
       })
       .mockResolvedValueOnce({ ok: true, status: 'successful', output: 'ok=3' })
-      .mockResolvedValueOnce({ ok: true, status: 'running', output: '' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({
-      status: 'failed',
-      output: 'şablon yok'
-    });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'failed', output: 'Traceback' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'successful', output: 'ok=3' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'running', output: '' });
+      .mockResolvedValueOnce({ ok: true, status: 'running', output: '' })
+      .mockResolvedValueOnce({ ok: false, message: 'İş okunamadı.' });
+    for (const beklenen of [
+      { status: 'failed', output: 'şablon yok' },
+      { status: 'failed', output: 'Traceback' },
+      { status: 'successful', output: 'ok=3' },
+      { status: 'running', output: '' },
+      // Ret "sürüyor" gibi yutulmaz: sebebi takipçiye olduğu gibi gider.
+      { ok: false, message: 'İş okunamadı.' }
+    ]) {
+      await expect(sonIs().fetchStatus()).resolves.toMatchObject(beklenen);
+    }
     expect(api.ssJobStatus).toHaveBeenCalledWith(2, 777);
   });
 
@@ -665,6 +670,22 @@ describe('Self Servis survey formu', () => {
     expect(await screen.findByText('Pencere 02:00 kapandı.')).toBeTruthy();
   });
 
+  it('SA4d OCO sorgulanırken numara değişmez: ekrandaki pencere başlatılacak numaranındır', async () => {
+    api.launchSs.mockResolvedValueOnce({ ok: false, ocoDecisionRequired: true, oco: OCO });
+    await formAc({ gates: { oco: true, ocoEnvironments: null, smart: false } });
+    ortamSec('prod');
+    fireEvent.click(baslat());
+    fireEvent.click(await screen.findByRole('button', { name: '← Başka bir OCO numarası gir' }));
+    const numara = screen.getByLabelText('OCO Numarası') as HTMLInputElement;
+    fireEvent.change(numara, { target: { value: '33' } });
+    const yolda = ertelenen();
+    api.ocoValidate.mockReturnValueOnce(yolda.soz);
+    fireEvent.click(dugme('Sorgula'));
+    expect(numara.disabled).toBe(true);
+    await act(async () => yolda.coz({ ok: false, message: 'OCO bulunamadı' }));
+    expect((screen.getByLabelText('OCO Numarası') as HTMLInputElement).disabled).toBe(false);
+  });
+
   it('SA5 OCO ön uyarısı: ortam seçimine göre ton, admin ortam listesi, Smart notu', async () => {
     await formAc({ gates: { oco: true, ocoEnvironments: null, smart: true } });
     const uyari = screen.getByTestId('oco-prewarn');
@@ -844,7 +865,8 @@ describe('Self Servis survey formu', () => {
       })
       .mockRejectedValueOnce(new Error('AWX job silinmiş'))
       .mockResolvedValueOnce({ ok: true, status: 'running', output: '' })
-      .mockResolvedValueOnce({ ok: true, status: '', output: '' });
+      .mockResolvedValueOnce({ ok: true, status: '', output: '' })
+      .mockResolvedValueOnce({ ok: false, message: 'İş sahipliği doğrulanamadı.' });
     await formAc();
     fireEvent.click(dugme(/Geçmiş/));
     expect(await screen.findByText('Servis Başlat — geçmiş (son 30 gün)')).toBeTruthy();
@@ -875,6 +897,10 @@ describe('Self Servis survey formu', () => {
     await waitFor(() => expect(api.ssJobStatus).toHaveBeenCalledTimes(4));
     expect(await screen.findByText(/Bu job için AWX'te log\/traceback bulunamadı/)).toBeTruthy();
     expect(screen.getAllByText('tuhaf').length).toBeGreaterThan(0);
+    // Reddedilen çıktı "log yok" değildir: sebep yazılır.
+    fireEvent.click(geri());
+    fireEvent.click((await screen.findAllByRole('row'))[1]);
+    expect(await screen.findByText('İş sahipliği doğrulanamadı.')).toBeTruthy();
   });
 
   it('SA8b geçmiş boş; okunamayan geçmiş "iş yok" demez, yeniden denenir', async () => {

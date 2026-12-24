@@ -538,6 +538,27 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
   });
 });
 
+describe('çalışan işi durdurma', () => {
+  it('reddedilirse sebep yazılır ve düğme yeniden denenebilir; kabul edilince "Durduruluyor…"', async () => {
+    await onayAdiminaGel('basladi_smart_kapali');
+    await screen.findByLabelText('OCO numarası');
+    await calistir();
+    const dugme = await screen.findByRole('button', { name: 'İşlemi durdur' });
+    api.cancel.mockResolvedValueOnce({ ok: false, message: 'Bu iş bir ScaleX işlemi değil.' });
+    fireEvent.click(dugme);
+    expect(await screen.findByText('Bu iş bir ScaleX işlemi değil.')).toBeInTheDocument();
+    expect(api.cancel).toHaveBeenCalledWith(1, 9001);
+    await waitFor(() => expect(dugme).toBeEnabled());
+    expect(dugme).toHaveTextContent('İşlemi durdur');
+
+    api.cancel.mockResolvedValueOnce({ ok: true, canceled: true });
+    fireEvent.click(dugme);
+    await waitFor(() => expect(dugme).toHaveTextContent('Durduruluyor…'));
+    expect(dugme).toBeDisabled();
+    expect(screen.queryByText('Bu iş bir ScaleX işlemi değil.')).not.toBeInTheDocument();
+  });
+});
+
 // ══ C. ALT PANELLER: KATLANIR, SAYAÇLI ══════════════════════════════════════
 describe('alt paneller katlanır ve sayaçlıdır', () => {
   it('"Durumu tazele" namespace tavanı sunucunun /config değeridir (Admin > Sistem), sabit 60 değil', async () => {

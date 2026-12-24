@@ -4,7 +4,7 @@
 // (başarı / geri alma), yeni iş (başlık zorunlu, "Ben üstleneyim"), toplu ekleme (önizleme, hatalı satır, tavan),
 // iş detayı (değişiklik kaydı, çakışma, not, silme onayı, okunamadı) ve liste yüklenemedi.
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,6 +25,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import BmwHubPage from '../BmwHubPage';
+import { ertelenen } from '@/test/ertelenen';
 
 const gunOnce = (g: number) => new Date(Date.now() - g * 86400000).toISOString();
 const is = (id: string, ek: Record<string, unknown> = {}) => ({
@@ -74,6 +75,7 @@ const ISLER = [
   is('i8', { oncelik: 'dusuk', guncelleme: gunOnce(0.1), baslik: 'Dusuk tarihsiz' })
 ];
 const LISTE = {
+  ok: true,
   isler: ISLER,
   ozet: { acik: 4, gecikmis: 1, buHafta: 2, sahipsiz: 1, tamamlanan30: 1 },
   bugun: '2026-11-11',
@@ -217,10 +219,54 @@ describe('BMW Hub Açık İşler: liste', () => {
   it('liste yüklenemedi: tekrar dene', async () => {
     api.liste.mockRejectedValueOnce(new Error('bmw_hub tablosu yok'));
     ciz();
+    // İlk yanıttan önce sayı yazılmaz (0 "iş yok" demektir); okunamayınca kutular hiç çizilmez.
+    const sayisizKutu = () =>
+      screen.getAllByRole('button').filter((b) => /—$/.test(b.textContent ?? '')).length;
+    expect(sayisizKutu()).toBe(6);
     expect(await screen.findByText('BMW Hub yüklenemedi')).toBeTruthy();
     expect(screen.getByText('bmw_hub tablosu yok')).toBeTruthy();
+    expect(screen.queryAllByText('0')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
     expect(await screen.findByText('Geciken benim')).toBeTruthy();
+    expect(sayisizKutu()).toBe(0);
+  });
+
+  it('pano: liste okunmadan "Bu sütunda iş yok" denmez', async () => {
+    const bekleyen = ertelenen();
+    api.liste.mockReturnValueOnce(bekleyen.soz);
+    ciz('/bmw-hub?duzen=pano');
+    const acik = await screen.findByRole('region', { name: 'Açık' });
+    expect(within(acik).getByText('—')).toBeTruthy();
+    expect(screen.queryByText('Bu sütunda iş yok.')).toBeNull();
+    await act(async () => bekleyen.coz({ ...LISTE, isler: [] }));
+    expect(within(acik).getByText('0')).toBeTruthy();
+    expect(within(acik).getByText('Bu sütunda iş yok.')).toBeTruthy();
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0);
+  });
+
+  it('geç gelen eski liste (yanıtı ya da hatası) yenisinin yerini almaz', async () => {
+    ciz();
+    await screen.findByText('Geciken benim');
+    const [eski, dusen] = [ertelenen(), ertelenen()];
+    api.liste
+      .mockReturnValueOnce(eski.soz)
+      .mockReturnValueOnce(dusen.soz)
+      .mockResolvedValueOnce({ ...LISTE, isler: [is('i9', { baslik: 'Yeni liste' })] });
+    api.guncelle.mockResolvedValue(undefined);
+    // Her durum değişikliği listeyi yeniden okutur; öncekinin yanıtı beklenmez.
+    for (const [sira, d] of ['bekliyor', 'devam', 'acik'].entries()) {
+      const satir = screen.getByText('Ayse devam').closest('tr') as HTMLElement;
+      fireEvent.change(within(satir).getByRole('combobox'), { target: { value: d } });
+      await waitFor(() => expect(api.liste).toHaveBeenCalledTimes(sira + 2));
+    }
+    expect(await screen.findByText('Yeni liste')).toBeTruthy();
+    await act(async () => {
+      eski.coz(LISTE);
+      dusen.dusur(new Error('geç kalan hata'));
+    });
+    expect(screen.getByText('Yeni liste')).toBeTruthy();
+    expect(screen.queryByText('Geciken benim')).toBeNull();
+    expect(screen.queryByText(/geç kalan hata/)).toBeNull();
   });
 
   it('hiç iş yoksa boş liste metni', async () => {

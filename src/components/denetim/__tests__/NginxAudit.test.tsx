@@ -377,7 +377,7 @@ describe('NginxAudit', () => {
     expect(screen.queryByTestId('kabul-degerleri-hatasi')).toBeNull();
   });
 
-  it('CSV suzulmus satirlari yazar; Yenile onbellegi atlar', async () => {
+  it('CSV suzulmus satirlari yazar; ilk okuma onbellekten, Yenile onbellegi atlar', async () => {
     goster();
     await screen.findByRole('link', { name: 'NGX01' });
     fireEvent.click(screen.getByRole('button', { name: /nginx -T hatalı/ }));
@@ -387,6 +387,7 @@ describe('NginxAudit', () => {
     expect(baslik[0]).toBe('sunucu');
     expect(govde).toHaveLength(1);
     expect(govde[0].slice(0, 6)).toEqual(['NGX03', 'BILINMIYOR', 'none', 'A', 'fail', 85]);
+    expect(api.nginxAudit.mock.calls).toEqual([[false]]);
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     await waitFor(() => expect(api.nginxAudit).toHaveBeenLastCalledWith(true));
   });

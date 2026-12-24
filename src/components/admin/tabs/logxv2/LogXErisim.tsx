@@ -18,8 +18,10 @@ import {
 } from '@/api/logxV2Api';
 import { useToast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 
 type Tip = 'legacy_app' | 'ocp_namespace' | 'env';
 const TIP_ETIKET: Record<string, string> = {
@@ -284,16 +286,27 @@ const YeniKaynak: React.FC<{ yenile: () => Promise<void> }> = ({ yenile }) => {
   const [ocp, setOcp] = useState({ env: '', tenant: '', cluster: '', ns: '' });
   const [mesgul, setMesgul] = useState(false);
 
-  useEffect(() => {
-    logxV2Api.manage
-      .envLabels()
-      .then((r) => setEtiketler(r.labels || []))
-      .catch(() => setEtiketler([]));
-    logxV2Api
-      .getClusterTree()
-      .then((r) => setAgac(r.tree || {}))
-      .catch(() => setAgac({}));
+  // Seçim kutularının listeleri: biri okunamazsa kutu sebepsiz boş görünmez.
+  const [listeHatasi, setListeHatasi] = useState<string | null>(null);
+  const listeleriOku = useCallback(async () => {
+    const [etiket, kume] = await Promise.allSettled([
+      logxV2Api.manage.envLabels(),
+      logxV2Api.getClusterTree()
+    ]);
+    if (etiket.status === 'fulfilled') {
+      setEtiketler(etiket.value.labels || []);
+    }
+    if (kume.status === 'fulfilled') {
+      setAgac(kume.value.tree || {});
+    }
+    const sebepler = [etiket, kume].flatMap((s) =>
+      s.status === 'rejected' ? [hataMetni(s.reason)] : []
+    );
+    setListeHatasi(sebepler.length ? sebepler.join(' · ') : null);
   }, []);
+  useAsyncEffect(async () => {
+    await listeleriOku();
+  }, [listeleriOku]);
 
   // Legacy: uygulama adı arama (envanterden), elle giriş de serbest.
   useEffect(() => {
@@ -356,6 +369,15 @@ const YeniKaynak: React.FC<{ yenile: () => Promise<void> }> = ({ yenile }) => {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 space-y-3">
       <p className="text-sm font-medium text-[var(--text-primary)]">Kaynak kısıtla</p>
+      {listeHatasi && (
+        <LoadError
+          compact
+          title="Ortam ve cluster listeleri okunamadı"
+          message={listeHatasi}
+          onRetry={() => void listeleriOku()}
+          testId="logx-erisim-liste-hatasi"
+        />
+      )}
       <div className="flex gap-2 flex-wrap items-center">
         <select
           aria-label="kaynak tipi"
@@ -572,17 +594,25 @@ const Aciklayici: React.FC = () => {
 
 // ── Red günlüğü (yalnızca Admin) ─────────────────────────────────────────────
 const RedGunlugu: React.FC = () => {
-  const [satirlar, setSatirlar] = useState<DenialRow[]>([]);
+  // null: okunmadı ya da okunamadı. "Kayıtlı red yok" yalnız okunan boş liste için denir.
+  const [satirlar, setSatirlar] = useState<DenialRow[] | null>(null);
   const [kullanici, setKullanici] = useState('');
   const [hata, setHata] = useState<string | null>(null);
+  const sonIstek = useSonIstek();
   const yukle = useCallback(async () => {
+    const guncel = sonIstek();
+    let liste: DenialRow[] | null = null;
+    let sebep: string | null = null;
     try {
-      setHata(null);
-      setSatirlar((await logxV2Api.manage.denials(kullanici.trim() || undefined)).denials || []);
+      liste = (await logxV2Api.manage.denials(kullanici.trim() || undefined)).denials || [];
     } catch (e) {
-      setHata(hataMetni(e));
+      sebep = hataMetni(e);
     }
-  }, [kullanici]);
+    if (guncel()) {
+      setSatirlar(liste);
+      setHata(sebep);
+    }
+  }, [kullanici, sonIstek]);
   // Yalnızca ilk açılışta; süzgeç "Yenile" ile uygulanır.
   useAsyncEffect(async (alive) => {
     if (alive()) {
@@ -603,10 +633,20 @@ const RedGunlugu: React.FC = () => {
           Yenile
         </button>
       </div>
-      {hata && <p className="text-xs text-red-700">{hata}</p>}
-      {satirlar.length === 0 ? (
+      {hata && (
+        <LoadError
+          compact
+          title="Red günlüğü okunamadı"
+          message={hata}
+          onRetry={() => void yukle()}
+          testId="logx-red-gunlugu-hatasi"
+        />
+      )}
+      {!satirlar && !hata && <LoadingLogo compact />}
+      {satirlar?.length === 0 && (
         <p className="text-xs text-[var(--text-muted)]">Kayıtlı red yok.</p>
-      ) : (
+      )}
+      {!!satirlar?.length && (
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-[var(--text-muted)]">
@@ -638,24 +678,30 @@ const RedGunlugu: React.FC = () => {
 };
 
 // ── Altyapı teşhisi (yalnızca Admin, salt okunur) ────────────────────────────
+interface AltyapiSatiri {
+  env: string;
+  tenant: string;
+  cluster: string;
+  active: boolean;
+  eksik: string[];
+  notlar: string[];
+}
 const Altyapi: React.FC = () => {
-  const [rows, setRows] = useState<
-    {
-      env: string;
-      tenant: string;
-      cluster: string;
-      active: boolean;
-      eksik: string[];
-      notlar: string[];
-    }[]
-  >([]);
-  useEffect(() => {
-    logxV2Api.manage
-      .infra()
-      .then((r) => setRows(r.clusters || []))
-      .catch(() => setRows([]));
+  // null: okunmadı ya da okunamadı. "Eksik yok" (yeşil) yalnız okunan veriyle söylenir.
+  const [rows, setRows] = useState<AltyapiSatiri[] | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const oku = useCallback(async () => {
+    setHata(null);
+    try {
+      setRows((await logxV2Api.manage.infra()).clusters || []);
+    } catch (e) {
+      setHata(hataMetni(e));
+    }
   }, []);
-  const sorunlu = rows.filter((r) => r.active && r.eksik.length);
+  useAsyncEffect(async () => {
+    await oku();
+  }, [oku]);
+  const sorunlu = (rows ?? []).filter((r) => r.active && r.eksik.length);
   return (
     <div className="border border-[var(--border)] rounded-xl p-4 space-y-2">
       <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -667,9 +713,20 @@ const Altyapi: React.FC = () => {
         (cluster başına), Legacy&apos;de <code>dzdo</code> ile{' '}
         <code>was</code> olabilme ve dump dizini, ve prod host&apos;unun AWX envanterinde olması.
       </p>
-      {sorunlu.length === 0 ? (
+      {hata && (
+        <LoadError
+          compact
+          title="Altyapı durumu okunamadı"
+          message={hata}
+          onRetry={() => void oku()}
+          testId="logx-altyapi-hatasi"
+        />
+      )}
+      {!rows && !hata && <LoadingLogo compact />}
+      {rows && sorunlu.length === 0 && (
         <p className="text-xs text-green-700">Aktif cluster&apos;larda kimlik alanı eksiği yok.</p>
-      ) : (
+      )}
+      {sorunlu.length > 0 && (
         <ul className="text-xs space-y-0.5" data-testid="logx-altyapi-eksik">
           {sorunlu.map((r) => (
             <li key={`${r.env}/${r.tenant}/${r.cluster}`}>
@@ -687,7 +744,8 @@ const Altyapi: React.FC = () => {
 
 // ── Ana bileşen ──────────────────────────────────────────────────────────────
 const LogXErisim: React.FC = () => {
-  const [kaynaklar, setKaynaklar] = useState<ManagedResource[]>([]);
+  // null: hiç okunamadı. "Kaynağınız yok" / "her şey açık" yalnız okunan liste için denir.
+  const [kaynaklar, setKaynaklar] = useState<ManagedResource[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
@@ -716,7 +774,7 @@ const LogXErisim: React.FC = () => {
 
   const gorunen = useMemo(() => {
     const s = suzgec.trim().toLowerCase();
-    return s ? kaynaklar.filter((k) => k.resourceKey.toLowerCase().includes(s)) : kaynaklar;
+    return (kaynaklar ?? []).filter((k) => !s || k.resourceKey.toLowerCase().includes(s));
   }, [kaynaklar, suzgec]);
 
   if (yukleniyor) {
@@ -729,9 +787,17 @@ const LogXErisim: React.FC = () => {
         Varsayılan olarak her şey <strong>herkese açık</strong>. Kısıtlanan kaynağa yalnızca izinli
         kişi/gruplar ve Admin erişir; ortam kuralı kaynak kuralıyla <strong>birlikte</strong>{' '}
         uygulanır.
-        {!isAdmin && ' Burada yalnızca sahibi olduğunuz kaynakları görüyorsunuz.'}
+        {kaynaklar && !isAdmin && ' Burada yalnızca sahibi olduğunuz kaynakları görüyorsunuz.'}
       </p>
-      {hata && <p className="text-xs text-red-700">{hata}</p>}
+      {hata && (
+        <LoadError
+          compact
+          title="Kaynak listesi okunamadı"
+          message={hata}
+          onRetry={() => void yenile()}
+          testId="logx-kaynak-hatasi"
+        />
+      )}
       {isAdmin && <YeniKaynak yenile={yenile} />}
       <div className="space-y-2">
         <input
@@ -741,7 +807,7 @@ const LogXErisim: React.FC = () => {
           value={suzgec}
           onChange={(e) => setSuzgec(e.target.value)}
         />
-        {gorunen.length === 0 && (
+        {kaynaklar && gorunen.length === 0 && (
           <p className="text-sm text-[var(--text-muted)] text-center py-4">
             {/* Arama varsa "eşleşen yok" — "her şey herkese açık" demek yanlış olurdu. */}
             {suzgec.trim()

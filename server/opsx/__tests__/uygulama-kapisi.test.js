@@ -13,6 +13,7 @@
 //   UK9 OpenShift: namespace gruptaki TEK cluster'da bile kisitliysa istek reddedilir, kim izinli soylenir
 //   UK10 OpenShift: kural okunamazsa 503; liste "bos" gorunmez
 //   UK11 namespace listesi kisitliyi gostermez, namespace sayisindan bagimsiz tek sorgu
+//   UK12 envanter okunamazsa (havuz yok / sorgu dustu) liste bos degil 503
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -56,6 +57,7 @@ const sifirla = () =>
     durum: new Map(),
     kisitOkunamaz: false,
     kisitSorgusu: 0,
+    envanter: (items) => ({ items, source: 'openshift_inventory' }),
     sonIs: 500
   });
 sifirla();
@@ -161,8 +163,8 @@ before(async () => {
     missing: []
   });
   kumeler.resolveClusterMeta = async () => ({});
-  ocpEnvanter.getNamespaces = async () => ({ items: ['mobil-test', 'kart-test', 'arac-test'] });
-  ocpEnvanter.getApps = async () => ({ items: [{ name: 'kart-ui' }] });
+  ocpEnvanter.getNamespaces = async () => D.envanter(['mobil-test', 'kart-test', 'arac-test']);
+  ocpEnvanter.getApps = async () => D.envanter([{ name: 'kart-ui' }]);
 
   const app = express();
   app.use(express.json());
@@ -519,4 +521,37 @@ test('UK11 namespace listesi: kisitli olan yok, tek sorgu', async () => {
     r = await istek(ekipten, yol);
     assert.deepEqual(r.body.namespaces, ['arac-test', 'kart-test', 'mobil-test'], modul);
   }
+});
+
+test('UK12 envanter okunamazsa namespace ve uygulama listesi "yok" gibi bos donmez', async () => {
+  const yollar = [
+    '/api/opsx/ocp/namespaces?env=TEST&tenant=ark',
+    '/api/telnet/ocp/namespaces?env=TEST&tenant=ark',
+    '/api/opsx/ocp/apps?env=TEST&tenant=ark&namespace=mobil-test'
+  ];
+  const durumlar = [
+    // Gercek modul havuz kurulamayinca firlatmaz, kaynaksiz bos liste doner.
+    ['havuz yok', () => ({ items: [], source: null }), 503, /envanteri okunamadı/],
+    [
+      'sorgu dustu',
+      () => {
+        throw new Error('zaman asimi (test)');
+      },
+      500,
+      /zaman asimi/
+    ]
+  ];
+  for (const [ad, envanter, kod, metin] of durumlar) {
+    D.envanter = envanter;
+    for (const yol of yollar) {
+      const r = await istek(admin, yol);
+      assert.equal(r.status, kod, `${ad} ${yol}: ${r.metin}`);
+      assert.equal(r.body.ok, false, `${ad} ${yol}`);
+      assert.match(r.body.message, metin, `${ad} ${yol}`);
+    }
+  }
+  // Okundu ve gercekten bos: hata degil.
+  D.envanter = () => ({ items: [], source: 'openshift_inventory' });
+  assert.deepEqual((await istek(admin, yollar[0])).body.namespaces, []);
+  assert.deepEqual((await istek(admin, yollar[2])).body.apps, []);
 });

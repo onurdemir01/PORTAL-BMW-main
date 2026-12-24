@@ -9,8 +9,11 @@
 //
 // Grafikler CSS ile çizilir; projede grafik kütüphanesi yok ve tek bir trend çubuğu için
 // bağımlılık eklemek paket boyutuna değmez (EnvanterMetrics.tsx ile aynı tercih).
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
+import LoadError from '@/components/common/LoadError';
+import { LoadingLogo } from '@/components/common/LoadingLogo';
 import {
   ArrowPathIcon,
   ArrowTrendingUpIcon,
@@ -56,6 +59,12 @@ function since(ts: string | null): string {
   }
   return `${Math.floor(h / 24)} gün önce`;
 }
+
+/** Düşen istek de sunucunun reddi gibi işlenir: üç parçadan biri okunamazsa ötekiler ekranda kalır. */
+const okunamadi = (e: unknown) => ({
+  ok: false as const,
+  message: e instanceof Error ? e.message : String(e)
+});
 
 /** Büyük sayı + altında etiket — sayfadaki tüm sayaçlar aynı görsel dili kullanır. */
 function Stat({
@@ -103,59 +112,56 @@ export default function EnvanterDegisim() {
   const [err, setErr] = useState('');
   const [nowMs] = useState(() => Date.now());
 
-  useEffect(() => {
-    inventoryApi
-      .historyTables()
-      .then((r) => {
-        if (!r.ok) {
-          setErr(r.message || 'Tablo listesi alınamadı.');
-          setLoading(false);
-          return;
-        }
+  const sonIstek = useSonIstek();
+  const tablolariOku = useCallback(async () => {
+    setLoading(true);
+    setErr('');
+    await guncelOku(sonIstek(), inventoryApi.historyTables(), {
+      yaz: (r) => {
         setTables(r.tables);
-        if (r.tables.length) {
-          setTable(r.tables[0].table);
-        }
-        // Gecmis tablosu tanimli degilse load() hic kosmaz; yukleme burada biter (2026-11-26):
+        setTable(r.tables[0]?.table ?? '');
+        // Gecmis tablosu tanimli degilse degisim hic okunmaz; yukleme burada biter (2026-11-26):
         // eskiden ekran sonsuza dek "yukleniyor" kaliyor, "gecmis birikmedi" hic gorunmuyordu.
-        else {
-          setLoading(false);
-        }
-      })
-      .catch((e: unknown) => {
-        setErr(e instanceof Error ? e.message : String(e));
+        setLoading(r.tables.length > 0);
+      },
+      hata: (sebep) => {
+        setErr(sebep);
         setLoading(false);
-      });
-  }, []);
+      }
+    });
+  }, [sonIstek]);
+  useAsyncEffect(async () => {
+    await tablolariOku();
+  }, [tablolariOku]);
 
   const load = useCallback(async () => {
     if (!table) {
       return;
     }
+    const guncel = sonIstek();
     setLoading(true);
     setErr('');
-    try {
-      const [s, d, r] = await Promise.all([
-        inventoryApi.historySeries(table, days),
-        inventoryApi.historyDiff(table, from, to),
-        inventoryApi.historyRuns(200)
-      ]);
-      setSeries(s.ok ? s.series : []);
-      setDiff(d.ok ? d : null);
-      setRuns(r.ok ? r.runs : []);
-      // OKUNAMADI != YOK: dusen parca "Henüz geçmiş birikmedi." diye gosterilmez.
-      const dusen = [s, d, r].find((x) => !x.ok);
-      if (dusen) {
-        setErr(dusen.message || 'Değişim verisi okunamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
+    const [s, d, r] = await Promise.all([
+      inventoryApi.historySeries(table, days).catch(okunamadi),
+      inventoryApi.historyDiff(table, from, to).catch(okunamadi),
+      inventoryApi.historyRuns(200).catch(okunamadi)
+    ]);
+    if (!guncel()) {
+      return;
     }
-  }, [table, from, to, days]);
+    setSeries(s.ok ? s.series : []);
+    setDiff(d.ok ? d : null);
+    setRuns(r.ok ? r.runs : []);
+    // OKUNAMADI != YOK: dusen parca "Henüz geçmiş birikmedi." diye gosterilmez.
+    const dusen = [s, d, r].find((x) => !x.ok);
+    setErr(dusen ? dusen.message || 'Sunucu hatası.' : '');
+    setLoading(false);
+  }, [table, from, to, days, sonIstek]);
 
+  // Seçim değişince önceki tablonun / aralığın verisi yeni seçimin altında kalmaz ("Yenile" ekranı boşaltmaz).
   useAsyncEffect(async () => {
+    setSeries([]);
+    setDiff(null);
     await load();
   }, [load]);
 
@@ -214,6 +220,8 @@ export default function EnvanterDegisim() {
       });
   }, [health, runs, nowMs]);
 
+  // Tablo listesi okunamadıysa seçili tablo yoktur: yeniden denenecek olan listedir.
+  const yenile = table ? load : tablolariOku;
   const maxCount = Math.max(1, ...series.map((s) => s.count));
   const noData = !loading && !err && series.every((s) => s.count === 0) && runs.length === 0;
 
@@ -269,7 +277,7 @@ export default function EnvanterDegisim() {
           </Select>
         </label>
         <button
-          onClick={load}
+          onClick={yenile}
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
         >
           <ArrowPathIcon className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -278,10 +286,16 @@ export default function EnvanterDegisim() {
       </div>
 
       {err && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-          {err}
-        </div>
+        <LoadError
+          compact
+          title={table ? 'Değişim verisi okunamadı' : 'Tablo listesi okunamadı'}
+          message={err}
+          onRetry={yenile}
+          retrying={loading}
+          testId="degisim-hatasi"
+        />
       )}
+      {loading && !diff && !series.length && <LoadingLogo compact />}
 
       {noData && (
         <div className="rounded-xl border border-dashed border-[var(--border)] px-4 py-8 text-center">

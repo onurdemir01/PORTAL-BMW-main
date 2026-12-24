@@ -155,28 +155,50 @@ function normalize(raw) {
 }
 
 let _cache = null;
+let _surum = 0;
 
 function db() {
   return require('../../db/index.cjs');
 }
 
-async function getConfig() {
+/**
+ * Kayitli ayar; DB okunamazsa FIRLATIR. Yalniz basarili okuma onbellege girer; okuma surerken kayit
+ * yapildiysa eski deger onbellege yazilmaz. Yonetim ekrani bunu kullanir: okunamayan ayar, kayitli
+ * degermis gibi gosterilip uzerine kaydedilmez.
+ */
+async function okuKesin() {
   if (_cache) {
     return _cache;
   }
+  const surum = _surum;
+  const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
+    BLOB_NAME
+  ]);
   let parsed = null;
   try {
-    const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME
-    ]);
-    if (rows.length) {
-      parsed = JSON.parse(rows[0].data);
-    }
-  } catch {
-    /* okunamadiysa varsayilana dus (DB kesintisi isi durdurmasin) */
+    parsed = rows.length ? JSON.parse(rows[0].data) : null;
+  } catch (e) {
+    console.warn('[LogXv2] OCP calisma ayari kaydi bozuk, varsayilanlar gecerli:', e.message);
   }
-  _cache = normalize(parsed || {});
-  return _cache;
+  const cfg = normalize(parsed || {});
+  if (surum === _surum) {
+    _cache = cfg;
+  }
+  return cfg;
+}
+
+/**
+ * Isler icin: DB kesintisi isi durdurmaz, o cagri varsayilanlarla surer. Varsayilanlar ONBELLEGE
+ * ALINMAZ: eskiden bir anlik okuma hatasi, kayitli `oc` yolu ve zaman asimlarini yeniden
+ * baslatmaya kadar dusuruyordu.
+ */
+async function getConfig() {
+  try {
+    return await okuKesin();
+  } catch (e) {
+    console.warn('[LogXv2] OCP calisma ayari okunamadi, bu cagri varsayilanlarla:', e.message);
+    return normalize({});
+  }
 }
 
 async function saveConfig(input) {
@@ -192,16 +214,19 @@ async function saveConfig(input) {
       json
     ]);
   }
+  _surum += 1;
   _cache = next;
   return next;
 }
 
 function invalidate() {
   _cache = null;
+  _surum += 1;
 }
 
 module.exports = {
   getConfig,
+  okuKesin,
   saveConfig,
   invalidate,
   normalize,

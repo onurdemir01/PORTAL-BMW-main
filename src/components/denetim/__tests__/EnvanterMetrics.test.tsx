@@ -10,7 +10,7 @@
 // Ikincisi yanlis yazilirsa SONSUZ RENDER uretir — ve bu, tsc'nin de build'in de
 // goremeyecegi bir hatadir. Bu dosya o iki seyi DAVRANIS olarak olcer.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, act, fireEvent } from '@testing-library/react';
+import { screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import EnvanterMetrics from '@/components/denetim/EnvanterMetrics';
 import type { EnvanterSummary, EnvanterPivot } from '@/api/denetimApi';
@@ -21,6 +21,8 @@ const mockPivot = vi.hoisted(() => vi.fn());
 vi.mock('@/api/denetimApi', () => ({
   denetimApi: { envanterSummary: mockSummary, envanterPivot: mockPivot }
 }));
+const csv = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/csv', () => ({ downloadCsv: csv }));
 
 const SEP = String.fromCharCode(1); // sunucu tarafiyla AYNI hucre ayirici
 
@@ -137,6 +139,39 @@ describe('EnvanterMetrics', () => {
       cozumle?.(pivot());
     });
     expect(screen.queryByText(/yükleniyor/)).toBeNull();
+  });
+
+  it('EM5 okunamayan kirilim: sebep + "Tekrar dene"; onceki tablo ve "veri yok" gorunmez', async () => {
+    render(<EnvanterMetrics />);
+    const tablo = () => document.querySelector('table');
+    await waitFor(() => expect(tablo()).toBeTruthy());
+    mockPivot.mockResolvedValueOnce({ ok: false, message: 'Kırılım zaman aşımına uğradı.' });
+    fireEvent.change(screen.getByLabelText('Sütun'), { target: { value: 'env' } });
+    const kutu = await screen.findByTestId('capraz-dagilim-hatasi');
+    expect(kutu.textContent).toMatch(/Kırılım zaman aşımına uğradı\./);
+    expect(tablo()).toBeNull();
+    expect(screen.queryByText('Bu kırılımda veri yok.')).toBeNull();
+
+    mockPivot.mockRejectedValueOnce(new Error('ağ yok'));
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    tekrar();
+    await waitFor(() => expect(kutu.textContent).toMatch(/ağ yok/));
+    const bos = pivot();
+    mockPivot.mockResolvedValueOnce({ ...bos, y: { ...bos.y, values: [] }, cells: {}, total: 0 });
+    tekrar();
+    expect(await screen.findByText('Bu kırılımda veri yok.')).toBeTruthy();
+    expect(screen.queryByTestId('capraz-dagilim-hatasi')).toBeNull();
+    expect(mockPivot.mock.lastCall?.[0].x).toBe('env');
+  });
+
+  it('EM6 CSV adi ekrandaki kirilimin adidir, yuklenmekte olanin degil', async () => {
+    render(<EnvanterMetrics />);
+    await waitFor(() => expect(document.querySelector('table')).toBeTruthy());
+    mockPivot.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.change(screen.getByLabelText('Sütun'), { target: { value: 'env' } });
+    const dugmeler = screen.getAllByRole('button', { name: /CSV/ });
+    fireEvent.click(dugmeler[dugmeler.length - 1]);
+    expect(csv.mock.lastCall?.[0]).toBe('capraz_env_x_domain');
   });
 
   it('EM4 isi haritasi hucresi kademeli tonu ve iki temada okunur metni kullanir (isiHaritasi.ts)', async () => {

@@ -45,6 +45,23 @@ const CATEGORIES = [
 ];
 const SOURCE_TYPES = ['awx_template', 'repo_file', 'external_script'];
 
+/** Reddedilen ya da düşen istekte sebep yazılır ve `null` döner: form ve satırlar olduğu gibi kalır. */
+async function sonuc<T extends { ok: boolean; message?: string }>(
+  istek: Promise<T>,
+  yedek: string
+): Promise<T | null> {
+  try {
+    const r = await istek;
+    if (r.ok) {
+      return r;
+    }
+    toast.error(r.message || yedek);
+  } catch (e: unknown) {
+    toast.error(e instanceof Error ? e.message : String(e));
+  }
+  return null;
+}
+
 type FormState = {
   keyName: string;
   displayName: string;
@@ -144,20 +161,20 @@ export default function PlaybookRegistryTab() {
     }
   }
 
-  useAsyncEffect(async (alive) => {
-    if (!alive()) {
-      return;
+  // AWX sunucu listesi — "hangi AWX'te" seçici için (yapılandırılmış olanlar).
+  const [sunucuHatasi, setSunucuHatasi] = useState<string | null>(null);
+  async function sunuculariOku() {
+    setSunucuHatasi(null);
+    try {
+      const r = await ansibleApi.servers();
+      setServers(r.servers.filter((s) => s.configured));
+    } catch (e: unknown) {
+      setSunucuHatasi(e instanceof Error ? e.message : String(e));
     }
-    await reload();
-    // AWX sunucu listesi — "hangi AWX'te" seçici için (yapılandırılmış olanlar).
-    ansibleApi
-      .servers()
-      .then((r) => {
-        if (alive() && r.ok) {
-          setServers(r.servers.filter((s) => s.configured));
-        }
-      })
-      .catch(() => {});
+  }
+
+  useAsyncEffect(async () => {
+    await Promise.all([reload(), sunuculariOku()]);
   }, []);
 
   function serverName(id: number | null): string {
@@ -201,40 +218,32 @@ export default function PlaybookRegistryTab() {
       return;
     }
     setSaving(true);
-    try {
-      const payload = {
-        displayName: form.displayName.trim(),
-        description: form.description.trim(),
-        category: form.category,
-        awxTemplateId: form.awxTemplateId.trim() ? Number(form.awxTemplateId.trim()) : null,
-        awxServerId: form.awxServerId ? Number(form.awxServerId) : null,
-        enabled: form.enabled,
-        sourceType: form.sourceType,
-        isReadonly: form.isReadonly,
-        visibility: form.visibility.trim() || 'User,Admin',
-        sortOrder: Number(form.sortOrder) || 0
-      };
-      if (editId) {
-        const r = await playbookRegistryApi.update(editId, payload);
-        if (r.ok && r.playbook) {
-          setRows((prev) => prev.map((x) => (x.id === editId ? r.playbook! : x)));
-          toast.success('Kayıt güncellendi.');
-        } else {
-          toast.error(r.message || 'Güncellenemedi.');
-        }
-      } else {
-        const r = await playbookRegistryApi.create({ keyName: form.keyName.trim(), ...payload });
-        if (r.ok && r.playbook) {
-          setRows((prev) => [...prev, r.playbook!]);
-          toast.success('Kayıt eklendi.');
-        } else {
-          toast.error(r.message || 'Eklenemedi.');
-        }
-      }
-      setShowForm(false);
-    } finally {
-      setSaving(false);
+    const payload = {
+      displayName: form.displayName.trim(),
+      description: form.description.trim(),
+      category: form.category,
+      awxTemplateId: form.awxTemplateId.trim() ? Number(form.awxTemplateId.trim()) : null,
+      awxServerId: form.awxServerId ? Number(form.awxServerId) : null,
+      enabled: form.enabled,
+      sourceType: form.sourceType,
+      isReadonly: form.isReadonly,
+      visibility: form.visibility.trim() || 'User,Admin',
+      sortOrder: Number(form.sortOrder) || 0
+    };
+    const r = editId
+      ? await sonuc(playbookRegistryApi.update(editId, payload), 'Güncellenemedi.')
+      : await sonuc(
+          playbookRegistryApi.create({ keyName: form.keyName.trim(), ...payload }),
+          'Eklenemedi.'
+        );
+    setSaving(false);
+    const kayit = r?.playbook;
+    if (!kayit) {
+      return;
     }
+    setRows((prev) => (editId ? prev.map((x) => (x.id === editId ? kayit : x)) : [...prev, kayit]));
+    toast.success(editId ? 'Kayıt güncellendi.' : 'Kayıt eklendi.');
+    setShowForm(false);
   }
 
   // DUZENLE'YE BASINCA FORMA KAYDIR (2026-10-08): form listenin USTUNDE aciliyor; asagidaki bir
@@ -262,31 +271,24 @@ export default function PlaybookRegistryTab() {
     ) {
       return;
     }
-    const r = await playbookRegistryApi.remove(row.id);
-    if (r.ok) {
-      setRows((prev) => prev.filter((x) => x.id !== row.id));
-      toast.success('Kayıt silindi.');
-      if (r.varsayilan) {
-        void reload(true);
-      }
-    } else {
-      toast.error(r.message || 'Silinemedi.');
+    const r = await sonuc(playbookRegistryApi.remove(row.id), 'Silinemedi.');
+    if (!r) {
+      return;
+    }
+    setRows((prev) => prev.filter((x) => x.id !== row.id));
+    toast.success('Kayıt silindi.');
+    if (r.varsayilan) {
+      void reload(true);
     }
   }
 
   async function handleGeriYukle(s: SilinenVarsayilan) {
     setGeriYuklenen(s.keyName);
-    try {
-      const r = await playbookRegistryApi.geriYukle(s.keyName);
-      if (r.ok) {
-        toast.success(`"${s.displayName}" geri yüklendi.`);
-        await reload(true);
-      } else {
-        toast.error(r.message || 'Geri yüklenemedi.');
-      }
-    } finally {
-      setGeriYuklenen(null);
+    if (await sonuc(playbookRegistryApi.geriYukle(s.keyName), 'Geri yüklenemedi.')) {
+      toast.success(`"${s.displayName}" geri yüklendi.`);
+      await reload(true);
     }
+    setGeriYuklenen(null);
   }
 
   if (loading) {
@@ -403,7 +405,9 @@ export default function PlaybookRegistryTab() {
               >
                 <option value="">Varsayılan (.env / ilk sunucu)</option>
                 {form.awxServerId && !servers.some((s) => String(s.id) === form.awxServerId) && (
-                  <option value={form.awxServerId}>#{form.awxServerId} (listede yok)</option>
+                  <option value={form.awxServerId}>
+                    #{form.awxServerId} {sunucuHatasi ? '(ad okunamadı)' : '(listede yok)'}
+                  </option>
                 )}
                 {servers.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -411,6 +415,17 @@ export default function PlaybookRegistryTab() {
                   </option>
                 ))}
               </Select>
+              {sunucuHatasi && (
+                <div className="mt-1.5">
+                  <LoadError
+                    compact
+                    title="AWX sunucu listesi okunamadı"
+                    message={sunucuHatasi}
+                    onRetry={() => void sunuculariOku()}
+                    testId="awx-sunucu-listesi-hatasi"
+                  />
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>

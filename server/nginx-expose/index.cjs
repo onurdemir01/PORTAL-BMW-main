@@ -89,21 +89,32 @@ function initNginxExpose(app) {
     router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('NginxConsole', e));
   }
 
+  // OKUNAMAZSA 503 FIRLATIR: sifirlar "henuz yapilandirilmamis" demektir. Kayit yoksa ya da JSON'u
+  // bozuksa varsayilan doner (yeniden kaydetmek onarir).
   async function readConfig() {
+    let raw;
     try {
       const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
         CONFIG_NAME
       ]);
-      const raw = rows?.[0]?.data;
-      const cfg = typeof raw === 'string' ? JSON.parse(raw) : raw || {};
-      return {
-        awxServerId: Number(cfg.awxServerId) || 0,
-        templateId: Number(cfg.templateId) || 0,
-        targetHost: String(cfg.targetHost || varsayilanHedef()).trim()
-      };
-    } catch {
-      return { awxServerId: 0, templateId: 0, targetHost: varsayilanHedef() };
+      raw = rows?.[0]?.data;
+    } catch (err) {
+      console.warn('[Nginx Expose] ayar okunamadi:', err.message);
+      throw Object.assign(new Error('İnternete açma ayarı okunamadı, lütfen tekrar deneyin.'), {
+        status: 503
+      });
     }
+    let cfg = {};
+    try {
+      cfg = (typeof raw === 'string' ? JSON.parse(raw) : raw) || {};
+    } catch (err) {
+      console.warn('[Nginx Expose] ayar kaydi bozuk:', err.message);
+    }
+    return {
+      awxServerId: Number(cfg.awxServerId) || 0,
+      templateId: Number(cfg.templateId) || 0,
+      targetHost: String(cfg.targetHost || varsayilanHedef()).trim()
+    };
   }
 
   // -- Liste: TEST ortamindaki API dosyalari + icindeki yollar ----------------
@@ -182,7 +193,12 @@ function initNginxExpose(app) {
       return res.status(400).json({ ok: false, message: 'api ve sourceHost zorunlu.' });
     }
 
-    const cfg = await readConfig();
+    let cfg;
+    try {
+      cfg = await readConfig();
+    } catch (err) {
+      return res.status(err.status || 503).json({ ok: false, message: err.message });
+    }
     if (!cfg.awxServerId || !cfg.templateId) {
       // Yapilandirilmamis: sessizce basarisiz olmak yerine NE yapilmasi gerektigi soylenir.
       return res.status(409).json({

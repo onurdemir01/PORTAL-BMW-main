@@ -185,21 +185,28 @@ describe('DutyRosterPage', () => {
     expect(within(dila).getByText(/sıradaki:/)).toBeTruthy();
   });
 
-  it('nobet bilgisi alinamadi / baglanilamadi; takvim ve baglanti hatalari bos sayilir', async () => {
+  it('nobet bilgisi alinamadi / baglanilamadi; okunamayan takvim "kayit yok" demez', async () => {
     api.today.mockResolvedValueOnce({ ok: false, message: 'Nobet servisi yanit vermedi' });
-    api.list.mockRejectedValueOnce(new Error('x'));
+    api.list.mockRejectedValueOnce(new Error('takvim dustu'));
     api.links.mockRejectedValueOnce(new Error('y'));
     const { unmount } = render(<DutyRosterPage />);
     expect(await screen.findByText('Nobet servisi yanit vermedi')).toBeTruthy();
-    expect(await screen.findByText('Nöbet takvimine ulaşılamadı veya kayıt yok.')).toBeTruthy();
+    expect((await screen.findByTestId('nobet-takvimi-hatasi')).textContent).toMatch(/takvim dustu/);
+    expect(within(tablo()).getByText('okunamadı')).toBeTruthy();
+    expect(screen.queryByText(/kaydı (yok|bulunamadı)/)).toBeNull();
     expect(screen.queryByText('Eskalasyon')).toBeNull();
+    fireEvent.click(within(tablo()).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await within(tablo()).findByText('3 kayıt')).toBeTruthy();
+    expect(screen.queryByTestId('nobet-takvimi-hatasi')).toBeNull();
     unmount();
 
     api.today.mockRejectedValueOnce(new Error('ag'));
-    api.list.mockResolvedValueOnce({ ok: false });
+    api.list.mockResolvedValueOnce({ ok: false, error: 'Liste geçici olarak alınamadı.' });
     const ikinci = render(<DutyRosterPage />);
     expect(await screen.findByText('Bağlanılamadı')).toBeTruthy();
-    expect(await screen.findByText('Nöbet takvimine ulaşılamadı veya kayıt yok.')).toBeTruthy();
+    expect((await screen.findByTestId('nobet-takvimi-hatasi')).textContent).toMatch(
+      /Liste geçici olarak alınamadı\./
+    );
     ikinci.unmount();
 
     api.today.mockResolvedValueOnce({ ok: false });

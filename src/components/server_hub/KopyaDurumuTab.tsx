@@ -366,6 +366,8 @@ export default function KopyaDurumuTab({
   const [secili, setSecili] = useState<Set<string>>(() => new Set());
   const [topluAnahtarlar, setTopluAnahtarlar] = useState<string[] | null>(null);
   const [izlenenIs, setIzlenenIs] = useState<number | null>(null);
+  // Her plan kendi paneliyle açılır: önceki grubun ret metni yeni grubun planında kalmaz.
+  const [planNo, setPlanNo] = useState(0);
   const [aktifIs, setAktifIs] = useState<ShTopluIs | null>(null);
   const [isListesiHata, setIsListesiHata] = useState('');
   const [isListesiOkundu, setIsListesiOkundu] = useState(false);
@@ -460,11 +462,17 @@ export default function KopyaDurumuTab({
       }
       return y;
     });
-  const topluAc = () => {
+  const planAc = (tek: string | null, toplu: string[] | null) => {
+    setPlanNo((n) => n + 1);
     setIzlenenIs(null);
-    setKapatAnahtar(null);
-    setTopluAnahtarlar(topluSecim.gruplar.map((g) => g.anahtar));
+    setKapatAnahtar(tek);
+    setTopluAnahtarlar(toplu);
   };
+  const topluAc = () =>
+    planAc(
+      null,
+      topluSecim.gruplar.map((g) => g.anahtar)
+    );
   const csvIndir = () => {
     const c = kdCsv(satirlar);
     downloadCsv('server-hub_kopya-durumu', c.baslik, c.satirlar);
@@ -889,11 +897,7 @@ export default function KopyaDurumuTab({
                           <KapatHucresi
                             g={g}
                             aktifIsNo={aktifIsNo}
-                            onAc={(x) => {
-                              setIzlenenIs(null);
-                              setTopluAnahtarlar(null);
-                              setKapatAnahtar(x.anahtar);
-                            }}
+                            onAc={(x) => planAc(x.anahtar, null)}
                           />
                         </td>
                       </tr>
@@ -950,6 +954,7 @@ export default function KopyaDurumuTab({
           {(kapatGrubu || topluGruplar?.length || izlenenIs != null) && (
             <div ref={kapatRef}>
               <KopyaKapatPaneli
+                key={planNo}
                 grup={izlenenIs == null ? kapatGrubu : null}
                 topluGruplar={izlenenIs == null ? topluGruplar : null}
                 isId={izlenenIs}

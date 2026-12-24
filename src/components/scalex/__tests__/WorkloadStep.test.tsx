@@ -831,6 +831,24 @@ describe('WorkloadStep - hizli secim akisi', () => {
     expect(screen.getByText(/okunamadı/i)).toBeInTheDocument();
   });
 
+  it('HS5b katalog OKUNAMAZSA "kayitli liste yok" denmez, tarama acilmaz; tekrar denenir', async () => {
+    mockApps.mockResolvedValueOnce({ ok: false, message: 'Katalog kapali.' });
+    await renderAndPoll(<WorkloadStep {...defaultProps} />);
+    expect(screen.getByTestId('scalex-uygulama-listesi-hatasi').textContent).toMatch(
+      /Uygulama listesi okunamadı.*Katalog kapali\./
+    );
+    expect(screen.queryByText(/için kayıtlı liste yok|uygulama kayıtlı/)).toBeNull();
+    expect(mockDiscover).not.toHaveBeenCalled();
+    mockApps.mockResolvedValueOnce({ ok: true, items: [{ name: 'odeme-api' }], clusters: {} });
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText('odeme-api')).toBeInTheDocument();
+    expect(screen.queryByTestId('scalex-uygulama-listesi-hatasi')).toBeNull();
+    expect(screen.queryByText(/için kayıtlı liste yok/)).toBeNull();
+  });
+
   it('HS6 otomatik tarama REMOUNT sonrasi TEKRARLANMAZ (sonsuz dongu korumasi)', async () => {
     mockApps.mockResolvedValue({
       ok: true,

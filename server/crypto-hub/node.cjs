@@ -64,6 +64,8 @@ const METIN = Object.freeze({
     'Node değişikliği talebi açma yetkiniz yok. Yöneticinize başvurun (Admin › Crypto Hub Erişimi › Indexer / Node değişikliği).',
   okumaYetkiYok: 'Bu alana erişiminiz yok (Metaco).',
   kapali: 'Bu ortamda node değişikliği şimdilik kapalı.',
+  taleplerOkunamadi:
+    'Açık talepler okunamadı; sonuçlanmamış bir talep olabileceği için yeni talep açılamaz. Biraz sonra yeniden deneyin.',
   acmaYok:
     'Değeri görmek için Node bilgisini yeniden okuyun (okuma 10 dakikadan eski ya da Portal yeniden başladı).',
   acmaGrupYok: 'Bu grupta gösterilecek düz değer yok.',
@@ -529,11 +531,48 @@ function nodeDep(d, a) {
 const aracVar = (araclar) =>
   !!araclar && (araclar.stdinEnv === 'var' || araclar.patchFile === 'var');
 
+/** Okumadan bagimsiz engeller; sira talep akisinin (7.5) sirasidir. */
+function talepEngeli({ nodeAcik, talepYetkisi, taleplerOkunamadi }, bekleyen) {
+  if (!nodeAcik) {
+    return METIN.kapali;
+  }
+  if (!talepYetkisi) {
+    return METIN.yetkiYok;
+  }
+  // Fail-closed: acik talep var mi bilinmiyor. Sebep yetki degildir, oyle de yazilmaz.
+  if (taleplerOkunamadi) {
+    return METIN.taleplerOkunamadi;
+  }
+  return bekleyen
+    ? METIN.bekleyen(N.talepNoMetni(bekleyen.externalTicketId, bekleyen.talepId))
+    : null;
+}
+
+/** Grubun okunan degerlerinden gelen engeller. */
+function okumaEngeli(a, araclar) {
+  if (a.izinYok) {
+    return METIN.aileYok;
+  }
+  if (a.degiskenYok) {
+    return METIN.degiskenYok;
+  }
+  if (a.olculemedi) {
+    return METIN.olculemedi;
+  }
+  if (a.referans) {
+    return METIN.referans;
+  }
+  if (a.gitops) {
+    return METIN.gitops;
+  }
+  return aracVar(araclar) ? null : METIN.aracYok;
+}
+
 /**
- * Ekrandaki grup listesi (sozlesme 7.4). `bekleyenler`: kilit -> acik talep ozeti.
- * Engel sirasi talep akisinin (7.5) sirasiyla ayni.
+ * Ekrandaki grup listesi (sozlesme 7.4). `kosul`: talepEngeli girdileri + `bekleyenler`
+ * (kilit -> acik talep ozeti) + `shaGizle`.
  */
-function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler, shaGizle } = {}) {
+function gruplariKur(parsed, kosul = {}) {
   const out = [];
   for (const g of parsed.gruplar.values()) {
     const a = grupAnalizi(parsed, g.id);
@@ -547,27 +586,8 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler, shaGizle } =
         }
       }
     }
-    const bekleyen = bekleyenler?.get(g.kilit) || null;
-    let engel = null;
-    if (!nodeAcik) {
-      engel = METIN.kapali;
-    } else if (!talepYetkisi) {
-      engel = METIN.yetkiYok;
-    } else if (bekleyen) {
-      engel = METIN.bekleyen(N.talepNoMetni(bekleyen.externalTicketId, bekleyen.talepId));
-    } else if (a.izinYok) {
-      engel = METIN.aileYok;
-    } else if (a.degiskenYok) {
-      engel = METIN.degiskenYok;
-    } else if (a.olculemedi) {
-      engel = METIN.olculemedi;
-    } else if (a.referans) {
-      engel = METIN.referans;
-    } else if (a.gitops) {
-      engel = METIN.gitops;
-    } else if (!aracVar(parsed.araclar)) {
-      engel = METIN.aracYok;
-    }
+    const bekleyen = kosul.bekleyenler?.get(g.kilit) || null;
+    const engel = talepEngeli(kosul, bekleyen) || okumaEngeli(a, parsed.araclar);
     out.push({
       id: g.id,
       tur: g.tur,
@@ -576,7 +596,9 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler, shaGizle } =
       bilesenler,
       deploymentlar,
       roller: a.roller.map((r) => ({ rol: r.rol, envler: [...r.envler], bicim: r.bicim })),
-      envler: shaGizle ? a.envCikti.map((e) => ({ ...e, sha: shaRumuzu(e.sha) })) : a.envCikti,
+      envler: kosul.shaGizle
+        ? a.envCikti.map((e) => ({ ...e, sha: shaRumuzu(e.sha) }))
+        : a.envCikti,
       mevcutNode: a.mevcutNode,
       tutarsiz: a.tutarsiz,
       degiskenYok: a.degiskenYok,
@@ -602,7 +624,7 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler, shaGizle } =
 }
 
 /** Okuma yokken: tarama Components listesinden yeni tip gruplar (envler bos). */
-function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyenler } = {}) {
+function taramadanGruplar(tenant, components, kosul = {}) {
   const re = N.uisDeseni(tenant.helmRelease);
   const map = new Map();
   for (const c of components || []) {
@@ -641,19 +663,8 @@ function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyen
       for (const d of g.deps) {
         bilesenler[d.bilesen] = d;
       }
-      const bekleyen = bekleyenler?.get(kilit) || null;
-      const engel = (() => {
-        if (!nodeAcik) {
-          return METIN.kapali;
-        }
-        if (!talepYetkisi) {
-          return METIN.yetkiYok;
-        }
-        if (bekleyen) {
-          return METIN.bekleyen(N.talepNoMetni(bekleyen.externalTicketId, bekleyen.talepId));
-        }
-        return null;
-      })();
+      const bekleyen = kosul.bekleyenler?.get(kilit) || null;
+      const engel = talepEngeli(kosul, bekleyen);
       return {
         id: g.id,
         tur: 'uis',
@@ -2056,7 +2067,8 @@ function initCryptoHubNode(router, deps) {
     const opts = {
       nodeAcik,
       bekleyenler,
-      talepYetkisi: talepYetkisi && !gecmisOkunamadi,
+      talepYetkisi,
+      taleplerOkunamadi: gecmisOkunamadi,
       shaGizle: tenant.production !== false
     };
     acmaSupur(simdi);

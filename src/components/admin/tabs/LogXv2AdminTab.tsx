@@ -28,6 +28,7 @@ import { OCP_CLUSTER_INDEX } from '@/config/dataSources';
 import { useToast } from '@/hooks/useToast';
 import OcpRuntimeSettings from './logxv2/OcpRuntimeSettings';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 
@@ -409,7 +410,13 @@ const LogXv2AdminTab: React.FC = () => {
         (clusters.loading ? (
           <LoadingLogo compact />
         ) : clusters.error ? (
-          <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{clusters.error}</div>
+          <LoadError
+            compact
+            title="OCP cluster listesi okunamadı"
+            message={clusters.error}
+            onRetry={clusters.reload}
+            testId="ocp-cluster-hatasi"
+          />
         ) : (
           <div className="space-y-3">
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-800">
@@ -447,7 +454,13 @@ const LogXv2AdminTab: React.FC = () => {
         (vaultKeys.loading ? (
           <LoadingLogo compact />
         ) : vaultKeys.error ? (
-          <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{vaultKeys.error}</div>
+          <LoadError
+            compact
+            title="Vault anahtarları okunamadı"
+            message={vaultKeys.error}
+            onRetry={vaultKeys.reload}
+            testId="vault-anahtari-hatasi"
+          />
         ) : (
           <div className="space-y-3">
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-800">
@@ -472,7 +485,13 @@ const LogXv2AdminTab: React.FC = () => {
         (terminals.loading ? (
           <LoadingLogo compact />
         ) : terminals.error ? (
-          <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{terminals.error}</div>
+          <LoadError
+            compact
+            title="Terminal / bastion eşlemesi okunamadı"
+            message={terminals.error}
+            onRetry={terminals.reload}
+            testId="terminal-esleme-hatasi"
+          />
         ) : (
           <div className="space-y-3">
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-800">

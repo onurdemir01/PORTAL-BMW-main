@@ -332,7 +332,11 @@ export default function SunucuPaneli({
           </div>
         )}
         {kritik.length === 0 && etiketler.length === 0 && autoStartlar.length === 0 && (
-          <div>Bu sunucuda eylem gerektiren bulgu ya da retirement etiketi yok.</div>
+          <div>
+            {retire
+              ? 'Bu sunucuda eylem gerektiren bulgu ya da retirement etiketi yok.'
+              : `Bu sunucuda eylem gerektiren bulgu yok (retirement etiketleri: ${etiketYokken}).`}
+          </div>
         )}
         {kritik.length > 0 && (
           <div>

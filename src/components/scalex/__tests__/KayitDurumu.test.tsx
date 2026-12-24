@@ -7,8 +7,10 @@
 //   KU2 "sapmali" sayaci ConfigMap duran ama portal disindan acilmis kaydi da sayar
 //   KU3 yonetici sil / duzelt: gerekce zorunlu, dogru cagri, liste tazelenir; hata gorunur; yonetici degilse yok
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
+import SahipsizDurumPaneli from '@/components/scalex/SahipsizDurumPaneli';
 import StoppedPanel from '@/components/scalex/StoppedPanel';
 import { AuthContext } from '@/contexts/AuthContext';
 import type { ScaleXStoppedItem } from '@/api/scalexApi';
@@ -343,6 +345,69 @@ describe('SAHIPSIZ DURUM KAYDI', () => {
       workloadKind: 'DeploymentConfig'
     });
     expect(mockSahipsiz).toHaveBeenCalledTimes(2);
+  });
+
+  it('KU7 okunamayan liste "(0)" degil "okunamadi" der; alma hatasi okuma hatasi gibi yazilmaz', async () => {
+    mockStopped.mockResolvedValue(liste([]));
+    mockSahipsiz.mockResolvedValueOnce({ ok: false, message: 'tarama tablosu yok' });
+    const ilk = ciz(true);
+    const bolum = await screen.findByTestId('scalex-sahipsiz');
+    expect(bolum.textContent).toContain('portalda yok (okunamadı)');
+    expect(within(bolum).getByRole('alert').textContent).toBe(
+      'Sahipsiz durum kayıtları okunamadı: tarama tablosu yok'
+    );
+    ilk.unmount();
+
+    mockSahipsiz.mockResolvedValue({
+      ok: true,
+      items: [sahipsiz('awx-durdurulan', 2)],
+      kirpildi: true
+    });
+    mockAdopt
+      .mockResolvedValueOnce({ ok: false, message: 'kayıt zaten var' })
+      .mockRejectedValueOnce(new Error('ağ yok'));
+    ciz(true);
+    const al = await screen.findByRole('button', { name: 'Portala al' });
+    expect(screen.getByTestId('scalex-sahipsiz').textContent).toContain('portalda yok (1+)');
+    fireEvent.click(al);
+    expect(await screen.findByText('Portala alınamadı: kayıt zaten var')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Portala al' }));
+    expect(await screen.findByText('Portala alınamadı: ağ yok')).toBeInTheDocument();
+    expect(screen.queryByText(/okunamadı/)).toBeNull();
+  });
+
+  it.each(['veri', 'hata'])('KU8 onceki kapsamin gec gelen yaniti yazilmaz (%s)', async (tur) => {
+    const eski = ertelenen();
+    mockSahipsiz.mockReturnValueOnce(eski.soz);
+    mockSahipsiz.mockResolvedValueOnce({ ok: true, items: [sahipsiz('yeni-kapsam', 1)] });
+    const panel = (tenant: string) => (
+      <SahipsizDurumPaneli env="test" tenant={tenant} onAlindi={vi.fn()} />
+    );
+    const { rerender } = render(panel('ark'));
+    await waitFor(() => expect(mockSahipsiz).toHaveBeenCalledTimes(1));
+    rerender(panel('kart'));
+    expect(await screen.findByText('yeni-kapsam')).toBeInTheDocument();
+    await act(async () =>
+      tur === 'veri'
+        ? eski.coz({ ok: true, items: [sahipsiz('eski-kapsam', 1)] })
+        : eski.dusur(new Error('eski-kapsam'))
+    );
+    expect(screen.queryByText(/eski-kapsam/)).toBeNull();
+    expect(screen.getByText('yeni-kapsam')).toBeInTheDocument();
+  });
+
+  it('KU8b okunamayan kapsamin uyarisi, sonra okunan kapsamda kalmaz', async () => {
+    mockSahipsiz
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValueOnce({ ok: true, items: [sahipsiz('yeni-kapsam', 1)] });
+    const panel = (tenant: string) => (
+      <SahipsizDurumPaneli env="test" tenant={tenant} onAlindi={vi.fn()} />
+    );
+    const { rerender } = render(panel('ark'));
+    expect(await screen.findByText(/okunamadı: ağ yok/)).toBeInTheDocument();
+    rerender(panel('kart'));
+    expect(await screen.findByText('yeni-kapsam')).toBeInTheDocument();
+    expect(screen.queryByText(/ağ yok/)).toBeNull();
   });
 
   it('KU6 yonetici degilse sorulmaz; liste bossa bolum cizilmez', async () => {

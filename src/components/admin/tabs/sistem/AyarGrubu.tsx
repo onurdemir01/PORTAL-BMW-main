@@ -27,6 +27,8 @@ interface Props {
   acik: boolean;
   onAcKapat: () => void;
   ozet: GrupOzeti;
+  /** Degerler okundu mu? Okunmadiysa "kaci tanimli" bilinmez, yalniz ayar sayisi yazilir. */
+  okundu: boolean;
   uygulanma: 'canli' | 'restart' | 'karisik' | null;
   baslikRef: (el: HTMLButtonElement | null) => void;
   children: React.ReactNode;
@@ -37,6 +39,7 @@ export default function AyarGrubu({
   acik,
   onAcKapat,
   ozet,
+  okundu,
   uygulanma,
   baslikRef,
   children
@@ -73,7 +76,7 @@ export default function AyarGrubu({
             </span>
             <span className="flex flex-wrap items-center gap-1.5 font-normal @lg/sistem:justify-end">
               <span className="text-xs tabular-nums text-[var(--text-muted)]">
-                {ozet.tanimli}/{ozet.toplam} tanımlı
+                {okundu ? `${ozet.tanimli}/${ozet.toplam} tanımlı` : `${ozet.toplam} ayar`}
               </span>
               {ozet.eksik > 0 && <Rozet ton="red">{ozet.eksik} zorunlu boş</Rozet>}
               {ozet.kirli > 0 && <Rozet ton="gold">{ozet.kirli} kaydedilmedi</Rozet>}

@@ -3,7 +3,7 @@
 // Iki yerde kullanilir: kullanicinin kendi oturumlari (ust menu > "Aktif oturumlarım")
 // ve Admin > Kullanıcılar (bir kullanicinin oturumlari). Kendi listesinde "bu oturum"
 // kapatilamaz (Cikis bunun icin var); admin kullanicinin tum oturumlarini kapatabilir.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ComputerDesktopIcon,
   DevicePhoneMobileIcon,
@@ -12,6 +12,9 @@ import {
 import { sessionsApi, type OturumSatiri } from '@/api/sessionsApi';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useSonIstek } from '@/hooks/useSonIstek';
 
 interface Props {
   /** Verilirse admin modu: bu kullanicinin oturumlari. */
@@ -21,45 +24,31 @@ interface Props {
 const mobilMi = (device: string) => /Android|iOS/.test(device);
 
 const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
+  // null: okunmadı ya da okunamadı. "Açık oturum yok" yalnız okunan boş liste için denir.
   const [satirlar, setSatirlar] = useState<OturumSatiri[] | null>(null);
+  const [okumaHatasi, setOkumaHatasi] = useState('');
   const [hata, setHata] = useState('');
   const [bilgi, setBilgi] = useState('');
   const [mesgul, setMesgul] = useState<string | null>(null);
 
-  const getir = useCallback(
-    () => (adminKullanici ? sessionsApi.admin.list(adminKullanici) : sessionsApi.list()),
-    [adminKullanici]
-  );
-
+  const sonIstek = useSonIstek();
   const yukle = useCallback(async () => {
-    setHata('');
+    const guncel = sonIstek();
+    let liste: OturumSatiri[] | null = null;
+    let sebep = '';
     try {
-      setSatirlar(await getir());
+      liste = await (adminKullanici ? sessionsApi.admin.list(adminKullanici) : sessionsApi.list());
     } catch (e) {
-      setSatirlar([]);
-      setHata((e as Error).message);
+      sebep = (e as Error).message;
     }
-  }, [getir]);
-
-  useEffect(() => {
-    let iptal = false;
-    getir()
-      .then((l) => {
-        if (!iptal) {
-          setSatirlar(l);
-        }
-      })
-      .catch((e: Error) => {
-        if (iptal) {
-          return;
-        }
-        setSatirlar([]);
-        setHata(e.message);
-      });
-    return () => {
-      iptal = true;
-    };
-  }, [getir]);
+    if (guncel()) {
+      setSatirlar(liste);
+      setOkumaHatasi(sebep);
+    }
+  }, [adminKullanici, sonIstek]);
+  useAsyncEffect(async () => {
+    await yukle();
+  }, [yukle]);
 
   const kapat = async (id: string | null, hepsi = false) => {
     setMesgul(hepsi ? '*' : id);
@@ -98,7 +87,10 @@ const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
         <button
           type="button"
           className="btn-secondary inline-flex items-center gap-1"
-          onClick={() => void yukle()}
+          onClick={() => {
+            setHata('');
+            void yukle();
+          }}
         >
           <ArrowPathIcon className="w-4 h-4" aria-hidden="true" /> Yenile
         </button>
@@ -115,7 +107,20 @@ const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border" style={{ borderColor: 'var(--border)' }}>
+      {okumaHatasi && (
+        <LoadError
+          compact
+          title="Oturumlar okunamadı"
+          message={okumaHatasi}
+          onRetry={() => void yukle()}
+          testId="oturum-listesi-hatasi"
+        />
+      )}
+      <div
+        hidden={!!okumaHatasi}
+        className="overflow-x-auto rounded-lg border"
+        style={{ borderColor: 'var(--border)' }}
+      >
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs" style={{ color: 'var(--text-muted)' }}>

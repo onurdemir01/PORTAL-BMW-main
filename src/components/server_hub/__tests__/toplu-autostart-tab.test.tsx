@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import { zamanlayiciKuruluncaIlerlet } from '@/test/zamanlayici';
 
 const m = vi.hoisted(() => ({
@@ -611,5 +612,28 @@ describe('Toplu Auto-Start sekmesi', () => {
     expect(screen.getByTestId('toplu-calistirilmadi').textContent).toBe(
       'yarım kaldı (çalıştırılmadı) 1'
     );
+  });
+
+  it('TT11 önceki işin geç gelen durumu yeni işi ekrandan silmez', async () => {
+    const eski = ertelenen();
+    m.topluAutoStartListe
+      .mockResolvedValueOnce({ ok: true, aktif: isSatiri('CALISIYOR'), son: [] })
+      .mockResolvedValueOnce({ ok: true, aktif: isSatiri('CALISIYOR', { id: 8 }), son: [] });
+    m.topluAutoStartDurum.mockImplementation(async (id: number) =>
+      id === 7
+        ? eski.soz
+        : {
+            ok: true,
+            is: isSatiri('CALISIYOR', { id }),
+            ogeler: [oge(1, 'APP01', 'a1', 'CALISIYOR')]
+          }
+    );
+    render(<TopluAutoStartTab />);
+    await waitFor(() => expect(m.topluAutoStartDurum).toHaveBeenCalledWith(7));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yenile' }));
+    const yeni = await screen.findByLabelText('Toplu iş #8');
+    expect(yeni.querySelectorAll('tbody tr')).toHaveLength(1);
+    await act(async () => eski.coz({ ok: true, is: isSatiri('BITTI'), ogeler: [] }));
+    expect(screen.getByLabelText('Toplu iş #8').querySelectorAll('tbody tr')).toHaveLength(1);
   });
 });

@@ -331,15 +331,15 @@ test('VC2 SAYFA SINIRINDAKI kurcalama gorulur (zincir sayfa basinda sifirlanmiyo
 });
 
 /**
- * `server/audit/index.cjs` modul kapsaminda bir `db` bagimliligi tutuyor.
+ * `server/audit/zincir.cjs` modul kapsaminda bir `db` bagimliligi tutuyor.
  * Onu enjekte edebilmek icin kaynak metni sahte `require` ile degerlendiriyoruz —
  * boylece test DESEN degil GERCEK `verifyChain` govdesini kosturuyor.
  */
 function loadAuditModule(db) {
   const Module = require('node:module');
-  const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
-  const m = new Module(path.join(__dirname, '..', 'index.cjs'));
-  m.filename = path.join(__dirname, '..', 'index.cjs');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'zincir.cjs'), 'utf8');
+  const m = new Module(path.join(__dirname, '..', 'zincir.cjs'));
+  m.filename = path.join(__dirname, '..', 'zincir.cjs');
   m.paths = Module._nodeModulePaths(path.join(__dirname, '..'));
   const sahteRequire = (id) => {
     if (id.includes('db')) {

@@ -6,6 +6,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NcCisHostDetail, NcCisHostRow, NcCisItemRow, NcCisOverview } from '@/api/nginxCisApi';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   overview: vi.fn(),
@@ -229,13 +230,21 @@ describe('CisTab', () => {
     await waitFor(() => expect(api.rescan).toHaveBeenCalledWith([]));
   });
 
-  it('ozet yukleme hatasi tostla bildirilir', async () => {
+  it('ozet okunamazsa sebep ekranda kalir; tazeleme hatasi eldeki veriyi silmez', async () => {
     api.overview.mockResolvedValueOnce({ ok: false, message: 'CIS okunamadi (ornek)' });
     goster();
-    await waitFor(() => expect(tost.toast.error).toHaveBeenCalledWith('CIS okunamadi (ornek)'));
+    const kutu = await screen.findByTestId('cis-yukleme-hatasi');
+    expect(kutu.textContent).toMatch(/CIS okunamadi \(ornek\)/);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('%82')).toBeTruthy();
+    expect(screen.queryByTestId('cis-yukleme-hatasi')).toBeNull();
+
     api.overview.mockRejectedValueOnce(new Error('ag yok'));
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
-    await waitFor(() => expect(tost.toast.error).toHaveBeenCalledWith('ag yok'));
+    expect((await screen.findByTestId('cis-tazeleme-hatasi')).textContent).toMatch(/ag yok/);
+    expect(screen.getByText('%82')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(screen.queryByTestId('cis-tazeleme-hatasi')).toBeNull());
   });
 
   it('ozet kutulari; sunucular skora gore, suzgec / arama / siralama', async () => {
@@ -345,6 +354,31 @@ describe('CisTab', () => {
     fireEvent.click(screen.getByText('ngxb'));
     fireEvent.click(await screen.findByRole('button', { name: /Bu sunucuyu yeniden tara/ }));
     await waitFor(() => expect(api.rescan).toHaveBeenCalledWith(['NGXB']));
+  });
+
+  it('ardarda iki sunucu: sonuncusu acilir; pencere kapandiktan sonra gelen yanit onu geri acmaz', async () => {
+    const ilk = ertelenen();
+    const son = ertelenen();
+    api.host.mockImplementation((h: string) => (h === 'NGXA' ? ilk.soz : son.soz));
+    goster();
+    await screen.findByText('%82');
+    fireEvent.click(screen.getByText('ngxa'));
+    fireEvent.click(screen.getByText('ngxb'));
+    await act(async () => son.coz({ ok: true, host: DETAY }));
+    expect(screen.getByText('NGXB · CIS skoru %60')).toBeTruthy();
+    await act(async () => ilk.coz({ ok: true, host: { ...DETAY, host: 'NGXA', score: 100 } }));
+    expect(screen.queryByText(/NGXA · CIS skoru/)).toBeNull();
+    expect(screen.getByText('NGXB · CIS skoru %60')).toBeTruthy();
+
+    // Istisna kaldirilinca detay yeniden okunur; bu arada pencere kapanirsa geri acilmaz.
+    const yeniden = ertelenen();
+    api.host.mockReturnValue(yeniden.soz);
+    const satir = within(screen.getByRole('dialog')).getByText('2.9').closest('tr') as HTMLElement;
+    fireEvent.click(within(satir).getByRole('button', { name: 'istisnadan çıkar' }));
+    await waitFor(() => expect(api.host).toHaveBeenCalledTimes(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Kapat' }));
+    await act(async () => yeniden.coz({ ok: true, host: DETAY }));
+    expect(screen.queryByText(/CIS skoru %/)).toBeNull();
   });
 
   it('sunucu detayi okunamazsa tost', async () => {

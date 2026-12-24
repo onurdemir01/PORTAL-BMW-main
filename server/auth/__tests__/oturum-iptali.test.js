@@ -186,6 +186,98 @@ test('OI4 yukseltme oturumu dusurmez (yerinde yazar); dusurme ve kaldirma sonlan
   }
 });
 
+test('OI4b oturumlar SILINEMEZSE "oturumu yoktu" denmez; acik oturum User yetkisine iner', async () => {
+  const q = [];
+  const { url, kapat } = await rolUygulamasi(q);
+  const sahteSorgu = db.query;
+  const eskiWarn = console.warn;
+  console.warn = () => {};
+  const istek = async (method, govde) => {
+    const r = await fetch(`${url}/api/roles/Ayse`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      ...(govde ? { body: JSON.stringify(govde) } : {})
+    });
+    return { status: r.status, govde: await r.json() };
+  };
+  const acikOturum = () => {
+    const s = {
+      user: { username: 'ayse', role: 'Admin' },
+      meta: { createdAt: Date.now() - 60_000, lastSeenAt: Date.now(), remember: false },
+      cookie: {}
+    };
+    policy.oturumYaptirimi()(
+      { session: s, headers: {}, method: 'GET', path: '/api/x' },
+      { setHeader() {} },
+      () => {}
+    );
+    return s.user.role;
+  };
+  try {
+    store._kolonDurumuSifirla();
+    assert.equal(acikOturum(), 'Admin');
+    const dusur = (metin) => {
+      db.query = async (sql, params) => {
+        if (/^DELETE FROM portal_sessions/.test(sql)) {
+          throw new Error(metin);
+        }
+        return sahteSorgu(sql, params);
+      };
+    };
+    dusur('Timeout: Request failed to complete');
+    for (const [method, govde] of [['PUT', { role: 'User' }], ['DELETE']]) {
+      policy.rolKaydiniSil('ayse');
+      const r = await istek(method, govde);
+      assert.equal(r.status, 200, 'rol yazildi, istek basarisiz sayilmaz');
+      assert.deepEqual(
+        [r.govde.sessionsRevoked, r.govde.sessionsRevokeFailed],
+        [0, true],
+        `${method}: kapatilamayan oturum gizlendi`
+      );
+      assert.equal(acikOturum(), 'User', `${method}: acik oturum eski yetkiyle suruyor`);
+    }
+    // Yeni sutunlar yokken (eski sema) ikinci deneme de duserse sonuc ayni.
+    let ilk = true;
+    db.query = async (sql, params) => {
+      if (/^DELETE FROM portal_sessions/.test(sql)) {
+        const metin = ilk ? "Invalid column name 'username'." : 'baglanti koptu';
+        ilk = false;
+        throw new Error(metin);
+      }
+      return sahteSorgu(sql, params);
+    };
+    assert.equal((await istek('PUT', { role: 'User' })).govde.sessionsRevokeFailed, true);
+    // Tablo hic yoksa (MemoryStore kurulumu) silinecek satir da yoktur.
+    store._kolonDurumuSifirla();
+    dusur("Invalid object name 'portal_sessions'.");
+    assert.equal((await istek('PUT', { role: 'User' })).govde.sessionsRevokeFailed, undefined);
+  } finally {
+    policy.rolKaydiniSil('ayse');
+    store._kolonDurumuSifirla();
+    console.warn = eskiWarn;
+    kapat();
+  }
+});
+
+test('OI4c okunamayan rol listesi bos liste gibi donmez; silinemeyen atama basarili sayilmaz', async () => {
+  const { url, kapat } = await rolUygulamasi([]);
+  try {
+    db.query = async () => {
+      throw new Error('baglanti koptu');
+    };
+    const liste = await fetch(`${url}/api/roles`);
+    assert.equal(liste.status, 503);
+    const govde = await liste.json();
+    assert.deepEqual([govde.ok, govde.roles], [false, undefined]);
+    assert.match(govde.error, /Rol atamaları okunamadı/);
+    const sil = await fetch(`${url}/api/roles/ayse`, { method: 'DELETE' });
+    assert.equal(sil.status, 500);
+    assert.match((await sil.json()).error, /silinemedi/);
+  } finally {
+    kapat();
+  }
+});
+
 test('OI5 yukseltme kaydi yalnizca kayittan ONCE acilmis oturuma uygulanir', () => {
   const t = Date.UTC(2026, 9, 2, 8, 0, 0);
   policy._saatAyarla(() => t + 1000);

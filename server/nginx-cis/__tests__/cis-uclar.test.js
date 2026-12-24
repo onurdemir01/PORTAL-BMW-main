@@ -8,6 +8,7 @@
 //   NC6 referans: dogrulama, ayni deger guncellenir, farkli deger eklenir, sil
 //   NC7 rescan: kayit yok 501, preflight reddi durumu tasir, tetik + is gecmisi, gecmis hatasi yutulur
 //   NC8 job-status: gecersiz numara 400, terminal durumda onbellek duser, hata 500
+//   NC9 istisna / referans okunamazsa skor verilmez ve onbellege girmez; tablo hic yoksa kural yoktur
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -34,6 +35,7 @@ const D = {
   overrides: [],
   portal: [],
   portalHata: null,
+  portalHataMetni: '',
   stampEk: 0,
   reg: null,
   preflightHata: null,
@@ -63,7 +65,7 @@ sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     D.portal.push({ sql, params });
     if (D.portalHata && D.portalHata.test(sql)) {
-      throw new Error('portal db hatasi');
+      throw new Error(D.portalHataMetni);
     }
     if (/COUNT\(\*\) FROM nginx_cis_exceptions/.test(sql)) {
       return {
@@ -196,6 +198,7 @@ beforeEach(() => {
     overrides: [],
     portal: [],
     portalHata: null,
+    portalHataMetni: 'portal db hatasi',
     stampEk: 0,
     reg: null,
     preflightHata: null,
@@ -443,4 +446,24 @@ test('NC8 job-status: gecersiz numara 400, terminal durumda onbellek duser, hata
   r = await istek('/job-status/2/901');
   assert.equal(r.status, 500);
   assert.equal(r.body.message, 'AWX yanit vermedi');
+});
+
+test('NC9 istisna ya da referans okunamazsa istisnasiz skor verilmez', async () => {
+  D.exceptions = [{ id: 1, item_id: '2.1.3', host: null, note: 'kurum gzip acik' }];
+  for (const tablo of ['exceptions', 'overrides']) {
+    D.portalHata = new RegExp(`^SELECT id, item_id, .*FROM nginx_cis_${tablo}`);
+    for (const yol of ['/overview?fresh=1', `/host/${H1}?fresh=1`]) {
+      const r = await istek(yol);
+      assert.ok(r.status >= 500, `${tablo} ${yol}: ${r.status}`);
+      assert.deepEqual([r.body.ok, r.body.hosts, r.body.host], [false, undefined, undefined]);
+    }
+  }
+  // Hatali deneme onbellege girmedi: okuma duzelince istisna yerinde.
+  D.portalHata = null;
+  assert.equal((await istek(`/host/${H1}`)).body.host.excepted, 1);
+  // Tablo hic kurulmamissa kural da yoktur; ekran calisir.
+  D.portalHata = /FROM nginx_cis_(exceptions|overrides)/;
+  D.portalHataMetni = "Invalid object name 'nginx_cis_exceptions'.";
+  const r = await istek('/overview?fresh=1');
+  assert.deepEqual([r.status, r.body.exceptions], [200, []]);
 });

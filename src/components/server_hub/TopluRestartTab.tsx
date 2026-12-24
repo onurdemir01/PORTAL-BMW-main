@@ -31,6 +31,7 @@ import {
   TopluIsBasligi,
   planKalanMs,
   useIlkDurumOkuma,
+  useIzlenenMi,
   useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
@@ -295,16 +296,23 @@ export default function TopluRestartTab() {
   }, [gorunur]);
 
   const [simdi, setSimdi] = useState(() => Date.now());
-  const durumOku = useCallback(async (id: number) => {
-    const r = await serverHubApi.topluRestartDurum(id);
-    setSimdi(Date.now());
-    if (!r.ok || !r.is) {
-      return r.message || 'Sunucu hatası.';
-    }
-    setIs(r.is);
-    setOgeler(r.ogeler || []);
-    return null;
-  }, []);
+  const izlenenMi = useIzlenenMi(izlenen);
+  const durumOku = useCallback(
+    async (id: number) => {
+      const r = await serverHubApi.topluRestartDurum(id);
+      if (!izlenenMi(id)) {
+        return null;
+      }
+      setSimdi(Date.now());
+      if (!r.ok || !r.is) {
+        return r.message || 'Sunucu hatası.';
+      }
+      setIs(r.is);
+      setOgeler(r.ogeler || []);
+      return null;
+    },
+    [izlenenMi]
+  );
 
   const ilkOkuma = useIlkDurumOkuma(izlenen, durumOku);
 

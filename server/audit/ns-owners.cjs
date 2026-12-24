@@ -50,6 +50,8 @@
 //     (arka plan hesaplari - nginx-migration sicak onbellegi - bayat sahibi 60 dk saklamasin).
 'use strict';
 
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
+
 const TTL_MS = 30 * 60 * 1000;
 let _cache = null;
 let _cacheAt = 0;
@@ -150,10 +152,6 @@ function indexAppOwners(rows) {
   return byApp;
 }
 
-/** "Tablo yok" (dagitim sirasi) kalici durum; diger hatalar gecici. */
-const tabloYok = (e) =>
-  !!e && (Number(e.number) === 208 || /Invalid object name/i.test(String(e.message || '')));
-
 /** Iki tabloyu PARALEL okur. { out, gecici } doner; asla firlatmaz. */
 async function oku(query) {
   const nsP = query(
@@ -162,7 +160,7 @@ async function oku(query) {
   ).then(
     (r) => ({ ok: true, map: indexOwners(r.recordset || []) }),
     // tablo yok / sorgu dustu: ready=false
-    (e) => ({ ok: false, gecici: !tabloYok(e) })
+    (e) => ({ ok: false, gecici: !tabloYokMu(e) })
   );
   const appP = query(
     `SELECT cluster, namespace, application, owner_group_name, owner_email, kaynak,
@@ -171,7 +169,7 @@ async function oku(query) {
   ).then(
     (r) => ({ ok: true, map: indexAppOwners(r.recordset || []) }),
     // tablo henuz yok (dagitim sirasi): eski davranis
-    (e) => ({ ok: false, gecici: !tabloYok(e) })
+    (e) => ({ ok: false, gecici: !tabloYokMu(e) })
   );
   const [ns, app] = await Promise.all([nsP, appP]);
   // ready: en az bir sahiplik kaynagi okundu (ekran "veri yok" demesin). Uygulama tablosu

@@ -67,19 +67,15 @@ function colCacheSet(table, cols, colTypes) {
 // ── Table alias helpers (DB: inventory_table_aliases — eskiden
 //    server/data/inventory-table-aliases.json) ─────────────────────────────────
 async function readAliases() {
-  try {
-    // is_active=0 olan bir alias artik gorunmez (raw tablo adina duser).
-    const result = await query(
-      `SELECT table_name, alias FROM inventory_table_aliases WHERE is_active = 1`
-    );
-    const map = {};
-    for (const r of result.recordset) {
-      map[r.table_name] = r.alias;
-    }
-    return map;
-  } catch {
-    return {};
+  // is_active=0 olan bir alias artik gorunmez (raw tablo adina duser).
+  const result = await query(
+    `SELECT table_name, alias FROM inventory_table_aliases WHERE is_active = 1`
+  );
+  const map = {};
+  for (const r of result.recordset) {
+    map[r.table_name] = r.alias;
   }
+  return map;
 }
 
 async function setAlias(tableName, alias, extra = {}) {
@@ -143,6 +139,7 @@ const DEFAULT_VISIBLE = {
 
 let _visibleTablesCache = null;
 let _visibleTablesCacheAt = 0;
+let _gorunurlukSurumu = 0;
 const VISIBLE_TABLES_TTL = 60_000;
 
 let _reconciledAt = 0;
@@ -261,10 +258,29 @@ async function migrateLegacyVisibleTablesIfNeeded() {
   }
 }
 
-async function readVisibleTables() {
-  if (_visibleTablesCache && Date.now() - _visibleTablesCacheAt < VISIBLE_TABLES_TTL) {
+/**
+ * GORUNURLUK KURALI OKUNAMADIYSA "KURAL YOK" SAYILMAZ: okuma yolu son basarili okumaya, o da yoksa
+ * 503'e duser; kayit yolu okunamayan listenin uzerine yazmaz.
+ */
+function gorunurlukOkunamadi(e) {
+  console.warn('[Inventory] gorunurluk kurali okunamadi:', e.message);
+  return Object.assign(
+    new Error('Tablo görünürlük kuralları okunamadı, lütfen tekrar deneyin.'),
+    { status: 503, cause: e }
+  );
+}
+
+/** Rol -> gorunen tablolar. Okunamazsa son basarili okuma, o da yoksa FIRLATIR; `taze` (kayit yolu)
+ *  onbellege hic bakmaz. */
+async function readVisibleTables({ taze = false } = {}) {
+  if (
+    !taze &&
+    _visibleTablesCache &&
+    Date.now() - _visibleTablesCacheAt < VISIBLE_TABLES_TTL
+  ) {
     return _visibleTablesCache;
   }
+  const surum = _gorunurlukSurumu;
   try {
     await migrateLegacyVisibleTablesIfNeeded();
     const { recordset } = await query(
@@ -291,51 +307,44 @@ async function readVisibleTables() {
     if (!('Admin' in config)) {
       config.Admin = DEFAULT_VISIBLE.Admin;
     }
-    _visibleTablesCache = config;
-    _visibleTablesCacheAt = Date.now();
+    // Okuma surerken kayit yapildiysa eski liste onbellege yazilmaz.
+    if (surum === _gorunurlukSurumu) {
+      _visibleTablesCache = config;
+      _visibleTablesCacheAt = Date.now();
+    }
     return config;
-  } catch {
-    return _visibleTablesCache || DEFAULT_VISIBLE;
+  } catch (e) {
+    if (_visibleTablesCache && !taze) {
+      return _visibleTablesCache;
+    }
+    throw gorunurlukOkunamadi(e);
   }
 }
 
+/** Rolun listesini degistirir. Silme + ekleme TEK islemdir: arada dusen bir ekleme listeyi yarim
+ *  birakmaz. Bilinmeyen tablo adi eslesmedigi icin atlanir. */
 async function writeVisibleTablesForRole(role, tables) {
-  const tvRows = await query(`SELECT id, table_name FROM inventory_table_visibility`);
-  const idByName = new Map(tvRows.recordset.map((r) => [r.table_name, r.id]));
-
-  await query(`DELETE FROM inventory_table_role_visibility WHERE role_name = @r`, [
-    { name: 'r', type: sql.NVarChar(50), value: role }
-  ]);
-
-  if (tables === '*') {
-    const sentinelId = idByName.get('*');
-    if (sentinelId) {
-      await query(
-        `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
-        [
-          { name: 'id', type: sql.Int, value: sentinelId },
-          { name: 'r', type: sql.NVarChar(50), value: role }
-        ]
-      );
-    }
-  } else if (Array.isArray(tables)) {
-    for (const t of tables) {
-      const id = idByName.get(t);
-      if (!id) {
-        continue;
-        // bilinmeyen tablo adi sessizce atlanir (eski CSV davranisiyla ayni)
-      }
-      await query(
-        `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
-        [
-          { name: 'id', type: sql.Int, value: id },
-          { name: 'r', type: sql.NVarChar(50), value: role }
-        ]
-      ).catch(() => {});
-    }
-  }
+  const adlar = tables === '*' ? ['*'] : tables || [];
+  const imler = adlar.map((_, i) => `@t${i}`).join(', ');
+  const ekle = imler
+    ? `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view)
+         SELECT id, @r, 1 FROM inventory_table_visibility
+          WHERE table_name IN (${imler});`
+    : '';
+  await query(
+    `SET XACT_ABORT ON;
+     BEGIN TRAN;
+     DELETE FROM inventory_table_role_visibility WHERE role_name = @r;
+     ${ekle}
+     COMMIT;`,
+    [
+      { name: 'r', type: sql.NVarChar(50), value: role },
+      ...adlar.map((ad, i) => ({ name: `t${i}`, type: sql.NVarChar(255), value: ad }))
+    ]
+  );
   // sonraki okuma taze veriyi ceksin
   _visibleTablesCache = null;
+  _gorunurlukSurumu += 1;
 }
 
 // Kullanici-bazli override haritasi — allow rol kuralinin USTUNE gecer
@@ -370,10 +379,12 @@ async function getInactiveTableNames() {
       `SELECT table_name FROM inventory_table_visibility WHERE is_active = 0 AND table_name <> '*'`
     );
     _inactiveCache = new Set(recordset.map((r) => r.table_name));
-  } catch {
-    _inactiveCache = _inactiveCache || new Set();
+    _inactiveCacheAt = Date.now();
+  } catch (e) {
+    if (!_inactiveCache) {
+      throw gorunurlukOkunamadi(e);
+    }
   }
-  _inactiveCacheAt = Date.now();
   return _inactiveCache;
 }
 
@@ -401,25 +412,26 @@ async function filterTablesByRole(tables, role, username) {
   if (!username) {
     return base;
   }
+  let overrides;
   try {
-    const overrides = await getUserOverridesForUser(username);
-    if (!overrides.size) {
-      return base;
-    }
-    const baseSet = new Set(base);
-    for (const t of tables) {
-      const ov = overrides.get(t);
-      if (ov === 'allow') {
-        baseSet.add(t);
-      } else if (ov === 'deny') {
-        baseSet.delete(t);
-      }
-    }
-    // orijinal sirayi koru
-    return tables.filter((t) => baseSet.has(t));
-  } catch {
+    overrides = await getUserOverridesForUser(username);
+  } catch (e) {
+    throw gorunurlukOkunamadi(e);
+  }
+  if (!overrides.size) {
     return base;
   }
+  const baseSet = new Set(base);
+  for (const t of tables) {
+    const ov = overrides.get(t);
+    if (ov === 'allow') {
+      baseSet.add(t);
+    } else if (ov === 'deny') {
+      baseSet.delete(t);
+    }
+  }
+  // orijinal sirayi koru
+  return tables.filter((t) => baseSet.has(t));
 }
 
 // Calisan kosulun GOSTERIM metni (2026-10-23): @param adlari baglanan degerlerle degistirilir.
@@ -882,8 +894,8 @@ async function getHiddenColumnsForTable(tableName) {
     const cols = new Set(recordset.map((r) => r.column_name));
     _hiddenColumnsCache.set(id, { cols, at: Date.now() });
     return cols;
-  } catch {
-    return new Set();
+  } catch (e) {
+    throw gorunurlukOkunamadi(e);
   }
 }
 
@@ -895,6 +907,27 @@ async function tabloGorunur(req, table) {
     getRequestUser(req)?.username
   );
   return gorunen.length > 0;
+}
+
+/**
+ * Tablo okuyan uclarin ortak kapisi. Gecemeyen istegin yanitini YAZAR ve false doner.
+ * Kural okunamadiysa 503: "izin var" da "izin yok" da denmez.
+ */
+async function tabloKapisi(req, res, table) {
+  try {
+    if (!(await isAllowedTable(table))) {
+      res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
+      return false;
+    }
+    if (!(await tabloGorunur(req, table))) {
+      res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    res.status(e.status || 500).json({ ok: false, error: e.message });
+    return false;
+  }
 }
 
 /** Istegi yapana gizli kolonlar (Admin: bos). Gizli kolonla suzme / siralama da YAPILMAZ. */
@@ -1143,9 +1176,16 @@ function initInventory(app) {
         });
       }
       res.json({ ok: true, tables, cached: !!_tableCache, fallback: usingFallback });
-    } catch {
-      const fallback = await filterTablesByRole(FALLBACK_TABLES, effectiveRole, username);
-      res.json({ ok: true, tables: fallback, fallback: true });
+    } catch (err) {
+      // Veritabani tanimsiz kurulum: yalniz varsayilan adlar (hicbirinin verisi okunamaz).
+      if (!isAvailable()) {
+        const varsayilan =
+          effectiveRole === 'Admin'
+            ? FALLBACK_TABLES
+            : FALLBACK_TABLES.filter((t) => DEFAULT_VISIBLE.User.includes(t));
+        return res.json({ ok: true, tables: varsayilan, fallback: true });
+      }
+      res.status(err.status || 503).json({ ok: false, message: err.message });
     }
   });
 
@@ -1247,7 +1287,7 @@ function initInventory(app) {
         return res.status(404).json({ ok: false, error: 'Tablo bulunamadı.' });
       }
 
-      const config = await readVisibleTables();
+      const config = await readVisibleTables({ taze: true });
       const current = config[role];
       if (current === '*') {
         return res.status(400).json({
@@ -1262,7 +1302,7 @@ function initInventory(app) {
       await writeVisibleTablesForRole(role, next);
       res.json({ ok: true });
     } catch (err) {
-      res.status(500).json({ ok: false, error: err.message });
+      res.status(err.status || 500).json({ ok: false, error: err.message });
     }
   });
 
@@ -1464,14 +1504,16 @@ function initInventory(app) {
   // ── Distinct values for a column (used by multi-select filter dropdown) ─────
   router.get('/distinct/:table/:col', async (req, res) => {
     const { table, col } = req.params;
-    if (!(await isAllowedTable(table))) {
-      return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
+    if (!(await tabloKapisi(req, res, table))) {
+      return;
     }
-    if (!(await tabloGorunur(req, table))) {
-      return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+    let allCols;
+    try {
+      const gizli = await gizliKolonlar(req, table);
+      allCols = (await getColumns(table)).filter((c) => !gizli.has(c));
+    } catch (err) {
+      return res.status(503).json({ ok: false, error: err.message });
     }
-    const gizli = await gizliKolonlar(req, table);
-    const allCols = (await getColumns(table)).filter((c) => !gizli.has(c));
     if (!allCols.includes(col)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz kolon adı.' });
     }
@@ -1554,11 +1596,8 @@ function initInventory(app) {
   // ── Columns ─────────────────────────────────────────────────────────────────
   router.get('/columns/:table', async (req, res) => {
     const table = req.params.table;
-    if (!(await isAllowedTable(table))) {
-      return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
-    }
-    if (!(await tabloGorunur(req, table))) {
-      return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+    if (!(await tabloKapisi(req, res, table))) {
+      return;
     }
     try {
       const result = await query(
@@ -1603,28 +1642,29 @@ function initInventory(app) {
   // QueryHelpPanel.tsx gibi kullanici-yuzlu ekranlarca okunuyor, KALDI.
   // Yalniz istegi yapanin gorebildigi tablolar: kapali tablonun adi buradan da verilmez.
   router.get('/table-aliases', async (req, res) => {
-    const aliases = await readAliases();
-    const gorunen = await filterTablesByRole(
-      Object.keys(aliases),
-      getRequestRole(req) || 'User',
-      getRequestUser(req)?.username
-    );
-    res.json({ ok: true, aliases: Object.fromEntries(gorunen.map((t) => [t, aliases[t]])) });
+    try {
+      const aliases = await readAliases();
+      const gorunen = await filterTablesByRole(
+        Object.keys(aliases),
+        getRequestRole(req) || 'User',
+        getRequestUser(req)?.username
+      );
+      res.json({ ok: true, aliases: Object.fromEntries(gorunen.map((t) => [t, aliases[t]])) });
+    } catch (err) {
+      res.status(err.status || 503).json({ ok: false, error: err.message });
+    }
   });
 
   // ── Data (pagination + search + advanced filterGroup + sorting) ──────────────
   router.get('/data/:table', async (req, res) => {
     const table = req.params.table;
-    if (!(await isAllowedTable(table))) {
-      return res.status(403).json({ ok: false, error: 'İzin verilmeyen tablo.' });
-    }
     // Rol-bazli ACL (inventory_visible_tables): eskiden yalniz /tables LISTELEMESI bunu
     // uyguluyordu; /data/:table dogrudan okuma engelli tablo listesi disinda kalan ama role
     // kapali birakilmis bir tabloyu koruyordu — kesif bulgusu (ai_review_3 planinda "ek
     // gozlem"). filterTablesByRole artik cache'li oldugu icin (bkz. readVisibleTables)
     // bu kontrolun maliyeti dusuk.
-    if (!(await tabloGorunur(req, table))) {
-      return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
+    if (!(await tabloKapisi(req, res, table))) {
+      return;
     }
 
     // I-02: countOnly=true → return just the row count (fast KPI fetch, avoids 92KB payload)
@@ -2302,7 +2342,7 @@ function initInventory(app) {
       }));
       res.json({ ok: true, tables });
     } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
+      res.status(err.status || 500).json({ ok: false, message: err.message });
     }
   });
 
@@ -2319,7 +2359,7 @@ function initInventory(app) {
       }
       res.json({ ok: true, runs: runs.filter((r) => acik.get(r.table_name)) });
     } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
+      res.status(err.status || 500).json({ ok: false, message: err.message });
     }
   });
 
@@ -2347,7 +2387,7 @@ function initInventory(app) {
       );
       res.json({ ok: true, at: at.toISOString(), count: rows.length, rows });
     } catch (err) {
-      res.status(400).json({ ok: false, message: err.message });
+      res.status(err.status || 400).json({ ok: false, message: err.message });
     }
   });
 
@@ -2377,7 +2417,7 @@ function initInventory(app) {
         changed: await gecmisSatirlari(out.changed, tablo, kapi.gizli)
       });
     } catch (err) {
-      res.status(400).json({ ok: false, message: err.message });
+      res.status(err.status || 400).json({ ok: false, message: err.message });
     }
   });
 
@@ -2394,7 +2434,7 @@ function initInventory(app) {
       );
       res.json({ ok: true, series });
     } catch (err) {
-      res.status(400).json({ ok: false, message: err.message });
+      res.status(err.status || 400).json({ ok: false, message: err.message });
     }
   });
 
@@ -2429,7 +2469,7 @@ function initInventory(app) {
       const candidates = (await fetchTableList()).filter((t) => !known.has(t.toLowerCase()));
       res.json({ ok: true, configured, candidates });
     } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
+      res.status(err.status || 500).json({ ok: false, message: err.message });
     }
   });
 
@@ -2441,7 +2481,7 @@ function initInventory(app) {
     try {
       res.json({ ok: true, columns: await getColumns(req.params.table) });
     } catch (err) {
-      res.status(400).json({ ok: false, message: err.message });
+      res.status(err.status || 400).json({ ok: false, message: err.message });
     }
   });
 
@@ -2507,7 +2547,7 @@ function initInventory(app) {
       invalidateCache();
       res.json({ ok: true });
     } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
+      res.status(err.status || 500).json({ ok: false, message: err.message });
     }
   });
 
@@ -2521,7 +2561,7 @@ function initInventory(app) {
       const result = await require('./history-scheduler.cjs').tick({ force: true });
       res.json({ ok: true, result });
     } catch (err) {
-      res.status(500).json({ ok: false, message: err.message });
+      res.status(err.status || 500).json({ ok: false, message: err.message });
     }
   });
 

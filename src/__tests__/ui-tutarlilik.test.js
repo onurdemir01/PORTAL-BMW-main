@@ -40,7 +40,8 @@ test('ON1 kaynakta tarayici confirm() kalmadi', () => {
 });
 
 // Kancayi cagirip `{onayPenceresi}`ni cizmeyen bilesende pencere hic acilmaz ve `await onayla()`
-// sonsuza dek bekler: dugme sessizce hicbir sey yapmaz.
+// sonsuza dek bekler: dugme sessizce hicbir sey yapmaz. Erken donen dal da pencereyi cizer: cizim
+// sayisi kancadan cok olabilir, az olamaz.
 test('ON2 useOnay kullanan her dosya {onayPenceresi}ni ciziyor', () => {
   const kullananlar = SRC_FILES.filter((f) => !f.split(path.sep).includes('__tests__'))
     .map((f) => [path.relative(ROOT, f), stripComments(fs.readFileSync(f, 'utf8'))])
@@ -49,7 +50,7 @@ test('ON2 useOnay kullanan her dosya {onayPenceresi}ni ciziyor', () => {
   for (const [f, s] of kullananlar) {
     const kanca = (s.match(/\buseOnay\(\)/g) || []).length;
     const cizim = (s.match(/\{onayPenceresi\}/g) || []).length;
-    assert.equal(cizim, kanca, `${f}: ${kanca} useOnay, ${cizim} {onayPenceresi}`);
+    assert.ok(cizim >= kanca, `${f}: ${kanca} useOnay, ${cizim} {onayPenceresi}`);
   }
 });
 

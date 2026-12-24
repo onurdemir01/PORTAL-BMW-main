@@ -24,6 +24,7 @@ import type { AwxTemplate } from '@/api/ansibleApi';
 import { safeJson } from '@/api/http';
 import { fmtDateTime } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import LongJobCancelTokenSection, { type CancelTokenRow } from './LongJobCancelTokenSection';
 
 type Kind = 'job' | 'workflow';
@@ -459,14 +460,24 @@ function AttemptsView({ attempts }: Readonly<{ attempts: Attempt[] }>) {
   );
 }
 
+/** Anahtarın yanındaki yazı: ayar okunmadıysa "kapalı" DENMEZ (açık olabilir). */
+function anahtarMetni(okundu: boolean, hata: string | null, acik: boolean): string {
+  if (okundu) {
+    return `Otomatik iptal ${acik ? 'AÇIK' : 'kapalı'}`;
+  }
+  return hata ? 'Otomatik iptal: ayar okunamadı' : 'Otomatik iptal: ayar okunuyor…';
+}
+
 export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summary }>) {
   const [cfg, setCfg] = useState<Cfg>(EMPTY);
+  // Ayar okunana dek alanlar kapali: yanit gelince ekrandaki secim onun uzerine yazilirdi.
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [cfgError, setCfgError] = useState<ConfigError | null>(null);
   const [usingLastGood, setUsingLastGood] = useState(false);
   const [teamsConfigured, setTeamsConfigured] = useState(true);
   const [tplServers, setTplServers] = useState<ServerTpls[] | null>(null);
+  const [tplError, setTplError] = useState<string | null>(null);
   const [perms, setPerms] = useState<Record<string, Perm>>({});
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -518,40 +529,46 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
     void loadStatus();
   }, [loadStatus]);
 
+  const ayariOku = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const r = await fetch(API).then(safeJson);
+      if (!r.ok) {
+        setLoadError(r.message || 'Yapılandırma alınamadı.');
+        return;
+      }
+      setCfg(normCfg(r.config));
+      setCfgError(r.configError || null);
+      setUsingLastGood(r.usingLastGoodConfig === true);
+      setTeamsConfigured(r.teamsConfigured !== false);
+      setLoaded(true);
+    } catch (e: unknown) {
+      setLoadError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  // Okunamazsa üst bileşenin özeti kullanılır; o özet workflow template'lerini TAŞIMAZ, ekran söyler.
+  const sablonlariOku = useCallback(async () => {
+    setTplError(null);
+    try {
+      const t = await fetch(`${API}/templates`).then(safeJson);
+      if (t.ok && Array.isArray(t.servers)) {
+        setTplServers(t.servers);
+      } else {
+        setTplError(t.message || 'Template listesi alınamadı.');
+      }
+    } catch (e: unknown) {
+      setTplError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
   useAsyncEffect(
     async (alive) => {
-      try {
-        const r = await fetch(API).then(safeJson);
-        if (!alive()) {
-          return;
-        }
-        if (r.ok) {
-          setCfg(normCfg(r.config));
-          setCfgError(r.configError || null);
-          setUsingLastGood(r.usingLastGoodConfig === true);
-          setTeamsConfigured(r.teamsConfigured !== false);
-          setLoaded(true);
-        } else {
-          setLoadError(r.message || 'Yapılandırma alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (alive()) {
-          setLoadError(e instanceof Error ? e.message : String(e));
-        }
-      }
-      try {
-        const t = await fetch(`${API}/templates`).then(safeJson);
-        if (alive() && t.ok && Array.isArray(t.servers)) {
-          setTplServers(t.servers);
-        }
-      } catch {
-        /* yedek: üst bileşenin job template özeti kullanılır */
-      }
       if (alive()) {
-        await loadStatus();
+        await Promise.all([ayariOku(), sablonlariOku(), loadStatus()]);
       }
     },
-    [loadStatus]
+    [ayariOku, sablonlariOku, loadStatus]
   );
 
   // Yetki rozetleri: seçili ama henüz ölçülmemiş template'ler için (seçim değişince, kısa gecikmeyle).
@@ -705,9 +722,14 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
         )}
       </p>
       {loadError && (
-        <div className="text-xs mb-3 px-3 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700">
-          Yapılandırma alınamadı: {loadError}. Yanlışlıkla boş liste kaydedilmesin diye Kaydet
-          kapalı.
+        <div className="mb-3">
+          <LoadError
+            compact
+            testId="ljc-ayar-hatasi"
+            title="Otomatik iptal ayarı okunamadı; boş liste kaydedilmesin diye alanlar kapalı"
+            message={loadError}
+            onRetry={() => void ayariOku()}
+          />
         </div>
       )}
       {cfgError && (
@@ -723,10 +745,11 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
           <input
             type="checkbox"
             checked={cfg.enabled}
+            disabled={!loaded}
             onChange={(e) => setCfg((c) => ({ ...c, enabled: e.target.checked }))}
           />
           <span className={cfg.enabled ? 'font-semibold text-red-700' : ''}>
-            Otomatik iptal {cfg.enabled ? 'AÇIK' : 'kapalı'}
+            {anahtarMetni(loaded, loadError, cfg.enabled)}
           </span>
         </label>
         <label className="flex flex-col gap-1">
@@ -735,6 +758,7 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
             type="number"
             min={5}
             max={1440}
+            disabled={!loaded}
             value={cfg.thresholdMinutes}
             onChange={(e) =>
               setCfg((c) => ({ ...c, thresholdMinutes: Number(e.target.value) || 60 }))
@@ -749,6 +773,7 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
           <input
             type="checkbox"
             checked={cfg.cancelQueued}
+            disabled={!loaded}
             onChange={(e) => setCfg((c) => ({ ...c, cancelQueued: e.target.checked }))}
           />
           <span>Kuyrukta takılı işler de (pending/waiting, kuyruk süresine göre)</span>
@@ -760,7 +785,9 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
           aria-label="Template ara"
           className={`${inputCls} w-56`}
         />
-        <span className="text-xs text-gray-500">{cfg.templates.length} template seçili</span>
+        {loaded && (
+          <span className="text-xs text-gray-500">{cfg.templates.length} template seçili</span>
+        )}
         <button
           data-testid="ljc-save"
           onClick={save}
@@ -831,6 +858,21 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
 
       <LongJobCancelTokenSection onChanged={onTokenChanged} />
 
+      {tplError && (
+        <div className="mb-3">
+          <LoadError
+            compact
+            testId="ljc-sablon-hatasi"
+            title={
+              servers.length
+                ? "Workflow template'leri okunamadı; aşağıda yalnız job template'leri var"
+                : 'Template listesi okunamadı'
+            }
+            message={tplError}
+            onRetry={() => void sablonlariOku()}
+          />
+        </div>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {servers.map((s) => (
           <div key={s.serverId} className="rounded-xl border border-gray-200 p-3">
@@ -859,6 +901,7 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
                       type="checkbox"
                       aria-label={`${t.kind === 'workflow' ? 'workflow ' : ''}${t.name}`}
                       checked={selected.has(tplKey(s.serverId, t.kind, t.id))}
+                      disabled={!loaded}
                       onChange={() => toggle(s.serverId, t)}
                     />
                     <span className="font-mono text-gray-400 w-12">#{t.id}</span>
@@ -866,7 +909,7 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
                     <KindBadge kind={t.kind} />
                   </label>
                 ))}
-              {s.templates.length === 0 && (
+              {s.ok && s.templates.length === 0 && (
                 <div className="text-xs text-gray-400">template yok</div>
               )}
             </div>
@@ -899,7 +942,11 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
           Durum bu Portal örneğinin belleğindedir (restart'ta sıfırlanır; birden çok örnek varsa her
           biri kendi taramasını gösterir). Kalıcı kayıt: Denetim Kaydı (awx_long_job_cancel).
         </p>
-        {statusErr && <div className="text-xs text-red-600 mb-2">Durum alınamadı: {statusErr}</div>}
+        {statusErr && (
+          <div className="text-xs text-red-600 mb-2">
+            {status ? 'Durum tazelenemedi; bilgi önceki okumadan' : 'Durum alınamadı'}: {statusErr}
+          </div>
+        )}
         {watcher && !watcher.started && (
           <div className="text-xs mb-2 px-3 py-2 rounded-lg border border-red-300 bg-red-50 text-red-700">
             İzleyici BAŞLATILMAMIŞ — bu Portal örneğinde otomatik iptal ÇALIŞMIYOR.

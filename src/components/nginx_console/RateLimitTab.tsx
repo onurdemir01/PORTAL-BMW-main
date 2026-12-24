@@ -35,6 +35,7 @@ import {
 } from '@/api/nginxConsoleApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { toast } from '@/hooks/useToast';
 
@@ -145,6 +146,8 @@ export function RateLimitTab() {
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const [scanDate, setScanDate] = useState('');
+  // Son okunan yanıttan (yeniden eskiye): seçilen tarih okunamazsa da seçici ekranda kalır.
+  const [tarihler, setTarihler] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [env, setEnv] = useState('all');
   const [durum, setDurum] = useState<
@@ -171,13 +174,13 @@ export function RateLimitTab() {
           return;
         }
         if (!r.ok && !r.tableMissing) {
-          setErr(r.message || 'Rate limit verisi alınamadı.');
-          setData(null);
-          return;
+          throw new Error(r.message || 'Rate limit verisi alınamadı.');
         }
         setData(r);
+        setTarihler(r.availableDates || []);
       } catch (e: unknown) {
         if (alive()) {
+          setData(null);
           setErr(e instanceof Error ? e.message : String(e));
         }
       } finally {
@@ -243,20 +246,40 @@ export function RateLimitTab() {
     toast.success('Rapor indiriliyor (CSV).');
   };
 
+  const tarihSecici = tarihler.length > 1 && (
+    <select
+      value={scanDate}
+      onChange={(e) => setScanDate(e.target.value)}
+      aria-label="Tarama tarihi"
+      className="h-7 text-[12px] rounded-lg border px-1.5"
+      style={{
+        borderColor: 'var(--border)',
+        background: 'var(--bg-surface)',
+        color: 'var(--text-primary)'
+      }}
+    >
+      <option value="">son tarama ({tarihler[0]})</option>
+      {tarihler.map((d) => (
+        <option key={d} value={d}>
+          {d}
+        </option>
+      ))}
+    </select>
+  );
+
   if (loading && !data) {
     return <LoadingLogo compact />;
   }
   if (err) {
     return (
-      <div
-        className="text-sm rounded-xl px-3 py-2 border"
-        style={{
-          color: 'var(--status-danger)',
-          background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)'
-        }}
-      >
-        {err}
+      <div className="space-y-3">
+        {tarihSecici}
+        <LoadError
+          title="Rate limit verisi okunamadı"
+          message={err}
+          onRetry={() => setTick((n) => n + 1)}
+          testId="rate-limit-hatasi"
+        />
       </div>
     );
   }
@@ -459,25 +482,7 @@ export function RateLimitTab() {
           <option value="calismiyor">yalnız nginx çalışmayanlar</option>
           <option value="configbozuk">yalnız konfigürasyonu geçersizler</option>
         </select>
-        {(data?.availableDates || []).length > 1 && (
-          <select
-            value={scanDate}
-            onChange={(e) => setScanDate(e.target.value)}
-            className="h-7 text-[12px] rounded-lg border px-1.5"
-            style={{
-              borderColor: 'var(--border)',
-              background: 'var(--bg-surface)',
-              color: 'var(--text-primary)'
-            }}
-          >
-            <option value="">son tarama ({data?.scanDate})</option>
-            {(data?.availableDates || []).map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        )}
+        {tarihSecici}
         <span className="flex-1" />
         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
           {hosts.length} / {data?.hosts?.length ?? 0} sunucu

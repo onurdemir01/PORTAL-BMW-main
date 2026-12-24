@@ -319,12 +319,13 @@ export function OrphansTab({
           />
         </div>
         <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          {rows.length} sunucu
+          {data && `${rows.length} sunucu`}
         </span>
         <div className="ml-auto flex gap-2">
           <button
             onClick={csv}
-            className="px-2.5 py-1.5 text-xs border rounded-lg"
+            disabled={!rows.length}
+            className="px-2.5 py-1.5 text-xs border rounded-lg disabled:opacity-40"
             style={{ borderColor: 'var(--border)' }}
           >
             CSV

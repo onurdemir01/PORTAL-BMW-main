@@ -18,9 +18,8 @@ import {
   type OpsxServerConfigSelection,
   type OpsxOperation
 } from '@/api/opsxApi';
+import { kesifSonucu } from '../kesifSonucu';
 import KesifUyarilari from './KesifUyarilari';
-
-const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
 // Aynı ad aynı host'ta JBoss 7 ve 8 kurulumlarında ayrı JVM'dir: anahtar sürümü de taşır.
 function cfgKey(c: Pick<OpsxServerConfig, 'host' | 'serverConfig' | 'jbossMajor'>): string {
@@ -103,36 +102,33 @@ const ServerConfigSelectStep: React.FC<{
           return;
         }
 
-        while (alive()) {
-          const r = await opsxApi.legacyServerConfigStatus(init.awxServerId, init.jobId);
-          if (!alive()) {
-            return;
-          }
-          if (!TERMINAL.has(r.status)) {
-            await new Promise((resolve) => window.setTimeout(resolve, 3000));
-            continue;
-          }
-          setUyarilar(r.uyarilar || []);
-          if (r.serverConfigs) {
-            setConfigs(r.serverConfigs);
-            // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
-            // "Devam Et"e basmalı, adım hiçbir zaman otomatik atlanmaz.
-            const byHost = new Map<string, OpsxServerConfig[]>();
-            for (const c of r.serverConfigs) {
-              (byHost.get(c.host) || byHost.set(c.host, []).get(c.host)!).push(c);
-            }
-            const preselected = new Set<string>();
-            for (const list of byHost.values()) {
-              if (list.length === 1 && isEligible(list[0].status, operation)) {
-                preselected.add(cfgKey(list[0]));
-              }
-            }
-            setSelected(preselected);
-          } else {
-            setError(r.message || 'JVM listesi alınamadı.');
-          }
+        const { awxServerId, jobId } = init;
+        const r = await kesifSonucu(
+          () => opsxApi.legacyServerConfigStatus(awxServerId, jobId),
+          alive
+        );
+        if (!r) {
           return;
         }
+        setUyarilar(r.uyarilar || []);
+        if (!r.serverConfigs) {
+          setError(r.message || 'JVM listesi alınamadı.');
+          return;
+        }
+        setConfigs(r.serverConfigs);
+        // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
+        // "Devam Et"e basmalı, adım hiçbir zaman otomatik atlanmaz.
+        const byHost = new Map<string, OpsxServerConfig[]>();
+        for (const c of r.serverConfigs) {
+          (byHost.get(c.host) || byHost.set(c.host, []).get(c.host)!).push(c);
+        }
+        const preselected = new Set<string>();
+        for (const list of byHost.values()) {
+          if (list.length === 1 && isEligible(list[0].status, operation)) {
+            preselected.add(cfgKey(list[0]));
+          }
+        }
+        setSelected(preselected);
       } catch (err: unknown) {
         if (alive()) {
           setError(err instanceof Error ? err.message : String(err));

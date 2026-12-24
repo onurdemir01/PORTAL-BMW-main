@@ -5,6 +5,7 @@
 // yazacagini burada gorur. Kurallar sunucuda (server/retirement/dns-ip.cjs):
 //   * IP iki turlu: LB VIP (DNS'in cozuldugu) + vhost'un web sunucusunda dinledigi IP.
 //   * Vhost IP'sini BASKA vhost dinliyorsa iade EDILMEZ; web sunucusu taranmadiysa "olculemedi".
+//   * Paylasimi olculemeyen DNS ve VIP de "olculemedi"dir; Smart metnine girmez.
 //   * DNS turu (intranet/internet) tahmin edilmez - kullanici secer, kayitta saklanir.
 import React, { useCallback, useState } from 'react';
 import { ArrowPathIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
@@ -49,6 +50,25 @@ function Durum({ d }: Readonly<{ d: string }>) {
 const TH = 'px-2.5 py-1.5 text-left text-[11px] font-semibold';
 const TD = 'px-2.5 py-1.5 align-top';
 
+/** Paylasimin OLCULEMEDIGI kaynaklar; hepsi okunduysa null. */
+function olculemeyenNotu(d: RtDnsIp): string | null {
+  if (d.hubHata) {
+    return `Server Hub okunamadı (${d.hubHata}) — DNS ve IP paylaşımı ölçülemedi.`;
+  }
+  const notlar: string[] = [];
+  if (d.taranmayan?.length) {
+    notlar.push(
+      `Server Hub'da taranmamış web sunucusu: ${d.taranmayan.join(', ')} — bu sunuculardaki DNS ve IP'lerin paylaşımı ölçülemedi.`
+    );
+  }
+  if (d.certHata) {
+    notlar.push(
+      `Sertifika envanteri okunamadı (${d.certHata}) — web sunucusu IP'lerinin paylaşımı ölçülemedi.`
+    );
+  }
+  return notlar.join(' ') || null;
+}
+
 /** Smart kayitlarina yapistirilacak duz metin. Yalniz ISLEM YAPILACAK satirlar. */
 export function smartMetni(app: string, d: RtDnsIp): string {
   const s: string[] = [`${app} retirement — DNS silme / IP iadesi`];
@@ -80,6 +100,7 @@ export function smartMetni(app: string, d: RtDnsIp): string {
 
 export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app: string }>) {
   const [d, setD] = useState<RtDnsIp | null>(null);
+  const olculemeyen = d && olculemeyenNotu(d);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
   const yukle = useCallback(async () => {
@@ -180,7 +201,7 @@ export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app:
         </div>
         {d && (
           <>
-            {(d.hubHata || (d.taranmayan && d.taranmayan.length > 0)) && (
+            {olculemeyen && (
               <div
                 className="rounded-lg border px-3 py-2"
                 style={{
@@ -189,9 +210,7 @@ export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app:
                   background: 'var(--status-warning-bg)'
                 }}
               >
-                {d.hubHata
-                  ? `Server Hub okunamadı (${d.hubHata}) — IP paylaşımı ölçülemedi.`
-                  : `Server Hub'da taranmamış web sunucusu: ${d.taranmayan!.join(', ')} — bu sunuculardaki IP'lerin paylaşımı ölçülemedi.`}
+                {olculemeyen}
               </div>
             )}
 

@@ -15,6 +15,8 @@ import { toast } from '@/hooks/useToast';
 import { fmtDateTime as fmt, fmtNumber } from '@/utils/datetime';
 import DbUsagePanel from './DbUsagePanel';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
+import { safeJson } from '@/api/http';
 
 interface BackupState {
   status: 'idle' | 'running' | 'done' | 'error';
@@ -65,14 +67,19 @@ const DbBackupTab: React.FC = () => {
   const [running, setRunning] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Okunamayan durum "Beklemede" diye gösterilmez.
+  const [okumaHatasi, setOkumaHatasi] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/db-full-backup/status');
-      const data = await res.json();
-      if (data.ok) {
-        setState(data.state);
-        setConfig(data.config);
+      const data = await fetch('/api/admin/db-full-backup/status').then(safeJson);
+      if (!data.ok) {
+        throw new Error(data.message || 'Sunucu hatası.');
       }
+      setState(data.state);
+      setConfig(data.config);
+      setOkumaHatasi(null);
+    } catch (e: unknown) {
+      setOkumaHatasi(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -103,8 +110,7 @@ const DbBackupTab: React.FC = () => {
   const runNow = async () => {
     setRunning(true);
     try {
-      const res = await fetch('/api/admin/db-full-backup/run', { method: 'POST' });
-      const data = await res.json();
+      const data = await fetch('/api/admin/db-full-backup/run', { method: 'POST' }).then(safeJson);
       if (!data.ok) {
         toast.error(data.message || 'Başlatılamadı.');
         return;
@@ -122,8 +128,7 @@ const DbBackupTab: React.FC = () => {
     return <LoadingLogo compact />;
   }
 
-  const meta = state ? STATUS_META[state.status] : STATUS_META.idle;
-  const Icon = meta.icon;
+  const meta = state && STATUS_META[state.status];
 
   return (
     <div className="space-y-5">
@@ -165,17 +170,29 @@ const DbBackupTab: React.FC = () => {
         </div>
       )}
 
+      {okumaHatasi && (
+        <LoadError
+          compact
+          title="Yedekleme durumu okunamadı"
+          message={okumaHatasi}
+          onRetry={() => void load()}
+          testId="yedek-durumu-hatasi"
+        />
+      )}
+
       <div className="p-4 border border-gray-200 rounded-xl space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <span
-              className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${meta.className}`}
-            >
-              <Icon
-                className={`w-3.5 h-3.5 ${state?.status === 'running' ? 'animate-spin' : ''}`}
-              />
-              {meta.label}
-            </span>
+            {meta && (
+              <span
+                className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${meta.className}`}
+              >
+                <meta.icon
+                  className={`w-3.5 h-3.5 ${state?.status === 'running' ? 'animate-spin' : ''}`}
+                />
+                {meta.label}
+              </span>
+            )}
             {state?.status === 'running' && state.currentTable && (
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {state.currentTable} ({state.doneCount}/{state.tableCount})

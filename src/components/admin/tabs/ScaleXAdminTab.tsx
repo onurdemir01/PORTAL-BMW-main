@@ -13,6 +13,7 @@
 // kimliği `scalex_run` kaydından çözülüp doğru yerden açılıyor.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ExclamationTriangleIcon,
@@ -36,6 +37,7 @@ import { fmtDateTime } from '@/utils/datetime';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import ScaleXKapiDurumu from './ScaleXKapiDurumu';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 
 const RUN_KEY = 'scalex_run';
 const DISCOVERY_KEY = 'scalex_discovery';
@@ -133,7 +135,17 @@ const RbacFindings: React.FC = () => {
   }
 
   async function clearOne(id: number) {
-    await scalexApi.clearRbacFinding(id).catch(() => null);
+    let sebep = '';
+    try {
+      const r = await scalexApi.clearRbacFinding(id);
+      sebep = r.ok ? '' : r.message || 'sunucu hatası';
+    } catch (e) {
+      sebep = (e as Error).message;
+    }
+    if (sebep) {
+      setErr(`Kayıt temizlenemedi: ${sebep}`);
+      return;
+    }
     await load();
   }
 
@@ -171,13 +183,13 @@ const RbacFindings: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : rows.length === 0 ? (
+      {loading && <LoadingLogo compact />}
+      {!loading && !err && rows.length === 0 && (
         <p className="text-xs text-[var(--text-muted)]">
           Kayıt yok — keşiflerde okunamayan bir tip görülmedi.
         </p>
-      ) : (
+      )}
+      {!loading && rows.length > 0 && (
         <>
           {askable.length > 0 && (
             <div className="space-y-2">
@@ -327,14 +339,14 @@ const DiscoveryTiming: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : rows.length === 0 ? (
+      {loading && <LoadingLogo compact />}
+      {!loading && !err && rows.length === 0 && (
         <p className="text-xs text-[var(--text-muted)]">
           Henüz ölçüm yok. Bir keşif çalıştırın — süre satırını{' '}
           <strong>paketin güncel sürümü</strong> basar; AWX'teki paket eskiyse bu liste boş kalır.
         </p>
-      ) : (
+      )}
+      {!loading && rows.length > 0 && (
         <>
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5">
@@ -453,8 +465,43 @@ const DiscoveryTiming: React.FC = () => {
   );
 };
 
+/** KAYNAK GÖRÜNÜR: değer DB'den mi geldi, `.env` yedeğinden mi? Üretim arızasında doğrudan işe yarar. */
+function SablonEtiketi({ kayit }: Readonly<{ kayit: PlaybookRegistryEntry | null }>) {
+  if (kayit?.awxTemplateId) {
+    return <span className="pf-label pf-label--green">DB: #{kayit.awxTemplateId}</span>;
+  }
+  if (kayit?.effectiveTemplateId) {
+    return <span className="pf-label pf-label--blue">.env: {kayit.envVarName}</span>;
+  }
+  return <span className="pf-label pf-label--red">Tanımsız</span>;
+}
+
+/** Bir işin bağlı olduğu şablon ve sunucu; yalnız kayıtlar OKUNDUYSA çizilir. */
+function AwxSatiri({
+  kayit,
+  etiket,
+  anahtar
+}: Readonly<{ kayit: PlaybookRegistryEntry | null; etiket: string; anahtar: string }>) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="min-w-0">
+        <span className="text-[var(--text-primary)]">{etiket}</span>
+        <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{anahtar}</span>
+      </span>
+      <span className="flex items-center gap-2 whitespace-nowrap text-xs">
+        <SablonEtiketi kayit={kayit} />
+        <span className="text-[var(--text-muted)]">
+          AWX sunucusu: {kayit?.awxServerId ?? 'varsayılan (1)'}
+        </span>
+        {kayit && !kayit.enabled && <span className="pf-label pf-label--gold">pasif</span>}
+      </span>
+    </div>
+  );
+}
+
 const ScaleXAdminTab: React.FC = () => {
-  const [rows, setRows] = useState<PlaybookRegistryEntry[]>([]);
+  // null: kayıtlar okunmadı; "Tanımsız" ve "Template ID girin" yalnız okunmuş kayıt için yazılır.
+  const [rows, setRows] = useState<PlaybookRegistryEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showGates, setShowGates] = useState(false);
@@ -493,8 +540,8 @@ const ScaleXAdminTab: React.FC = () => {
     }
   }, []);
 
-  const run = useMemo(() => rows.find((r) => r.keyName === RUN_KEY) || null, [rows]);
-  const discovery = useMemo(() => rows.find((r) => r.keyName === DISCOVERY_KEY) || null, [rows]);
+  const run = useMemo(() => rows?.find((r) => r.keyName === RUN_KEY) || null, [rows]);
+  const discovery = useMemo(() => rows?.find((r) => r.keyName === DISCOVERY_KEY) || null, [rows]);
 
   // SMART ayarı `(awx_server_id, template_id)` çiftine bağlı. Template ID yoksa
   // düzenlenecek bir satır da yok — modalı açmak, boşluğa yazmak olurdu.
@@ -520,100 +567,77 @@ const ScaleXAdminTab: React.FC = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <ExclamationTriangleIcon aria-hidden="true" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{error}</span>
+      {/* ── AWX bağlantısı ── */}
+      <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">AWX bağlantısı</p>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
+          >
+            <ArrowPathIcon aria-hidden="true" className="w-3.5 h-3.5" /> Yenile
+          </button>
         </div>
-      )}
+        {error && (
+          <LoadError
+            compact
+            testId="scalex-awx-hatasi"
+            title={
+              rows
+                ? 'AWX bağlantısı tazelenemedi; bilgi önceki okumadan'
+                : 'AWX bağlantısı okunamadı'
+            }
+            message={error}
+            onRetry={() => void load()}
+          />
+        )}
+        {loading && !rows && <LoadingLogo compact />}
+        {rows && (
+          <div className="space-y-2">
+            <AwxSatiri kayit={run} etiket="Replica işlemi" anahtar={RUN_KEY} />
+            <AwxSatiri kayit={discovery} etiket="Keşif (salt okunur)" anahtar={DISCOVERY_KEY} />
+          </div>
+        )}
+        <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]">
+          <InformationCircleIcon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+          Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
+          <span>
+            sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı çalışmaz
+            (
+          </span>
+          <span className="font-mono">501</span>).
+        </p>
+      </section>
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : (
-        <>
-          {/* ── AWX bağlantısı ── */}
-          <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">AWX bağlantısı</p>
-              <button
-                type="button"
-                onClick={load}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
-              >
-                <ArrowPathIcon aria-hidden="true" className="w-3.5 h-3.5" /> Yenile
-              </button>
-            </div>
-            <div className="space-y-2">
-              {[
-                { e: run, label: 'Replica işlemi', key: RUN_KEY },
-                { e: discovery, label: 'Keşif (salt okunur)', key: DISCOVERY_KEY }
-              ].map(({ e, label, key }) => (
-                <div key={key} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="text-[var(--text-primary)]">{label}</span>
-                    <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{key}</span>
-                  </span>
-                  <span className="flex items-center gap-2 whitespace-nowrap text-xs">
-                    {/* KAYNAK GÖRÜNÜR: değer DB'den mi geldi, `.env` yedeğinden mi?
-                        Bu ayrım bir üretim arızasında doğrudan işe yarar. */}
-                    {e?.awxTemplateId ? (
-                      <span className="pf-label pf-label--green">DB: #{e.awxTemplateId}</span>
-                    ) : e?.effectiveTemplateId ? (
-                      <span className="pf-label pf-label--blue">.env: {e.envVarName}</span>
-                    ) : (
-                      <span className="pf-label pf-label--red">Tanımsız</span>
-                    )}
-                    <span className="text-[var(--text-muted)]">
-                      AWX sunucusu: {e?.awxServerId ?? 'varsayılan (1)'}
-                    </span>
-                    {e && !e.enabled && <span className="pf-label pf-label--gold">pasif</span>}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]">
-              <InformationCircleIcon
-                aria-hidden="true"
-                className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-              />
-              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
-              <span>
-                sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı
-                çalışmaz (
-              </span>
-              <span className="font-mono">501</span>).
-            </p>
-          </section>
+      {/* ── Onay kapıları ── */}
+      <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">
+          Onay kapıları (SMART / OCO)
+        </p>
+        {/* Kural cümleleri artık SABİT değil: durum kartı onları sunucunun kapı
+            çözücüsünden kurar (ScaleXKapiDurumu › kuralCumleleri). */}
+        {/* DURUM KARTI: kural anahtari, SMART tanimli mi, eksik ne, kullanici bugun ne gorur.
+            Eskiden burada yalnizca "SMART yapilandirilmadan prod'da apply calismaz" yaziyordu;
+            ayarin EKSIK oldugunu soyleyen hicbir sey yoktu. */}
+        <ScaleXKapiDurumu reloadKey={kapiJetonu} onOrnekBaglam={setSmartOrnegi} />
+        {runTemplateId && (
+          <button type="button" className="btn-secondary" onClick={() => setShowGates(true)}>
+            SMART / OCO ayarlarını düzenle
+          </button>
+        )}
+        {rows && !runTemplateId && (
+          <p className="text-xs text-amber-800">
+            Önce <strong>Playbook Kayıtları</strong>'nda{' '}
+            <span className="font-mono">{RUN_KEY}</span> satırına AWX Template ID girin — SMART
+            ayarı o template'e bağlı tutulur.
+          </p>
+        )}
+      </section>
 
-          {/* ── Onay kapıları ── */}
-          <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Onay kapıları (SMART / OCO)
-            </p>
-            {/* Kural cümleleri artık SABİT değil: durum kartı onları sunucunun kapı
-                çözücüsünden kurar (ScaleXKapiDurumu › kuralCumleleri). */}
-            {/* DURUM KARTI: kural anahtari, SMART tanimli mi, eksik ne, kullanici bugun ne gorur.
-                Eskiden burada yalnizca "SMART yapilandirilmadan prod'da apply calismaz" yaziyordu;
-                ayarin EKSIK oldugunu soyleyen hicbir sey yoktu. */}
-            <ScaleXKapiDurumu reloadKey={kapiJetonu} onOrnekBaglam={setSmartOrnegi} />
-            {runTemplateId ? (
-              <button type="button" className="btn-secondary" onClick={() => setShowGates(true)}>
-                SMART / OCO ayarlarını düzenle
-              </button>
-            ) : (
-              <p className="text-xs text-amber-800">
-                Önce <strong>Playbook Kayıtları</strong>'nda{' '}
-                <span className="font-mono">{RUN_KEY}</span> satırına AWX Template ID girin — SMART
-                ayarı o template'e bağlı tutulur.
-              </p>
-            )}
-          </section>
+      <ClusterCapsPanel />
 
-          <ClusterCapsPanel />
-
-          <OcoDiagnosePanel />
-        </>
-      )}
+      <OcoDiagnosePanel />
 
       <IsGecmisiPanel />
 
@@ -770,7 +794,7 @@ function OcoDiagnosePanel() {
           {/* KAPI SİMÜLASYONU — "bu numarayla apply denesen ne olurdu" */}
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-inset)] p-3 text-xs space-y-1">
             <p className="font-semibold text-[var(--text-primary)]">
-              Kapı simülasyonu ({res.scope?.env} · {res.scope?.action} · apply)
+              Kapı simülasyonu (OCO {res.number} · {res.scope?.env} · {res.scope?.action} · apply)
             </p>
             <p className="text-[var(--text-secondary)]">
               <span className="font-mono">{res.simulation?.outcome}</span> —{' '}
@@ -901,7 +925,9 @@ function uygulamalariCoz(json: string | null): string[] {
  * Sunucuda SIFIR degisiklik: yalnizca ekran.
  */
 export function IsGecmisiPanel() {
-  const [rows, setRows] = useState<ScaleXHistoryRow[]>([]);
+  // null: geçmiş okunmadı; "0 / 0" yalnız okununca yazılır.
+  const [liste, setListe] = useState<ScaleXHistoryRow[] | null>(null);
+  const rows = useMemo(() => liste ?? [], [liste]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -916,7 +942,7 @@ export function IsGecmisiPanel() {
     try {
       const r = await scalexApi.history();
       if (r.ok) {
-        setRows(r.items || []);
+        setListe(r.items || []);
         setUnknownSaat(typeof r.unknownAfterHours === 'number' ? r.unknownAfterHours : null);
         setErr(null);
       } else {
@@ -1049,12 +1075,14 @@ export function IsGecmisiPanel() {
       </div>
 
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title={liste ? 'İş geçmişi tazelenemedi; liste önceki okumadan' : 'İş geçmişi okunamadı'}
+          message={err}
+          onRetry={load}
+          retrying={loading}
+          testId="scalex-gecmis-hatasi"
+        />
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -1092,14 +1120,13 @@ export function IsGecmisiPanel() {
           ))}
         </select>
         <span className="text-xs text-[var(--text-muted)]">
-          {suzulmus.length} / {rows.length}
+          {liste && `${suzulmus.length} / ${rows.length}`}
           {rows.length >= 200 && ' · liste 200 satırda kırpılıyor'}
         </span>
       </div>
 
-      {loading && !rows.length ? (
-        <LoadingLogo compact />
-      ) : (
+      {!liste && !err && <LoadingLogo compact />}
+      {liste && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -1231,7 +1258,11 @@ export function IsGecmisiPanel() {
 }
 
 function ClusterCapsPanel() {
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof scalexApi.clusterCaps>>['items']>([]);
+  // null: bu kapsamın listesi okunmadı; okunamazsa önceki kapsamın satırları yenisinin altında kalmaz.
+  const [liste, setListe] = useState<
+    Awaited<ReturnType<typeof scalexApi.clusterCaps>>['items'] | null
+  >(null);
+  const rows = useMemo(() => liste ?? [], [liste]);
   const [ttl, setTtl] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1243,25 +1274,26 @@ function ClusterCapsPanel() {
   const [tarayan, setTarayan] = useState(false);
   const [taramaNotu, setTaramaNotu] = useState<string | null>(null);
 
-  const load = useCallback(async (kapsam?: { env: string; tenant: string }) => {
-    setLoading(true);
-    try {
-      const r = await scalexApi.clusterCaps(
-        kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {}
-      );
-      if (r.ok) {
-        setRows(r.items || []);
-        setTtl(r.ttlDays ?? null);
-        setErr(null);
-      } else {
-        setErr(r.message || 'Yetenek envanteri okunamadı.');
-      }
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (kapsam?: { env: string; tenant: string }) => {
+      setLoading(true);
+      const secim = kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {};
+      await guncelOku(sonIstek(), scalexApi.clusterCaps(secim), {
+        yaz: (r) => {
+          setListe(r.items || []);
+          setTtl(r.ttlDays ?? null);
+          setErr(null);
+        },
+        hata: (sebep) => {
+          setListe(null);
+          setErr(sebep);
+        },
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
 
   useAsyncEffect(async (alive) => {
     if (!alive()) {
@@ -1278,15 +1310,14 @@ function ClusterCapsPanel() {
     }
   }, []);
 
-  /** Listedeki EN YENI tarama damgasi — not bunu gosterir. */
-  const enYeniTarama = useMemo(
-    () =>
-      rows
-        .map((r) => r.fetchedAt)
-        .sort((a, b) => a.localeCompare(b))
-        .slice(-1)[0] || '',
-    [rows]
-  );
+  /** Listedeki EN YENI tarama damgasi — not bunu gosterir. Liste okunmadiysa tarih de "kayit yok" da yazilmaz. */
+  const enYeniTarama = useMemo(() => {
+    if (rows.length) {
+      const damgalar = rows.map((r) => r.fetchedAt).sort((a, b) => a.localeCompare(b));
+      return fmtDateTime(damgalar.at(-1));
+    }
+    return liste ? null : undefined;
+  }, [rows, liste]);
 
   const tenantlar = useMemo(() => Object.keys(tree[env] || {}), [tree, env]);
   const clusterlar = useMemo(
@@ -1416,7 +1447,7 @@ function ClusterCapsPanel() {
           tekrarlayan kullanici sorusu. Damga EN YENI satirdan alinir; hic
           satir yoksa `null` gecilir ve not "tarama kaydi yok" der (VERI YOK
           ile TARAMA DAMGASI YOK ayri seylerdir). */}
-      <SourceNote source={SCALEX_CAPS} scanDate={rows.length ? fmtDateTime(enYeniTarama) : null} />
+      <SourceNote source={SCALEX_CAPS} scanDate={enYeniTarama} />
 
       {taramaNotu && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-2.5 text-xs text-blue-800">
@@ -1425,12 +1456,14 @@ function ClusterCapsPanel() {
       )}
 
       {err && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
-        >
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Cluster yetenekleri okunamadı"
+          message={err}
+          onRetry={() => void load(env && tenant ? { env, tenant } : undefined)}
+          retrying={loading}
+          testId="scalex-yetenek-hatasi"
+        />
       )}
 
       {loading && !rows.length && (

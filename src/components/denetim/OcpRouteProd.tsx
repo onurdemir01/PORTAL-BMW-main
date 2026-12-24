@@ -14,10 +14,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ArrowPathIcon, ArrowDownTrayIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Select } from '@/components/ui/Form';
 import { denetimApi, type OcpCoverageResult } from '@/api/denetimApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 
@@ -45,22 +47,22 @@ export default function OcpRouteProd() {
   const [fKume, setFKume] = useState<Record<string, VarYok>>({});
   const [fKapsam, setFKapsam] = useState<'' | KapsamTur>('');
 
-  const load = useCallback(async (p: string) => {
-    setLoading(true);
-    try {
-      const r = await denetimApi.ocpRouteCoverage(p);
-      if (r.ok) {
-        setData(r);
-        setErr('');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Ilk yukleme, secim degisimi ve Yenile AYNI yoldan gecer; yalniz son istegin yaniti yazilir.
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (p: string) => {
+      setLoading(true);
+      await guncelOku(sonIstek(), denetimApi.ocpRouteCoverage(p), {
+        yaz: (r) => {
+          setData(r);
+          setErr('');
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
 
   useAsyncEffect(async () => {
     await load(platform);
@@ -133,10 +135,34 @@ export default function OcpRouteProd() {
   if (loading && !data) {
     return <LoadingLogo />;
   }
+  const platformSecici = (
+    <Select
+      sizeVariant="sm"
+      value={platform}
+      aria-label="Platform"
+      onChange={(e) => {
+        setFKume({});
+        setPlatform(e.target.value);
+      }}
+    >
+      {(data?.platforms || ['ark']).map((p) => (
+        <option key={p} value={p}>
+          {p}
+        </option>
+      ))}
+    </Select>
+  );
+  // Okunamazsa platform secimi ekranda kalir: kullanici oncekine donebilir ya da yeniden dener.
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
+      <div className="space-y-3">
+        {platformSecici}
+        <LoadError
+          title="Route verisi okunamadı"
+          message={err}
+          onRetry={() => load(platform)}
+          retrying={loading}
+        />
       </div>
     );
   }
@@ -153,21 +179,7 @@ export default function OcpRouteProd() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          sizeVariant="sm"
-          value={platform}
-          aria-label="Platform"
-          onChange={(e) => {
-            setFKume({});
-            setPlatform(e.target.value);
-          }}
-        >
-          {(data?.platforms || ['ark']).map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </Select>
+        {platformSecici}
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {fmtNumber(gorunen.length)} / {fmtNumber(satirlar.length)} prod route
         </span>
@@ -183,7 +195,7 @@ export default function OcpRouteProd() {
           <button
             onClick={() =>
               csvDownload(
-                `ocp_route_prod_${platform}`,
+                `ocp_route_prod_${data?.platform ?? platform}`,
                 ['route', 'namespace', ...kumeler.map((c) => c.cluster), 'kapsam'],
                 gorunen.map(({ r, on, k, n }) => [
                   r.application,

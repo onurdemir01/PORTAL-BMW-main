@@ -367,8 +367,8 @@ test('UY6 kapi fazla siki degil: ekrani acik kullanici, ekranin cagirdigi uca ul
       `${oge} acik ama ${ad} kapali`
     );
   }
-  // Baska sayfanin ucunu okuyan sekme, o sayfanin kalanini acmaz. (diff / series de bu sekmenindir ama gorunur bir
-  // tablo ister; burada tablosuz cagrildiklari icin tablo kisiti 403 verir.)
+  // Baska sayfanin ucunu okuyan sekme, o sayfanin kalanini acmaz. (diff / series tablo gorunurlugunu de sorar;
+  // burada veritabani yok, kural okunamaz ve 503 doner: ekran yetkisi gecilmistir.)
   assert.deepEqual(
     (
       await acikUclar(
@@ -376,7 +376,7 @@ test('UY6 kapi fazla siki degil: ekrani acik kullanici, ekranin cagirdigi uca ul
         korumali().filter((u) => u.yol.startsWith('/api/inventory/'))
       )
     ).sort((a, b) => a.localeCompare(b)),
-    ['GET /api/inventory/history/runs', 'GET /api/inventory/history/tables']
+    ['diff', 'runs', 'series', 'tables'].map((ad) => `GET /api/inventory/history/${ad}`)
   );
 });
 

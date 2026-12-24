@@ -5,7 +5,7 @@
 //   <Uygulama>-D / -T / -Q  -> dev / test / qa,  eksiz ad -> production
 //
 // Uc bolum: matris, ad kuralina uymayanlar, ad ile env sutununun celistigi kayitlar.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
 import {
@@ -16,6 +16,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { denetimApi, type AppEnvsResult } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtNumber } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { downloadCsv as csvDownload } from '@/utils/csv';
@@ -31,60 +33,26 @@ export default function AppEnvs() {
   const [q, setQ] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
 
-  const load = useCallback(async (s: string) => {
-    setLoading(true);
-    try {
-      const r = await denetimApi.appEnvs(s);
-      if (r.ok) {
-        setData(r);
-        setErr('');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // ILK YUKLEME/KAYNAK DEGISIMI EFFECT ICINDE: istek BURADA kurulur, `load()`
-  // cagrilmaz. React 19'un `set-state-in-effect` kurali, effect'ten cagrilan bir
-  // fonksiyonun ICINDEKI setState'i de "effect'te senkron" sayiyor —
-  // `setLoading(true)`'yu cikarmak BILE yetmiyor (olculdu). Burada ilk ifade
-  // `await`, yani hicbir setState senkron degil.
-  //
-  // `load` KALIYOR: Yenile dugmesi onu cagiriyor (olay isleyicisinde setState
-  // mesrudur ve spinner HEMEN donmeli). Kaynak degisiminde spinner asagidaki
-  // Select'in onChange'inden geliyor.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await denetimApi.appEnvs(source);
-        if (!alive) {
-          return;
-        }
-        if (r.ok) {
+  // Ilk yukleme, secim degisimi ve Yenile AYNI yoldan gecer; yalniz son istegin yaniti yazilir.
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (s: string) => {
+      setLoading(true);
+      await guncelOku(sonIstek(), denetimApi.appEnvs(s), {
+        yaz: (r) => {
           setData(r);
           setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (alive) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [source]);
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
+
+  useAsyncEffect(async () => {
+    await load(source);
+  }, [source, load]);
 
   const rows = useMemo(() => {
     if (!data) {
@@ -110,16 +78,33 @@ export default function AppEnvs() {
   if (loading && !data) {
     return <LoadingLogo />;
   }
-  // Hata ekranin YERINE cizilir; bu yuzden yeniden deneme yolu burada olmali (eskiden yalniz metin
-  // vardi: Yenile basarisiz olunca dugme de kayboluyor, sayfayi yenilemek gerekiyordu).
+  // Okunamazsa kaynak secimi ve "Tekrar dene" ekranda kalir: okunamayan kaynaga gecen kullanici
+  // oncekine donebilmeli.
+  const kaynakSecici = data && (
+    <Select
+      sizeVariant="sm"
+      aria-label="Kaynak"
+      value={source}
+      onChange={(e) => setSource(e.target.value)}
+    >
+      {data.sources.map((s) => (
+        <option key={s.key} value={s.key}>
+          {s.label}
+        </option>
+      ))}
+    </Select>
+  );
   if (err) {
     return (
-      <LoadError
-        title="Uygulama ortamları okunamadı"
-        message={err}
-        onRetry={() => load(source)}
-        retrying={loading}
-      />
+      <div className="space-y-3">
+        {kaynakSecici}
+        <LoadError
+          title="Uygulama ortamları okunamadı"
+          message={err}
+          onRetry={() => load(source)}
+          retrying={loading}
+        />
+      </div>
     );
   }
   if (!data) {
@@ -133,20 +118,7 @@ export default function AppEnvs() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          sizeVariant="sm"
-          value={source}
-          onChange={(e) => {
-            setLoading(true);
-            setSource(e.target.value);
-          }}
-        >
-          {data.sources.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
+        {kaynakSecici}
 
         <div className="flex gap-1 rounded-lg p-0.5 bg-[var(--bg-elevated)]">
           {(
@@ -195,7 +167,7 @@ export default function AppEnvs() {
             onClick={() =>
               view === 'matris'
                 ? csvDownload(
-                    'uygulama_ortamlari_' + source,
+                    'uygulama_ortamlari_' + data.source,
                     ['uygulama', ...envs, 'eksik'],
                     rows.map((r) => [
                       r.base,
@@ -205,12 +177,12 @@ export default function AppEnvs() {
                   )
                 : view === 'sapma'
                   ? csvDownload(
-                      'ad_kurali_disi_' + source,
+                      'ad_kurali_disi_' + data.source,
                       ['uygulama', 'sebep', 'env_sutunu', 'sunucular'],
                       sapma.map((n) => [n.app, n.reason, n.envColumn.join(' '), n.hosts.join(' ')])
                     )
                   : csvDownload(
-                      'ortam_celiskisi_' + source,
+                      'ortam_celiskisi_' + data.source,
                       ['uygulama', 'ad_ortami', 'env_sutunu', 'sunucular'],
                       celiski.map((c) => [c.app, c.nameEnv, c.envColumn, c.hosts.join(' ')])
                     )

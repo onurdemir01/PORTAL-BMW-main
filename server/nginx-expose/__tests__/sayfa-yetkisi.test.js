@@ -1,5 +1,6 @@
 // server/nginx-expose/__tests__/sayfa-yetkisi.test.js - "Internete Acma" uclari ekranin yetkisine bagli.
 //   NY1 Nginx Hub sayfasi ya da API Envanteri sekmesi kapaliysa liste ve islem 403, is baslamaz; ikisi acikken gecer
+//   NY2 kayitli ayar okunamazsa "henuz yapilandirilmamis" denmez; kayit yoksa ya da bozuksa denir
 'use strict';
 
 const { test, before, after } = require('node:test');
@@ -23,11 +24,11 @@ sahte('auth/index.cjs', {
   requireAdmin: (_req, res) => res.status(403).json({ ok: false }),
   getRequestUser: () => ({ username: 'ornekkisi' })
 });
-sahte('db/index.cjs', {
-  query: async () => ({
-    rows: [{ data: JSON.stringify({ awxServerId: 1, templateId: 5, targetHost: 'ORNGWT09' }) }]
-  })
+const AYAR = () => ({
+  rows: [{ data: JSON.stringify({ awxServerId: 1, templateId: 5, targetHost: 'ORNGWT09' }) }]
 });
+let ayarOku = AYAR;
+sahte('db/index.cjs', { query: async () => ayarOku() });
 sahte('inventory/mssql.cjs', {
   sql: { NVarChar: () => null },
   query: async () => ({ recordset: [{ ok: 1, d: null }] })
@@ -70,4 +71,31 @@ test('NY1 sayfa ve sekme yetkisi olmadan liste ve islem kapali', async () => {
   assert.equal((await fetch(`${taban}/apis`)).status, 200);
   assert.equal((await ac()).status, 200);
   assert.equal(baslatilan.length, 1);
+});
+
+test('NY2 okunamayan ayar "yapilandirilmamis" sayilmaz', async (t) => {
+  acik = new Set(['NginxConsole', 'tab:nginx:api']);
+  t.mock.method(console, 'warn', () => {});
+  const once = baslatilan.length;
+  const cevap = async (r) => ({ status: r.status, ...(await r.json()) });
+  try {
+    ayarOku = () => {
+      throw new Error('zaman asimi');
+    };
+    for (const r of [await cevap(await fetch(`${taban}/apis`)), await cevap(await ac())]) {
+      assert.equal(r.status, 503, r.message);
+      assert.match(r.message, /ayarı okunamadı/);
+    }
+    for (const rows of [[], [{ data: '{bozuk' }], [{ data: null }]]) {
+      ayarOku = () => ({ rows });
+      const r = await cevap(await ac());
+      assert.equal(r.status, 409, JSON.stringify(rows));
+      assert.match(r.message, /henüz yapılandırılmamış/);
+      const l = await cevap(await fetch(`${taban}/apis`));
+      assert.deepEqual([l.status, l.config.templateId], [200, 0]);
+    }
+  } finally {
+    ayarOku = AYAR;
+  }
+  assert.equal(baslatilan.length, once);
 });

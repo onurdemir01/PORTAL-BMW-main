@@ -11,9 +11,11 @@
 // Kalıp dışı gösterir (NginxOrtamRozeti); hücre kategorideki ortamların sunucu BİRLEŞİMİDİR, ipucunda
 // ortam ortam sunucu adları. Farklar (limitDrift / envLimitDrift / clusterLimitDrift) sunucuda ham
 // ortam ortam hesaplanır, aynen kullanılır; satır ayrıntısı limitleri ortam ortam gösterir.
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ArrowDownTrayIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import {
   denetimApi,
@@ -73,47 +75,9 @@ export function NginxApiLocations() {
     }
   }, []);
 
-  // ILK YUKLEME EFFECT ICINDE: istek BURADA kurulur, `load()` cagrilmaz.
-  //
-  // NEDEN: `load` ilk isi olarak `setLoading(true)` cagiriyor ve React 19'un
-  // `set-state-in-effect` kurali, effect'ten cagrilan bir fonksiyonun ICINDEKI
-  // setState'i de "effect'te senkron" sayiyor — `setLoading(true)`'yu cikarmak
-  // BILE yetmiyor (olculdu). Burada ilk ifade `await`, yani hicbir setState
-  // senkron degil. `loading` zaten `true` basladigi icin ilk yuklemede bayragi
-  // ayrica kaldirmaya gerek de yok.
-  //
-  // `alive` bayragi ayri bir kazanc: sekme yanit gelmeden kapanirsa cozulmus
-  // istegin sonucu artik olmayan bir bilesene yazilmaz.
-  // `load` KALIYOR: Yenile dugmesi onu cagiriyor ve olay isleyicisinde
-  // setState tamamen mesru.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await denetimApi.nginxApiLocations();
-        if (!alive) {
-          return;
-        }
-        if (r.ok) {
-          setData(r);
-          setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (alive) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+  useAsyncEffect(async () => {
+    await load();
+  }, [load]);
 
   // ARAMA ERTELENIR (2026-09-23): her tus vurusunda binlerce satir yeniden suzulup
   // ciziliyordu; useDeferredValue ile yazma akici kalir, liste bir tik geriden gelir.
@@ -157,9 +121,7 @@ export function NginxApiLocations() {
   }
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
-      </div>
+      <LoadError title="API listesi okunamadı" message={err} onRetry={load} retrying={loading} />
     );
   }
   if (!data) {

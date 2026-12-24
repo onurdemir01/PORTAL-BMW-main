@@ -569,7 +569,10 @@ const ScaleXPage: React.FC = () => {
     return guarded(async () => {
       setCancelling(true);
       try {
-        await scalexApi.cancel(job.serverId, job.jobId);
+        const r = await scalexApi.cancel(job.serverId, job.jobId);
+        if (!r.ok) {
+          throw new Error(r.message || 'İş durdurulamadı.');
+        }
       } catch (e) {
         // BAYRAK GERI ALINMALI: `guarded` hatayi yakalayip `setError` yapiyor ama
         // `cancelling` true kaliyordu — buton sonsuza dek "Durduruluyor…" ve pasif

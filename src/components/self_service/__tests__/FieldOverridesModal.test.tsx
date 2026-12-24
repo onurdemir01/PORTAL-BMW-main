@@ -5,7 +5,8 @@
 // survey tasarimcisi (eski kosul bicimlerinin normallesmesi, alan ekle / tasi / kaldir, secenekler, kosul gruplari,
 // tasarimci dogrulamalari); yukleme hatalari ve gecmis surumler (geri yukleme).
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ertelenen } from '@/test/ertelenen';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
@@ -152,6 +153,24 @@ const etkin = (baslik: string) =>
   );
 
 describe('FieldOverridesModal: AWX alanlari', () => {
+  it.each([
+    [
+      'reddedilen',
+      () => api.choiceSources.mockResolvedValueOnce({ ok: false, message: 'x-neden' })
+    ],
+    ['dusen', () => api.choiceSources.mockRejectedValueOnce(new Error('x-neden'))]
+  ])('secenek kaynaklari %s istekte okunamazsa sebep yazar, tekrar denenir', async (_ad, kur) => {
+    kur();
+    render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
+    expect(await screen.findByText('Ortam')).toBeTruthy();
+    const kutu = await screen.findByTestId('secenek-kaynagi-hatasi');
+    expect(kutu.textContent).toMatch(/kayıtlı bağlantılar korunur ama değiştirilemez.*x-neden/);
+    expect(screen.queryAllByRole('option', { name: 'API listesi' })).toHaveLength(0);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(screen.queryByTestId('secenek-kaynagi-hatasi')).toBeNull());
+    expect(screen.getAllByRole('option', { name: 'API listesi' }).length).toBeGreaterThan(0);
+  });
+
   it('dogrulamalar sirayla calisir; dolu form dogru yukle kaydedilir', async () => {
     const kapat = vi.fn();
     render(<FieldOverridesModal item={OGE} onClose={kapat} />);
@@ -335,6 +354,18 @@ describe('FieldOverridesModal: AWX alanlari', () => {
       .getAllByRole('textbox')
       .find((t) => (t as HTMLTextAreaElement).value.includes('ACIKLAMA: {{username}}'));
     expect(esleme).toBeTruthy();
+
+    // Sorgu surerken Flow Key degismez; degisirse onceki akisin alanlari sablona yazilamaz.
+    const akis = screen.getByPlaceholderText('ör. VIRTUAL_SERVER_TICKET_FLOW') as HTMLInputElement;
+    const yolda = ertelenen();
+    api.smartFlowMetadata.mockReturnValueOnce(yolda.soz);
+    fireEvent.click(sorgula);
+    expect(akis.disabled).toBe(true);
+    await act(async () => yolda.coz({ ok: true, fields: [{ ElementName: 'ACIKLAMA' }] }));
+    expect(akis.disabled).toBe(false);
+    expect((doldur as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(akis, { target: { value: 'AKIS_2' } });
+    expect((doldur as HTMLButtonElement).disabled).toBe(true);
 
     // Onizleme degiskenleri: iki noktasiz satir ve bos anahtar atlanir; virgullu YOL listeye bolunur.
     const degiskenler = screen

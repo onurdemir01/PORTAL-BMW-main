@@ -12,9 +12,8 @@ import React, { useMemo, useState } from 'react';
 import { ExclamationTriangleIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { opsxApi, type OpsxJvm, type OpsxJvmKesfi, type OpsxPidSelection } from '@/api/opsxApi';
+import { kesifSonucu } from '../kesifSonucu';
 import KesifUyarilari from './KesifUyarilari';
-
-const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
 function jvmKey(host: string, pid: string): string {
   return `${host}::${pid}`;
@@ -71,37 +70,31 @@ const LegacyJvmSelectStep: React.FC<{
           return;
         }
 
-        while (alive()) {
-          const r = await opsxApi.legacyJvmStatus(init.awxServerId, init.jobId);
-          if (!alive()) {
-            return;
-          }
-          if (!TERMINAL.has(r.status)) {
-            await new Promise((resolve) => window.setTimeout(resolve, 3000));
-            continue;
-          }
-          setUyarilar(r.uyarilar || []);
-          if (r.jvms) {
-            setJvms(r.jvms);
-            setKesif({ serverId: init.awxServerId, jobId: init.jobId });
-            // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
-            // "Devam Et"e basmalı, adım hiçbir zaman otomatik atlanmaz.
-            const byHost = new Map<string, OpsxJvm[]>();
-            for (const j of r.jvms) {
-              (byHost.get(j.host) || byHost.set(j.host, []).get(j.host)!).push(j);
-            }
-            const preselected = new Set<string>();
-            for (const list of byHost.values()) {
-              if (list.length === 1 && isKnownMajor(list[0])) {
-                preselected.add(jvmKey(list[0].host, list[0].pid));
-              }
-            }
-            setSelected(preselected);
-          } else {
-            setError(r.message || 'JVM listesi alınamadı.');
-          }
+        const { awxServerId, jobId } = init;
+        const r = await kesifSonucu(() => opsxApi.legacyJvmStatus(awxServerId, jobId), alive);
+        if (!r) {
           return;
         }
+        setUyarilar(r.uyarilar || []);
+        if (!r.jvms) {
+          setError(r.message || 'JVM listesi alınamadı.');
+          return;
+        }
+        setJvms(r.jvms);
+        setKesif({ serverId: awxServerId, jobId });
+        // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
+        // "Devam Et"e basmalı, adım hiçbir zaman otomatik atlanmaz.
+        const byHost = new Map<string, OpsxJvm[]>();
+        for (const j of r.jvms) {
+          (byHost.get(j.host) || byHost.set(j.host, []).get(j.host)!).push(j);
+        }
+        const preselected = new Set<string>();
+        for (const list of byHost.values()) {
+          if (list.length === 1 && isKnownMajor(list[0])) {
+            preselected.add(jvmKey(list[0].host, list[0].pid));
+          }
+        }
+        setSelected(preselected);
       } catch (err: unknown) {
         if (alive()) {
           setError(err instanceof Error ? err.message : String(err));

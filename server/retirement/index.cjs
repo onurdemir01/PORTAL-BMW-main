@@ -36,7 +36,7 @@ const DEFAULT_DAYS = Number(process.env.RETIREMENT_DELETE_DAYS || 45);
 // SCC ADRESI ARTIK SABIT DEGIL (2026-10-08): ekrandan girilebiliyor, her kullanimda taze
 // okunur (kaydedilen deger yeniden baslatmadan bir sonraki STOP'ta gecerli). Oncelik ve
 // kaynak: server/retirement/ayar.cjs. Ortam degiskeni yedek olarak kalir.
-const { sccAyar, sccKaydet } = require('./ayar.cjs');
+const { sccAyar, sccKaydet, sccGitmemeSebebi } = require('./ayar.cjs');
 const {
   stopSonucu,
   stopKarari,
@@ -1528,11 +1528,12 @@ function initRetirement(app) {
       const SCC_MAIL_CC = scc.cc;
       // TEK MAIL: toplu iste mail playbook'un localhost play'inde BIR KEZ gider ve tum hedefleri listeler.
       const notifyScc = confirmed && t.env === 'PROD' && !rec.sccNotifiedAt;
-      if (notifyScc && !SCC_MAIL_TO) {
-        console.warn(
-          '[Retirement] SCC adresi tanimsiz (ekran ve RETIREMENT_SCC_MAIL_TO bos); SCC maili gonderilemeyecek'
-        );
+      const sccSorunu = notifyScc ? sccGitmemeSebebi(scc) : null;
+      if (sccSorunu) {
+        console.warn(`[Retirement] ${sccSorunu}; SCC maili gonderilemeyecek`);
       }
+      const sccMetni = sccSorunu ? `${sccSorunu}!` : 'SCC maili';
+      const sccNotu = notifyScc ? ` · ${sccMetni}` : '';
       // Tek hedefte eski degiskenler (eski playbook surumu da calisir); cokluda rt_hedefler.
       // Onayli kosuda HEDEF BASINA onaylanan izin listesi gider; betik listede olmayan islemi yapmaz.
       const izinOf = (h) => (confirmed ? { izinler: h.stopIzin.izinler } : {});
@@ -1608,15 +1609,7 @@ function initRetirement(app) {
         id,
         req.session?.user?.username,
         confirmed ? 'stop' : 'plan',
-        `${etiket} (${t.env}${coklu ? '' : ', ' + t.site}) iş #${r.jobId}${coklu ? ' · ' + hedefler.length + ' hedef tek işte' : ''}${(() => {
-          if (notifyScc) {
-            if (SCC_MAIL_TO) {
-              return ' · SCC maili';
-            }
-            return ' · SCC adresi tanımsız!';
-          }
-          return '';
-        })()}`
+        `${etiket} (${t.env}${coklu ? '' : ', ' + t.site}) iş #${r.jobId}${coklu ? ' · ' + hedefler.length + ' hedef tek işte' : ''}${sccNotu}`
       );
       // ON KONTROLDE WEB TRAFIGI TAZELENIR (yalniz on kontrolde, onayli STOP'ta degil).
       // Tarama baslatilamazsa ON KONTROL DUSMEZ: sebep (sablon yok, "Prompt on launch"
@@ -1694,10 +1687,7 @@ function initRetirement(app) {
         vhostPlanlar,
         tids,
         webBasladi,
-        sccWarning:
-          notifyScc && !SCC_MAIL_TO
-            ? 'SCC bilgilendirme adresi tanımlı değil (Retirement sayfası › SCC adresi) — SCC maili gönderilmedi.'
-            : null
+        sccWarning: sccSorunu && `${sccSorunu} — SCC maili gönderilmedi.`
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });

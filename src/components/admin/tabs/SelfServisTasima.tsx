@@ -22,6 +22,7 @@ import {
   type SsTasimaSatiri,
   type SsTasimaDurumu
 } from '@/api/ssTasimaApi';
+import LoadError from '@/components/common/LoadError';
 import { Modal } from '@/components/common/Modal';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import { toast } from '@/hooks/useToast';
@@ -284,11 +285,19 @@ function HedefSecici({
 
 type Pencere = { tur: 'survey' | 'deneme' | 'tasi' | 'gerial'; satir: SsTasimaSatiri } | null;
 
+const sebep = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export default function SelfServisTasima() {
-  const [sunucular, setSunucular] = useState<AwxServer[]>([]);
+  // null: sunucu listesi okunmadı; hangi numaranın devre dışı olduğu yalnız okunan listeden bilinir.
+  const [sunucular, setSunucular] = useState<AwxServer[] | null>(null);
+  const [sunucuHatasi, setSunucuHatasi] = useState('');
   const [from, setFrom] = useState<number | null>(null);
   const [to, setTo] = useState<number | null>(null);
-  const [plan, setPlan] = useState<SsTasimaPlani | null>(null);
+  // Rapor hangi çift için alındıysa yalnız o çift seçiliyken çizilir: satırlardaki düğmeler `to`ya yazar.
+  const [rapor, setRapor] = useState<{ from: number; to: number; plan: SsTasimaPlani } | null>(
+    null
+  );
+  const plan = rapor && rapor.from === from && rapor.to === to ? rapor.plan : null;
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
   const [secili, setSecili] = useState<Set<string>>(new Set());
@@ -303,47 +312,45 @@ export default function SelfServisTasima() {
   const topluDur = useRef(false);
   const iptal = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    ansibleApi
-      .servers()
-      .then((r) => {
-        const l = (r.servers || []).filter((s) => s.configured);
-        setSunucular(l);
-        const v = varsayilanCift(l, r.tasimaVarsayilan);
-        setFrom(v.from);
-        setTo(v.to);
-      })
-      .catch((e: unknown) => setHata(e instanceof Error ? e.message : String(e)));
+  const sunuculariOku = useCallback(async () => {
+    setSunucuHatasi('');
+    try {
+      const r = await ansibleApi.servers();
+      const l = (r.servers || []).filter((s) => s.configured);
+      setSunucular(l);
+      const v = varsayilanCift(l, r.tasimaVarsayilan);
+      setFrom(v.from);
+      setTo(v.to);
+    } catch (e: unknown) {
+      setSunucuHatasi(sebep(e));
+    }
   }, []);
+  useAsyncEffect(sunuculariOku, [sunuculariOku]);
 
   const ayni = from !== null && to !== null && from === to;
 
   const yukle = useCallback(async () => {
+    iptal.current?.abort();
+    iptal.current = null;
+    setHata('');
     if (from === null || to === null || from === to) {
+      setYukleniyor(false);
       return;
     }
-    iptal.current?.abort();
     const ac = new AbortController();
     iptal.current = ac;
     const zaman = setTimeout(() => ac.abort(), PLAN_SURE_MS);
     setYukleniyor(true);
-    setHata('');
     try {
       const p = await ssTasimaApi.plan(from, to, ac.signal);
-      setPlan(p);
+      setRapor({ from, to, plan: p });
       setSecili(new Set());
     } catch (e: unknown) {
       if (ac.signal.aborted && iptal.current !== ac) {
         return;
       }
-      setPlan(null);
-      setHata(
-        ac.signal.aborted
-          ? 'Rapor süre sınırını aştı; tekrar deneyin.'
-          : e instanceof Error
-            ? e.message
-            : String(e)
-      );
+      setRapor(null);
+      setHata(ac.signal.aborted ? 'Rapor süre sınırını aştı; tekrar deneyin.' : sebep(e));
     } finally {
       clearTimeout(zaman);
       if (iptal.current === ac) {
@@ -358,7 +365,7 @@ export default function SelfServisTasima() {
   useEffect(() => () => iptal.current?.abort(), []);
 
   const ad = (id: number | null) =>
-    sunucular.find((s) => s.id === id)?.name || (id === null ? '?' : `#${id}`);
+    sunucular?.find((s) => s.id === id)?.name || (id === null ? '?' : `#${id}`);
   const satirlar = plan?.satirlar || [];
   const seciliSatirlar = satirlar.filter((s) => secili.has(s.itemId));
 
@@ -436,33 +443,36 @@ export default function SelfServisTasima() {
           <span className="block text-gray-500">Kaynak sunucu</span>
           <select
             aria-label="Kaynak sunucu"
+            disabled={!sunucular}
             value={from ?? ''}
             onChange={(e) => setFrom(e.target.value ? Number(e.target.value) : null)}
             className="px-2 py-1 border border-gray-200 rounded"
           >
             <option value="">Seçin…</option>
-            {sunucular.map((s) => (
+            {sunucular?.map((s) => (
               <option key={s.id} value={s.id}>
                 #{s.id} {s.name}
               </option>
             ))}
-            {SUNUCU_NOLARI.filter((n) => !sunucular.some((s) => s.id === n)).map((n) => (
-              <option key={`kapali-${n}`} value={n}>
-                #{n} (devre dışı / kayıtlı değil)
-              </option>
-            ))}
+            {sunucular &&
+              SUNUCU_NOLARI.filter((n) => !sunucular.some((s) => s.id === n)).map((n) => (
+                <option key={`kapali-${n}`} value={n}>
+                  #{n} (devre dışı / kayıtlı değil)
+                </option>
+              ))}
           </select>
         </label>
         <label className="text-xs">
           <span className="block text-gray-500">Hedef sunucu</span>
           <select
             aria-label="Hedef sunucu"
+            disabled={!sunucular}
             value={to ?? ''}
             onChange={(e) => setTo(e.target.value ? Number(e.target.value) : null)}
             className="px-2 py-1 border border-gray-200 rounded"
           >
             <option value="">Seçin…</option>
-            {sunucular.map((s) => (
+            {sunucular?.map((s) => (
               <option key={s.id} value={s.id}>
                 #{s.id} {s.name}
               </option>
@@ -478,6 +488,15 @@ export default function SelfServisTasima() {
         </button>
       </div>
 
+      {sunucuHatasi && (
+        <LoadError
+          compact
+          testId="ss-tasima-sunucu-hatasi"
+          title="AWX sunucuları okunamadı"
+          message={sunucuHatasi}
+          onRetry={() => void sunuculariOku()}
+        />
+      )}
       {ayni && (
         <p role="alert" className="text-red-600 text-xs">
           Kaynak ve hedef aynı sunucu olamaz.
@@ -529,14 +548,18 @@ export default function SelfServisTasima() {
         </p>
       )}
       {hata && (
-        <p role="alert" className="text-red-600 text-xs">
-          {hata}
-        </p>
+        <LoadError
+          compact
+          testId="ss-tasima-rapor-hatasi"
+          title="Taşıma raporu okunamadı"
+          message={hata}
+          onRetry={() => void yukle()}
+        />
       )}
 
-      {secili.size > 0 && (
+      {seciliSatirlar.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="toplu-cubuk">
-          <span className="text-gray-500">{secili.size} servis seçili:</span>
+          <span className="text-gray-500">{seciliSatirlar.length} servis seçili:</span>
           {(Object.keys(TOPLU_ETIKET) as TopluTur[]).map((t) => (
             <button
               key={t}
@@ -571,7 +594,7 @@ export default function SelfServisTasima() {
                   <input
                     type="checkbox"
                     aria-label="Tümünü seç"
-                    checked={secili.size > 0 && secili.size === satirlar.length}
+                    checked={seciliSatirlar.length > 0 && seciliSatirlar.length === satirlar.length}
                     onChange={(e) =>
                       setSecili(
                         e.target.checked ? new Set(satirlar.map((s) => s.itemId)) : new Set()

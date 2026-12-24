@@ -23,8 +23,16 @@ function paramVal(params, name) {
   return p ? p.value : undefined;
 }
 
+// Okuma / yazma hatasi ve gec gelen yanit denemeleri: `dusen` desenine uyan sorgu hata verir,
+// `bekleyen` varken rol kurali satirlari ISTEK ANINDA alinir, yanit sonra gelir.
+let dusen = null;
+let bekleyen = null;
+
 async function fakeQuery(sqlText, params) {
   const s = String(sqlText).replace(/\s+/g, ' ').trim();
+  if (dusen?.test(s)) {
+    throw new Error('baglanti koptu');
+  }
 
   if (
     s.includes("IF NOT EXISTS (SELECT 1 FROM inventory_table_visibility WHERE table_name = '*')")
@@ -79,9 +87,17 @@ async function fakeQuery(sqlText, params) {
     });
     return { recordset: [] };
   }
-  if (s.startsWith('DELETE FROM inventory_table_role_visibility WHERE role_name')) {
+  // Rol listesi TEK islemde degisir: silme + (varsa) ekleme ayni toplu sorguda.
+  if (s.startsWith('SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM inventory_table_role_visibility')) {
+    assert.match(s, /COMMIT;$/);
     const role = paramVal(params, 'r');
     rv = rv.filter((r) => r.role_name !== role);
+    if (s.includes('INSERT INTO inventory_table_role_visibility')) {
+      const adlar = params.filter((x) => /^t\d+$/.test(x.name)).map((x) => x.value);
+      for (const t of tv.filter((x) => adlar.includes(x.table_name))) {
+        rv.push({ table_visibility_id: t.id, role_name: role, can_view: true });
+      }
+    }
     return { recordset: [] };
   }
   if (
@@ -102,6 +118,7 @@ async function fakeQuery(sqlText, params) {
       }
       results.push({ role_name: r.role_name, table_name: t.table_name });
     }
+    await bekleyen;
     return { recordset: results };
   }
   if (
@@ -138,6 +155,8 @@ mock.module('../mssql.cjs', {
 const inv = require('../index.cjs');
 
 beforeEach(() => {
+  dusen = null;
+  bekleyen = null;
   resetFakeDb();
   inv._resetVisibleTablesTestState();
 });
@@ -275,4 +294,101 @@ test('filterTablesByRole(): override BASKA bir kullaniciyi ETKILEMEZ', async () 
 
   const result = await inv._filterTablesByRole(['Inventory', 'Secret'], 'User', 'mehmet');
   assert.deepEqual(result, ['Inventory']);
+});
+
+// ── OKUNAMAYAN KURAL "KURAL YOK" DEGILDIR (2026-12-24) ───────────────────────────────
+const sessizce = async (is) => {
+  const eski = console.warn;
+  console.warn = () => {};
+  try {
+    return await is();
+  } finally {
+    console.warn = eski;
+  }
+};
+const KURALLAR = {
+  rol: /inventory_table_role_visibility rv/,
+  pasif: /WHERE is_active = 0/,
+  kullanici: /inventory_table_user_override/
+};
+
+test('filterTablesByRole(): kurallardan biri okunamazsa tablo ACILMAZ, 503 firlatir', () =>
+  sessizce(async () => {
+    await inv._reconcileTableVisibility(['Inventory', 'Secret']);
+    await inv._writeVisibleTablesForRole('User', ['Inventory']);
+    for (const [ad, desen] of Object.entries(KURALLAR)) {
+      inv._resetVisibleTablesTestState();
+      dusen = desen;
+      await assert.rejects(
+        inv._filterTablesByRole(['Inventory', 'Secret'], 'User', 'ahmet'),
+        (e) => {
+          assert.equal(e.status, 503, ad);
+          assert.match(e.message, /görünürlük kuralları okunamadı/, ad);
+          assert.doesNotMatch(e.message, /baglanti koptu/, 'ham DB metni istemciye gidiyor');
+          return true;
+        },
+        ad
+      );
+    }
+  }));
+
+test('filterTablesByRole(): suresi dolan kural yeniden okunamazsa SON BASARILI okuma gecerli', () =>
+  sessizce(async () => {
+    await inv._reconcileTableVisibility(['Inventory', 'EnvanterApps', 'Secret']);
+    await inv._writeVisibleTablesForRole('User', ['Inventory', 'EnvanterApps']);
+    tv.find((t) => t.table_name === 'EnvanterApps').is_active = false;
+    const tablolar = ['Inventory', 'EnvanterApps', 'Secret'];
+    assert.deepEqual(await inv._filterTablesByRole(tablolar, 'User'), ['Inventory']);
+    dusen = /inventory_table_role_visibility rv|WHERE is_active = 0/;
+    const simdi = Date.now;
+    Date.now = () => simdi() + 10 * 60_000;
+    try {
+      assert.deepEqual(await inv._filterTablesByRole(tablolar, 'User'), ['Inventory']);
+    } finally {
+      Date.now = simdi;
+    }
+  }));
+
+test('readVisibleTables({ taze }): kayit yolu onbellekten okumaz; okunamazsa FIRLATIR', () =>
+  sessizce(async () => {
+    await inv._reconcileTableVisibility(['Inventory', 'Secret']);
+    await inv._writeVisibleTablesForRole('User', ['Inventory']);
+    await inv._readVisibleTables();
+    const secret = tv.find((t) => t.table_name === 'Secret').id;
+    rv.push({ table_visibility_id: secret, role_name: 'User', can_view: true });
+    assert.deepEqual((await inv._readVisibleTables()).User, ['Inventory'], 'onbellek kullanilmadi');
+    assert.deepEqual((await inv._readVisibleTables({ taze: true })).User, ['Inventory', 'Secret']);
+    dusen = KURALLAR.rol;
+    await assert.rejects(inv._readVisibleTables({ taze: true }), { status: 503 });
+  }));
+
+test('writeVisibleTablesForRole(): yazma dusunce onceki liste TAM kalir', async () => {
+  await inv._reconcileTableVisibility(['Inventory', 'EnvanterApps']);
+  await inv._writeVisibleTablesForRole('User', ['Inventory', 'EnvanterApps']);
+  dusen = /INSERT INTO inventory_table_role_visibility/;
+  await assert.rejects(inv._writeVisibleTablesForRole('User', ['Inventory']), /baglanti koptu/);
+  dusen = null;
+  assert.deepEqual((await inv._readVisibleTables({ taze: true })).User, [
+    'Inventory',
+    'EnvanterApps'
+  ]);
+  // Bos liste: yalniz silinir (ekleme cumlesi hic kurulmaz).
+  await inv._writeVisibleTablesForRole('User', []);
+  assert.equal(rv.filter((r) => r.role_name === 'User').length, 0);
+});
+
+test('readVisibleTables(): okuma surerken yapilan kayit, gec gelen eski listeyle ezilmez', async () => {
+  await inv._reconcileTableVisibility(['Inventory', 'Secret']);
+  await inv._writeVisibleTablesForRole('User', ['Inventory', 'Secret']);
+  let coz;
+  bekleyen = new Promise((r) => {
+    coz = r;
+  });
+  const eskiOkuma = inv._readVisibleTables();
+  await new Promise((r) => setImmediate(r));
+  bekleyen = null;
+  await inv._writeVisibleTablesForRole('User', ['Inventory']);
+  coz();
+  assert.deepEqual((await eskiOkuma).User, ['Inventory', 'Secret'], 'deneme eski listeyi okumadi');
+  assert.deepEqual((await inv._readVisibleTables()).User, ['Inventory']);
 });

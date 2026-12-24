@@ -288,7 +288,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(dugme(/^ORNGXP04/)).toBeTruthy();
     dugmeYok(/^ORNGXP02/);
     fireEvent.change(ara, { target: { value: 'boyle-biri-yok' } });
-    expect(screen.getByText('Sunucu yok.')).toBeTruthy();
+    expect(screen.getByText('Aramaya uyan sunucu yok.')).toBeTruthy();
     fireEvent.change(ara, { target: { value: '' } });
 
     // secim: grup kutusu tumunu secer / birakir; satir kutusu tek tek; Temizle
@@ -314,7 +314,10 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.hosts.mockResolvedValueOnce({ ok: false, message: 'liste ucu 500' });
     render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=config'] });
     expect(await screen.findByText('liste ucu 500')).toBeTruthy();
-    expect(screen.getByText('Sunucu yok.')).toBeTruthy();
+    expect(screen.queryByText('Sunucu yok.')).toBeNull();
+    // Sayisi bilinmeyen filo icin onay "(0 sunucu)" yazmaz.
+    fireEvent.click(dugme('Tüm filo'));
+    expect(screen.getByRole('dialog').textContent).toMatch(/dokumu alınacak ?\. Sunucu başına/);
   });
 
   it('NK1c sunucu listesi ağ hatası ve mesajsız red', async () => {
@@ -656,8 +659,18 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(dugme(/^odeme\.conf/));
     await acilir('ORNGXP01', DOSYA);
     yayinla();
+    // En dar an: yanit, yeni dosya ekrana cizilir cizilmez gelir.
+    let geldi = false;
+    const gozlemci = new MutationObserver(() => {
+      if (!geldi && editor().value === `ORNGXP01 ${NGINX_CONF}`) {
+        geldi = true;
+        coz({ ok: true, path: DOSYA, variants: 1, rows: [] });
+      }
+    });
+    gozlemci.observe(document.body, { childList: true, subtree: true, characterData: true });
     fireEvent.click(dugme(/^nginx\.conf/));
-    await acilir('ORNGXP01', NGINX_CONF);
+    await waitFor(() => expect(geldi).toBe(true));
+    gozlemci.disconnect();
     await yanitGelir();
     expect(screen.queryByRole('dialog')).toBeNull();
     // Baska sunucuda ayni yol: hedef sunucu eskisi olarak kalmasin.

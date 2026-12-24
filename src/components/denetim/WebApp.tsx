@@ -188,10 +188,50 @@ export default function WebApp() {
   if (loading && !data) {
     return <LoadingLogo />;
   }
+  // Okunamazsa kaynak, arama ve suzgec ekranda kalir (ilk okuma dustuyse kaynak listesi yoktur).
+  const suzgecler = data && (
+    <>
+      <Select
+        sizeVariant="sm"
+        aria-label="Kaynak"
+        value={source}
+        onChange={(e) => setSource(e.target.value)}
+      >
+        {data.sources.map((s) => (
+          <option key={s.key} value={s.key}>
+            {s.label}
+          </option>
+        ))}
+      </Select>
+      <div className="relative">
+        <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="uygulama ya da sunucu ara"
+          className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-64"
+        />
+      </div>
+      <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={onlyUnmatched}
+          onChange={(e) => setOnlyUnmatched(e.target.checked)}
+        />
+        <span>Sadece eşleşmeyenler</span>
+      </label>
+    </>
+  );
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">{suzgecler}</div>
+        <LoadError
+          title="Web-App ilişkisi okunamadı"
+          message={err}
+          onRetry={() => load(source, q, onlyUnmatched)}
+          retrying={loading}
+        />
       </div>
     );
   }
@@ -209,30 +249,7 @@ export default function WebApp() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select sizeVariant="sm" value={source} onChange={(e) => setSource(e.target.value)}>
-          {data.sources.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
-        <div className="relative">
-          <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="uygulama ya da sunucu ara"
-            className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-64"
-          />
-        </div>
-        <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={onlyUnmatched}
-            onChange={(e) => setOnlyUnmatched(e.target.checked)}
-          />
-          <span>Sadece eşleşmeyenler</span>
-        </label>
+        {suzgecler}
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {nf(gruplar.length)} uygulama · {nf(data.shown)} / {nf(data.total)} uygulama sunucusu
           {data.hesaplandi && (
@@ -246,7 +263,7 @@ export default function WebApp() {
           <button
             onClick={() =>
               csvDownload(
-                'web_app_' + source,
+                'web_app_' + data.source,
                 [
                   'uygulama',
                   'uygulama_sunucusu',

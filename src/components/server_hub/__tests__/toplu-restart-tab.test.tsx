@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import { zamanlayiciKuruluncaIlerlet } from '@/test/zamanlayici';
 
 const m = vi.hoisted(() => ({
@@ -570,5 +571,28 @@ describe('Toplu Restart sekmesi', () => {
       )
     );
     expect(screen.getByRole('button', { name: 'Tümü' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('TRT12 önceki işin geç gelen durumu yeni işi ekrandan silmez', async () => {
+    const eski = ertelenen();
+    m.topluRestartListe
+      .mockResolvedValueOnce({ ok: true, aktif: isSatiri('CALISIYOR'), son: [] })
+      .mockResolvedValueOnce({ ok: true, aktif: isSatiri('CALISIYOR', { id: 10 }), son: [] });
+    m.topluRestartDurum.mockImplementation(async (id: number) =>
+      id === 9
+        ? eski.soz
+        : {
+            ok: true,
+            is: isSatiri('CALISIYOR', { id }),
+            ogeler: [oge(1, 'APP01', 'crm', 'CALISIYOR')]
+          }
+    );
+    render(<TopluRestartTab />);
+    await waitFor(() => expect(m.topluRestartDurum).toHaveBeenCalledWith(9));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yenile' }));
+    expect(await screen.findByLabelText('Toplu restart #10')).toBeTruthy();
+    await act(async () => eski.coz({ ok: true, is: isSatiri('BITTI'), ogeler: [] }));
+    expect(screen.getByLabelText('Toplu restart #10')).toBeTruthy();
+    expect(screen.getByText(/Şu an: APP01\/crm/)).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@
 // Copilot deneyiminin portal karşılığı: kullanıcı doğal dilde sorar, LLM Dynatrace +
 // Instana MCP araçlarını zincirleme çağırarak analiz eder; her araç çağrısı ayrı
 // "adım" balonu olarak canlı akar (SSE).
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   SparklesIcon,
@@ -24,6 +24,10 @@ import {
 } from '@/api/aiAnalystApi';
 import LogAnalysisPanel from './LogAnalysisPanel';
 import { useOnay } from '@/components/common/OnayPenceresi';
+import { useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
+import { toast } from '@/hooks/useToast';
 
 // ── Sohbet öğe tipleri ────────────────────────────────────────────────────────
 type ChatItem =
@@ -102,6 +106,8 @@ const AiAnalystPage: React.FC = () => {
   const [running, setRunning] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [healthMsg, setHealthMsg] = useState<string | null>(null);
+  // Durum okunamazsa "anahtar tanımlı değil" denmez ve giriş kapanmaz.
+  const [durumHatasi, setDurumHatasi] = useState<string | null>(null);
   const [sources, setSources] = useState<ChatSources>({ dynatrace: true, instana: false });
   const [instanaEnv, setInstanaEnv] = useState<'nonprod' | 'prod'>('nonprod');
   // LogX handoff'u: sessionStorage'dan prefill al (bir kez, sonra temizle)
@@ -111,23 +117,53 @@ const AiAnalystPage: React.FC = () => {
   // Sohbet kaliciligi (ai_conversations) — restart/refresh sonrasi devam edilebilir.
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
+  const [sohbetHatasi, setSohbetHatasi] = useState<string | null>(null);
+  const acikSohbet = useGuncelRef(conversationId);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   function refreshConversations() {
     aiAnalystApi
       .listConversations()
-      .then(setConversations)
-      .catch(() => {});
+      .then((liste) => {
+        setConversations(liste);
+        setSohbetHatasi(null);
+      })
+      .catch((e: unknown) => setSohbetHatasi(e instanceof Error ? e.message : String(e)));
   }
 
+  const durumuOku = useCallback(async () => {
+    setDurumHatasi(null);
+    try {
+      const h = await aiAnalystApi.health();
+      if (!h.ok) {
+        throw new Error(h.message || 'Sunucu hatası.');
+      }
+      setConfigured(h.configured);
+      setHealthMsg(h.message || null);
+    } catch (e: unknown) {
+      setDurumHatasi(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+  useAsyncEffect(async () => {
+    await durumuOku();
+  }, [durumuOku]);
+
   // Kayitli sohbeti yukler — mesajlar ChatItem'lara donusturulur (tool → adim karti).
+  // Bu arada baska sohbet secildiyse, yeni sohbet acildiysa ya da mesaj gonderildiyse yazilmaz:
+  // sonraki mesaj ekranda gorunen sohbete gitmeli.
+  const sonSohbet = useSonIstek();
   async function loadConversation(id: number) {
     if (running) {
       return;
     }
+    const guncel = sonSohbet();
     const data = await aiAnalystApi.getConversation(id).catch(() => null);
+    if (!guncel()) {
+      return;
+    }
     if (!data) {
+      toast.error('Sohbet açılamadı.');
       return;
     }
     setConversationId(id);
@@ -153,6 +189,7 @@ const AiAnalystPage: React.FC = () => {
     if (running) {
       return;
     }
+    sonSohbet();
     setConversationId(null);
     setItems([]);
   }
@@ -169,8 +206,13 @@ const AiAnalystPage: React.FC = () => {
     ) {
       return;
     }
-    await aiAnalystApi.deleteConversation(id).catch(() => {});
-    if (id === conversationId) {
+    const silindi = await aiAnalystApi.deleteConversation(id).catch(() => false);
+    if (!silindi) {
+      toast.error('Sohbet silinemedi.');
+      return;
+    }
+    // Onay ya da silme sürerken başka sohbet açıldıysa o ekranda kalır.
+    if (acikSohbet.current === id) {
       setConversationId(null);
       setItems([]);
     }
@@ -183,13 +225,6 @@ const AiAnalystPage: React.FC = () => {
   });
 
   useEffect(() => {
-    aiAnalystApi
-      .health()
-      .then((h) => {
-        setConfigured(h.configured);
-        setHealthMsg(h.message || null);
-      })
-      .catch(() => setConfigured(false));
     mountBridgeRef.current.refreshConversations();
 
     const prefill = sessionStorage.getItem('aiAnalystPrefill');
@@ -230,6 +265,7 @@ const AiAnalystPage: React.FC = () => {
     if (!msg || running) {
       return;
     }
+    sonSohbet();
     setInput('');
     setRunning(true);
 
@@ -427,6 +463,29 @@ const AiAnalystPage: React.FC = () => {
       {configured === false && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {healthMsg || 'AI sağlayıcı anahtarı tanımlı değil — AI Analist devre dışı.'}
+        </div>
+      )}
+
+      {durumHatasi && (
+        <div className="mb-4">
+          <LoadError
+            compact
+            title="AI Analist durumu okunamadı"
+            message={durumHatasi}
+            onRetry={() => void durumuOku()}
+            testId="ai-durum-hatasi"
+          />
+        </div>
+      )}
+      {mode === 'chat' && sohbetHatasi && (
+        <div className="mb-4">
+          <LoadError
+            compact
+            title="Kayıtlı sohbetler okunamadı"
+            message={sohbetHatasi}
+            onRetry={refreshConversations}
+            testId="ai-sohbet-hatasi"
+          />
         </div>
       )}
 

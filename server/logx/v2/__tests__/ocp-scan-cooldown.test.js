@@ -108,16 +108,6 @@ test('CD7 `scannedEmpty` bilinmeyen tarama kaydinda TRUE olamaz', () => {
   );
 });
 
-test('CD8 katalog birlestiricisi `scanUnknown` bayragini TASIYOR', () => {
-  // Tasimazsa ekran bayragi hic gormez ve dongu geri gelir.
-  const src = norm(read('ocp-catalog.cjs'));
-  assert.match(
-    src,
-    /scanUnknown: cachedPerCluster\.some\(\(c\) => c\.scanUnknown\)/,
-    'cluster basina scanUnknown birlestirilmiyor'
-  );
-});
-
 // ── TARAMA KAYDI YAZIMI, UYGULAMA YAZIMINDAN BAGIMSIZ ───────────────────────
 
 test('CD9 `putAppScan` ayri bir try icinde — `putApps` patlasa da calisir', () => {

@@ -54,6 +54,7 @@ import { servisinIsiMi } from '@/utils/ssBaglar';
 import { isFieldActive as isFieldActiveShared } from '../../shared/surveyConditions.cjs';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
+import { toast } from '@/hooks/useToast';
 
 // LAUNCHING ARA DURUMU (2026-08-28): Smart onayı geldi, AWX çağrısı uçuşta. Bu da bir
 // BEKLEME durumudur — sonlanmış gibi davranıp yoklamayı kesersek ekran "başlatılıyor"da
@@ -404,9 +405,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
         fetchStatus: async () => {
           const r = await ansibleApi.ssJobStatus(item.awxServerId, id);
           // Parse/erken hatada AWX stdout'u BOŞ döner; hata result_traceback/job_explanation'dadır.
-          // Log önceliği: stdout > traceback > explanation.
-          const log = r.output || r.resultTraceback || r.jobExplanation || '';
-          return { status: r.status, output: log };
+          // Log önceliği: stdout > traceback > explanation. Reddi (`ok`, `message`) takipçi yazar.
+          return { ...r, output: r.output || r.resultTraceback || r.jobExplanation || '' };
         }
       });
       setTrackedJobId(trackerId);
@@ -733,6 +733,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
                     className="font-mono flex-1"
                     value={ocoNumber}
                     placeholder="ör. 22502813"
+                    // Is bu kutudaki numarayla baslar; ekranda gorunen pencere de onun olmali.
+                    disabled={ocoBusy}
                     onChange={(e) => setOcoNumber(e.target.value)}
                   />
                   <button
@@ -1525,6 +1527,9 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
         if (!alive()) {
           return;
         }
+        if (!r.ok) {
+          throw new Error(r.message || 'İş çıktısı okunamadı.');
+        }
         setLogStatus(r.status || selected.status);
         setLogOutput(r.output || r.resultTraceback || r.jobExplanation || '');
       } catch (e) {
@@ -1767,11 +1772,11 @@ function AnsibleSection({
   // acilisinda URL slug'ini cozmek icin zaten yukledigi) listesini silip slug'i
   // "bilinmiyor"a dusuruyordu (2026-09-21).
   useEffect(() => {
-    if (loading) {
+    if (loading || listeHatasi !== null) {
       return;
     }
     onItems?.(isAdmin ? items : items.filter((i) => i.enabled));
-  }, [items, isAdmin, onItems, loading]);
+  }, [items, isAdmin, onItems, loading, listeHatasi]);
   // Menuden "Servis Ekle" secilince form acik gelsin
   const [prevSelected, setPrevSelected] = useState(selected);
   if (selected !== prevSelected) {
@@ -1793,7 +1798,12 @@ function AnsibleSection({
     ) {
       return;
     }
-    await ansibleApi.deleteSsItem(id);
+    try {
+      await ansibleApi.deleteSsItem(id);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : String(e));
+      return;
+    }
     onSelect?.(null);
     reload();
   }
@@ -1857,6 +1867,7 @@ function AnsibleSection({
     const item = selectedItem;
     return (
       <div className="space-y-3">
+        {onayPenceresi}
         <div className="flex items-center gap-2 flex-wrap text-xs">
           {isAdmin && <ErisimRozeti item={item} />}
           <span style={{ color: 'var(--text-muted)' }}>
@@ -2219,36 +2230,37 @@ export default function SelfServicePage() {
   const [groups, setGroups] = useState<SelfServiceGroup[]>([]);
   const [showHelp, setShowHelp] = useState(false);
   // Sol menudeki servis listesi (AnsibleSection yukler, buraya bildirir)
-  const [ssItems, setSsItems] = useState<AnsibleSsItem[]>([]);
+  // null: liste OKUNMADI. Adresteki servis ancak liste okununca "yok" sayılır; okunamazsa adres kalır,
+  // bölümdeki "Tekrar dene" okuyunca servis açılır.
+  const [ssItems, setSsItems] = useState<AnsibleSsItem[] | null>(null);
   const onSsItems = useCallback((list: AnsibleSsItem[]) => setSsItems(list), []);
+  const [adTuru, setAdTuru] = useState(0); // "Tekrar dene" yeni bir tur başlatır
 
   useAsyncEffect(
     async (alive) => {
-      try {
-        setLoading(true);
-        // Menu icin servis listesi de ILK yuklemede beklenir: URL'deki slug ancak liste
-        // gelince cozulur; yoksa sayfa bir an "tumu"ne dusup sonra servise atlardi.
-        const [r, x] = await Promise.all([
-          selfServiceApi.get(),
-          ansibleApi.ssItems().catch(() => ({ items: [] as AnsibleSsItem[] }))
-        ]);
-        if (alive()) {
-          setGroups(r.groups || []);
-        }
-        if (alive()) {
-          setSsItems(isAdmin ? x.items || [] : (x.items || []).filter((i) => i.enabled));
-        }
-      } catch (e: unknown) {
-        if (alive()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (alive()) {
-          setLoading(false);
-        }
+      setErr('');
+      // Menu icin servis listesi de ILK yuklemede beklenir: URL'deki slug ancak liste
+      // gelince cozulur; yoksa sayfa bir an "tumu"ne dusup sonra servise atlardi.
+      const [adlar, servisler] = await Promise.allSettled([
+        selfServiceApi.get(),
+        ansibleApi.ssItems()
+      ]);
+      if (!alive()) {
+        return;
       }
+      if (adlar.status === 'fulfilled') {
+        setGroups(adlar.value.groups || []);
+      } else {
+        setErr((adlar.reason as Error).message);
+      }
+      // Servis listesinin hatasini AnsibleSection kendi okumasinda gosterir.
+      if (servisler.status === 'fulfilled') {
+        const liste = servisler.value.items || [];
+        setSsItems(isAdmin ? liste : liste.filter((i) => i.enabled));
+      }
+      setLoading(false);
     },
-    [isAdmin]
+    [isAdmin, adTuru]
   );
 
   // 2026-09-21: Admin Merkezi ile AYNI kabuk (kullanici istegi) — solda bolumlu menu, sagda
@@ -2274,7 +2286,7 @@ export default function SelfServicePage() {
     };
     const slugs: Record<string, string> = { ...FIXED_SLUG };
     const usedSlugs = new Set<string>(Object.values(FIXED_SLUG));
-    const ids = [...ssItems]
+    const ids = [...(ssItems ?? [])]
       .sort((a, b) => a.order - b.order)
       .map((i) => {
         entries[`svc:${i.id}`] = {
@@ -2303,10 +2315,10 @@ export default function SelfServicePage() {
       void navigate(TASINAN_SLUG[slug], { replace: true });
       return;
     }
-    if (!loading && slug && !Object.values(SLUG).includes(slug)) {
+    if (ssItems && slug && !Object.values(SLUG).includes(slug)) {
       void navigate('/self-service', { replace: true });
     }
-  }, [loading, slug, SLUG, navigate]);
+  }, [ssItems, slug, SLUG, navigate]);
   const SECTIONS: { title: string; icon: React.ElementType; ids: TopTab[] }[] = [
     {
       title: ansibleGroup?.label || 'Ansible',
@@ -2341,9 +2353,13 @@ export default function SelfServicePage() {
       </div>
 
       {err && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-          {err}
-        </div>
+        <LoadError
+          compact
+          title="Bölüm adları okunamadı; menüde varsayılan ad görünüyor"
+          message={err}
+          onRetry={() => setAdTuru((n) => n + 1)}
+          testId="otomasyon-bolum-hatasi"
+        />
       )}
 
       <div

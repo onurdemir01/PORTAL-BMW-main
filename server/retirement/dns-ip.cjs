@@ -19,6 +19,7 @@
 // ayni IP'yi dinler; bu paylasim sayilmaz).
 'use strict';
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { tabloYoksaBos } = require('../util/tablo-yok.cjs');
 
 const U = (s) =>
   String(s ?? '')
@@ -53,12 +54,16 @@ const ipOf = (listen) => {
 /**
  * Saf hesap (test edilir).
  * @param {{targets: {host:string, appName:string, web:{host:string, serverName:string, port?:string, confFile?:string}[]}[], dnsReuse?:boolean, lbReuse?:boolean}} rec
- * @param {{vhostRows: object[], certRows: object[], cozum: Record<string, {ips?: string[], hata?: string}>, turler?: Record<string,string>, taranan?: Set<string>}} veri
+ * @param {{vhostRows: object[], certRows: object[]|null, cozum: Record<string, {ips?: string[], hata?: string}>, turler?: Record<string,string>, taranan?: Set<string>}} veri
+ *   certRows null = sertifika envanteri okunamadi (bos liste degil).
+ *
+ * "silinecek" ve "iade" yalniz paylasim OLCULDUYSE verilir: web sunucusunun vhost'lari okunamadiysa
+ * (taranan'da yok) adi ya da IP'yi baska bir vhost'un kullanip kullanmadigi bilinmez.
  */
-function dnsIpOzeti(
-  rec,
-  { vhostRows = [], certRows = [], cozum = {}, turler = {}, taranan = new Set() }
-) {
+function dnsIpOzeti(rec, veri) {
+  const { vhostRows = [], cozum = {}, turler = {}, taranan = new Set() } = veri;
+  const certOkundu = veri.certRows !== null;
+  const certRows = veri.certRows || [];
   const bizim = [];
   for (const t of rec.targets || []) {
     for (const w of t.web || []) {
@@ -139,7 +144,7 @@ function dnsIpOzeti(
           if (paylasilan.length) {
             return 'silinmemeli';
           }
-          return 'silinecek';
+          return d.vhostlar.every((v) => taranan.has(v.host)) ? 'silinecek' : 'olculemedi';
         })()
       };
     })
@@ -203,10 +208,7 @@ function dnsIpOzeti(
       if (e.digerleri.length) {
         return 'iade_edilmez';
       }
-      if (taranan.has(e.host)) {
-        return 'iade';
-      }
-      return 'olculemedi';
+      return certOkundu && taranan.has(e.host) ? 'iade' : 'olculemedi';
     })();
   }
 
@@ -222,9 +224,10 @@ function dnsIpOzeti(
   }
   const vip = [...vipMap.values()]
     .map((x) => {
-      const silinmeyen = dns
-        .filter((d) => d.durum === 'silinmemeli' && (d.vip || []).includes(x.ip))
-        .map((d) => d.ad);
+      const adlari = (durum) =>
+        dns.filter((d) => d.durum === durum && (d.vip || []).includes(x.ip)).map((d) => d.ad);
+      const silinmeyen = adlari('silinmemeli');
+      const olculemeyen = adlari('olculemedi');
       return {
         ...x,
         durum: (() => {
@@ -234,11 +237,16 @@ function dnsIpOzeti(
           if (silinmeyen.length) {
             return 'iade_edilmez';
           }
-          return 'iade';
+          return olculemeyen.length ? 'olculemedi' : 'iade';
         })(),
-        sebep: silinmeyen.length
-          ? `başka vhost'un da kullandığı DNS bu IP'ye çözülüyor: ${silinmeyen.join(', ')}`
-          : null
+        sebep: (() => {
+          if (silinmeyen.length) {
+            return `başka vhost'un da kullandığı DNS bu IP'ye çözülüyor: ${silinmeyen.join(', ')}`;
+          }
+          return olculemeyen.length
+            ? `bu IP'ye çözülen DNS'in paylaşımı ölçülemedi: ${olculemeyen.join(', ')}`
+            : null;
+        })()
       };
     })
     .sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }));
@@ -284,6 +292,7 @@ async function dnsIpHesapla(rec, { turler = {}, db } = {}) {
     ...new Set((rec.targets || []).flatMap((t) => (t.web || []).map((w) => U(w.host))))
   ].filter((h) => /^[A-Z0-9][A-Z0-9._-]{0,62}$/.test(h));
   let hubHata = null;
+  let certHata = null;
   const [vhostRows, certRows] = hostlar.length
     ? await Promise.all([
         query(`SELECT v.host, v.server_name, v.aliases, v.listen, v.conf_file
@@ -299,7 +308,11 @@ async function dnsIpHesapla(rec, { turler = {}, db } = {}) {
           `SELECT host, ip, port, server_name FROM dbo.BMW_Certificates_Inventory WHERE UPPER(host) IN (${hostlar.map((h) => "'" + h + "'").join(',')})`
         )
           .then((r) => r.recordset || [])
-          .catch(() => [])
+          .catch(tabloYoksaBos)
+          .catch((e) => {
+            certHata = String(e.message || e);
+            return null;
+          })
       ])
     : [[], []];
   const taranan = new Set(vhostRows.map((v) => U(v.host)));
@@ -308,6 +321,7 @@ async function dnsIpHesapla(rec, { turler = {}, db } = {}) {
   return {
     ...dnsIpOzeti(rec, { vhostRows, certRows, cozum, turler, taranan }),
     hubHata,
+    certHata,
     taranmayan: hostlar.filter((h) => !taranan.has(h))
   };
 }

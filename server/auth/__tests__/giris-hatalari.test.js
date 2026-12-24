@@ -14,6 +14,7 @@
 //   GH6 HTTP: esik asilinca 429 + Retry-After ve AD'ye HIC GIDILMEZ (AD kilidi korunur)
 //   GH7 HTTP: farkli kullanicilar ayni IP'den birbirini kilitlemez; KURUM\ad ve ad ayni sayac
 //   GH8 HTTP: 503 / kilitli hesap deneme hakkini yemez; 400 girdi hatasi AD'ye gitmez
+//   GH11 HTTP: rol atamasi OKUNAMAZSA LDAP yoneticisi Admin girmez (503, hak yemez); User ve yerel hesap girer
 //   GT5 ayni hatali sifre 90 sn icinde taninir; sifrenin kendisi SAKLANMAZ
 //   GH10 HTTP: AYNI hatali sifre AD'ye yalnizca BIR kez gider (AD kilit esigi bilinmeden
 //        hesaplari korur), sayaca yazilmaz; dogru sifre hemen calisir
@@ -298,6 +299,51 @@ test('GH9 HTTP: UPN girildiyse userPrincipalName ile aranir, sifre kirpilmadan g
   const r = await giris('Ayse@Kurum.com', ' bosluklu ');
   assert.equal(r.status, 200);
   assert.equal(gelenSifre, ' bosluklu ');
+});
+
+test('GH11 HTTP: okunamayan rol atamasi "atama yok" sayilmaz', async () => {
+  const kisi = (role) => async (username) => ({
+    username,
+    role,
+    displayName: username,
+    mail: '',
+    authSource: 'ldap',
+    groups: []
+  });
+  const eskiSorgu = db.query;
+  const eskiWarn = console.warn;
+  console.warn = () => {};
+  try {
+    // Rolu User'a dusurulmus LDAP yoneticisi
+    adDavranisi = kisi('Admin');
+    db.query = async (sql) =>
+      /FROM user_role_overrides/.test(sql) ? { rows: [{ role: 'User' }] } : { rows: [] };
+    assert.equal((await giris('ayse', 'x')).body.role, 'User');
+    // Atama okunamadi: Admin olarak GIRMEZ, deneme hakki da yanmaz
+    db.query = async (sql) => {
+      if (/FROM user_role_overrides/.test(sql)) {
+        throw new Error('baglanti koptu');
+      }
+      return { rows: [], rowCount: 0 };
+    };
+    for (let i = 0; i < 7; i++) {
+      const r = await giris('ayse', 'x');
+      assert.deepEqual([r.status, r.body.code, r.body.role], [503, 'rol_okunamadi', undefined]);
+      assert.match(r.body.error, /Rol atamanız okunamadı/);
+    }
+    assert.equal(throttle.kontrol('ayse').ok, true);
+    // User icin risk yok; yerel yonetici hesabi acil durumda da girer
+    adDavranisi = kisi('User');
+    assert.deepEqual((await giris('ayse', 'x')).body.role, 'User');
+    adDavranisi = async () => {
+      throw new Error('ldap_user_not_found');
+    };
+    const yerel = await giris('yereladmin', YEREL.LOCAL_ADMIN_PASS);
+    assert.deepEqual([yerel.status, yerel.body.role], [200, 'Admin']);
+  } finally {
+    db.query = eskiSorgu;
+    console.warn = eskiWarn;
+  }
 });
 
 test('GT5 ayni hatali sifre pencere icinde taninir; sifre saklanmaz', () => {

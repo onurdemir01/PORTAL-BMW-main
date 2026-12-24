@@ -8,6 +8,7 @@ export interface InstanaHealth {
   ok: boolean;
   configured: boolean;
   env: InstanaEnv;
+  message?: string;
 }
 
 // Instana tool şemaları repo'da bilinmediği için (canlı MCP sunucusundan gelir)

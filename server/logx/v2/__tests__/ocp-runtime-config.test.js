@@ -63,3 +63,94 @@ test('buildOcpRuntimeVars(): bos/yok config ile cagrilirsa hicbir anahtar uretme
   assert.deepEqual(buildOcpRuntimeVars(null), {});
   assert.deepEqual(buildOcpRuntimeVars({}), {});
 });
+
+// ── Okuma: "okunamadi" ile "kayit yok" ayri (2026-12-24) ───────────────────────
+function sahteDbIle(is) {
+  const dbYolu = require.resolve('../../../db/index.cjs');
+  const eskiDb = require.cache[dbYolu];
+  const durum = { data: JSON.stringify({ ocBinary: '/opt/oc', ocLogTimeout: 900 }), hata: null };
+  require.cache[dbYolu] = {
+    id: dbYolu,
+    filename: dbYolu,
+    loaded: true,
+    exports: {
+      query: async (sql, params = []) => {
+        if (/^\s*UPDATE/i.test(sql)) {
+          durum.data = params[0];
+          return { rows: [], rowCount: 1 };
+        }
+        if (durum.hata) {
+          throw new Error(durum.hata);
+        }
+        const { data, bekle } = durum;
+        await bekle;
+        return { rows: data == null ? [] : [{ data }] };
+      }
+    }
+  };
+  const eskiWarn = console.warn;
+  console.warn = () => {};
+  cfg.invalidate();
+  return Promise.resolve(is(durum)).finally(() => {
+    console.warn = eskiWarn;
+    cfg.invalidate();
+    if (eskiDb) {
+      require.cache[dbYolu] = eskiDb;
+    } else {
+      delete require.cache[dbYolu];
+    }
+  });
+}
+
+test('getConfig(): DB hatasinda is varsayilanla surer ama varsayilan ONBELLEGE ALINMAZ', () =>
+  sahteDbIle(async (durum) => {
+    durum.hata = 'baglanti koptu';
+    assert.equal((await cfg.getConfig()).ocBinary, '');
+    durum.hata = null;
+    const c = await cfg.getConfig();
+    assert.equal(c.ocBinary, '/opt/oc', 'bir anlik hata varsayilani kalici yapti');
+    assert.equal(c.ocLogTimeout, 900);
+    durum.hata = 'baglanti koptu';
+    assert.equal(await cfg.getConfig(), c, 'basarili okuma onbellege alinmadi');
+  }));
+
+test('okuKesin(): yonetim ekrani okunamayan ayari varsayilan degerlerle GORMEZ', () =>
+  sahteDbIle(async (durum) => {
+    durum.hata = 'baglanti koptu';
+    await assert.rejects(cfg.okuKesin(), /baglanti koptu/);
+    durum.hata = null;
+    durum.data = null;
+    assert.equal((await cfg.okuKesin()).ocBinary, '', 'kayit yoksa varsayilan');
+    cfg.invalidate();
+    durum.data = '{bozuk';
+    assert.equal((await cfg.okuKesin()).ocLogTimeout, cfg.DEFAULTS.ocLogTimeout);
+    const rota = require('node:fs').readFileSync(require.resolve('../index.cjs'), 'utf8');
+    assert.match(rota, /config: await cfg\.okuKesin\(\)/, 'yonetim ucu hatayi yutuyor');
+  }));
+
+test('getConfig(): okuma surerken yapilan kayit ya da sifirlama, gec gelen eski degerle ezilmez', async () => {
+  const YENI = JSON.stringify({ ocBinary: '/yeni/oc' });
+  for (const [ad, degistir] of [
+    ['kayit', () => cfg.saveConfig({ ocBinary: '/yeni/oc' })],
+    [
+      'sifirlama',
+      (durum) => {
+        durum.data = YENI;
+        cfg.invalidate();
+      }
+    ]
+  ]) {
+    await sahteDbIle(async (durum) => {
+      let coz;
+      durum.bekle = new Promise((r) => {
+        coz = r;
+      });
+      const eskiOkuma = cfg.getConfig();
+      durum.bekle = null;
+      await degistir(durum);
+      coz();
+      assert.equal((await eskiOkuma).ocBinary, '/opt/oc', `${ad}: deneme eski degeri okumadi`);
+      assert.equal((await cfg.getConfig()).ocBinary, '/yeni/oc', ad);
+    });
+  }
+});

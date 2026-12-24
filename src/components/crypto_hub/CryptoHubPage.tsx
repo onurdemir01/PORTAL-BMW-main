@@ -13,7 +13,7 @@
 //  2) "OLCULEMEDI" != "YENI SURUM YOK". Registry kimligi verilmediyse surum listesi BOS gelir;
 //     ekran bunu acikca "olculemedi" yazar. Bos listeyi "guncelsiniz" diye gostermek,
 //     kullaniciya yanlis guven verirdi.
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -57,6 +57,7 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
@@ -1021,12 +1022,13 @@ export default function CryptoHubPage() {
   const [data, setData] = useState<CryptoOverview | null>(null);
   // SEKME URL'DE (?s=node): Ankara onerisi ve baglanti paylasimi sekmeyi korusun.
   const [tab, setTab] = useState<CryptoSekme>('durum');
-  const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [actions, setActions] = useState<CryptoActionDef[]>([]);
   const [actionsHata, setActionsHata] = useState<string | null>(null);
   const [planFor, setPlanFor] = useState<CryptoActionDef | null>(null);
+  /** Ortam listesi "Tekrar dene" ile yeniden okunur. */
+  const [tur, setTur] = useState(0);
 
   // Islem katalogu: ekran hangi islemleri sunacagini SUNUCUDAN ogrenir; yeni islem
   // eklendiginde arayuz degismek zorunda kalmasin.
@@ -1048,43 +1050,34 @@ export default function CryptoHubPage() {
 
   useAsyncEffect(
     async (alive) => {
-      try {
-        const r = await cryptoHubApi.tenants();
-        if (!alive()) {
-          return;
-        }
-        if (!r.ok) {
-          setErr(r.message || 'Kiracı listesi alınamadı.');
-          return;
-        }
-        setApps(r.apps);
-      } catch (e: unknown) {
-        if (alive()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      }
+      setErr('');
+      await guncelOku(alive, cryptoHubApi.tenants(), {
+        yaz: (r) => setApps(r.apps),
+        hata: setErr
+      });
       await islemleriOku(alive);
     },
-    [islemleriOku]
+    [islemleriOku, tur]
   );
 
+  // YALNIZ EKRANDAKI ORTAM (2026-12-24): tarama isi ya da rollout, kullanici baska ortama gectikten
+  // sonra da bitebilir. Eskiden o ortamin surum ve dosya listesi yeni ortamin adiyla gorunuyor,
+  // islemler de ona gore hazirlaniyordu.
+  const sonIstek = useSonIstek();
+  const acikOrtam = useRef<string | null>(null);
+
   async function load(key: string, fresh = false) {
-    setLoading(true);
-    setErr('');
-    try {
-      const r = await cryptoHubApi.overview(key, fresh);
-      if (!r.ok) {
-        setErr(r.message || 'Veri alınamadı.');
-        setData(null);
-        return;
-      }
-      setData(r);
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-      setData(null);
-    } finally {
-      setLoading(false);
+    if (acikOrtam.current !== key) {
+      return;
     }
+    setErr('');
+    await guncelOku(sonIstek(), cryptoHubApi.overview(key, fresh), {
+      yaz: setData,
+      hata: (sebep) => {
+        setErr(sebep);
+        setData(null);
+      }
+    });
   }
 
   /** URL'deki kiracı anahtarından kapsamı çöz. Anahtar bilinmiyorsa seçim ekranı açılır. */
@@ -1138,24 +1131,24 @@ export default function CryptoHubPage() {
   const navSekmeler = useMemo(() => navSekmeleri(sekmeler), [sekmeler]);
   const nodeVar = sekmeler.length !== navSekmeler.length;
 
-  // URL'de gecerli bir kiraci varsa verisi yuklenir; kullanici menuden geri dondugunde
-  // (t parametresi kalkinca) ekran temizlenir.
+  // Ortam degisince ekran temizlenir (tarayicinin geri tusu iki ortam arasinda dogrudan gecirir) ve
+  // yoldaki yanit gecersiz olur; URL'de gecerli bir kiraci varsa onun verisi yuklenir.
   useAsyncEffect(
     async (alive) => {
       if (!apps || !alive()) {
         return;
       }
+      acikOrtam.current = scope?.env.key ?? null;
+      sonIstek();
+      setData(null);
+      // Yalnız node yetkisiyle açılan ortamda `load` çağrılmaz: eski hatayı bu satır temizler.
+      setErr('');
+      setPlanFor(null);
       if (scope) {
         setTab(baslangicSekmesi(params.get('s'), sekmeler));
-        if (nodeOnly) {
-          setData(null);
-          setErr('');
-        } else {
+        if (!nodeOnly) {
           await load(scope.env.key);
         }
-      } else {
-        setData(null);
-        setErr('');
       }
     },
     [scope?.env.key, apps]
@@ -1209,16 +1202,12 @@ export default function CryptoHubPage() {
 
   if (err && !apps) {
     return (
-      <div
-        className="text-sm rounded-xl px-3 py-2 border"
-        style={{
-          color: 'var(--status-danger)',
-          background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)'
-        }}
-      >
-        {err}
-      </div>
+      <LoadError
+        title="Ortam listesi okunamadı"
+        message={err}
+        onRetry={() => setTur((n) => n + 1)}
+        testId="crypto-ortam-hatasi"
+      />
     );
   }
   if (!apps) {
@@ -1519,7 +1508,7 @@ export default function CryptoHubPage() {
               }
               onAnkara={ankaraAc}
             />
-          ) : loading && !data ? (
+          ) : !data && !err ? (
             <LoadingLogo compact />
           ) : data ? (
             tab === 'durum' ? (

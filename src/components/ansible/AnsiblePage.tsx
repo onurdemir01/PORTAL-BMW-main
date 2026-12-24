@@ -24,6 +24,8 @@ import { toast } from '@/hooks/useToast';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import CodeChip from '@/components/common/CodeChip';
 import LoadError from '@/components/common/LoadError';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtDateTimeSeconds } from '@/utils/datetime';
 
 // ── Simple YAML key:value parser (no external deps) ──────────────────────────
@@ -136,49 +138,59 @@ interface JobOutputModalProps {
   onClose: () => void;
 }
 
+const BITEN_DURUMLAR = new Set(['successful', 'failed', 'error', 'canceled']);
+
 function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
   const backdrop = useBackdropDismiss(onClose);
   const [status, setStatus] = useState<JobStatus | null>(null);
   const [output, setOutput] = useState<string>('');
   const [changed, setChanged] = useState(false);
-  const pollRef = useRef<number | null>(null);
-  const pollNextRef = useRef<() => void>(() => {});
+  const [okunamadi, setOkunamadi] = useState(false);
   const outputRef = useRef<HTMLPreElement>(null);
 
-  const poll = useCallback(() => {
-    ansibleApi
-      .jobStatus(jobId)
-      .then((s) => {
+  // Durum, ardından çıktı okunur; koşan iş 3 sn'de, okunamayan 5 sn'de bir yeniden sorulur.
+  // Yoklama SON çıktı okununca ya da pencere kapanınca biter (yoldaki yanıt yeni tur kurmaz).
+  useEffect(() => {
+    let canli = true;
+    let zam: number | undefined;
+    const oku = async () => {
+      const s = await ansibleApi.jobStatus(jobId);
+      if (!s.ok) {
+        throw new Error('durum okunamadı');
+      }
+      if (canli) {
         setStatus(s);
-        ansibleApi
-          .jobOutput(jobId)
-          .then((o) => {
-            setOutput(o.output ?? '');
-            setChanged(o.changedWarning);
-          })
-          .catch(() => {});
-        const done = ['successful', 'failed', 'error', 'canceled'].includes(s.status ?? '');
-        if (!done) {
-          pollRef.current = window.setTimeout(() => pollNextRef.current(), 3000);
+      }
+      const o = await ansibleApi.jobOutput(jobId);
+      if (!o.ok) {
+        throw new Error('çıktı okunamadı');
+      }
+      if (canli) {
+        setOutput(o.output ?? '');
+        setChanged(o.changedWarning);
+      }
+      return BITEN_DURUMLAR.has(s.status);
+    };
+    const yokla = async () => {
+      let sonraki = 0;
+      try {
+        sonraki = (await oku()) ? 0 : 3000;
+      } catch {
+        sonraki = 5000;
+      }
+      if (canli) {
+        setOkunamadi(sonraki === 5000);
+        if (sonraki) {
+          zam = window.setTimeout(() => void yokla(), sonraki);
         }
-      })
-      .catch(() => {
-        pollRef.current = window.setTimeout(() => pollNextRef.current(), 5000);
-      });
-  }, [jobId]);
-
-  useEffect(() => {
-    pollNextRef.current = poll;
-  }, [poll]);
-
-  useEffect(() => {
-    poll();
-    return () => {
-      if (pollRef.current) {
-        clearTimeout(pollRef.current);
       }
     };
-  }, [poll]);
+    void yokla();
+    return () => {
+      canli = false;
+      globalThis.clearTimeout(zam);
+    };
+  }, [jobId]);
 
   // Auto-scroll output to bottom
   useEffect(() => {
@@ -187,7 +199,7 @@ function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
     }
   }, [output]);
 
-  const isRunning = !['successful', 'failed', 'error', 'canceled'].includes(status?.status ?? '');
+  const isRunning = !BITEN_DURUMLAR.has(status?.status ?? '');
 
   if (typeof document === 'undefined') {
     return null;
@@ -247,13 +259,23 @@ function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
             </div>
           )}
 
+          {okunamadi && (
+            <p
+              role="status"
+              className="mx-6 mt-3 text-sm flex-shrink-0"
+              style={{ color: 'var(--status-warning-text)' }}
+            >
+              İşin son durumu ya da çıktısı okunamadı; yeniden deneniyor…
+            </p>
+          )}
+
           {/* Output */}
           <pre
             ref={outputRef}
             className="flex-1 overflow-auto px-6 py-4 text-xs leading-relaxed font-mono"
             style={{ background: 'var(--term-bg)', color: 'var(--term-fg)', minHeight: '200px' }}
           >
-            {output || (isRunning ? 'Çıktı bekleniyor…' : 'Çıktı yok.')}
+            {output || (isRunning || okunamadi ? 'Çıktı bekleniyor…' : 'Çıktı yok.')}
           </pre>
 
           {/* Footer */}
@@ -1068,32 +1090,24 @@ const PAGE_SIZE = 24;
 
 function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
   const [templates, setTemplates] = useState<AwxTemplate[] | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tur, setTur] = useState(0); // "Tekrar dene" yeni bir tur başlatır
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const fetchedRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (fetchedRef.current === server.id) {
-      return;
-    }
-    fetchedRef.current = server.id;
-    setLoading(true);
-    setError(null);
-    ansibleApi
-      .templates(server.id)
-      .then((r) => {
-        setPage(1);
-        if (r.ok) {
+  useAsyncEffect(
+    async (alive) => {
+      setError(null);
+      await guncelOku(alive, ansibleApi.templates(server.id), {
+        yaz: (r) => {
+          setPage(1);
           setTemplates(r.templates);
-        } else {
-          setError(r.message || 'Şablonlar alınamadı');
-        }
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [server.id]);
+        },
+        hata: setError
+      });
+    },
+    [server.id, tur]
+  );
 
   const filtered = search
     ? (templates ?? []).filter(
@@ -1115,7 +1129,18 @@ function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
     );
   }
 
-  if (loading) {
+  if (error) {
+    return (
+      <LoadError
+        title="Şablon listesi okunamadı"
+        message={error}
+        onRetry={() => setTur((n) => n + 1)}
+        testId="awx-sablon-listesi-hatasi"
+      />
+    );
+  }
+
+  if (!templates) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -1123,10 +1148,6 @@ function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
         ))}
       </div>
     );
-  }
-
-  if (error) {
-    return <div className="py-12 text-center text-sm text-red-400">{error}</div>;
   }
 
   return (

@@ -21,9 +21,13 @@
 //   P12 Durum: İPTAL TOKEN'I GEÇERSİZ bandı + satır rozeti
 //   P13 yetki rozeti token sahibini yazar; kayıttan sonra rozetler yeniden ölçülür
 //   P14 sunucu adresi değiştiyse satır "ADRES DEĞİŞTİ" der (GEÇERSİZ demez), bağlı adresi ve nedeni yazar
+// Okunamayan veri hüküm değildir (2026-12-24):
+//   P16-P20 okunamayan ayar "kapalı", okunamayan token "tanımlı değil", okunamayan liste "template yok" DEMEZ;
+//       sebep yazılır, "Tekrar dene" yeniden okur
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import LongJobCancelPanel from '@/components/admin/tabs/LongJobCancelPanel';
+import { ertelenen } from '@/test/ertelenen';
 import { sahteSir } from '@/test/sahteSir';
 
 type Route = (url: string, init?: RequestInit) => unknown;
@@ -375,8 +379,162 @@ describe('LongJobCancelPanel', () => {
       'GET /api/ansible/longjob-cancel': () => json({ ok: false, message: 'DB yok' }, 503)
     });
     render(<LongJobCancelPanel summary={[]} />);
-    expect(await screen.findByText(/Yapılandırma alınamadı: DB yok/)).toBeInTheDocument();
+    expect(await screen.findByText('DB yok')).toBeInTheDocument();
     expect((screen.getByTestId('ljc-save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('P16 ayar okunamazsa "kapalı" ve "0 seçili" denmez, alanlar kapalıdır; tekrar denenince ayar gelir', async () => {
+    let okunur = false;
+    mockFetch({
+      'GET /api/ansible/longjob-cancel': () =>
+        okunur
+          ? json({ ok: true, config: { ...CFG, enabled: true }, configError: null })
+          : json({ ok: false, message: 'DB yok' }, 503)
+    });
+    render(<LongJobCancelPanel summary={[]} />);
+    const kutu = await screen.findByTestId('ljc-ayar-hatasi');
+    expect(kutu.textContent).toContain('Otomatik iptal ayarı okunamadı');
+    expect(screen.getByText('Otomatik iptal: ayar okunamadı')).toBeInTheDocument();
+    expect(screen.queryByText('Otomatik iptal kapalı')).toBeNull();
+    expect(screen.queryByText(/template seçili$/)).toBeNull();
+    const alanlar = () => [
+      screen.getByLabelText(/^Otomatik iptal/),
+      screen.getByLabelText('Eşik (dakika)'),
+      screen.getByLabelText(/Kuyrukta takılı işler/),
+      ...screen.getAllByRole('checkbox', { name: /^(workflow )?[a-z_]+$/ })
+    ];
+    await waitFor(() => expect(alanlar().length).toBeGreaterThan(3));
+    expect(alanlar().filter((a) => !(a as HTMLInputElement).disabled)).toEqual([]);
+    okunur = true;
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Otomatik iptal AÇIK')).toBeInTheDocument();
+    expect(screen.queryByTestId('ljc-ayar-hatasi')).toBeNull();
+    expect(screen.getByText(/template seçili$/)).toBeInTheDocument();
+    expect(alanlar().filter((a) => (a as HTMLInputElement).disabled)).toEqual([]);
+  });
+
+  it('P17 ayar yoldayken "kapalı" denmez', async () => {
+    const yolda = ertelenen<Response>();
+    mockFetch();
+    const asil = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: RequestInfo | URL, i?: RequestInit) =>
+        String(u) === '/api/ansible/longjob-cancel' ? yolda.soz : asil(u, i)
+      )
+    );
+    render(<LongJobCancelPanel summary={[]} />);
+    expect(await screen.findByText('Otomatik iptal: ayar okunuyor…')).toBeInTheDocument();
+    expect(screen.queryByText('Otomatik iptal kapalı')).toBeNull();
+    // Yavas ayar durumu bekletmez.
+    expect(await screen.findByText(/İzleyici çalışıyor/)).toBeInTheDocument();
+    await act(async () =>
+      yolda.coz(json({ ok: true, config: CFG, configError: null }) as unknown as Response)
+    );
+    expect(await screen.findByText(/^Otomatik iptal (AÇIK|kapalı)$/)).toBeInTheDocument();
+  });
+
+  it('P18 template listesi okunamazsa eksik olan söylenir; sunucusu okunamayan kartta "template yok" yazmaz', async () => {
+    let okunur = false;
+    mockFetch({
+      'GET /api/ansible/longjob-cancel/templates': () =>
+        okunur
+          ? json({
+              ok: true,
+              servers: [
+                { serverId: 1, serverName: 'awx2', ok: true, templates: [] },
+                { serverId: 2, serverName: 'awx9', ok: false, error: 'ag koptu', templates: [] }
+              ]
+            })
+          : json({ ok: false, message: 'AWX yanıt vermedi' }, 502)
+    });
+    const ozet = [
+      {
+        serverId: 1,
+        serverName: 'awx2',
+        ok: true,
+        templates: [{ id: 5, name: 'ozetten_gelen' }] as never[]
+      }
+    ];
+    const { unmount } = render(<LongJobCancelPanel summary={ozet} />);
+    const kutu = await screen.findByTestId('ljc-sablon-hatasi');
+    expect(kutu.textContent).toContain("Workflow template'leri okunamadı");
+    expect(kutu.textContent).toContain('AWX yanıt vermedi');
+    expect(screen.getByText('ozetten_gelen')).toBeInTheDocument();
+    okunur = true;
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText(/ag koptu/)).toBeInTheDocument();
+    expect(screen.queryByTestId('ljc-sablon-hatasi')).toBeNull();
+    // Yalniz okunan ve bos olan sunucu "template yok" der.
+    expect(screen.getAllByText('template yok')).toHaveLength(1);
+    unmount();
+    // Istegin kendisi koparsa da ayni kutu; ozet de yoksa listenin tamami okunamamistir.
+    mockFetch({
+      'GET /api/ansible/longjob-cancel/templates': () => {
+        throw new Error('istek koptu');
+      }
+    });
+    render(<LongJobCancelPanel summary={[]} />);
+    const tumu = await screen.findByTestId('ljc-sablon-hatasi');
+    expect(tumu.textContent).toContain('Template listesi okunamadı');
+    expect(tumu.textContent).toContain('istek koptu');
+  });
+
+  it('P19 iptal token\'ı: kayıt ölçülemediyse "tanımlı değil" denmez; durum okunamazsa tekrar denenir', async () => {
+    let yanit = () => json({ ok: false, message: 'DB yok' }, 503);
+    mockFetch({ 'GET /api/ansible/longjob-cancel/tokens': () => yanit() });
+    render(<LongJobCancelPanel summary={[]} />);
+    const kutu = await screen.findByTestId('ljc-token-hatasi');
+    expect(kutu.textContent).toContain("İptal token'ı durumu okunamadı");
+    expect(kutu.textContent).toContain('DB yok');
+    expect(screen.queryByText(/durumu okunuyor/)).toBeNull();
+    yanit = () =>
+      json({
+        ...TOKENS,
+        measured: false,
+        readError: { at: '2026-10-03T09:00:00Z', message: 'baglanti yok' }
+      });
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    const satir = await screen.findByTestId('ljc-token-row-1');
+    expect(within(satir).getByText('ölçülemedi')).toBeInTheDocument();
+    expect(within(satir).queryByText('tanımlı değil')).toBeNull();
+    expect(screen.queryByTestId('ljc-token-hatasi')).toBeNull();
+    expect(screen.getByText(/tanımlı olup olmadığı ÖLÇÜLEMEDİ/)).toBeInTheDocument();
+  });
+
+  it("P19b iptal token'ı: doğrulamadan sonraki okuma düşerse satırlar kalır, eski olduğu yazılır", async () => {
+    let okunur = true;
+    mockFetch({
+      'GET /api/ansible/longjob-cancel/tokens': () =>
+        okunur
+          ? json({ ...TOKENS, servers: [TANIMLI] })
+          : json({ ok: false, message: 'ag koptu' }, 503),
+      'POST /api/ansible/longjob-cancel/tokens/1/verify': () =>
+        json({ ok: true, result: { ok: true, owner: 'svc_iptal' } })
+    });
+    render(<LongJobCancelPanel summary={[]} />);
+    const satir = await screen.findByTestId('ljc-token-row-1');
+    okunur = false;
+    fireEvent.click(within(satir).getByRole('button', { name: 'Doğrula' }));
+    const kutu = await screen.findByTestId('ljc-token-hatasi');
+    expect(kutu.textContent).toContain('tazelenemedi; bilgi önceki okumadan');
+    expect(screen.getByTestId('ljc-token-row-1')).toBeInTheDocument();
+  });
+
+  it('P20 durum tazelenemezse eldeki bilginin eski olduğu yazılır', async () => {
+    let okunur = true;
+    mockFetch({
+      'GET /api/ansible/longjob-cancel/status': () =>
+        okunur ? json(STATUS) : json({ ok: false, message: 'ag koptu' }, 503)
+    });
+    render(<LongJobCancelPanel summary={[]} />);
+    expect(await screen.findByText(/İzleyici çalışıyor/)).toBeInTheDocument();
+    okunur = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    expect(
+      await screen.findByText('Durum tazelenemedi; bilgi önceki okumadan: ag koptu')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/İzleyici çalışıyor/)).toBeInTheDocument();
   });
 
   it('P6 workflow seçilince alt işleri de keser uyarısı çıkar; açıklama "hiçbir zaman" demez', async () => {

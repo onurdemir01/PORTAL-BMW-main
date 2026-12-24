@@ -6,6 +6,7 @@
 // server/ansible/runner.cjs GET /ss/smart-tickets/all).
 import React, { useCallback, useId, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -20,6 +21,7 @@ import { toast } from '@/hooks/useToast';
 import { Select } from '@/components/ui/Form';
 import OcoSchedulesPanel from './OcoSchedulesPanel';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDateTime as fmt } from '@/utils/datetime';
 import { downloadCsv as csvIndir } from '@/utils/csv';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
@@ -85,7 +87,14 @@ export default function SmartTicketsTab() {
   // AdminPage sekmesi YAPILMADI - ikisi de "bir Self Service talebi neden hemen
   // calismadi" sorusunun cevabi; yan yana durmalari aramayi kolaylastiriyor.
   const [panel, setPanel] = useState<'smart' | 'oco'>('smart');
-  const [rows, setRows] = useState<AdminSmartTicket[]>([]);
+  // null: liste okunmadı ya da okunamadı; sayılar yalnız okununca yazılır.
+  const [liste, setListe] = useState<{
+    rows: AdminSmartTicket[];
+    total: number;
+    summary: Record<string, number>;
+  } | null>(null);
+  const rows = liste?.rows ?? [];
+  const total = liste?.total ?? 0;
   // Listenin geldigi yanitin sunucu saati - zaman asimi sayaci saat kaymasini bununla duzeltir.
   // NEDEN alindiMs (2026-10-15 denetim): OCO paneline gidip donunce tablo saklanmis yanitla
   // yeniden kurulur (liste yeniden cekilmez); kayma yanitin GELDIGI andan olculmezse kalan sure
@@ -94,8 +103,6 @@ export default function SmartTicketsTab() {
     serverNow: string | null;
     alindiMs: number;
   } | null>(null);
-  const [summary, setSummary] = useState<Record<string, number>>({});
-  const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState('');
   const [username, setUsername] = useState('');
@@ -119,33 +126,28 @@ export default function SmartTicketsTab() {
   // Zaman asimina dusmus talebi admin yeniden tetikler (2026-11-11); null ise modal kapali.
   const [retriggerTarget, setRetriggerTarget] = useState<AdminSmartTicket | null>(null);
 
+  const sonIstek = useSonIstek();
   const load = useCallback(
     async (nextOffset = offset) => {
       setLoading(true);
-      try {
-        const r = await ansibleApi.smartTicketsAll({
-          limit: PAGE_SIZE,
-          offset: nextOffset,
-          status,
-          username,
-          q
-        });
-        if (r.ok) {
-          setRows(r.tickets || []);
-          setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
-          setTotal(r.total || 0);
-          setSummary(r.summary || {});
-          setErr('');
-        } else {
-          setErr(r.message || 'Talepler alınamadı.');
+      await guncelOku(
+        sonIstek(),
+        ansibleApi.smartTicketsAll({ limit: PAGE_SIZE, offset: nextOffset, status, username, q }),
+        {
+          yaz: (r) => {
+            setListe({ rows: r.tickets || [], total: r.total || 0, summary: r.summary || {} });
+            setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
+            setErr('');
+          },
+          hata: (sebep) => {
+            setListe(null);
+            setErr(sebep);
+          },
+          bitti: () => setLoading(false)
         }
-      } catch (e: unknown) {
-        setErr(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
+      );
     },
-    [offset, status, username, q]
+    [offset, status, username, q, sonIstek]
   );
 
   useAsyncEffect(
@@ -203,10 +205,6 @@ export default function SmartTicketsTab() {
   }
 
   function exportCsv() {
-    if (rows.length === 0) {
-      toast.error('Dışa aktarılacak kayıt yok.');
-      return;
-    }
     csvIndir(
       'smart_talepleri',
       [...CSV_KOLONLARI],
@@ -255,7 +253,8 @@ export default function SmartTicketsTab() {
             <div className="flex items-center gap-2">
               <button
                 onClick={exportCsv}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-gray-200 rounded-lg hover:bg-gray-50"
+                disabled={!rows.length}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40"
               >
                 <ArrowDownTrayIcon className="w-3.5 h-3.5" /> CSV
               </button>
@@ -271,7 +270,6 @@ export default function SmartTicketsTab() {
           {/* Durum ozeti — sayfalamadan bagimsiz, TUM tabloyu kapsar */}
           <div className="flex flex-wrap gap-2">
             {Object.entries(STATUS_META).map(([key, meta]) => {
-              const n = summary[key] || 0;
               const active = status === key;
               return (
                 <button
@@ -280,7 +278,10 @@ export default function SmartTicketsTab() {
                   title={active ? 'Filtreyi kaldır' : `Yalnızca "${meta.label}" olanları göster`}
                   className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${meta.className} ${active ? 'ring-2 ring-offset-1 ring-[#1A56DB]' : 'opacity-90 hover:opacity-100'}`}
                 >
-                  {meta.label} <span className="font-bold tabular-nums">{n}</span>
+                  {meta.label}{' '}
+                  {liste && (
+                    <span className="font-bold tabular-nums">{liste.summary[key] || 0}</span>
+                  )}
                 </button>
               );
             })}
@@ -338,9 +339,14 @@ export default function SmartTicketsTab() {
           </div>
 
           {err && (
-            <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-              {err}
-            </div>
+            <LoadError
+              compact
+              title="Smart talepleri okunamadı"
+              message={err}
+              onRetry={() => void load(offset)}
+              retrying={loading}
+              testId="smart-talep-hatasi"
+            />
           )}
 
           <div className="overflow-x-auto rounded-xl border border-gray-100">
@@ -367,7 +373,7 @@ export default function SmartTicketsTab() {
                     </td>
                   </tr>
                 )}
-                {!loading && rows.length === 0 && <TableEmptyRow colSpan={10} />}
+                {!loading && !err && rows.length === 0 && <TableEmptyRow colSpan={10} />}
                 {rows.map((t) => {
                   const meta = STATUS_META[t.status] || {
                     label: t.status,
@@ -565,7 +571,7 @@ export default function SmartTicketsTab() {
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-gray-400 tabular-nums">{shown}</span>
+            <span className="text-xs text-gray-400 tabular-nums">{liste && shown}</span>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => page(-1)}

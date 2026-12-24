@@ -11,8 +11,9 @@
 //   UI6  geri al: kart başka bağa dönmüşse 'Kaydı kapat' (onaylı), geriAl(kaydiKapat=true)
 //   UI7  deneme: 'Koştur' doğrulama + gerçek iş onayı olmadan pasif
 //   UI8  hazırlık iptali portal içi onay penceresiyle sorulur; 'Hazırlığı koru' isteği göndermez
+//   UI9  okunamayan sunucu listesi / rapor sebebini yazar; satırlar yalnız kendi sunucu çiftinin altında durur
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -49,6 +50,7 @@ import {
 } from '../tabs/SelfServisTasimaPencereleri';
 import { servisinIsiMi } from '@/utils/ssBaglar';
 import type { SsTasimaSatiri } from '@/api/ssTasimaApi';
+import { ertelenen } from '@/test/ertelenen';
 import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 function satir(ek: Partial<SsTasimaSatiri>): SsTasimaSatiri {
@@ -117,6 +119,99 @@ describe('Self Servis Taşıma', () => {
       from: null,
       to: null
     });
+  });
+
+  const rapor = (ek: Record<string, unknown> = {}) => ({
+    ok: true,
+    kaynak: { id: 2, name: 'awx2' },
+    hedef: { id: 3, name: 'AWX3 yeni' },
+    izinListesiDolu: false,
+    sunucuHatalari: [],
+    kayitHatasi: null,
+    hedefTemplateleri: [],
+    satirlar: [satir({ itemId: 'a', title: 'Hazir servis' })],
+    ...ek
+  });
+  const sec = (kutu: string, no: string) =>
+    fireEvent.change(screen.getByLabelText(kutu), { target: { value: no } });
+  const hedefSec = (no: string) => sec('Hedef sunucu', no);
+
+  it('UI9a sunucu listesi okunmadan hiçbir numara "devre dışı" sayılmaz; sebep yazılır, tekrar denenir', async () => {
+    api.servers.mockRejectedValueOnce(new Error('ag koptu'));
+    tasima.plan.mockResolvedValue(rapor());
+    render(<SelfServisTasima />);
+    const kutu = await screen.findByTestId('ss-tasima-sunucu-hatasi');
+    expect(kutu.textContent).toContain('AWX sunucuları okunamadı');
+    expect(kutu.textContent).toContain('ag koptu');
+    expect(screen.queryByText(/devre dışı/)).toBeNull();
+    for (const ad of ['Kaynak sunucu', 'Hedef sunucu']) {
+      expect((screen.getByLabelText(ad) as HTMLSelectElement).disabled).toBe(true);
+    }
+    expect(tasima.plan).not.toHaveBeenCalled();
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Hazir servis')).toBeTruthy();
+    expect(screen.queryByTestId('ss-tasima-sunucu-hatasi')).toBeNull();
+    expect(screen.getByText('#4 (devre dışı / kayıtlı değil)')).toBeTruthy();
+    expect(screen.queryByText('#2 (devre dışı / kayıtlı değil)')).toBeNull();
+    expect((screen.getByLabelText('Hedef sunucu') as HTMLSelectElement).disabled).toBe(false);
+  });
+
+  it('UI9b sunucu çifti değişince önceki çiftin satırları ve seçimi yenisinin altında kalmaz', async () => {
+    tasima.plan.mockResolvedValueOnce(rapor());
+    render(<SelfServisTasima />);
+    fireEvent.click(await screen.findByLabelText('Hazir servis seç'));
+    expect(screen.getByTestId('toplu-cubuk').textContent).toContain('1 servis seçili');
+    const yolda = ertelenen<unknown>();
+    tasima.plan.mockReturnValueOnce(yolda.soz);
+    hedefSec('1');
+    // Rapor yoldayken eski cift gorunmez: "Tasi" yeni hedefe yazardi.
+    expect(screen.queryByText('Hazir servis')).toBeNull();
+    expect(screen.queryByTestId('tasi-a')).toBeNull();
+    expect(screen.queryByTestId('toplu-cubuk')).toBeNull();
+    await waitFor(() => expect(tasima.plan).toHaveBeenCalledTimes(2));
+    expect(tasima.plan.mock.calls[1].slice(0, 2)).toEqual([2, 1]);
+    await act(async () =>
+      yolda.coz(rapor({ satirlar: [satir({ itemId: 'b', title: 'Yeni hedefin servisi' })] }))
+    );
+    expect(await screen.findByText('Yeni hedefin servisi')).toBeTruthy();
+    expect(screen.queryByTestId('toplu-cubuk')).toBeNull();
+    // Yalniz kaynak degisince de oyle.
+    tasima.plan.mockReturnValueOnce(ertelenen<unknown>().soz);
+    sec('Kaynak sunucu', '3');
+    expect(screen.queryByText('Yeni hedefin servisi')).toBeNull();
+    await waitFor(() => expect(tasima.plan).toHaveBeenCalledTimes(3));
+    expect(tasima.plan.mock.calls[2].slice(0, 2)).toEqual([3, 1]);
+  });
+
+  it('UI9c rapor okunamazsa sebebi yazılır ve tekrar denenir; geçersiz çift eski hatayı ve isteği bırakır', async () => {
+    tasima.plan.mockRejectedValueOnce(new Error('rapor hatasi'));
+    render(<SelfServisTasima />);
+    const kutu = await screen.findByTestId('ss-tasima-rapor-hatasi');
+    expect(kutu.textContent).toContain('Taşıma raporu okunamadı');
+    expect(kutu.textContent).toContain('rapor hatasi');
+    expect(screen.queryByText(/Self Servis servisi yok/)).toBeNull();
+    const yolda = ertelenen<unknown>();
+    tasima.plan.mockReturnValueOnce(yolda.soz);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(tasima.plan).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('ss-tasima-rapor-hatasi')).toBeNull();
+    // Kaynak = hedef: yoldaki istek birakilir, "Hazirlaniyor" kalmaz.
+    hedefSec('2');
+    expect(await screen.findByText('Kaynak ve hedef aynı sunucu olamaz.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Raporu yenile' })).toBeTruthy());
+    expect((tasima.plan.mock.calls[1][2] as AbortSignal).aborted).toBe(true);
+    await act(async () => yolda.dusur(new Error('gec gelen hata')));
+    expect(screen.queryByText(/gec gelen hata/)).toBeNull();
+    expect(screen.queryByTestId('ss-tasima-rapor-hatasi')).toBeNull();
+    // Gecerli cifte donunce rapor yeniden alinir.
+    tasima.plan.mockResolvedValueOnce(rapor());
+    hedefSec('3');
+    expect(await screen.findByText('Hazir servis')).toBeTruthy();
+    // Ayni ciftin yenilemesi dusunce eski satirlar islem icin acik kalmaz.
+    tasima.plan.mockRejectedValueOnce(new Error('yenileme dustu'));
+    fireEvent.click(screen.getByRole('button', { name: 'Raporu yenile' }));
+    expect(await screen.findByText(/yenileme dustu/)).toBeTruthy();
+    expect(screen.queryByText('Hazir servis')).toBeNull();
   });
 
   it('UI1b çipler sunucu sırasıyla; HAZIR değilken Taşı pasif', async () => {

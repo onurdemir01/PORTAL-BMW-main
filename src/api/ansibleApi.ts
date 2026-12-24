@@ -177,7 +177,7 @@ export const ansibleApi = {
       templates: AwxTemplate[];
       error?: string;
     }[];
-  }> => fetch(`${BASE}/awx/templates/all`).then(safeJson),
+  }> => fetch(`${BASE}/awx/templates/all`).then(okJson),
 
   // Dashboard "Kuyruktaki Ansible İşleri" karti — AWX1/AWX2'de su an
   // kuyrukta/calisan job'lar (pending|waiting|running).
@@ -215,7 +215,7 @@ export const ansibleApi = {
     }).then(safeJson),
 
   deleteSsItem: (id: string): Promise<{ ok: boolean; items: AnsibleSsItem[] }> =>
-    fetch(`${BASE}/ss/items/${id}`, { method: 'DELETE' }).then(safeJson),
+    fetch(`${BASE}/ss/items/${id}`, { method: 'DELETE' }).then(okJson),
 
   // AWX sunucu yönetimi (Admin > Ansible): etkin / devre dışı + kapatma öncesi bağımlılıklar.
   awxSunucuYonetim: (): Promise<{
@@ -389,6 +389,7 @@ export const ansibleApi = {
     jobId: number
   ): Promise<{
     ok: boolean;
+    message?: string;
     status: string;
     output: string;
     resultTraceback?: string;

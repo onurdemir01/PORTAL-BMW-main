@@ -126,4 +126,17 @@ async function sccKaydet({ to, cc }, username) {
   return { ok: true, ayar: await sccAyar() };
 }
 
-module.exports = { sccAyar, sccKaydet, adresleriAyristir, BLOB_NAME };
+/**
+ * PROD'un ilk STOP'unda SCC maili gidemiyorsa sebebi; gidiyorsa null. Okunamayan adres "tanimli
+ * degil" degildir: kullaniciyi var olan adresi yeniden girmeye yollamaz.
+ */
+function sccGitmemeSebebi(scc) {
+  if (scc.to) {
+    return null;
+  }
+  return scc.dbHatasi
+    ? `SCC bilgilendirme adresi okunamadı (${scc.dbHatasi})`
+    : 'SCC bilgilendirme adresi tanımlı değil (Retirement sayfası › SCC adresi)';
+}
+
+module.exports = { sccAyar, sccKaydet, sccGitmemeSebebi, adresleriAyristir, BLOB_NAME };

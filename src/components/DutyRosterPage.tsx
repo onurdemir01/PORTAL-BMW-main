@@ -1,5 +1,5 @@
 // src/components/DutyRosterPage.tsx — nobet listesi sayfasi
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   nobetciApi,
   type NobetciResult,
@@ -12,6 +12,9 @@ import { UserCircleIcon, PhoneIcon, CalendarIcon, LinkIcon } from '@heroicons/re
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { fmtDate as formatDate } from '@/utils/datetime';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
+import LoadError from '@/components/common/LoadError';
+import { LoadingLogo } from '@/components/common/LoadingLogo';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 
 const DUTY_ROSTER_HELP_SECTIONS: HelpSection[] = [
   {
@@ -313,6 +316,14 @@ function PersonDutiesModal({
   );
 }
 
+/** Takvim başlığının altındaki satır: okunmayan takvim "0 kayıt" diye sayılmaz. */
+function takvimOzeti(yukleniyor: boolean, hata: string | null, sayi: number): string {
+  if (yukleniyor) {
+    return 'yükleniyor…';
+  }
+  return hata ? 'okunamadı' : `${sayi} kayıt`;
+}
+
 export default function DutyRosterPage() {
   // ── Bugünün nöbetçisi
   const [nobetci, setNobetci] = useState<NobetciResult | null>(null);
@@ -320,6 +331,7 @@ export default function DutyRosterPage() {
   // ── Nöbet takvimi
   const [nobetList, setNobetList] = useState<NobetRecord[]>([]);
   const [nobetListLoading, setNobetListLoading] = useState(true);
+  const [takvimHatasi, setTakvimHatasi] = useState<string | null>(null);
 
   // ── Ay filtresi
   const today = new Date();
@@ -340,15 +352,29 @@ export default function DutyRosterPage() {
       .then(setNobetci)
       .catch(() => setNobetci({ ok: false, message: 'Bağlanılamadı' }));
     nobetciApi
-      .list()
-      .then((r) => setNobetList(r.records ?? []))
-      .catch(() => setNobetList([]))
-      .finally(() => setNobetListLoading(false));
-    nobetciApi
       .links()
       .then(setQuickLinks)
       .catch(() => setQuickLinks([]));
   }, []);
+
+  const takvimiOku = useCallback(async () => {
+    setNobetListLoading(true);
+    setTakvimHatasi(null);
+    try {
+      const r = await nobetciApi.list();
+      if (!r.ok) {
+        throw new Error(r.error || r.message || 'Sunucu hatası.');
+      }
+      setNobetList(r.records ?? []);
+    } catch (e: unknown) {
+      setTakvimHatasi(e instanceof Error ? e.message : String(e));
+    } finally {
+      setNobetListLoading(false);
+    }
+  }, []);
+  useAsyncEffect(async () => {
+    await takvimiOku();
+  }, [takvimiOku]);
 
   // Client-side filtreleme
   const filtered = filterMonth
@@ -482,8 +508,7 @@ export default function DutyRosterPage() {
               Nöbet Takvimi
             </div>
             <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {filtered.length} kayıt
-              {nobetListLoading && ' • yükleniyor...'}
+              {takvimOzeti(nobetListLoading, takvimHatasi, filtered.length)}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -522,15 +547,21 @@ export default function DutyRosterPage() {
           </div>
         </div>
 
-        {nobetList.length === 0 && !nobetListLoading ? (
+        {nobetListLoading && <LoadingLogo compact />}
+        {takvimHatasi && (
+          <LoadError
+            title="Nöbet takvimi okunamadı"
+            message={takvimHatasi}
+            onRetry={() => void takvimiOku()}
+            testId="nobet-takvimi-hatasi"
+          />
+        )}
+        {!nobetListLoading && !takvimHatasi && filtered.length === 0 && (
           <div className="px-5 py-10 text-sm text-center" style={{ color: 'var(--text-muted)' }}>
-            Nöbet takvimine ulaşılamadı veya kayıt yok.
+            {nobetList.length ? 'Bu ay için nöbet kaydı bulunamadı.' : 'Nöbet kaydı yok.'}
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="px-5 py-10 text-sm text-center" style={{ color: 'var(--text-muted)' }}>
-            Bu ay için nöbet kaydı bulunamadı.
-          </div>
-        ) : (
+        )}
+        {!nobetListLoading && !takvimHatasi && filtered.length > 0 && (
           <div className="overflow-x-auto">
             <table
               className="w-full text-left text-sm min-w-[640px] pf-table-sticky"

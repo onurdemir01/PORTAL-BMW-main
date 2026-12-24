@@ -4,9 +4,10 @@
 //   BE3 kanıtı değişen bulgu listede sayılır ve "önceki elle kontrol: veri değişti" notu taşır
 //   BE4 kayıtlar okunamadıysa bant: işaretler uygulanmadı
 //   BE5 409 (kanıt değişti) sunucu metni hata olarak gösterilir, pencere açık kalır
+//   BE7 tazeleme düşerse liste kalır ve bunu yazar; geç gelen eski okuma yenisinin yerini almaz
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 
 const m = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob:
 import { FindingsTab } from '@/components/server_hub/ServerHubPage';
 import { elleSuzgec } from '@/components/server_hub/BulguElleKontrol';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';
+import { ertelenen } from '@/test/ertelenen';
 
 const IMZA = 'c'.repeat(32);
 const bulgu = (host: string, text: string, ek: Record<string, unknown> = {}) => ({
@@ -165,6 +167,34 @@ describe('Bulgular elle kontrol', () => {
       )
     );
     expect(screen.getByRole('button', { name: 'Bulgu yok olarak kaydet' })).toBeInTheDocument();
+  });
+
+  it('BE7 işaretten sonra okuma düşerse liste kalır; arkadaki eski okuma işareti geri getirmez', async () => {
+    const eski = ertelenen();
+    render(<FindingsTab />);
+    await screen.findByText('app1 init farklı');
+    m.findings.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    const kutu = await screen.findByTestId('bulgular-hatasi');
+    expect(kutu).toHaveTextContent('Bulgular tazelenemedi; liste önceki okumadan');
+    expect(kutu).toHaveTextContent('ağ yok');
+    expect(screen.getByText('app1 init farklı')).toBeInTheDocument();
+    // Eski okuma yoldayken işaret kaydedilir: yeni okuma işaretli listeyi getirir, eskisi sonradan gelir.
+    m.findings
+      .mockReturnValueOnce(eski.soz)
+      .mockResolvedValueOnce(yanit([bulgu('ORAPP09', 'yalnız yeni bulgu')]));
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    const satir = screen.getByText('app1 init farklı').closest('tr') as HTMLElement;
+    fireEvent.click(within(satir).getByRole('button', { name: 'Bulgu yok (elle)…' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Elle kontrol notu' }), {
+      target: { value: 'sahada bakıldı, sorun yok' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Bulgu yok olarak kaydet' }));
+    expect(await screen.findByText('yalnız yeni bulgu')).toBeInTheDocument();
+    expect(screen.queryByTestId('bulgular-hatasi')).toBeNull();
+    await act(async () => eski.coz(yanit([bulgu('ORAPP01', 'app1 init farklı')])));
+    expect(screen.getByText('yalnız yeni bulgu')).toBeInTheDocument();
+    expect(screen.queryByText('app1 init farklı')).toBeNull();
   });
 
   it('BE6 süzgeç saf: varsayılan doğrulananı dışarıda bırakır, görünüm yalnız onu alır', () => {

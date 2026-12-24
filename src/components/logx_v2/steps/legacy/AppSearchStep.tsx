@@ -9,6 +9,7 @@ import {
   PlusIcon
 } from '@heroicons/react/24/outline';
 import { logxV2Api } from '@/api/logxV2Api';
+import { guncelOku } from '@/hooks/useSonIstek';
 import { tekTamEslesme } from '@/utils/derinBaglanti';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 import AramaListesiNotu, { type AramaDurumu } from '@/components/common/sihirbaz/AramaListesiNotu';
@@ -44,12 +45,12 @@ const AppSearchStep: React.FC<{
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let guncel = true;
     const timer = setTimeout(() => {
       setLoading(true);
       setError(null);
-      logxV2Api
-        .searchLegacyApps(search)
-        .then((r) => {
+      void guncelOku(() => guncel, logxV2Api.searchLegacyApps(search), {
+        yaz: (r) => {
           const liste = r.apps ?? [];
           setApps(liste);
           setDurum(r);
@@ -71,11 +72,15 @@ const AppSearchStep: React.FC<{
               ? `“${hedef}” envanterde bulunamadı — adıyla devam edebilir ya da başka uygulama arayabilirsiniz.`
               : `“${hedef}” için ${liste.length} eşleşme var — log alınacak uygulamayı seçin.`
           );
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : String(err)))
-        .finally(() => setLoading(false));
+        },
+        hata: setError,
+        bitti: () => setLoading(false)
+      });
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      guncel = false;
+      clearTimeout(timer);
+    };
   }, [search]);
 
   // GONDERILECEK DEGER: envanterle ayni bicimde olmasi icin BUYUK HARF.

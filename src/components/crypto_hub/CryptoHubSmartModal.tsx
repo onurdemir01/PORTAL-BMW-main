@@ -324,7 +324,11 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
                   className="font-mono text-xs flex-1"
                   value={flowKey}
                   placeholder={M.flowYerTutucu}
-                  onChange={(e) => setFlowKey(e.target.value)}
+                  disabled={alanYukleniyor}
+                  onChange={(e) => {
+                    setFlowKey(e.target.value);
+                    setAlanlar(null); // onceki akisin alanlari yeni akisin sablonuna yazilmasin
+                  }}
                 />
                 <button
                   type="button"

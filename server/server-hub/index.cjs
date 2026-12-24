@@ -23,6 +23,7 @@ const { earSonDurum } = require('./ear-hub-verisi.cjs');
 const { caprazVeri, caprazDurumu } = require('./capraz-veri.cjs');
 const { KODLAR } = require('./kural-katalogu.cjs');
 const { yalnizEnvanter } = require('./capraz.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 // ── KOLON LISTELERI (sozlesme v3 P9) ───────────────────────────────────────────────
 // Yildizli (tum kolon) SELECT YOK. Her tablo icin BEKLENEN kolonlar (sozlesme kayit_tipleri + DDL) ile
@@ -256,15 +257,31 @@ function onbellekSil() {
 
 // YUKLEME IZI (sozlesme v3): sunucu basina EN YENI scan_date'in LoadIssues satirlari.
 // Ayni (host, scan_date) icin loader yalniz son kosunun satirlarini tutar. Tablo henuz
-// yoksa (DDL kosmamis) bos liste: LOAD_EXCLUDED uretilmez, uclar dusmez.
+// yoksa (DDL kosmamis) bos liste: LOAD_EXCLUDED uretilmez, uclar dusmez (bkz. istegeBagliOkuyucu).
 function loadIssuesOku(query) {
   return query(
     `SELECT li.host, li.scan_date, li.issue, li.detail, li.run_at FROM dbo.Server_Hub_LoadIssues li
      JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_LoadIssues GROUP BY host) m
        ON m.host = li.host AND m.d = li.scan_date`
-  )
-    .then((r) => r.recordset || [])
-    .catch(() => []);
+  ).then((r) => r.recordset || []);
+}
+
+/**
+ * ISTEGE BAGLI KAYNAKLAR (envanter, JVM envanteri, yukleme izi, sshd): okunamazsa filo ekrani dusmez.
+ * Tablo yoksa bos gecilir; baska hatada okuma YAPILAMAMISTIR ve kaynagin adi `okunamayan`a yazilir,
+ * ekran soyler. Yoksa "envanterde 0 sunucu" ile "envanter okunamadi" ayni gorunurdu.
+ */
+function istegeBagliOkuyucu() {
+  const okunamayan = [];
+  const oku = (ad, soz) =>
+    soz.catch((err) => {
+      if (!tabloYokMu(err)) {
+        console.warn(`[ServerHub] ${ad} okunamadi:`, err.message);
+        okunamayan.push(ad);
+      }
+      return [];
+    });
+  return { oku, okunamayan };
 }
 
 async function loadLatest() {
@@ -277,6 +294,7 @@ async function loadLatest() {
   // birbirini beklemez; 8 tablo sorgusu yalniz semayi bekler. Eskiden 5-6 sirali DB tur yolculugu
   // vardi; soguk onbellekte her Ayrinti acilisi bunu bekliyordu.
   const kolP = shKolonlari(query);
+  const { oku, okunamayan } = istegeBagliOkuyucu();
   // her sunucunun SON taramasi (gun): Hosts tablosundaki max scan_date. Kolonlar acikca
   // (sys.columns ile kesisim); [koseli] ad: 'file' SQL Server'da ayrilmis sozcuk.
   const q = (table, ek = []) => {
@@ -300,23 +318,25 @@ async function loadLatest() {
   // job'inin veritabanindan cek." dbo.MWAppsInventory uygulama basina satir tutar: status
   // (running/stopped), jvm_count, autostarts ("true false ..."), env, tier. Server Hub'in kendi CLI
   // taramasiyla BIRLESTIRILIR: CLI yoksa envanter, ikisi de varsa celiski bulgusu.
-  const mwAppsP = query(
-    `SELECT host, app, env, domain, status, jvm_count, autostarts, tier FROM dbo.MWAppsInventory WHERE host IS NOT NULL AND app IS NOT NULL`
-  )
-    .then((r) => r.recordset || [])
-    .catch(() => []);
+  const mwAppsP = oku(
+    'dbo.MWAppsInventory',
+    query(
+      `SELECT host, app, env, domain, status, jvm_count, autostarts, tier FROM dbo.MWAppsInventory WHERE host IS NOT NULL AND app IS NOT NULL`
+    ).then((r) => r.recordset || [])
+  );
   // URUN KAYNAGI ENVANTER (kullanici, 2026-09-24): "hangi sunucuda hangi urun var" dbo.Inventory'den
   // gelir; tarama sonucu CANLI durumdur. Ikisi ayri tutulur ve ORTUSMEYENLER bulgu olur - tarama bir
   // urunu goremediyse (yetki/yol) sessizce "urun yok" demek yerine kapsam farki raporlanir.
   // Kolon adlari kuruluma gore degisebildigi icin once sys.columns'a bakilir; olmayan kolon sorguya
   // girmez (eksik kolon tum sorguyu dusururdu).
   // LoadIssues sorgusu asagida tanimli ama BURADA baslar (paralel).
-  const loadIssuesP = loadIssuesOku(query);
-  const invCols = await query(
-    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')`
-  )
-    .then((r) => (r.recordset || []).map((c) => String(c.name)))
-    .catch(() => []);
+  const loadIssuesP = oku('dbo.Server_Hub_LoadIssues', loadIssuesOku(query));
+  const invCols = await oku(
+    'dbo.Inventory',
+    query(`SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')`).then((r) =>
+      (r.recordset || []).map((c) => String(c.name))
+    )
+  );
   const hasCol = (n) => invCols.some((c) => c.toLowerCase() === n.toLowerCase());
   const PRODUCT_COLS = [
     { col: 'nginx_version', product: 'NGINX' },
@@ -355,8 +375,9 @@ async function loadLatest() {
   ]
     .filter(Boolean)
     .join(', ');
-  const invEnvP = query(`SELECT ${invSelect} FROM dbo.Inventory WHERE host IS NOT NULL`)
-    .then((r) =>
+  const invEnvP = oku(
+    'dbo.Inventory',
+    query(`SELECT ${invSelect} FROM dbo.Inventory WHERE host IS NOT NULL`).then((r) =>
       (r.recordset || []).map((row) => {
         const products = [];
         for (const { col, product } of PRODUCT_COLS_ALL) {
@@ -371,7 +392,7 @@ async function loadLatest() {
         return { host: row.host, env: row.env, invProducts: products };
       })
     )
-    .catch(() => []);
+  );
   const kol = await kolP;
   const [hosts0, init0, jboss0, jvms0, web0, vhosts0, ips0, sshd0] = await Promise.all([
     q('dbo.Server_Hub_Hosts'),
@@ -387,7 +408,7 @@ async function loadLatest() {
     q('dbo.Server_Hub_Vhosts'),
     q('dbo.Server_Hub_Ips'),
     // tablo eski taramada yoksa
-    q('dbo.Server_Hub_Sshd').catch(() => [])
+    oku('dbo.Server_Hub_Sshd', q('dbo.Server_Hub_Sshd'))
   ]);
   // CIFT SATIR (uretim 2026-11-14): ayni host+gun icin dogal anahtari ayni satirlar tekillestirilir
   // (en buyuk id kalir) ve sayilir; sayi summary.ciftSatir ile ekrana/loga cikar (cift-satir.cjs).
@@ -412,6 +433,12 @@ async function loadLatest() {
     'dbo.Server_Hub_Sshd': sshd
   } = tek.tablolar;
   const [mwApps, invEnv, loadIssues] = await Promise.all([mwAppsP, invEnvP, loadIssuesP]);
+  if (okunamayan.includes('dbo.Inventory')) {
+    // Envanter okunamadi: urun sayisi 0 degil BILINMIYOR (sutunu olmayan urunle ayni gosterim).
+    for (const urun of Object.keys(invProductUnknown)) {
+      invProductUnknown[urun] = true;
+    }
+  }
   return {
     tableMissing: false,
     data: {
@@ -429,6 +456,7 @@ async function loadLatest() {
       invProductUnknown,
       // C3: kolon listesi okunamadi -> sema bilinmiyor (assess kapali kalir)
       schemaUnknown: !kol.ok,
+      okunamayanKaynak: [...new Set(okunamayan)],
       // ayiklanan cift satir sayisi (toplam + tablo basina); 0 = temiz
       ciftSatir: tek.ciftSatir
     }
@@ -593,6 +621,7 @@ function hesapla() {
       hostSayisi: ear.hostlar.length
     };
     value.capraz = caprazDurumu(capraz);
+    value.okunamayanKaynak = data?.okunamayanKaynak || [];
     ciftSatirYayinla(value, data);
     _sonOlcum = { db: t1 - t0, assess: Date.now() - t1 };
     if (Date.now() - t0 > YAVAS_MS) {
@@ -1145,6 +1174,8 @@ function initServerHub(app) {
         staleFleet: a.staleFleet || null,
         // C3: sys.columns okunamadi -> tum eylemler kapali, sonuc onbellekte degil
         schemaUnknown: a.schemaUnknown === true,
+        // Okunamayan istege bagli kaynaklar: onlara dayanan sayi ve bulgular eksiktir.
+        okunamayanKaynak: a.okunamayanKaynak || [],
         // EK-1: v3 tarayici verisi varken (ya da sema bilinmiyorken) Portal eski surume
         // geri ALINMAZ.
         rollback: rollbackBilgisi(a),
@@ -1190,6 +1221,7 @@ function initServerHub(app) {
         // EK-2 (C7): Bulgular sekmesinin kirmizi bandi bu alani okur; /overview ile AYNI.
         staleFleet: a.staleFleet || null,
         schemaUnknown: a.schemaUnknown === true,
+        okunamayanKaynak: a.okunamayanKaynak || [],
         taramadanDusen: a.summary?.taramadanDusen || null,
         elleKontrol: a.elleKontrol || null,
         findings: bulgulariKatmanla(a.hosts, flattenFindings(a.hosts))

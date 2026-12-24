@@ -11,12 +11,13 @@
 //   FO6 60 sn sonra yeniden okunur
 //   FO7 iki sema sorgusu ayni anda baslar (sirali tur yolculugu yok)
 //   FO8 vhost semasi degisince (tekrar kolonlari geldi) eski anahtarli onbellek KULLANILMAZ
+//   FO10 hub baglami: JVM kolon listesi okunamazsa "JVM yok" degil, hata listesine yazilir
 //   FO9 olcum: filo okumasinin suresi ve sema / sorgu / buildTargets sureleri summary'de
 'use strict';
 
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { discover, FILO_MS, _filoSifirlaForTest } = require('../discover.cjs');
+const { discover, FILO_MS, _filoSifirlaForTest, hubBaglamiYukle } = require('../discover.cjs');
 
 const SQL = { NVarChar: () => 'nvarchar' };
 function db(ayar = {}) {
@@ -241,4 +242,19 @@ test('FO9 olcum: filo okuma suresi ve adim sureleri summary de', async () => {
   } finally {
     Date.now = asil;
   }
+});
+
+test('FO10 hubBaglamiYukle: okunamayan JVM semasi hata olarak doner; tablo gercekten yoksa hata degildir', async () => {
+  const oku = (jvmSema) =>
+    hubBaglamiYukle(async (t) => {
+      if (t.includes('sys.columns')) {
+        return jvmSema();
+      }
+      return { recordset: [] };
+    });
+  const dusen = await oku(() => {
+    throw new Error('zaman asimi');
+  });
+  assert.deepEqual(dusen.hata, ['jvm şeması: zaman asimi']);
+  assert.deepEqual((await oku(() => ({ recordset: [] }))).hata, []);
 });

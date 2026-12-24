@@ -12,7 +12,7 @@
 // ÜÇ HAL, İKİ DEĞİL. `kontrol_edilemedi` bir eksiklik değil, BİLİNMEZLİKTİR ve ayrı
 // gösterilir: envanter okunamadığında bir adı "hâlâ yok" diye kırmızıya boyamak,
 // bakan kişiyi ZATEN VAR OLAN bir kaydı ikinci kez açmaya yöneltirdi.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -21,7 +21,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { logxV2Api, type InventoryGapRow, type InventoryGapStatus } from '@/api/logxV2Api';
 import EmptyState from '@/components/common/EmptyState';
-import { toast } from '@/hooks/useToast';
+import LoadError from '@/components/common/LoadError';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 // Ham tarih bicimlendirme YOK: bicim tek bir yerden gelir (bekci G19),
 // yoksa ayni tarih ekrandan ekrana farkli gorunur.
 import { fmtDate, EMPTY_MARK } from '@/utils/datetime';
@@ -62,51 +63,24 @@ export default function InventoryGapsTab() {
   const [q, setQ] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
 
-  async function reload() {
+  const [hata, setHata] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
     setLoading(true);
+    setHata(null);
     try {
       const r = await logxV2Api.admin.inventoryGaps();
       setRows(r.rows || []);
-    } catch {
+    } catch (e: unknown) {
       setRows(null);
-      toast.error('Envanter boşlukları okunamadı.');
+      setHata(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }
-
-  // ILK YUKLEME EFFECT ICINDE SENKRON setState YAPMAZ.
-  //
-  // `reload()` ilk isi olarak `setLoading(true)` cagiriyor; onu dogrudan effect
-  // govdesinde cagirmak `react-hooks/set-state-in-effect` uyarisi uretiyordu ve bu
-  // depoda uyari sayisi CIRCIRLA sabitlenmis (yeni kod uyari EKLEYEMEZ). `loading`
-  // zaten `true` basliyor, yani ilk yuklemede o cagriya gerek de yok.
-  //
-  // `alive` bayragi ayri bir kazanc: sekme yanit gelmeden kapanirsa cozulmus
-  // istegin sonucu artik olmayan bir bilesene yazilmaz.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await logxV2Api.admin.inventoryGaps();
-        if (alive) {
-          setRows(r.rows || []);
-        }
-      } catch {
-        if (alive) {
-          setRows(null);
-          toast.error('Envanter boşlukları okunamadı.');
-        }
-      } finally {
-        if (alive) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
   }, []);
+  useAsyncEffect(async () => {
+    await reload();
+  }, [reload]);
 
   // SAYAÇLAR SÜZGEÇTEN BAĞIMSIZ: süzgeç açıkken "3 eksik" yazması, süzgecin
   // gizlediklerini yok saymak olurdu.
@@ -143,19 +117,21 @@ export default function InventoryGapsTab() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {(Object.keys(STATUS_META) as InventoryGapStatus[]).map((s) => (
-          <span
-            key={s}
-            title={STATUS_META[s].hint}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs ${STATUS_META[s].cls}`}
-          >
-            <span className="font-semibold">{sayac[s]}</span>
-            <span>{STATUS_META[s].label}</span>
-          </span>
-        ))}
+        {/* Okunmamış liste "0 eksik" diye sayılmaz. */}
+        {rows &&
+          (Object.keys(STATUS_META) as InventoryGapStatus[]).map((s) => (
+            <span
+              key={s}
+              title={STATUS_META[s].hint}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs ${STATUS_META[s].cls}`}
+            >
+              <span className="font-semibold">{sayac[s]}</span>
+              <span>{STATUS_META[s].label}</span>
+            </span>
+          ))}
         <button
           type="button"
-          onClick={reload}
+          onClick={() => void reload()}
           disabled={loading}
           className="btn-secondary ml-auto text-sm inline-flex items-center gap-1.5"
         >
@@ -203,6 +179,15 @@ export default function InventoryGapsTab() {
       </div>
 
       {loading && <LoadingLogo compact />}
+
+      {hata && (
+        <LoadError
+          title="Envanter boşlukları okunamadı"
+          message={hata}
+          onRetry={() => void reload()}
+          testId="envanter-bosluk-hatasi"
+        />
+      )}
 
       {!loading && rows !== null && rows.length === 0 && (
         <EmptyState

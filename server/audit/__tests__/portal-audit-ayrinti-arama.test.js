@@ -11,7 +11,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const db = require('../../db/index.cjs');
-const { createAuditChain, initPortalAudit } = require('../index.cjs');
+const { initPortalAudit } = require('../index.cjs');
+const { createAuditChain } = require('../zincir.cjs');
 
 let sorgular;
 beforeEach((t) => {

@@ -93,6 +93,7 @@ import CryptoHubPage from '@/components/crypto_hub/CryptoHubPage';
 import CryptoHubSmartModal from '@/components/crypto_hub/CryptoHubSmartModal';
 import { METIN, bekleyenMetni, sonucMetni } from '@/components/crypto_hub/nodeOrtak';
 import { fmtDateTime } from '@/utils/datetime';
+import { ertelenen } from '@/test/ertelenen';
 import { sahteSir } from '@/test/sahteSir';
 
 const UIS = 'uis:evm-ethereum-mainnet';
@@ -341,6 +342,45 @@ describe('U1 liste', () => {
     ).toBeTruthy();
     expect(degistir(UIS).disabled).toBe(true);
     expect(degistir(UIS).title).toBe('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.');
+  });
+
+  it('okunamayan node bilgisi: sebep ve "Tekrar dene"', async () => {
+    const yeniden = ertelenen();
+    m.nodes
+      .mockResolvedValueOnce({ ok: false, message: 'Okuma kaydı kilitli.' })
+      .mockReturnValueOnce(yeniden.soz);
+    render(<NodePanel tenantKey="metaco_das_test" />);
+    const kutu = await screen.findByTestId('node-bilgisi-hatasi');
+    expect(kutu.textContent).toMatch(/Node bilgisi okunamadı.*Okuma kaydı kilitli\./);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    // Yeniden okunurken önceki hata ekranda kalmaz.
+    expect(screen.queryByTestId('node-bilgisi-hatasi')).toBeNull();
+    await act(async () => yeniden.coz(yanit()));
+    expect(await screen.findByText('Talep yok')).toBeTruthy();
+    expect(screen.queryByTestId('node-bilgisi-hatasi')).toBeNull();
+  });
+
+  it('okunamayan talepler: "Talep yok" denmez, Değiştir doğru sebeple kapalı; tekrar denenir', async () => {
+    const engel = 'Açık talepler okunamadı; yeni talep açılamaz.';
+    m.nodes
+      .mockResolvedValueOnce(
+        yanit({
+          gecmisOkunamadi: true,
+          gruplar: [uisGrup({ degistirilebilir: false, engel })]
+        })
+      )
+      .mockResolvedValueOnce(yanit());
+    render(<NodePanel tenantKey="metaco_das_test" />);
+    const kutu = await screen.findByTestId('node-talepleri-hatasi');
+    expect(kutu.textContent).toMatch(/Talepler okunamadı.*yeni talep açılamaz/);
+    expect(screen.queryByText('Talep yok')).toBeNull();
+    expect(screen.queryByText(/Talep açma yetkiniz yok/)).toBeNull();
+    expect(degistir(UIS).disabled).toBe(true);
+    expect(degistir(UIS).title).toBe(engel);
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('Talep yok')).toBeTruthy();
+    expect(screen.queryByTestId('node-talepleri-hatasi')).toBeNull();
+    expect(degistir(UIS).disabled).toBe(false);
   });
 
   it('production salt görüntüleme: veri yüklenir, salt okunur bandı, Değiştir kapalı, yetki bandı yok', async () => {
@@ -1643,11 +1683,8 @@ describe('U10 tıkla-göster', () => {
         gruplar: [uisGrup({ acilabilir: true })]
       })
     );
-    m.reveal.mockResolvedValue({
-      ok: false,
-      blocked: 'node_acma_denetim',
-      message: 'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
-    });
+    const RED = 'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.';
+    m.reveal.mockResolvedValue({ ok: false, blocked: 'node_acma_denetim', message: RED });
     render(<NodePanel tenantKey="metaco_das_test" />);
     expect(
       await screen.findByText(
@@ -1655,12 +1692,15 @@ describe('U10 tıkla-göster', () => {
       )
     ).toBeTruthy();
     fireEvent.click(goster(UIS)!);
-    expect(
-      await screen.findByText(
-        'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
-      )
-    ).toBeTruthy();
+    expect(await screen.findByText(RED)).toBeTruthy();
     expect(screen.queryByText(VA)).toBeNull();
+    // Yeniden denenirken önceki ret ekranda kalmaz.
+    const yeniden = ertelenen();
+    m.reveal.mockReturnValueOnce(yeniden.soz);
+    fireEvent.click(goster(UIS)!);
+    expect(screen.queryByText(RED)).toBeNull();
+    await act(async () => yeniden.dusur(new Error('ag yok')));
+    expect(within(kart(UIS)).getByText(METIN.goster.hata)).toBeTruthy();
   });
 });
 
@@ -2288,6 +2328,32 @@ describe('U9 OCO', () => {
       })
     ).toMatch(/^Onaylandı, pencere bekleniyor: Smart #SR-1/);
     expect(METIN.talepAcildiOco('1', 'x')).not.toMatch(/24 saat/);
+  });
+
+  it('Smart penceresi: Flow Key değişince önceki akışın alanları şablona yazılamaz', async () => {
+    m.smartAyar.mockResolvedValue({
+      ok: true,
+      smart: {
+        enabled: true,
+        ocoTest: false,
+        flowKey: 'AKIS_1',
+        metadataFields: '',
+        integrationKeySet: false
+      },
+      kaynak: 'portal',
+      durum: 'portal',
+      sifrelemeVar: true
+    });
+    const yolda = ertelenen();
+    m.flowMeta.mockReturnValueOnce(yolda.soz);
+    render(<CryptoHubSmartModal open onClose={vi.fn()} />);
+    const akis = (await screen.findByDisplayValue('AKIS_1')) as HTMLInputElement;
+    fireEvent.click(btn('Alanları Getir'));
+    expect(akis.disabled).toBe(true);
+    await act(async () => yolda.coz({ ok: true, fields: [{ ElementName: 'KONU' }] }));
+    expect([akis.disabled, btn('Otomatik Doldur').disabled]).toEqual([false, false]);
+    fireEvent.change(akis, { target: { value: 'AKIS_2' } });
+    expect(btn('Otomatik Doldur').disabled).toBe(true);
   });
 
   it('Smart penceresi: anahtar ve production notu; dokunulmazsa gönderilmez, değişince gider', async () => {

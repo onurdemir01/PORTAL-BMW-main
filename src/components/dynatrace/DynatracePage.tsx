@@ -3,8 +3,9 @@
 // Kurumdaki MCP sunucusu dynatrace-managed-mcp: DQL/Grail YOK — yetenekler:
 // Problems, Events, Entities, Metrics, Logs. Doğal dil analizi AI Analist sayfasında
 // (/ai-analyst) — orada LLM, MCP tool'larını zincirleme çağırarak analiz yapar.
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -23,6 +24,7 @@ import Card from '@/components/common/Card';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import EmptyState from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import SectionHeader from '@/components/common/SectionHeader';
 import StatTile from '@/components/common/StatTile';
 import {
@@ -346,8 +348,9 @@ function baglantiMetni(bagli: boolean | null): string {
 
 function NotConfigured({
   detail,
-  yoklaniyor
-}: Readonly<{ detail?: string | null; yoklaniyor?: boolean }>) {
+  yoklaniyor,
+  onRetry
+}: Readonly<{ detail?: string | null; yoklaniyor?: boolean; onRetry: () => void }>) {
   if (yoklaniyor) {
     return <LoadingLogo compact />;
   }
@@ -365,16 +368,38 @@ function NotConfigured({
           Son hata: {detail}
         </div>
       )}
+      <div>
+        <Button size="sm" onClick={onRetry} icon={<ArrowPathIcon className="w-3.5 h-3.5" />}>
+          Tekrar dene
+        </Button>
+      </div>
     </div>
   );
 }
+
+/** Ayarı girilmemiş Instana / Splunk. Dynatrace'in ağ/VPN metni burada yanlış yöne götürürdü. */
+function AyarEksik({ ad, detay }: Readonly<{ ad: string; detay: string }>) {
+  return (
+    <div className="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-6 text-sm flex flex-col gap-2">
+      <div className="font-semibold text-amber-900">{ad} yapılandırılmamış</div>
+      <div className="text-amber-700">{detay}</div>
+    </div>
+  );
+}
+
+/** Okunan liste ile sunucunun ham metni birlikte değişir; okunamazsa ikisi de kalkar. */
+interface Okunan<T> {
+  liste: T[] | null;
+  metin: string;
+}
+const OKUNMADI = { liste: null, metin: '' };
 
 // ── Tab 1: Problemler ─────────────────────────────────────────────────────────
 
 function ProblemsTab({ env }: Readonly<{ env: string }>) {
   const navigate = useNavigate();
-  const [problems, setProblems] = useState<DtProblem[] | null>(null);
-  const [rawText, setRawText] = useState<string>('');
+  const [sonuc, setSonuc] = useState<Okunan<DtProblem>>(OKUNMADI);
+  const { liste: problems, metin: rawText } = sonuc;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('OPEN');
@@ -383,27 +408,29 @@ function ProblemsTab({ env }: Readonly<{ env: string }>) {
   // Detay penceresi arka plana tiklayinca kapaniyor; klavye karsiligi ESC.
   useEscIleKapat(!!detail, () => setDetail(null));
 
-  const load = (refresh = false) => {
+  // Yalniz son istek yazar; okunamazsa onceki ortamin / durumun listesi kalmaz.
+  const sonIstek = useSonIstek();
+  const load = async (refresh = false) => {
     setLoading(true);
     setError(null);
-    dynatraceApi
-      .problems({ env, status, host: host.trim() || undefined, refresh })
-      .then((r) => {
-        if (r.ok) {
-          setProblems(r.problems ?? []);
-          setRawText(r.text ?? '');
-        } else {
-          setError(friendlyDtError(r.message));
-        }
-      })
-      .catch((e) => setError(friendlyDtError(e.message)))
-      .finally(() => setLoading(false));
+    await guncelOku(
+      sonIstek(),
+      dynatraceApi.problems({ env, status, host: host.trim() || undefined, refresh }),
+      {
+        yaz: (r) => setSonuc({ liste: r.problems ?? [], metin: r.text ?? '' }),
+        hata: (sebep) => {
+          setSonuc(OKUNMADI);
+          setError(friendlyDtError(sebep));
+        },
+        bitti: () => setLoading(false)
+      }
+    );
   };
 
   // env/status değişince otomatik yenile; host filtresi Enter'a basılınca tetiklenir
   // (sunucu tarafında başlık bazlı metin araması — bkz. server/dynatrace/index.cjs filterProblems).
-  useAsyncEffect(() => {
-    load();
+  useAsyncEffect(async () => {
+    await load();
   }, [env, status]);
 
   async function openDetail(id: string, title: string) {
@@ -411,11 +438,9 @@ function ProblemsTab({ env }: Readonly<{ env: string }>) {
     const r = await dynatraceApi
       .problemDetails(id, env)
       .catch((e) => ({ ok: false, message: e.message, text: '' }));
-    setDetail({
-      id,
-      title,
-      text: r.ok ? (r.text ?? '') : friendlyDtError((r as { message?: string }).message)
-    });
+    const text = r.ok ? (r.text ?? '') : friendlyDtError((r as { message?: string }).message);
+    // Pencere kapandiysa ya da baska problem acildiysa yazilmaz.
+    setDetail((d) => (d?.id === id ? { id, title, text } : d));
   }
 
   return (
@@ -603,8 +628,8 @@ const TIME_RANGES = [
 ];
 
 function EventsTab({ env }: Readonly<{ env: string }>) {
-  const [events, setEvents] = useState<DtEvent[] | null>(null);
-  const [rawText, setRawText] = useState('');
+  const [sonuc, setSonuc] = useState<Okunan<DtEvent>>(OKUNMADI);
+  const { liste: events, metin: rawText } = sonuc;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [eventType, setEventType] = useState('');
@@ -613,11 +638,13 @@ function EventsTab({ env }: Readonly<{ env: string }>) {
   const [tag, setTag] = useState('');
   const [mz, setMz] = useState('');
 
-  const load = (refresh = false) => {
+  const sonIstek = useSonIstek();
+  const load = async (refresh = false) => {
     setLoading(true);
     setError(null);
-    dynatraceApi
-      .events({
+    await guncelOku(
+      sonIstek(),
+      dynatraceApi.events({
         env,
         from,
         eventType: eventType || undefined,
@@ -625,21 +652,20 @@ function EventsTab({ env }: Readonly<{ env: string }>) {
         host: host.trim() || undefined,
         tag: tag.trim() || undefined,
         managementZone: mz.trim() || undefined
-      })
-      .then((r) => {
-        if (r.ok) {
-          setEvents(r.events ?? []);
-          setRawText(r.text ?? '');
-        } else {
-          setError(friendlyDtError(r.message));
-        }
-      })
-      .catch((e) => setError(friendlyDtError(e.message)))
-      .finally(() => setLoading(false));
+      }),
+      {
+        yaz: (r) => setSonuc({ liste: r.events ?? [], metin: r.text ?? '' }),
+        hata: (sebep) => {
+          setSonuc(OKUNMADI);
+          setError(friendlyDtError(sebep));
+        },
+        bitti: () => setLoading(false)
+      }
+    );
   };
 
-  useAsyncEffect(() => {
-    load();
+  useAsyncEffect(async () => {
+    await load();
   }, [env, eventType, from]);
 
   return (
@@ -781,10 +807,22 @@ function EntitiesTab({ env }: Readonly<{ env: string }>) {
   const [tag, setTag] = useState('');
   const [mz, setMz] = useState('');
   const [team, setTeam] = useState('');
-  const [entities, setEntities] = useState<DtEntity[] | null>(null);
-  const [rawText, setRawText] = useState('');
+  const [sonuc, setSonuc] = useState<Okunan<DtEntity>>(OKUNMADI);
+  const { liste: entities, metin: rawText } = sonuc;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Ortamdan cikilirken sonucu da kalkar (arama metni kalir); yoldaki yanit yazilmaz.
+  const sonIstek = useSonIstek();
+  useEffect(
+    () => () => {
+      sonIstek();
+      setSonuc(OKUNMADI);
+      setError(null);
+      setLoading(false);
+    },
+    [env, sonIstek]
+  );
 
   async function search() {
     if (!name.trim()) {
@@ -792,27 +830,23 @@ function EntitiesTab({ env }: Readonly<{ env: string }>) {
     }
     setLoading(true);
     setError(null);
-    setEntities(null);
-    setRawText('');
-    try {
-      const r = await dynatraceApi.entities({
+    setSonuc(OKUNMADI);
+    setTeam(''); // ekipler sonuctan gelir: eski secim yeni sonucu gorunmez kilardi
+    await guncelOku(
+      sonIstek(),
+      dynatraceApi.entities({
         name: name.trim(),
         type,
         env,
         tag: tag.trim() || undefined,
         managementZone: mz.trim() || undefined
-      });
-      if (r.ok) {
-        setEntities(r.entities ?? []);
-        setRawText(r.text ?? '');
-      } else {
-        setError(friendlyDtError(r.message));
+      }),
+      {
+        yaz: (r) => setSonuc({ liste: r.entities ?? [], metin: r.text ?? '' }),
+        hata: (sebep) => setError(friendlyDtError(sebep)),
+        bitti: () => setLoading(false)
       }
-    } catch (e: unknown) {
-      setError(friendlyDtError((e as Error).message));
-    } finally {
-      setLoading(false);
-    }
+    );
   }
 
   // Takım filtresi — sunucudan gelen owningTeam alanına göre client-side daraltma
@@ -950,42 +984,46 @@ function MetricsTab({ env }: Readonly<{ env: string }>) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function listMetrics() {
-    setLoading(true);
-    setError(null);
-    setListResult('');
-    try {
-      const r = await dynatraceApi.metrics({ search: search.trim() || undefined, env });
-      if (r.ok) {
-        setListResult(r.text ?? '');
-      } else {
-        setError(friendlyDtError(r.message));
-      }
-    } catch (e: unknown) {
-      setError(friendlyDtError((e as Error).message));
-    } finally {
+  // Ortamdan cikilirken sonuclari da kalkar (arama ve secici kalir); yoldaki yanit yazilmaz.
+  const sonIstek = useSonIstek();
+  useEffect(
+    () => () => {
+      sonIstek();
+      setListResult('');
+      setQueryResult('');
+      setError(null);
       setLoading(false);
-    }
-  }
+    },
+    [env, sonIstek]
+  );
 
-  async function runQuery() {
-    if (!selector.trim()) {
+  // Dugmeler gibi Enter da istek surerken ikinci istegi baslatmaz.
+  async function oku(
+    istek: () => ReturnType<typeof dynatraceApi.metrics>,
+    yaz: (metin: string) => void
+  ) {
+    if (loading) {
       return;
     }
     setLoading(true);
     setError(null);
-    setQueryResult('');
-    try {
-      const r = await dynatraceApi.metricsQuery({ metricSelector: selector.trim(), env });
-      if (r.ok) {
-        setQueryResult(r.text ?? '');
-      } else {
-        setError(friendlyDtError(r.message));
-      }
-    } catch (e: unknown) {
-      setError(friendlyDtError((e as Error).message));
-    } finally {
-      setLoading(false);
+    yaz('');
+    await guncelOku(sonIstek(), istek(), {
+      yaz: (r) => yaz(r.text ?? ''),
+      hata: (sebep) => setError(friendlyDtError(sebep)),
+      bitti: () => setLoading(false)
+    });
+  }
+
+  const listMetrics = () =>
+    oku(() => dynatraceApi.metrics({ search: search.trim() || undefined, env }), setListResult);
+
+  async function runQuery() {
+    if (selector.trim()) {
+      await oku(
+        () => dynatraceApi.metricsQuery({ metricSelector: selector.trim(), env }),
+        setQueryResult
+      );
     }
   }
 
@@ -1141,58 +1179,52 @@ function InstanaTab() {
   const navigate = useNavigate();
   const [env, setEnv] = useState<'nonprod' | 'prod'>('nonprod');
   const [sub, setSub] = useState<InstanaSubTab>('issues');
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [ayarEksik, setAyarEksik] = useState(false);
   const [items, setItems] = useState<InstanaItem[] | null>(null);
   const [team, setTeam] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = (refresh = false) => {
-    setLoading(true);
-    setError(null);
-    setTeam('');
-    instanaApi
-      .health(env)
-      .then((h) => {
-        setConfigured(h.configured);
-        if (!h.configured) {
-          setLoading(false);
-          return;
-        }
-        const term = q.trim() || undefined;
-        const call =
-          sub === 'issues'
-            ? instanaApi.problems(env, refresh, term)
-            : sub === 'events'
-              ? instanaApi.events(env, term)
-              : instanaApi.services(env, refresh, term);
-        call
-          .then((r) => {
-            if (r.ok) {
-              setItems(firstArrayField(r));
-            } else {
-              setError(String(r.message || 'Instana verisi alınamadı.'));
-            }
-          })
-          .catch((e) => setError(e.message))
-          .finally(() => setLoading(false));
-      })
-      .catch((e) => {
-        setError(e.message);
-        setLoading(false);
-      });
+  /** Ortam ayarlıysa alt sekmenin listesi; ayar eksikse `null` (liste sorulmaz). */
+  const oku = async (refresh: boolean) => {
+    const { ok, configured, message } = await instanaApi.health(env);
+    if (!ok || !configured) {
+      return { ok, message, liste: null };
+    }
+    const term = q.trim() || undefined;
+    let r: Awaited<ReturnType<typeof instanaApi.events>>;
+    if (sub === 'events') {
+      r = await instanaApi.events(env, term);
+    } else {
+      r = await (sub === 'issues' ? instanaApi.problems : instanaApi.services)(env, refresh, term);
+    }
+    return { ok: r.ok, message: r.message as string | undefined, liste: firstArrayField(r) };
   };
 
-  useAsyncEffect(() => {
-    load();
-  }, [env, sub]);
+  // Yalniz son istek yazar; okunamazsa onceki ortamin / alt sekmenin listesi kalmaz.
+  const sonIstek = useSonIstek();
+  const load = async (refresh = false) => {
+    setLoading(true);
+    setError(null);
+    setAyarEksik(false);
+    setTeam('');
+    await guncelOku(sonIstek(), oku(refresh), {
+      yaz: (r) => {
+        setItems(r.liste);
+        setAyarEksik(!r.liste);
+      },
+      hata: (sebep) => {
+        setItems(null);
+        setError(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
+  };
 
-  if (configured === false) {
-    return (
-      <NotConfigured detail="Instana ortam token/URL değişkenleri (.env.local) tanımlı değil." />
-    );
-  }
+  useAsyncEffect(async () => {
+    await load();
+  }, [env, sub]);
 
   const askAi = (title: string) =>
     seedAiAnalystChat(
@@ -1280,6 +1312,13 @@ function InstanaTab() {
 
       {error && <ErrorBox msg={error} />}
       {loading && !items && <Skeletons />}
+      {/* Ortam seçici yukarıda kalır: bir ortamın ayarı eksikken öteki açılabilir. */}
+      {ayarEksik && (
+        <AyarEksik
+          ad={`Instana (${env})`}
+          detay="Instana ortam token/URL değişkenleri (.env.local) tanımlı değil."
+        />
+      )}
 
       {teamFiltered?.length === 0 && !loading && !error && (
         <EmptyState icon="✓" title="Kayıt bulunamadı." />
@@ -1301,70 +1340,85 @@ function InstanaTab() {
 function SplunkTab() {
   const navigate = useNavigate();
   const [configured, setConfigured] = useState<boolean | null>(null);
-  const [products, setProducts] = useState<string[]>([]);
+  // null: ürün listesi okunmadı ya da okunamadı (`hazirlikHatasi`).
+  const [products, setProducts] = useState<string[] | null>(null);
+  const [hazirlikHatasi, setHazirlikHatasi] = useState<string | null>(null);
   const [product, setProduct] = useState('');
   const [windowMinutes, setWindowMinutes] = useState(15);
   const [result, setResult] = useState<SplunkSearchResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    splunkApi
-      .health()
-      .then((h) => {
-        setConfigured(h.configured);
-        if (!h.configured) {
-          setLoading(false);
-          return;
-        }
-        splunkApi
-          .products()
-          .then((r) => {
-            const list = r.products ?? [];
-            setProducts(list);
-            if (list.length > 0) {
-              setProduct(list[0]);
-            } else {
-              setLoading(false);
-            }
-          })
-          .catch(() => setLoading(false));
-      })
-      .catch(() => setLoading(false));
+  // Arama ürün ister: durum ve ürün listesi okunmadan ilk arama başlamaz.
+  const hazirla = useCallback(async () => {
+    setHazirlikHatasi(null);
+    try {
+      const h = await splunkApi.health();
+      if (!h.ok) {
+        throw new Error(h.message);
+      }
+      setConfigured(h.configured);
+      if (!h.configured) {
+        return;
+      }
+      const r = await splunkApi.products();
+      if (!r.ok) {
+        throw new Error(r.message);
+      }
+      setProducts(r.products ?? []);
+      setProduct(r.products?.[0] ?? '');
+    } catch (e: unknown) {
+      setHazirlikHatasi(friendlySplunkError((e as Error).message));
+    }
   }, []);
+  useAsyncEffect(async () => {
+    await hazirla();
+  }, [hazirla]);
 
-  const load = (refresh = false) => {
+  const sonIstek = useSonIstek();
+  const load = async (refresh = false) => {
     if (!product) {
       return;
     }
     setLoading(true);
     setError(null);
-    splunkApi
-      .search({ product, windowMinutes, refresh })
-      .then((r) => {
-        if (r.ok) {
-          setResult(r);
-        } else {
-          setError(friendlySplunkError(r.message));
-        }
-      })
-      .catch((e) => setError(friendlySplunkError(e.message)))
-      .finally(() => setLoading(false));
+    await guncelOku(sonIstek(), splunkApi.search({ product, windowMinutes, refresh }), {
+      yaz: setResult,
+      hata: (sebep) => {
+        setResult(null);
+        setError(friendlySplunkError(sebep));
+      },
+      bitti: () => setLoading(false)
+    });
   };
 
-  useAsyncEffect(
-    (alive) => {
-      if (product && alive()) {
-        load();
-      }
-    },
-    [product, windowMinutes]
-  );
+  useAsyncEffect(async () => {
+    await load();
+  }, [product, windowMinutes]);
 
   if (configured === false) {
     return (
-      <NotConfigured detail="Splunk ortam değişkenleri (SPLUNK_BASE_URL/SPLUNK_TOKEN, .env.local) tanımlı değil." />
+      <AyarEksik
+        ad="Splunk"
+        detay="Splunk ortam değişkenleri (SPLUNK_BASE_URL/SPLUNK_TOKEN, .env.local) tanımlı değil."
+      />
     );
+  }
+  if (hazirlikHatasi) {
+    return (
+      <LoadError
+        title="Splunk durumu okunamadı"
+        message={hazirlikHatasi}
+        onRetry={() => void hazirla()}
+        testId="splunk-hazirlik-hatasi"
+      />
+    );
+  }
+  if (!products) {
+    return <Skeletons />;
+  }
+  if (!products.length) {
+    return <EmptyState title="Tanımlı Splunk ürünü yok." />;
   }
 
   return (
@@ -1470,30 +1524,43 @@ const DynatracePage: React.FC = () => {
   const [aliases, setAliases] = useState<string[]>([]);
   const [env, setEnv] = useState<string>('');
   const [showHelp, setShowHelp] = useState(false);
+  // Doluysa ortam listesi okunamadı: seçici çizilemez, sebebi ve "Tekrar dene" çizilir.
+  const [ortamHatasi, setOrtamHatasi] = useState<string | null>(null);
 
-  useEffect(() => {
-    dynatraceApi
-      .health()
-      .then((r) => {
-        setConnected(!!r.mcpConnected);
-        setHealthDetail(r.lastError?.message || r.message || null);
-        if (r.mcpConnected) {
-          dynatraceApi
-            .environments()
-            .then((er) => {
-              if (er.ok) {
-                setAliases(er.aliases ?? []);
-                setEnv(er.defaultAlias || er.aliases?.[0] || 'ALL_ENVIRONMENTS');
-              }
-            })
-            .catch(() => {});
-        }
-      })
-      .catch((e: unknown) => {
-        setConnected(false);
-        setHealthDetail(e instanceof Error ? e.message : String(e));
-      });
+  const ortamlariOku = useCallback(async () => {
+    setOrtamHatasi(null);
+    try {
+      const er = await dynatraceApi.environments();
+      if (!er.ok) {
+        throw new Error(er.message || 'Sunucu hatası.');
+      }
+      setAliases(er.aliases ?? []);
+      setEnv(er.defaultAlias || er.aliases?.[0] || 'ALL_ENVIRONMENTS');
+    } catch (e: unknown) {
+      setOrtamHatasi(e instanceof Error ? e.message : String(e));
+    }
   }, []);
+
+  const baglan = useCallback(async () => {
+    setConnected(null);
+    let bagli = false;
+    let detay: string | null = null;
+    try {
+      const r = await dynatraceApi.health();
+      bagli = !!r.mcpConnected;
+      detay = r.lastError?.message || r.message || null;
+    } catch (e: unknown) {
+      detay = e instanceof Error ? e.message : String(e);
+    }
+    setConnected(bagli);
+    setHealthDetail(detay);
+    if (bagli) {
+      await ortamlariOku();
+    }
+  }, [ortamlariOku]);
+  useAsyncEffect(async () => {
+    await baglan();
+  }, [baglan]);
 
   return (
     <div className="space-y-5 pb-8">
@@ -1577,13 +1644,28 @@ const DynatracePage: React.FC = () => {
           </div>
         ) : connected ? (
           <div key={effectiveTab} style={{ animation: 'fadeIn 0.15s ease' }}>
+            {ortamHatasi && (
+              <div className="mb-4">
+                <LoadError
+                  compact
+                  title="Ortam listesi okunamadı"
+                  message={ortamHatasi}
+                  onRetry={() => void ortamlariOku()}
+                  testId="dynatrace-ortam-hatasi"
+                />
+              </div>
+            )}
             {effectiveTab === 'problems' && <ProblemsTab env={env} />}
             {effectiveTab === 'events' && <EventsTab env={env} />}
             {effectiveTab === 'entities' && <EntitiesTab env={env} />}
             {effectiveTab === 'metrics' && <MetricsTab env={env} />}
           </div>
         ) : (
-          <NotConfigured yoklaniyor={connected === null} detail={healthDetail} />
+          <NotConfigured
+            yoklaniyor={connected === null}
+            detail={healthDetail}
+            onRetry={() => void baglan()}
+          />
         )}
       </div>
 

@@ -19,7 +19,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   retirementApi,
-  type SccKaynak,
+  type RtAyar,
   type RtRecordRow,
   type RtRecord,
   type RtDiscovery,
@@ -34,8 +34,10 @@ import {
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
 import { kalanGun } from './RetirementAkis';
 import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
@@ -1035,6 +1037,57 @@ function SilmeDurumu({ t, onListe }: Readonly<{ t: RtTarget; onListe: () => void
   );
 }
 
+/**
+ * SCC ADRESI: ne oldugu, NEREDEN geldigi ve duzenleme tek satirda. Okunamayan adres "tanimli degil"
+ * degildir ve duzenlenemez: pencere bos acilir, kaydetmek kayitli adresi silerdi.
+ */
+function SccSatiri({
+  cfg,
+  duzenle,
+  tekrarOku
+}: Readonly<{ cfg: RtAyar; duzenle: () => void; tekrarOku: () => void }>) {
+  const okunamadi = !!cfg.sccDbHatasi;
+  const adresYok = okunamadi ? 'adres okunamadı' : "tanımlı değil — prod STOP'ta mail gitmez";
+  const duzenleMetni = cfg.sccMailConfigured ? 'düzenle' : 'adres gir';
+  return (
+    <div
+      className="text-[11px] flex items-center gap-1.5 flex-wrap"
+      style={{
+        color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)'
+      }}
+    >
+      <span>SCC bilgilendirme (PROD ilk STOP):</span>
+      {cfg.sccMailConfigured ? (
+        <b className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+          {cfg.sccMailTo}
+          {cfg.sccMailCc ? ` · cc ${cfg.sccMailCc}` : ''}
+        </b>
+      ) : (
+        <b>{adresYok}</b>
+      )}
+      {cfg.sccKaynak === 'env' && <span>(Portal ortam değişkeninden)</span>}
+      {cfg.sccKaynak === 'ekran' && cfg.sccGuncelleyen && (
+        <span>
+          ({cfg.sccGuncelleyen}
+          {cfg.sccGuncellendi ? `, ${fmtDateTime(cfg.sccGuncellendi)}` : ''})
+        </span>
+      )}
+      {okunamadi && (
+        <span style={{ color: 'var(--status-warning-text)' }}>
+          (ekrandan girilen adres okunamadı: {cfg.sccDbHatasi})
+        </span>
+      )}
+      <button
+        onClick={okunamadi ? tekrarOku : duzenle}
+        className="underline decoration-dotted"
+        style={{ color: 'var(--accent)' }}
+      >
+        {okunamadi ? 'tekrar oku' : duzenleMetni}
+      </button>
+    </div>
+  );
+}
+
 export default function RetirementTab({
   oneri = null
 }: { oneri?: { uygulama: string; not: string; no: number } | null } = {}) {
@@ -1052,16 +1105,20 @@ export default function RetirementTab({
     setOneriAcik({ uygulama: oneri.uygulama, not: oneri.not });
     setCreating(true);
   }
-  const [cfg, setCfg] = useState<{
-    defaultDays: number;
-    sccMailConfigured: boolean;
-    sccMailTo: string | null;
-    sccMailCc?: string | null;
-    sccKaynak?: SccKaynak;
-    sccGuncelleyen?: string | null;
-    sccGuncellendi?: string | null;
-    sccDbHatasi?: string | null;
-  } | null>(null);
+  // null: ayar okunmadi ya da okunamadi (cfgHata).
+  const [cfg, setCfg] = useState<RtAyar | null>(null);
+  const [cfgHata, setCfgHata] = useState('');
+  const ayarOku = useCallback(async () => {
+    try {
+      const c = await retirementApi.config();
+      if (c.ok) {
+        setCfg(c);
+      }
+      setCfgHata(c.ok ? '' : c.message || 'Sunucu ayarı veremedi.');
+    } catch (e: unknown) {
+      setCfgHata(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
   // SCC ADRESI EKRANDAN (2026-10-08, kullanici: "bunu application retirement sayfasinda girmek
   // istiyorum"). Eskiden yalniz Portal sunucusunun ortam degiskeniydi.
   const [sccAc, setSccAc] = useState(false);
@@ -1149,20 +1206,9 @@ export default function RetirementTab({
       setLoading(false);
     }
   }, []);
-  useAsyncEffect(
-    async (alive) => {
-      await load();
-      try {
-        const c = await retirementApi.config();
-        if (alive() && c.ok) {
-          setCfg(c);
-        }
-      } catch {
-        /* yapilandirma opsiyonel */
-      }
-    },
-    [load]
-  );
+  useAsyncEffect(async () => {
+    await Promise.all([load(), ayarOku()]);
+  }, [load, ayarOku]);
 
   return (
     <div className="space-y-3">
@@ -1172,46 +1218,9 @@ export default function RetirementTab({
           <b>tüm ortamlardaki ve iki sitedeki</b> sunucuları envanterden bulunur (sahibin yazmadığı
           Ankara dâhil), web sunucuları Denetim Web-App kuralıyla eşlenir. STOP adımı: auto-start
           kapat → durdur → paketi <code>.&lt;smart&gt;.old</code> yap. Silme, stop'tan sonra seçilen
-          tarihte (varsayılan {cfg?.defaultDays ?? 45} gün) ayrı adımdır.
+          tarihte{cfg ? ` (varsayılan ${cfg.defaultDays} gün)` : ''} ayrı adımdır.
         </p>
-        {/* SCC ADRESI: ne oldugu, NEREDEN geldigi ve duzenleme tek satirda. */}
-        {cfg && (
-          <div
-            className="text-[11px] flex items-center gap-1.5 flex-wrap"
-            style={{
-              color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)'
-            }}
-          >
-            <span>SCC bilgilendirme (PROD ilk STOP):</span>
-            {cfg.sccMailConfigured ? (
-              <b className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                {cfg.sccMailTo}
-                {cfg.sccMailCc ? ` · cc ${cfg.sccMailCc}` : ''}
-              </b>
-            ) : (
-              <b>tanımlı değil — prod STOP'ta mail gitmez</b>
-            )}
-            {cfg.sccKaynak === 'env' && <span>(Portal ortam değişkeninden)</span>}
-            {cfg.sccKaynak === 'ekran' && cfg.sccGuncelleyen && (
-              <span>
-                ({cfg.sccGuncelleyen}
-                {cfg.sccGuncellendi ? `, ${fmtDateTime(cfg.sccGuncellendi)}` : ''})
-              </span>
-            )}
-            {cfg.sccDbHatasi && (
-              <span style={{ color: 'var(--status-warning-text)' }}>
-                (ayar okunamadı: {cfg.sccDbHatasi})
-              </span>
-            )}
-            <button
-              onClick={sccAcik}
-              className="underline decoration-dotted"
-              style={{ color: 'var(--accent)' }}
-            >
-              {cfg.sccMailConfigured ? 'düzenle' : 'adres gir'}
-            </button>
-          </div>
-        )}
+        {cfg && <SccSatiri cfg={cfg} duzenle={sccAcik} tekrarOku={() => void ayarOku()} />}
         <div className="ml-auto flex items-center gap-2">
           <button onClick={load} className={SM_BTN} style={smBtn()}>
             <ArrowPathIcon className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
@@ -1275,6 +1284,15 @@ export default function RetirementTab({
           </p>
         </div>
       </Modal>
+      {cfgHata && (
+        <LoadError
+          compact
+          title="Retirement ayarları okunamadı (SCC adresi, varsayılan silme günü)"
+          message={cfgHata}
+          onRetry={() => void ayarOku()}
+          testId="rt-ayar-hatasi"
+        />
+      )}
       {err && (
         <div
           className="text-sm rounded-xl px-3 py-2 border"
@@ -1417,13 +1435,15 @@ export default function RetirementTab({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {/* Okunmakta olan ya da okunamayan (err) liste "kayıt yok" demez. */}
+            {!rows.length && !loading && !err && (
               <TableEmptyRow
                 colSpan={9}
                 title="Retirement kaydı yok."
                 description="Smart silme kaydı gelince 'Yeni retirement kaydı' ile açın."
               />
-            ) : gorunen.length === 0 ? (
+            )}
+            {rows.length > 0 && gorunen.length === 0 ? (
               <TableEmptyRow
                 colSpan={9}
                 title="Filtrelere uyan kayıt yok."
@@ -1546,11 +1566,14 @@ export function CreateModal({
   onCreated: (id: number) => void;
 }>) {
   const [q, setQ] = useState('');
-  const [apps, setApps] = useState<string[]>([]);
+  // Yazılan ada (`q`) gelen öneriler; öneriden seçmek zorunlu olduğu için okunamayan ya da boş
+  // liste de söylenir.
+  const [oneri, setOneri] = useState<{ q: string; apps: string[]; hata?: string } | null>(null);
   const [app, setApp] = useState('');
   const [disc, setDisc] = useState<RtDiscovery | null>(null);
   const [discLoading, setDiscLoading] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [trafikOnay, setTrafikOnay] = useState(false);
   const [f, setF] = useState({
     smartNo: '',
     ocoNo: '',
@@ -1563,32 +1586,46 @@ export function CreateModal({
   });
   const [busy, setBusy] = useState(false);
 
+  const aranan = q.trim();
   useEffect(() => {
-    if (q.trim().length < 2) {
+    if (app || aranan.length < 2) {
       return;
     }
-    const t = setTimeout(
-      () =>
-        retirementApi
-          .apps(q.trim())
-          .then((r) => r.ok && setApps(r.apps))
-          .catch(() => {}),
-      250
-    );
-    return () => clearTimeout(t);
-  }, [q]);
+    let canli = true;
+    const t = setTimeout(async () => {
+      let apps: string[] = [];
+      let hata: string | undefined;
+      try {
+        const r = await retirementApi.apps(aranan);
+        apps = r.apps || [];
+        hata = r.ok ? undefined : r.message || 'Sunucu hatası.';
+      } catch (e: unknown) {
+        hata = e instanceof Error ? e.message : String(e);
+      }
+      if (canli) {
+        setOneri({ q: aranan, apps, hata });
+      }
+    }, 250);
+    return () => {
+      canli = false;
+      clearTimeout(t);
+    };
+  }, [aranan, app]);
+  const oneriler = app || aranan.length < 2 ? [] : (oneri?.apps ?? []);
+  // Kesif surerken baska uygulama secilebilir ya da ad degistirilebilir: onceki uygulamanin
+  // hedefleri yeni adin altinda gorunmez, kayit acilamaz.
+  const sonKesif = useSonIstek();
   const pick = async (a: string) => {
     setApp(a);
     setQ(a);
-    setApps([]);
     setDisc(null);
+    setTrafikOnay(false); // "istek var, yine de devam" onayi yalniz sorulan uygulama icindir
     setDiscLoading(true);
     // JBOSS SURUMU KARISIKSA HICBIRI ON SECILI DEGIL (2026-10-13, kullanici: "yalniz JBoss 7'yi
     // retirement'a dahil etmek isterken JBoss 8'i de istemim disi surece soktu"). Ayni uygulama goc
     // doneminde iki surumde birden calisiyor; hangisinin retire edildigini kullanici ACIKCA secer.
-    try {
-      const d = await retirementApi.discover(a);
-      if (d.ok) {
+    await guncelOku(sonKesif(), retirementApi.discover(a), {
+      yaz: (d) => {
         setDisc(d);
         const surumler = new Set(d.targets.map((t) => t.gen ?? 0));
         // IN-PLACE (job_3438186): ayni sunucuda iki kurulum iki ayri hedef; anahtar kurulumu da icerir.
@@ -1597,14 +1634,10 @@ export function CreateModal({
             ? new Set()
             : new Set(d.targets.map((t) => `${t.host}|${t.appName}|${t.gen ?? ''}`))
         );
-      } else {
-        toast.error(d.message || 'Keşif başarısız.');
-      }
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setDiscLoading(false);
-    }
+      },
+      hata: (sebep) => toast.error(sebep),
+      bitti: () => setDiscLoading(false)
+    });
   };
   // Server Hub etiketinden gelen uygulama: form acilinca kesif kendiliginden baslar; hangi hedeflerin
   // secilecegi ve kaydin acilmasi yine kullanicinin karari.
@@ -1638,7 +1671,6 @@ export function CreateModal({
   const trafikOlculemedi = selected.flatMap((t) =>
     (t.web || []).filter((w) => !w.trafik || w.trafik.durum === 'olculemedi').map((w) => ({ t, w }))
   );
-  const [trafikOnay, setTrafikOnay] = useState(false);
   const webYokHedefler = (disc?.targets || []).filter((t) => !t.web.length);
   // IN-PLACE (2026-10-26): yalniz BILGI - kaydi acmayi engellemez (create() ve "Kaydı aç" inPlace'e bakmaz).
   const inPlaceSecili = selected.filter((t) => t.inPlace === true).length;
@@ -1761,13 +1793,11 @@ export function CreateModal({
               id="rt-cm-uygulama"
               value={q}
               onChange={(e) => {
-                const v = e.target.value;
-                setQ(v);
+                setQ(e.target.value);
                 setApp('');
+                sonKesif();
                 setDisc(null);
-                if (v.trim().length < 2) {
-                  setApps([]);
-                }
+                setDiscLoading(false);
               }}
               placeholder="CRM"
               className={INPUT}
@@ -1775,12 +1805,12 @@ export function CreateModal({
               // Pencere kullanici eylemiyle acilir: WAI-ARIA dialog deseni odagi ilk alana tasir (autoFocus degil; bkz. pencereKlavye).
               ref={acilincaOdakla}
             />
-            {apps.length > 0 && !app && (
+            {oneriler.length > 0 && (
               <ul
                 className="absolute z-10 mt-1 w-full max-h-48 overflow-auto rounded-lg border shadow-sm text-xs"
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
               >
-                {apps.map((a) => (
+                {oneriler.map((a) => (
                   <li key={a}>
                     <button
                       onClick={() => pick(a)}
@@ -1791,6 +1821,17 @@ export function CreateModal({
                   </li>
                 ))}
               </ul>
+            )}
+            {!app && oneri?.q === aranan && !oneriler.length && (
+              <p
+                role="status"
+                className="mt-1 text-[11px]"
+                style={{ color: 'var(--status-warning-text)' }}
+              >
+                {oneri.hata
+                  ? `Uygulama listesi okunamadı: ${oneri.hata}`
+                  : 'Bu adla uygulama bulunamadı.'}
+              </p>
             )}
           </div>
           <div>
@@ -2330,10 +2371,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   >({});
   const [trafikOnay, setTrafikOnay] = useState(false);
   const [olcumuBekleme, setOlcumuBekleme] = useState(false);
-  const askRef = useRef<{ ts: RtTarget[] } | null>(null);
-  useEffect(() => {
-    askRef.current = ask;
-  }, [ask]);
+  const askRef = useGuncelRef(ask);
 
   // KUYRUK GORUNUMU (2026-10-12): zamanlayicinin sonraki turu + suren islerin AWX durumu.
   const [kuyruk, setKuyruk] = useState<{ zamanlayici?: RtZamanlayici; isler?: RtIsler }>({});

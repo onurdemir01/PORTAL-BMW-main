@@ -69,7 +69,7 @@ function initLogX(app) {
     }
     try {
       const result = await audit.verifyChain();
-      res.json({ ok: true, ...result });
+      res.json({ ok: true, ...result, pendingSpool: audit.spoolDepth() });
     } catch (err) {
       res.status(503).json({ ok: false, error: err.message });
     }

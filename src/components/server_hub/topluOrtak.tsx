@@ -1,10 +1,11 @@
 // src/components/server_hub/topluOrtak.tsx — Toplu Auto-Start ve Toplu Restart sekmelerinin ORTAK parcalari
 // (2026-11-24). Iki sekme ayni iskeleti (aday bolumu, secim tablosu, dislananlar, is basligi, yoklama) iki kopya
 // olarak tasiyordu (Sonar CPD ~350 satir). Sunucu tarafinin ortak cekirdegi: server/server-hub/toplu-cekirdek.cjs.
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { useGuncelRef } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 
 type SecimGuncelle = (f: (s: Set<string>) => Set<string>) => void;
@@ -298,6 +299,15 @@ export function TopluIsBasligi({
       </div>
     </div>
   );
+}
+
+/**
+ * "Bu is hala izleniyor mu?" Eski isin gec gelen durumu yeni isi ekrandan siler ve yoklamayi durdururdu.
+ * Istek sirasina degil isin kimligine bakar: yanit yoklama araligindan uzun surse de yazilir.
+ */
+export function useIzlenenMi(izlenen: number | null): (id: number) => boolean {
+  const son = useGuncelRef(izlenen);
+  return useCallback((id: number) => son.current === id, [son]);
 }
 
 /**

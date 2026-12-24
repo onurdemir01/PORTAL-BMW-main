@@ -68,9 +68,10 @@
 //      "Araçlar" dugmesi Araçlar gorunumune gecer, on kontrol dugmesi KAPALI; hazirsa formun altinda set bilgisi.
 // YT45 OnKontrolPaneli "Araç kopyası (sha256)" satiri: gecti (ilk 12 hane) / kaldi (hata) / dogrulandi + hata kaldi /
 //      olculemedi; aracId null (eski satir) satir YOK; glibc bilgi satirinda; KosuAyrinti ust bilgide arac seti.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, within, createEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
+import { act, screen, fireEvent, waitFor, within, createEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import type { NlKosuAyrinti } from '@/api/nginxLoadtestApi';
 
 const KOSU_LISTE = {
@@ -612,6 +613,67 @@ describe('Yük Testi — yeni koşu akışı', () => {
     fireEvent.change(screen.getByLabelText('Tekrar'), { target: { value: '3' } });
     expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeDisabled();
     expect(screen.getByText(/Form ön kontrolden sonra değişti/)).toBeTruthy();
+  });
+
+  it.each([
+    ['yenisi okunmadan', true],
+    ['yenisi okunduktan sonra', false]
+  ])('YT6b önceki ön kontrolün %s gelen kaydı onun sonucu sayılmaz', async (_an, once) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const ilerlet = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    const kayit = (id: number) => ({
+      ok: true,
+      kosu: ayrinti({
+        id,
+        islem: 'on_kontrol',
+        durum: 'DONE',
+        finishedAt: new Date().toISOString(),
+        onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, yollar_200: 264 })
+      }),
+      adimlar: []
+    });
+    const [gec, yeni] = [ertelenen(), ertelenen()];
+    api.kosu
+      .mockReturnValueOnce(gec.soz)
+      .mockImplementation(async (id: number) => (id === 17 ? yeni.soz : kayit(id)));
+    for (const kosuId of [16, 17]) {
+      api.onKontrol.mockResolvedValueOnce({ ok: true, kosuId, jobId: 900, awxServerId: 1 });
+    }
+    const canli = { ok: true, status: 'running', finished: false, output: '', result: null };
+    api.durum
+      .mockResolvedValueOnce(canli)
+      .mockResolvedValue({ ...canli, status: 'successful', finished: true, kosuDurum: 'DONE' });
+    const baslat = () => screen.getByRole('button', { name: /Koşuyu başlat/ });
+    await yeniKosuAc();
+    fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
+    fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: KOSU_LISTE.hedefIp } });
+    await ilerlet(1000);
+    fireEvent.click(okDugmesi());
+    await ilerlet(100);
+    // İlk okuma yoldayken iş biter; kayıt ikinci okumayla gelir.
+    await ilerlet(5000);
+    expect(api.kosu.mock.calls).toEqual([[16], [16]]);
+    expect(baslat()).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Tekrar'), { target: { value: '3' } });
+    fireEvent.click(okDugmesi());
+    await ilerlet(100);
+    expect(api.kosu).toHaveBeenLastCalledWith(17);
+    if (once) {
+      await act(async () => gec.coz(kayit(16)));
+      expect(baslat()).toBeDisabled();
+      await act(async () => yeni.coz(kayit(17)));
+    } else {
+      await act(async () => yeni.coz(kayit(17)));
+      expect(baslat()).toBeEnabled();
+      await act(async () => gec.coz(kayit(16)));
+    }
+    expect(baslat()).toBeEnabled();
   });
 
   it('YT13 (D7) adlandırılmış server_name’i olmayan taranmış hedef: Host başlığı açık, yazılan ad notla, ön kontrol açık; döküm yoksa “elle yazın”', async () => {

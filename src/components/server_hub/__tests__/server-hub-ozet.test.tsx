@@ -11,6 +11,8 @@
 //   SO6 Acilis Hazirligi: ozet cumleleri, kovalar, sebepler (aciklama / kod etiketi / ham kod), red ve istisna
 //   SO7 (2026-12-16) Retirement ayrimi: Kapsama'da erisilemeyenlerin kaci Retirement'ta (+ onlar haric kapsama),
 //       taramadan dusen bandinda Retirement sayisi ve kayit no'lari; Retirement okunamadi -> "ayrilamadi" (0 denmez)
+//   SO8 tazeleme duserse liste kalir ve bunu yazar; yarisan iki okumadan yalniz sonuncusu yazar
+//   SO9 okunamayan istege bagli tablo iki sekmede de adiyla yazilir; envanter okunamadiysa Kapsama (0 sunucu) cizilmez
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -39,6 +41,7 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
   serverHubApi: m
 }));
 
+import { ertelenen } from '@/test/ertelenen';
 import ServerHubPage, { retirementAyrimMetni } from '@/components/server_hub/ServerHubPage';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';
 
@@ -792,7 +795,70 @@ describe('Açılış Hazırlığı', () => {
     expect(screen.queryByText(/sunucu soruldu/)).toBeNull();
     m.rebootReadiness.mockRejectedValueOnce(new Error('ağ yok'));
     fireEvent.click(dugme);
-    await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ağ yok'));
+    await waitFor(() => expect(dugme).toHaveTextContent('Açılır mı?'));
+    // Dusen istek de onceki raporu birakmaz: rapor kutudaki sunucularin sanilirdi.
+    m.rebootReadiness.mockResolvedValueOnce({
+      ok: true,
+      summary: { requested: 1, scanned: 1, notScanned: 0, ok: 1, risk: 0, blocked: 0, unknown: 0 },
+      rows: [],
+      topReasons: []
+    });
+    fireEvent.click(dugme);
+    await screen.findByText(/sunucu soruldu/);
+    m.rebootReadiness.mockRejectedValueOnce(new Error('ikinci kez ağ yok'));
+    fireEvent.click(dugme);
+    await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ikinci kez ağ yok'));
+    expect(screen.queryByText(/sunucu soruldu/)).toBeNull();
     expect(dugme).toHaveTextContent('Açılır mı?');
+  });
+
+  it('SO9 okunamayan kaynak adıyla yazılır; envanter okunamadıysa Kapsama çizilmez', async () => {
+    const bant = () => document.querySelector('[data-sekme]:not([hidden]) [role="alert"]');
+    m.overview.mockResolvedValue(yanit({ okunamayanKaynak: ['dbo.Inventory'] }));
+    m.findings.mockResolvedValue({
+      ok: true,
+      findings: [],
+      okunamayanKaynak: ['dbo.MWAppsInventory']
+    });
+    const { unmount } = render(<ServerHubPage />);
+    await waitFor(() => expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.Inventory.'));
+    expect(screen.queryByText(/Kapsama — envanterde ne var/)).toBeNull();
+    fireEvent.click(sekme('Bulgular'));
+    await waitFor(() =>
+      expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.MWAppsInventory.')
+    );
+    unmount();
+    shOnbellek._sifirlaForTest();
+    // Kapsama yalnız envantere dayanır: başka kaynak okunamadıysa durur.
+    m.overview.mockResolvedValue(yanit({ okunamayanKaynak: ['dbo.Server_Hub_Sshd'] }));
+    render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.Server_Hub_Sshd.');
+  });
+
+  it('SO8 tazeleme düşerse liste kalır ve bunu yazar; geç gelen eski yanıt yenisini ezmez', async () => {
+    render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    const [eski, yeni] = [ertelenen(), ertelenen()];
+    m.overview
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockReturnValueOnce(eski.soz)
+      .mockReturnValueOnce(yeni.soz);
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    const kutu = await screen.findByTestId('sunucular-hatasi');
+    expect(metin(kutu)).toContain('Sunucular tazelenemedi; liste önceki okumadan');
+    expect(metin(kutu)).toContain('ağ yok');
+    expect(screen.getByText(/Kapsama — envanterde ne var/)).toBeTruthy();
+    // İki okuma yarışır: yalnız sonuncusu yazar.
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    await waitFor(() => expect(m.overview).toHaveBeenCalledTimes(4));
+    const tarih = (gun: string) => screen.queryByText(new RegExp(`${gun}[./]11[./]2026`));
+    await act(async () => yeni.coz(yanit({ latestScan: '2026-11-28' })));
+    expect(tarih('28')).toBeTruthy();
+    expect(screen.queryByTestId('sunucular-hatasi')).toBeNull();
+    await act(async () => eski.coz(yanit({ latestScan: '2026-11-27' })));
+    expect(tarih('28')).toBeTruthy();
+    expect(tarih('27')).toBeNull();
   });
 });

@@ -334,6 +334,22 @@ test('namespace: HICBIRI patlamazsa dizi BOS — "eksik olabilir" uyarisi bosuna
   });
 });
 
+// Ekran `scanUnknown` gorurse kendiliginden tarama acmaz: kayit okunamadigi surece tarama sonrasi
+// da ayni belirsizlik surer ve her giris yeni bir AWX isi acardi.
+test('tarama kaydi: bir cluster in kaydi ya da onbellegin kendisi okunamadiysa `scanUnknown`', async () => {
+  const bayrak = async () => (await catalog.getApps({ ...ARGS, namespace: 'ns1' })).scanUnknown;
+  const kayit = (scanUnknown) => ({ items: [], cached: false, fetchedAt: null, scanUnknown });
+  await withSources({ cached: { apps: { c1: kayit(false), c2: kayit(false) } } }, async () =>
+    assert.equal(await bayrak(), false)
+  );
+  await withSources({ cached: { apps: { c1: kayit(false), c2: kayit(true) } } }, async () =>
+    assert.equal(await bayrak(), true)
+  );
+  await withThrowing({ cacheThrows: true }, async () => assert.equal(await bayrak(), true));
+  // Envanterin okunamamasi tarama kaydini bilinmez yapmaz.
+  await withThrowing({ invThrows: true }, async () => assert.equal(await bayrak(), false));
+});
+
 test('uygulama listesi de ayni sozlesmeyi tasir', async () => {
   await withThrowing({ invThrows: true }, async () => {
     const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });

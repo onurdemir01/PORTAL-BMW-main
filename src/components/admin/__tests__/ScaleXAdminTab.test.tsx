@@ -4,8 +4,9 @@
 // taranmadi / bayat), OCO tanisi (yapilandirilmamis / okunamadi / simulasyon, ic nesneler), kesif suresi ozeti
 // ve RBAC bulgulari (talep metni, dusurme). Is gecmisi paneli KapiKurali testinde.
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen, type Ertelenen } from '@/test/ertelenen';
 
 const sx = vi.hoisted(() => ({
   rbacFindings: vi.fn(),
@@ -110,12 +111,45 @@ describe('ScaleXAdminTab', () => {
     expect(await screen.findAllByText('Tanımsız')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'SMART / OCO ayarlarını düzenle' })).toBeNull();
     expect(screen.getByText(/satırına AWX Template ID girin/)).toBeTruthy();
-    pr.list.mockResolvedValueOnce({ ok: false, message: 'Kayitlar okunamadi' });
+    const tazeleme = ertelenen<unknown>();
+    pr.list.mockReturnValueOnce(tazeleme.soz);
     fireEvent.click(within(bolum('AWX bağlantısı')).getByRole('button', { name: /Yenile/ }));
+    await waitFor(() => expect(pr.list).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText('Tanımsız')).toHaveLength(2);
+    expect(within(bolum('AWX bağlantısı')).queryByText('Yükleniyor…')).toBeNull();
+    await act(async () => tazeleme.coz({ ok: false, message: 'Kayitlar okunamadi' }));
     expect(await screen.findByText('Kayitlar okunamadi')).toBeTruthy();
+    // Kayitlar daha once OKUNDU: bilgi kalir, eski oldugu yazilir.
+    expect(screen.getByText('AWX bağlantısı tazelenemedi; bilgi önceki okumadan')).toBeTruthy();
+    expect(screen.getAllByText('Tanımsız')).toHaveLength(2);
     pr.list.mockRejectedValueOnce(new Error('ag koptu'));
     fireEvent.click(screen.getAllByRole('button', { name: /Yenile/ })[0]);
     expect(await screen.findByText('ag koptu')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('DB: #41')).toBeTruthy();
+    expect(screen.queryByTestId('scalex-awx-hatasi')).toBeNull();
+    expect(screen.queryByText('Tanımsız')).toBeNull();
+  });
+
+  it('kayitlar okunmadan "Tanimsiz" ve "Template ID girin" denmez; diger bolumler beklemez', async () => {
+    const yolda = ertelenen<unknown>();
+    pr.list.mockReturnValueOnce(yolda.soz);
+    render(<ScaleXAdminTab />);
+    await waitFor(() => expect(pr.list).toHaveBeenCalled());
+    const hukumYok = () => {
+      expect(screen.queryByText('Tanımsız')).toBeNull();
+      expect(screen.queryByText(/AWX sunucusu:/)).toBeNull();
+      expect(screen.queryByText(/satırına AWX Template ID girin/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'SMART / OCO ayarlarını düzenle' })).toBeNull();
+    };
+    hukumYok();
+    expect(within(bolum('AWX bağlantısı')).getByText('Yükleniyor…')).toBeTruthy();
+    expect(screen.getByText('kapi durumu 0')).toBeTruthy();
+    await waitFor(() => expect(sx.clusterCaps).toHaveBeenCalled());
+    await act(async () => yolda.dusur(new Error('ag koptu')));
+    expect(await screen.findByText('AWX bağlantısı okunamadı')).toBeTruthy();
+    expect(screen.getByText('ag koptu')).toBeTruthy();
+    hukumYok();
   });
 
   it('cluster yetenekleri: satir durumlari, kapsam suzgeci, tarama', async () => {
@@ -177,6 +211,15 @@ describe('ScaleXAdminTab', () => {
     await waitFor(() =>
       expect(sx.clusterCaps).toHaveBeenLastCalledWith({ env: 'prod', tenant: 'kart' })
     );
+    // Okunamayan kapsamin altinda onceki kapsamin satirlari kalmaz; "yok" da denmez.
+    sx.clusterCaps.mockResolvedValueOnce({ ok: false, message: 'Envanter kilitli' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'bu kapsamı listele' }));
+    expect(await within(panel).findByText('Envanter kilitli')).toBeTruthy();
+    expect(within(panel).queryByText('KafkaConnect, Redis')).toBeNull();
+    expect(within(panel).queryByText(/taranmış cluster yok/)).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await within(panel).findByText('KafkaConnect, Redis')).toBeTruthy();
+    expect(within(panel).queryByText('Envanter kilitli')).toBeNull();
 
     sx.discover.mockResolvedValueOnce({ ok: false, message: 'AWX kayit yok' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Tara (2 cluster)' }));
@@ -194,14 +237,52 @@ describe('ScaleXAdminTab', () => {
     sx.discover.mockRejectedValueOnce(new Error('x'));
   });
 
+  it('cluster yetenekleri: onceki kapsamin gec gelen listesi ve hatasi yazilmaz', async () => {
+    const yetenek = (clusterName: string) => ({
+      env: 'prod',
+      tenant: 'kart',
+      clusterName,
+      resourcesReadable: true,
+      kinds: [],
+      rbac: {},
+      stale: false,
+      fetchedAt: '2026-11-20T10:00:00Z',
+      scannedBy: 'adm1',
+      awxJobId: 1,
+      expiresAt: '2026-11-27T10:00:00Z'
+    });
+    render(<ScaleXAdminTab />);
+    const panel = await waitFor(() => bolum('Cluster yetenekleri'));
+    await within(panel).findByText(/Bu kapsamda taranmış cluster yok/);
+    const yenile = within(panel).getByRole('button', { name: /Yenile/ });
+    for (const bitir of [
+      (e: Ertelenen<unknown>) => e.coz({ ok: true, ttlDays: 7, items: [yetenek('ocp-eski')] }),
+      (e: Ertelenen<unknown>) => e.dusur(new Error('eski istek düştü'))
+    ]) {
+      const eski = ertelenen();
+      sx.clusterCaps.mockReturnValueOnce(eski.soz);
+      fireEvent.click(yenile);
+      sx.clusterCaps.mockResolvedValueOnce({ ok: true, ttlDays: 7, items: [yetenek('ocp-yeni')] });
+      fireEvent.click(yenile);
+      expect(await within(panel).findByText('ocp-yeni')).toBeTruthy();
+      await act(async () => bitir(eski));
+      expect(within(panel).queryByText(/ocp-eski|eski istek düştü/)).toBeNull();
+      expect(within(panel).getByText('ocp-yeni')).toBeTruthy();
+    }
+  });
+
   it('cluster yetenekleri bos ya da okunamaz', async () => {
     sx.clusterCaps.mockResolvedValueOnce({ ok: false, message: 'Envanter yok' });
     sx.clusters.mockRejectedValueOnce(new Error('agac yok'));
     render(<ScaleXAdminTab />);
     expect(await screen.findByText('Envanter yok')).toBeTruthy();
-    sx.clusterCaps.mockResolvedValueOnce({ ok: true, items: [] });
+    const yolda = ertelenen();
+    sx.clusterCaps.mockReturnValueOnce(yolda.soz);
     fireEvent.click(within(bolum('Cluster yetenekleri')).getByRole('button', { name: /Yenile/ }));
-    expect(await screen.findByText(/Bu kapsamda taranmış cluster yok/)).toBeTruthy();
+    expect(screen.getByText('Envanter okunuyor…')).toBeTruthy();
+    await act(async () => yolda.coz({ ok: true, items: [] }));
+    expect(screen.getByText(/Bu kapsamda taranmış cluster yok/)).toBeTruthy();
+    expect(screen.queryByText('Envanter yok')).toBeNull();
   });
 
   it('OCO tanisi: yapilandirilmamis, okunamadi, hata ve simulasyon', async () => {
@@ -234,8 +315,10 @@ describe('ScaleXAdminTab', () => {
     expect(await within(panel).findByText('ag koptu')).toBeTruthy();
 
     fireEvent.change(within(panel).getByDisplayValue('prod'), { target: { value: 'test' } });
+    // Sonuç kutudaki yeni numaranın değil, sorgulanan numaranındır: başlık onu yazar.
     sx.ocoDiagnose.mockResolvedValueOnce({
       ok: true,
+      number: '22502813',
       scope: { env: 'test', action: 'stop' },
       simulation: { outcome: 'ALLOW', message: 'Pencere icinde' },
       window: { windowStartText: '01.12 22:00', windowEndText: '01.12 22:00', equal: true },
@@ -260,7 +343,9 @@ describe('ScaleXAdminTab', () => {
       fieldsTruncated: true
     });
     fireEvent.click(sorgula);
-    expect(await within(panel).findByText('Kapı simülasyonu (test · stop · apply)')).toBeTruthy();
+    expect(
+      await within(panel).findByText('Kapı simülasyonu (OCO 22502813 · test · stop · apply)')
+    ).toBeTruthy();
     expect(within(panel).getByText('ALLOW')).toBeTruthy();
     expect(within(panel).getByText(/başlangıç = bitiş verilmiş/)).toBeTruthy();
     expect(within(panel).getByText(/kaynak: PlannedInterruption/)).toBeTruthy();
@@ -355,12 +440,24 @@ describe('ScaleXAdminTab', () => {
     expect(metin).not.toContain('Mongo');
     expect(await screen.findByRole('button', { name: 'Kopyalandı' })).toBeTruthy();
 
-    sx.clearRbacFinding.mockRejectedValueOnce(new Error('silinemedi'));
+    // Temizlenemeyen kayit listede kalir ve sebebi yazilir (dusen istek ve reddeden sunucu).
+    const dusur = () => fireEvent.click(screen.getAllByTitle('Çözüldü — listeden düşür')[0]);
+    const okumalar = sx.rbacFindings.mock.calls.length;
+    sx.clearRbacFinding
+      .mockRejectedValueOnce(new Error('silinemedi'))
+      .mockResolvedValueOnce({ ok: false, message: 'Yetkiniz yok.' })
+      .mockResolvedValueOnce({ ok: true });
+    dusur();
+    expect(await screen.findByText('Kayıt temizlenemedi: silinemedi')).toBeTruthy();
+    dusur();
+    expect(await screen.findByText('Kayıt temizlenemedi: Yetkiniz yok.')).toBeTruthy();
+    expect(sx.rbacFindings).toHaveBeenCalledTimes(okumalar);
     sx.rbacFindings.mockResolvedValueOnce({ ok: true, findings: [] });
-    fireEvent.click(screen.getAllByTitle('Çözüldü — listeden düşür')[0]);
+    dusur();
     expect(
       await screen.findByText(/Kayıt yok — keşiflerde okunamayan bir tip görülmedi/)
     ).toBeTruthy();
+    expect(screen.queryByText(/temizlenemedi/)).toBeNull();
     expect(sx.clearRbacFinding).toHaveBeenCalledWith(1);
     sx.rbacFindings.mockResolvedValueOnce({ ok: false, message: 'Bulgu tablosu yok' });
     fireEvent.click(screen.getByRole('button', { name: 'RBAC bulgularını yenile' }));

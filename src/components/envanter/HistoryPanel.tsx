@@ -12,6 +12,7 @@
 // özellik mi bozuk" ikilemine düşmesin.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ClockIcon,
   ArrowsRightLeftIcon,
@@ -87,41 +88,32 @@ export default function HistoryPanel({
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
 
+  const sonIstek = useSonIstek();
   const loadAt = useCallback(async () => {
     setLoading(true);
     setErr('');
-    try {
-      const r = await inventoryApi.historyAt(table, atDate);
-      if (r.ok) {
-        setRows(r.rows);
-      } else {
+    await guncelOku(sonIstek(), inventoryApi.historyAt(table, atDate), {
+      yaz: (r) => setRows(r.rows),
+      hata: (sebep) => {
         setRows([]);
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [table, atDate]);
+        setErr(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
+  }, [table, atDate, sonIstek]);
 
   const loadDiff = useCallback(async () => {
     setLoading(true);
     setErr('');
-    try {
-      const r = await inventoryApi.historyDiff(table, fromDate, toDate);
-      if (r.ok) {
-        setDiff(r);
-      } else {
+    await guncelOku(sonIstek(), inventoryApi.historyDiff(table, fromDate, toDate), {
+      yaz: setDiff,
+      hata: (sebep) => {
         setDiff(null);
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [table, fromDate, toDate]);
+        setErr(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
+  }, [table, fromDate, toDate, sonIstek]);
 
   useAsyncEffect(
     async (alive) => {
@@ -257,7 +249,7 @@ export default function HistoryPanel({
             </div>
           )}
 
-          {mode === 'at' && shownRows.length > 0 && (
+          {!loading && mode === 'at' && shownRows.length > 0 && (
             <button
               onClick={() =>
                 csvDownload(

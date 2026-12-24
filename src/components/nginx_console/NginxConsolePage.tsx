@@ -8,7 +8,7 @@
 // Portal sunuculara YALNIZ Ansible ile ulasir: okuma = nginx_console_fetch.yml dokumu
 // (/sw'den okunur), yazma = nginx_console_push.yml (www, kilit, yedek, nginx -t, geri alma,
 // reload). Tum filo dokumu 30-40 dk surdugu icin "Yenile" yalniz secili sunuculari gonderir.
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -32,6 +32,7 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useAuth } from '@/contexts/AuthContext';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
+import { useGuncelRef } from '@/hooks/useSonIstek';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -242,7 +243,8 @@ export default function NginxConsolePage() {
     setSearchParams((p) => konfigAdresi(p, t, yer), { replace: true });
   const sunucuAc = (host: string) => go('config', { host });
   const [showHelp, setShowHelp] = useState(false);
-  const [hosts, setHosts] = useState<NcHost[]>([]);
+  // null: liste henüz okunmadı; o ana dek "0 sunucu" ya da "sunucu yok" yazılmaz.
+  const [hosts, setHosts] = useState<NcHost[] | null>(null);
   const [hostsLoading, setHostsLoading] = useState(false);
   // OKUNAMADI != YOK (2026-11-07): liste okunamazsa Dashboard "0 sunucu", Instances "Envanterde nginx
   // sunucusu yok" diyordu; yanitta `hosts` yoksa da sayfa cokuyordu. Hata ayri gosterilir.
@@ -336,7 +338,7 @@ export default function NginxConsolePage() {
   };
   // Dashboard ve Instances her geciste taze liste ister; oteki dokum sekmeleri yalniz "son tarama" tarihi icin, bir kez.
   const listeGerek =
-    tab === 'dashboard' || tab === 'instances' || (sekmeKaynagi === 'console' && !hosts.length);
+    tab === 'dashboard' || tab === 'instances' || (sekmeKaynagi === 'console' && !hosts?.length);
   useAsyncEffect(async () => {
     if (listeGerek) {
       await loadHosts();
@@ -344,7 +346,7 @@ export default function NginxConsolePage() {
   }, [tab, loadHosts]);
   // Dokum tabanli sekmelerde "son tarama" = en yeni dokum/gorulme ani.
   const lastDump = useMemo(() => {
-    const times = hosts.map((h) => h.seenAt || h.dumpedAt).filter(Boolean) as string[];
+    const times = (hosts ?? []).map((h) => h.seenAt || h.dumpedAt).filter(Boolean) as string[];
     if (!times.length) {
       return null;
     }
@@ -435,43 +437,42 @@ export default function NginxConsolePage() {
       {visibleIds.includes(tab) && sekmeKaynagi && (
         <SourceNote
           source={sekmeKaynagi}
-          scanDate={sekmeKaynagi === 'console' && hosts.length && !hostsErr ? lastDump : undefined}
+          scanDate={sekmeKaynagi === 'console' && hosts?.length && !hostsErr ? lastDump : undefined}
         />
       )}
       {visibleIds.includes(tab) && <VeriKaynagi isler={nginxVeriIsleri(tab)} />}
       {visibleIds.includes(tab) && <EskiSunucuNotu kaynaklar={ESKI_KAYNAK[tab]} />}
-      {(tab === 'dashboard' || tab === 'instances') && hostsErr ? (
-        <LoadError
-          compact
-          title="Nginx sunucu listesi okunamadı"
-          message={hostsErr}
+      {(tab === 'dashboard' || tab === 'instances') && (
+        <ListeOkununca
+          hosts={hosts}
+          hata={hostsErr}
           onRetry={loadHosts}
           retrying={hostsLoading}
-          testId="nc-hosts-hata"
+          ciz={(liste) => (
+            <>
+              {tab === 'dashboard' && canSee('tab:nginx:dashboard') && (
+                <DashboardTab
+                  hosts={liste}
+                  onGo={(t, h) => go(t, h ? { host: h } : undefined)}
+                  acik={(t) => visibleIds.includes(t)}
+                />
+              )}
+              {tab === 'instances' && canSee('tab:nginx:instances') && (
+                <InstancesTab
+                  hosts={liste}
+                  loading={hostsLoading}
+                  onRefreshHosts={isAdmin ? refreshHosts : undefined}
+                  onOpen={sunucuAc}
+                  onReload={loadHosts}
+                />
+              )}
+              {/* Eski sunucu temizligi (2026-11-12): yalniz Admin; sunucu da requireAdmin ile kapali. */}
+              {tab === 'instances' && isAdmin && canSee('tab:nginx:instances') && (
+                <EskiSunucuTemizligi />
+              )}
+            </>
+          )}
         />
-      ) : (
-        <>
-          {tab === 'dashboard' && canSee('tab:nginx:dashboard') && (
-            <DashboardTab
-              hosts={hosts}
-              onGo={(t, h) => go(t, h ? { host: h } : undefined)}
-              acik={(t) => visibleIds.includes(t)}
-            />
-          )}
-          {tab === 'instances' && canSee('tab:nginx:instances') && (
-            <InstancesTab
-              hosts={hosts}
-              loading={hostsLoading}
-              onRefreshHosts={isAdmin ? refreshHosts : undefined}
-              onOpen={sunucuAc}
-              onReload={loadHosts}
-            />
-          )}
-          {/* Eski sunucu temizligi (2026-11-12): yalniz Admin; sunucu da requireAdmin ile kapali. */}
-          {tab === 'instances' && isAdmin && canSee('tab:nginx:instances') && (
-            <EskiSunucuTemizligi />
-          )}
-        </>
       )}
       {tab === 'config' && canSee('tab:nginx:config') && <ConfigTab isAdmin={isAdmin} />}
       {tab === 'changes' && canSee('tab:nginx:changes') && <ChangesTab />}
@@ -507,7 +508,38 @@ export default function NginxConsolePage() {
   );
 }
 
+/** Dashboard ve Instances aynı listeden çizilir: okunamadıysa sebep, okunuyorsa bekleme görünür. */
+function ListeOkununca({
+  hosts,
+  hata,
+  onRetry,
+  retrying,
+  ciz
+}: Readonly<{
+  hosts: NcHost[] | null;
+  hata: string | null;
+  onRetry: () => void;
+  retrying: boolean;
+  ciz: (hosts: NcHost[]) => React.ReactNode;
+}>) {
+  if (hata) {
+    return (
+      <LoadError
+        compact
+        title="Nginx sunucu listesi okunamadı"
+        message={hata}
+        onRetry={onRetry}
+        retrying={retrying}
+        testId="nc-hosts-hata"
+      />
+    );
+  }
+  return hosts ? <>{ciz(hosts)}</> : <LoadingLogo compact />;
+}
+
 // ── Konfigurasyon ─────────────────────────────────────────────────────────────────────
+/** Okunmamış listenin yerine geçen sabit dizi (her çizimde yeni dizi hesapları tekrarlatırdı). */
+const LISTE_YOK: NcHost[] = [];
 function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const { addJob } = useJobTracker();
   // SECIM ADRESTE: konfigurasyon > sunucu > namespace > uygulama (konfigAdresi). Baska sekmeden "ac" da, paylasilan
@@ -518,8 +550,11 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const app = adres.get('app');
   const yerSec = (yer: KonfigYeri) =>
     setAdres((p) => konfigAdresi(p, 'config', yer), { replace: true });
-  const [hosts, setHosts] = useState<NcHost[]>([]);
+  // null: liste henüz okunmadı.
+  const [liste, setListe] = useState<NcHost[] | null>(null);
+  const hosts = liste ?? LISTE_YOK;
   const [hostsErr, setHostsErr] = useState('');
+  const [eksikNotu, setEksikNotu] = useState('');
   const [q, setQ] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [openSvc, setOpenSvc] = useState<Set<string>>(new Set());
@@ -553,11 +588,12 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   } | null>(null);
 
   const loadHosts = useCallback(async () => {
+    setHostsErr('');
     try {
       const r = await nginxConsoleApi.hosts();
       if (r.ok) {
-        setHosts(r.hosts);
-        setHostsErr(
+        setListe(r.hosts);
+        setEksikNotu(
           r.inventoryError
             ? `Envanter okunamadı (${r.inventoryError}); yalnız dokumu olan sunucular listelendi.`
             : ''
@@ -575,34 +611,33 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
 
   // GEC GELEN YANIT: sunucu, dosya ya da secim bu arada degistiyse eskisinin yaniti ekrana yazilmaz.
   const acikYol = mode === 'create' ? newPath.trim() : file?.path || '';
-  const curRef = useRef(cur);
-  const acikYolRef = useRef(acikYol);
-  useEffect(() => {
-    curRef.current = cur;
-    acikYolRef.current = acikYol;
-  }, [cur, acikYol]);
+  const curRef = useGuncelRef(cur);
+  const acikYolRef = useGuncelRef(acikYol);
   const dosyaIstegi = useRef(0);
   const acilanUygulama = useRef('');
-  const loadTree = useCallback(async (h: string) => {
-    if (curRef.current !== h) {
-      return;
-    }
-    setTreeLoading(true);
-    setTreeErr(null);
-    let t: NcTree | null = null;
-    let hata: string | null = null;
-    try {
-      t = await nginxConsoleApi.tree(h);
-      hata = t.ok ? null : t.message || 'Konfigürasyon ağacı alınamadı.';
-    } catch (e) {
-      hata = e instanceof Error ? e.message : String(e);
-    }
-    if (curRef.current === h) {
-      setTree(t);
-      setTreeErr(hata);
-      setTreeLoading(false);
-    }
-  }, []);
+  const loadTree = useCallback(
+    async (h: string) => {
+      if (curRef.current !== h) {
+        return;
+      }
+      setTreeLoading(true);
+      setTreeErr(null);
+      let t: NcTree | null = null;
+      let hata: string | null = null;
+      try {
+        t = await nginxConsoleApi.tree(h);
+        hata = t.ok ? null : t.message || 'Konfigürasyon ağacı alınamadı.';
+      } catch (e) {
+        hata = e instanceof Error ? e.message : String(e);
+      }
+      if (curRef.current === h) {
+        setTree(t);
+        setTreeErr(hata);
+        setTreeLoading(false);
+      }
+    },
+    [curRef]
+  );
   useAsyncEffect(async () => {
     if (!cur) {
       return;
@@ -727,9 +762,15 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
         onOk: () => refresh([], true, true),
         body: (
           <>
-            Tüm nginx sunucuları envanterden keşfedilip dokumu alınacak (<b>{hosts.length}</b>{' '}
-            sunucu). Sunucu başına birkaç saniye; filo geneli AWX forks ayarına göre dakikalar
-            sürebilir. İş penceresinden izlenebilir.
+            Tüm nginx sunucuları envanterden keşfedilip dokumu alınacak
+            {liste && (
+              <>
+                {' '}
+                (<b>{liste.length}</b> sunucu)
+              </>
+            )}
+            . Sunucu başına birkaç saniye; filo geneli AWX forks ayarına göre dakikalar sürebilir.
+            İş penceresinden izlenebilir.
           </>
         )
       });
@@ -910,7 +951,7 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
           <span className="flex items-center gap-2">
             Sunucular{' '}
             <span className="text-[10px] font-normal" style={{ color: 'var(--text-muted)' }}>
-              {hosts.length}
+              {liste?.length}
             </span>
           </span>
         }
@@ -965,7 +1006,17 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
               )}
             </div>
           )}
-          {hostsErr && <div className="text-[11px] text-amber-700">{hostsErr}</div>}
+          {eksikNotu && <div className="text-[11px] text-amber-700">{eksikNotu}</div>}
+          {hostsErr && (
+            <LoadError
+              compact
+              title="Sunucu listesi okunamadı"
+              message={hostsErr}
+              onRetry={loadHosts}
+              testId="nc-konfig-sunucu-hatasi"
+            />
+          )}
+          {!liste && !hostsErr && <LoadingLogo compact />}
           <div className="max-h-[70vh] overflow-y-auto space-y-1">
             {groups.map(([svc, list]) => {
               const open = openSvc.has(svc) || !!q;
@@ -1077,9 +1128,9 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                 </div>
               );
             })}
-            {groups.length === 0 && (
+            {liste && groups.length === 0 && (
               <div className="text-xs p-2" style={{ color: 'var(--text-muted)' }}>
-                Sunucu yok.
+                {liste.length ? 'Aramaya uyan sunucu yok.' : 'Sunucu yok.'}
               </div>
             )}
           </div>
@@ -2464,12 +2515,13 @@ function CertsTab() {
           ))}
         </div>
         <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          {rows.length} sertifika
+          {data && `${rows.length} sertifika`}
         </span>
         <div className="ml-auto flex gap-2">
           <button
             onClick={csv}
-            className="px-2.5 py-1.5 text-xs border rounded-lg"
+            disabled={!rows.length}
+            className="px-2.5 py-1.5 text-xs border rounded-lg disabled:opacity-40"
             style={{ borderColor: 'var(--border)' }}
           >
             CSV

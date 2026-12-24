@@ -350,12 +350,13 @@ export interface RtDnsSatiri {
   paylasilan: { host: string; serverName: string; confFile: string }[];
   tur: DnsTur | null;
   smartAkisi: string | null;
-  durum: 'silinecek' | 'silinmemeli' | 'kalacak';
+  /** olculemedi = web sunucusunun vhost'lari okunamadi: adi baskasinin kullanip kullanmadigi bilinmiyor. */
+  durum: 'silinecek' | 'silinmemeli' | 'kalacak' | 'olculemedi';
 }
 export interface RtVipSatiri {
   ip: string;
   dnsler: string[];
-  durum: 'iade' | 'iade_edilmez' | 'kalacak';
+  durum: 'iade' | 'iade_edilmez' | 'kalacak' | 'olculemedi';
   sebep: string | null;
 }
 export interface RtVhostIpSatiri {
@@ -374,25 +375,29 @@ export interface RtDnsIp {
   vip: RtVipSatiri[];
   vhostIp: RtVhostIpSatiri[];
   hubHata?: string | null;
+  certHata?: string | null;
   taranmayan?: string[];
 }
 
+export interface RtAyar {
+  defaultDays: number;
+  sccMailConfigured: boolean;
+  sccMailTo: string | null;
+  smartFlows: Record<string, string>;
+  deleteHour?: number;
+  pollSeconds?: number;
+  sccMailCc?: string | null;
+  sccKaynak?: SccKaynak;
+  sccGuncelleyen?: string | null;
+  sccGuncellendi?: string | null;
+  /** Ekrandan girilen adres okunamadı: `sccMailTo` ortam değişkeninden gelir ya da boştur. */
+  sccDbHatasi?: string | null;
+}
+
 export const retirementApi = {
-  config: (): Promise<{
-    ok: boolean;
-    defaultDays: number;
-    sccMailConfigured: boolean;
-    sccMailTo: string | null;
-    smartFlows: Record<string, string>;
-    deleteHour?: number;
-    pollSeconds?: number;
-    sccMailCc?: string | null;
-    sccKaynak?: SccKaynak;
-    sccGuncelleyen?: string | null;
-    sccGuncellendi?: string | null;
-    sccDbHatasi?: string | null;
-  }> => fetch(`${BASE}/config`).then(safeJson),
-  apps: (q: string): Promise<{ ok: boolean; apps: string[] }> =>
+  config: (): Promise<RtAyar & { ok: boolean; message?: string }> =>
+    fetch(`${BASE}/config`).then(safeJson),
+  apps: (q: string): Promise<{ ok: boolean; apps: string[]; message?: string }> =>
     fetch(`${BASE}/apps?q=${encodeURIComponent(q)}`).then(safeJson),
   discover: (app: string): Promise<RtDiscovery> =>
     fetch(`${BASE}/discover?app=${encodeURIComponent(app)}`).then(safeJson),

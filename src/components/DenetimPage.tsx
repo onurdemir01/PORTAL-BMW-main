@@ -13,6 +13,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ArrowPathIcon,
@@ -313,27 +314,25 @@ function OcpCoverage() {
     }
   };
 
-  const load = useCallback(async (p: string) => {
-    setLoading(true);
-    try {
-      const r = await denetimApi.ocpCoverage(p);
-      // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
-      const bicimTamam =
-        Array.isArray(r.rows) && Array.isArray(r.clusters) && Array.isArray(r.patterns);
-      if (r.ok && bicimTamam) {
-        setData(r);
-        setErr('');
-      } else if (r.ok) {
-        setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
-      } else {
-        setErr(r.message || 'Veri alınamadı.');
-      }
-    } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const sonIstek = useSonIstek();
+  const load = useCallback(
+    async (p: string) => {
+      setLoading(true);
+      await guncelOku(sonIstek(), denetimApi.ocpCoverage(p), {
+        yaz: (r) => {
+          // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
+          if (![r.rows, r.clusters, r.patterns].every(Array.isArray)) {
+            throw new TypeError('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
+          }
+          setData(r);
+          setErr('');
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
+    },
+    [sonIstek]
+  );
 
   useAsyncEffect(async () => {
     await load(platform);
@@ -444,10 +443,34 @@ function OcpCoverage() {
   if (loading && !data) {
     return <LoadingLogo />;
   }
+  const platformSecici = (
+    <Select
+      sizeVariant="sm"
+      value={platform}
+      aria-label="Platform"
+      onChange={(e) => {
+        setEnvFiltre({});
+        setPlatform(e.target.value);
+      }}
+    >
+      {(data?.platforms || ['ark']).map((p) => (
+        <option key={p} value={p}>
+          {p}
+        </option>
+      ))}
+    </Select>
+  );
+  // Okunamazsa platform secimi ekranda kalir: kullanici oncekine donebilir ya da yeniden dener.
   if (err) {
     return (
-      <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-        {err}
+      <div className="space-y-3">
+        {platformSecici}
+        <LoadError
+          title="OpenShift kapsamı okunamadı"
+          message={err}
+          onRetry={() => load(platform)}
+          retrying={loading}
+        />
       </div>
     );
   }
@@ -455,21 +478,7 @@ function OcpCoverage() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          sizeVariant="sm"
-          aria-label="Platform"
-          value={platform}
-          onChange={(e) => {
-            setEnvFiltre({});
-            setPlatform(e.target.value);
-          }}
-        >
-          {(data?.platforms || ['ark']).map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </Select>
+        {platformSecici}
         <div className="relative">
           <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -511,7 +520,7 @@ function OcpCoverage() {
           <button
             onClick={() =>
               csvDownload(
-                `ocp_kapsam_${platform}`,
+                `ocp_kapsam_${data?.platform ?? platform}`,
                 ['application', ...envs, 'eksik'],
                 rows.map((r) => [
                   r.application,
@@ -918,24 +927,20 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
   // ekrandan itiyordu. Sayi hep gorunur; adlar istenince aciliyor.
   const [openMissing, setOpenMissing] = useState<string | null>(null);
 
+  const sonIstek = useSonIstek();
   const load = useCallback(
-    async (r: string) => {
+    async (kok: string) => {
       setLoading(true);
-      try {
-        const res = await meta.api(r);
-        if (res.ok) {
-          setData(res);
+      await guncelOku(sonIstek(), meta.api(kok), {
+        yaz: (r) => {
+          setData(r);
           setErr('');
-        } else {
-          setErr(res.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        setErr(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
-    [meta]
+    [meta, sonIstek]
   );
 
   useAsyncEffect(async () => {
@@ -1005,6 +1010,8 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
       })
       .sort((a, b) => b.deviationCount - a.deviationCount || a.host.localeCompare(b.host));
   }, [shown, q, onlyDiff]);
+
+  const satirSayisi = (view === 'script' ? scripts : hostRows).length;
 
   // OKUNAMADI (2026-11-27): hata eskiden TUM ekrani tek bir kutuyla degistiriyordu; kok secimi ve
   // Yenile de kayboluyor, okunamayan bir koke gecen kullanici sayfayi yenilemeden geri donemiyordu.
@@ -1112,7 +1119,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           <span>Sadece farkı olanlar</span>
         </label>
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
-          {view === 'script' ? `${scripts.length} script` : `${hostRows.length} sunucu`}
+          {!err && `${satirSayisi} ${view === 'script' ? 'script' : 'sunucu'}`}
         </span>
 
         <div className="ml-auto flex items-center gap-2">
@@ -1120,7 +1127,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
             onClick={() =>
               view === 'script'
                 ? csvDownload(
-                    `${meta.csv}_script_sapma_${root}`,
+                    `${meta.csv}_script_sapma_${data?.root ?? root}`,
                     [
                       'script',
                       'sunucuya_ozel',
@@ -1159,7 +1166,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                     ])
                   )
                 : csvDownload(
-                    `${meta.csv}_sunucu_sapma_${root}`,
+                    `${meta.csv}_sunucu_sapma_${data?.root ?? root}`,
                     [
                       'host',
                       'sapma_adedi',
@@ -1186,7 +1193,8 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                     ])
                   )
             }
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
+            disabled={!!err || !satirSayisi}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)] disabled:opacity-40"
           >
             <ArrowDownTrayIcon className="w-3.5 h-3.5" /> CSV
           </button>
