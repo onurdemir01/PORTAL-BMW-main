@@ -2,6 +2,7 @@
 // uclari gercek express ile (2026-11-24, kapsam PR-2). Sahte olan: dis DB (Nginx_Audit_*,
 // NginxRateLimitInventory, nginx_inventory), Portal DB (istisna / kabul edilen deger), kimlik.
 //   NA1 /nginx-audit: tablo yok (sema hazir degil) / tarama yok / dolu; dosya tablosu yoksa filesReady=false
+//   NA1b istisna / kabul edilen deger okunamazsa "kural yok" sonucu verilmez; tablo yoksa verilir
 //   NA2 /nginx-audit/host/:h: gecersiz ad 400; sunucu ayrintisi yalniz o sunucuyu SQL'de suzer
 //   NA3 kabul edilen degerler: liste; Admin disi yazamaz; direktif / deger dogrulamasi; ayni deger tekrar yazilmaz; sil
 //   NA4 sunucu istisnasi: Admin disi 403; ad / not dogrulamasi; ekle / guncelle / sil + denetim kaydi; DB hatasi 503
@@ -213,12 +214,12 @@ const disDb = async (q, params = []) => {
   return { recordset: [] };
 };
 
-const P = { istisna: [], kabul: [], yazim: [], hata: null };
+const P = { istisna: [], kabul: [], yazim: [], hata: null, hataMetni: 'portal db hatasi' };
 const portalDb = {
   query: async (q, params = []) => {
     const s = String(q);
     if (P.hata && P.hata.test(s)) {
-      throw new Error('portal db hatasi');
+      throw new Error(P.hataMetni);
     }
     if (/^SELECT id, directive, value/.test(s)) {
       return { rows: P.kabul };
@@ -329,6 +330,24 @@ test('NA1 /nginx-audit: tablo yok, tarama yok, dolu', async () => {
   assert.deepEqual(r.body.hosts.map((h) => h.host).sort(), ['ORNGXP01', 'ORNGXT02']);
   assert.ok(r.body.hosts.find((h) => h.host === 'ORNGXT02').exception, 'istisna yansimadi');
   assert.ok(r.body.totals);
+});
+
+test('NA1b okunamayan istisna ya da kabul edilen deger "yok" sayilmaz', async () => {
+  P.istisna = [{ host: 'ORNGXT02', note: 'devreden cikiyor', created_by: 'adm1' }];
+  P.kabul = [{ id: 1, directive: 'client_max_body_size', value: '50m', note: '' }];
+  try {
+    for (const tablo of ['exceptions', 'allowed_values']) {
+      P.hata = new RegExp(`FROM nginx_audit_${tablo}`);
+      P.hataMetni = 'zaman asimi';
+      const r = await istek('/nginx-audit/host/ORNGXT02');
+      assert.ok(r.status >= 500, `${tablo}: ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`);
+      assert.equal(r.body.ok, false, tablo);
+      P.hataMetni = `Invalid object name 'nginx_audit_${tablo}'.`;
+      assert.equal((await istek('/nginx-audit/host/ORNGXT02')).status, 200, `${tablo}: tablo yok`);
+    }
+  } finally {
+    Object.assign(P, { istisna: [], kabul: [], hata: null, hataMetni: 'portal db hatasi' });
+  }
 });
 
 test('NA2 /nginx-audit/host/:h: dogrulama ve tek sunucu', async () => {

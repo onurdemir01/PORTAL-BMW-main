@@ -469,7 +469,8 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     '../logx/audit.cjs',
     {
       getLogs: async () => [{ id: 1, action: 'view' }],
-      verifyChain: async () => ({ valid: true, checked: 1 })
+      verifyChain: async () => ({ verified: 1, broken: 0, firstBrokenId: null }),
+      spoolDepth: () => 2
     },
     backups
   );
@@ -648,9 +649,12 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     (await fetch(`${base}/api/logx/admin/audit`, { headers: { 'x-role': 'Admin' } })).status,
     200
   );
-  assert.equal(
-    (await fetch(`${base}/api/logx/admin/audit/verify`, { headers: { 'x-role': 'Admin' } })).status,
-    200
+  // Diskte bekleyen kayit sayisi da yazilir: zincir saglam ama kayitlar eksik olabilir.
+  assert.deepEqual(
+    await (
+      await fetch(`${base}/api/logx/admin/audit/verify`, { headers: { 'x-role': 'Admin' } })
+    ).json(),
+    { ok: true, verified: 1, broken: 0, firstBrokenId: null, pendingSpool: 2 }
   );
   assert.equal(
     (await (await fetch(`${base}/api/ansible/health`, oturumla)).json()).awxConfigured,

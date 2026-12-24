@@ -52,7 +52,7 @@ db.query = async (sql, params) => {
   return { rows: tablo.map((r) => ({ ...r })) };
 };
 
-const { createAuditChain } = require('../index.cjs');
+const { createAuditChain } = require('../zincir.cjs');
 const spool = require('../spool.cjs');
 
 const TABLO = 'test_audit_logs';
@@ -234,4 +234,37 @@ test('AS7 aktarim sirasinda dusen yazim MUKERRER kayit uretmez', async () => {
     ['bir', 'iki'],
     'kayitlar mukerrer ya da eksik'
   );
+});
+
+// AS7 — LogX denetimi AYNI zincirdir: kendi kopyasinda dusen kayit kayboluyor, okunamayan son ozet
+// '' yazilip zinciri kiriyordu.
+test('AS7 LogX kaydi da diske alinir, aktarilir ve zinciri kirmaz', async () => {
+  const { bekleyenleriAktar } = require('../zincir.cjs');
+  const logx = require('../../logx/audit.cjs');
+  const dosya = spool.spoolPath('logx_audit_logs');
+  try {
+    await logx.log({ username: 'ayse', action: 'v2_download', detail: '1' });
+    dbBozuk = true;
+    await logx.log({ username: 'ayse', action: 'v2_denied', detail: '2' });
+    assert.deepEqual([tablo.length, logx.spoolDepth()], [1, 1], 'kayit diske alinmadi');
+    dbBozuk = false;
+    bekleyenleriAktar();
+    for (let i = 0; i < 100 && logx.spoolDepth() > 0; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    // Kimliksiz kayit: hash, saklanan ad ('system') uzerinden hesaplanir.
+    await logx.log({ action: 'v2_ingest', detail: '3' });
+    assert.deepEqual(
+      tablo.map((x) => [x.username, x.action]),
+      [
+        ['ayse', 'v2_download'],
+        ['ayse', 'v2_denied'],
+        ['system', 'v2_ingest']
+      ]
+    );
+    const v = await logx.verifyChain();
+    assert.deepEqual([v.verified, v.broken], [3, 0]);
+  } finally {
+    fs.rmSync(dosya, { force: true });
+  }
 });

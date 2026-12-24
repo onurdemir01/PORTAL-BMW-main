@@ -35,6 +35,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 const HOST_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/;
 const TABLO_RE = /^(dbo\.)?[A-Za-z_]\w*$/;
@@ -113,8 +114,6 @@ function tazeEkle(set, h) {
   set.add(H);
   set.add(H.split('.')[0]);
 }
-
-const tabloYokMu = (e) => /Invalid object name/i.test(String(e?.message || ''));
 
 // -- Sinyaller -------------------------------------------------------------------------
 

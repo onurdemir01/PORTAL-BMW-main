@@ -16,14 +16,10 @@ const {
   tierOfHost,
   UNKNOWN_ENV
 } = require('./nginx-hosts.cjs');
+const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const bit = (v) => v === true || v === 1 || v === '1';
-
-function isMissingTableError(err) {
-  const number = err?.number ?? err?.originalError?.info?.number;
-  return number === 208 || /invalid object name/i.test(String(err?.message || ''));
-}
 
 async function readLatestAuditDate(query) {
   try {
@@ -31,7 +27,7 @@ async function readLatestAuditDate(query) {
       `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Audit_Hosts`
     );
   } catch (err) {
-    if (isMissingTableError(err)) {
+    if (tabloYokMu(err)) {
       return { recordset: [], _missing: true };
     }
     throw err;
