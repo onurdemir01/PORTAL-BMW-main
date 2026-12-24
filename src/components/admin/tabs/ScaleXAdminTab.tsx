@@ -465,8 +465,43 @@ const DiscoveryTiming: React.FC = () => {
   );
 };
 
+/** KAYNAK GÖRÜNÜR: değer DB'den mi geldi, `.env` yedeğinden mi? Üretim arızasında doğrudan işe yarar. */
+function SablonEtiketi({ kayit }: Readonly<{ kayit: PlaybookRegistryEntry | null }>) {
+  if (kayit?.awxTemplateId) {
+    return <span className="pf-label pf-label--green">DB: #{kayit.awxTemplateId}</span>;
+  }
+  if (kayit?.effectiveTemplateId) {
+    return <span className="pf-label pf-label--blue">.env: {kayit.envVarName}</span>;
+  }
+  return <span className="pf-label pf-label--red">Tanımsız</span>;
+}
+
+/** Bir işin bağlı olduğu şablon ve sunucu; yalnız kayıtlar OKUNDUYSA çizilir. */
+function AwxSatiri({
+  kayit,
+  etiket,
+  anahtar
+}: Readonly<{ kayit: PlaybookRegistryEntry | null; etiket: string; anahtar: string }>) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="min-w-0">
+        <span className="text-[var(--text-primary)]">{etiket}</span>
+        <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{anahtar}</span>
+      </span>
+      <span className="flex items-center gap-2 whitespace-nowrap text-xs">
+        <SablonEtiketi kayit={kayit} />
+        <span className="text-[var(--text-muted)]">
+          AWX sunucusu: {kayit?.awxServerId ?? 'varsayılan (1)'}
+        </span>
+        {kayit && !kayit.enabled && <span className="pf-label pf-label--gold">pasif</span>}
+      </span>
+    </div>
+  );
+}
+
 const ScaleXAdminTab: React.FC = () => {
-  const [rows, setRows] = useState<PlaybookRegistryEntry[]>([]);
+  // null: kayıtlar okunmadı; "Tanımsız" ve "Template ID girin" yalnız okunmuş kayıt için yazılır.
+  const [rows, setRows] = useState<PlaybookRegistryEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showGates, setShowGates] = useState(false);
@@ -505,8 +540,8 @@ const ScaleXAdminTab: React.FC = () => {
     }
   }, []);
 
-  const run = useMemo(() => rows.find((r) => r.keyName === RUN_KEY) || null, [rows]);
-  const discovery = useMemo(() => rows.find((r) => r.keyName === DISCOVERY_KEY) || null, [rows]);
+  const run = useMemo(() => rows?.find((r) => r.keyName === RUN_KEY) || null, [rows]);
+  const discovery = useMemo(() => rows?.find((r) => r.keyName === DISCOVERY_KEY) || null, [rows]);
 
   // SMART ayarı `(awx_server_id, template_id)` çiftine bağlı. Template ID yoksa
   // düzenlenecek bir satır da yok — modalı açmak, boşluğa yazmak olurdu.
@@ -532,100 +567,77 @@ const ScaleXAdminTab: React.FC = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <ExclamationTriangleIcon aria-hidden="true" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{error}</span>
+      {/* ── AWX bağlantısı ── */}
+      <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">AWX bağlantısı</p>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
+          >
+            <ArrowPathIcon aria-hidden="true" className="w-3.5 h-3.5" /> Yenile
+          </button>
         </div>
-      )}
+        {error && (
+          <LoadError
+            compact
+            testId="scalex-awx-hatasi"
+            title={
+              rows
+                ? 'AWX bağlantısı tazelenemedi; bilgi önceki okumadan'
+                : 'AWX bağlantısı okunamadı'
+            }
+            message={error}
+            onRetry={() => void load()}
+          />
+        )}
+        {loading && !rows && <LoadingLogo compact />}
+        {rows && (
+          <div className="space-y-2">
+            <AwxSatiri kayit={run} etiket="Replica işlemi" anahtar={RUN_KEY} />
+            <AwxSatiri kayit={discovery} etiket="Keşif (salt okunur)" anahtar={DISCOVERY_KEY} />
+          </div>
+        )}
+        <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]">
+          <InformationCircleIcon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+          Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
+          <span>
+            sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı çalışmaz
+            (
+          </span>
+          <span className="font-mono">501</span>).
+        </p>
+      </section>
 
-      {loading ? (
-        <LoadingLogo compact />
-      ) : (
-        <>
-          {/* ── AWX bağlantısı ── */}
-          <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">AWX bağlantısı</p>
-              <button
-                type="button"
-                onClick={load}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
-              >
-                <ArrowPathIcon aria-hidden="true" className="w-3.5 h-3.5" /> Yenile
-              </button>
-            </div>
-            <div className="space-y-2">
-              {[
-                { e: run, label: 'Replica işlemi', key: RUN_KEY },
-                { e: discovery, label: 'Keşif (salt okunur)', key: DISCOVERY_KEY }
-              ].map(({ e, label, key }) => (
-                <div key={key} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="text-[var(--text-primary)]">{label}</span>
-                    <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{key}</span>
-                  </span>
-                  <span className="flex items-center gap-2 whitespace-nowrap text-xs">
-                    {/* KAYNAK GÖRÜNÜR: değer DB'den mi geldi, `.env` yedeğinden mi?
-                        Bu ayrım bir üretim arızasında doğrudan işe yarar. */}
-                    {e?.awxTemplateId ? (
-                      <span className="pf-label pf-label--green">DB: #{e.awxTemplateId}</span>
-                    ) : e?.effectiveTemplateId ? (
-                      <span className="pf-label pf-label--blue">.env: {e.envVarName}</span>
-                    ) : (
-                      <span className="pf-label pf-label--red">Tanımsız</span>
-                    )}
-                    <span className="text-[var(--text-muted)]">
-                      AWX sunucusu: {e?.awxServerId ?? 'varsayılan (1)'}
-                    </span>
-                    {e && !e.enabled && <span className="pf-label pf-label--gold">pasif</span>}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]">
-              <InformationCircleIcon
-                aria-hidden="true"
-                className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-              />
-              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
-              <span>
-                sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı
-                çalışmaz (
-              </span>
-              <span className="font-mono">501</span>).
-            </p>
-          </section>
+      {/* ── Onay kapıları ── */}
+      <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">
+          Onay kapıları (SMART / OCO)
+        </p>
+        {/* Kural cümleleri artık SABİT değil: durum kartı onları sunucunun kapı
+            çözücüsünden kurar (ScaleXKapiDurumu › kuralCumleleri). */}
+        {/* DURUM KARTI: kural anahtari, SMART tanimli mi, eksik ne, kullanici bugun ne gorur.
+            Eskiden burada yalnizca "SMART yapilandirilmadan prod'da apply calismaz" yaziyordu;
+            ayarin EKSIK oldugunu soyleyen hicbir sey yoktu. */}
+        <ScaleXKapiDurumu reloadKey={kapiJetonu} onOrnekBaglam={setSmartOrnegi} />
+        {runTemplateId && (
+          <button type="button" className="btn-secondary" onClick={() => setShowGates(true)}>
+            SMART / OCO ayarlarını düzenle
+          </button>
+        )}
+        {rows && !runTemplateId && (
+          <p className="text-xs text-amber-800">
+            Önce <strong>Playbook Kayıtları</strong>'nda{' '}
+            <span className="font-mono">{RUN_KEY}</span> satırına AWX Template ID girin — SMART
+            ayarı o template'e bağlı tutulur.
+          </p>
+        )}
+      </section>
 
-          {/* ── Onay kapıları ── */}
-          <section className="rounded-xl border border-[var(--border)] p-4 space-y-3">
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Onay kapıları (SMART / OCO)
-            </p>
-            {/* Kural cümleleri artık SABİT değil: durum kartı onları sunucunun kapı
-                çözücüsünden kurar (ScaleXKapiDurumu › kuralCumleleri). */}
-            {/* DURUM KARTI: kural anahtari, SMART tanimli mi, eksik ne, kullanici bugun ne gorur.
-                Eskiden burada yalnizca "SMART yapilandirilmadan prod'da apply calismaz" yaziyordu;
-                ayarin EKSIK oldugunu soyleyen hicbir sey yoktu. */}
-            <ScaleXKapiDurumu reloadKey={kapiJetonu} onOrnekBaglam={setSmartOrnegi} />
-            {runTemplateId ? (
-              <button type="button" className="btn-secondary" onClick={() => setShowGates(true)}>
-                SMART / OCO ayarlarını düzenle
-              </button>
-            ) : (
-              <p className="text-xs text-amber-800">
-                Önce <strong>Playbook Kayıtları</strong>'nda{' '}
-                <span className="font-mono">{RUN_KEY}</span> satırına AWX Template ID girin — SMART
-                ayarı o template'e bağlı tutulur.
-              </p>
-            )}
-          </section>
+      <ClusterCapsPanel />
 
-          <ClusterCapsPanel />
-
-          <OcoDiagnosePanel />
-        </>
-      )}
+      <OcoDiagnosePanel />
 
       <IsGecmisiPanel />
 

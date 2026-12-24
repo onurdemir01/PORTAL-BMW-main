@@ -672,6 +672,15 @@ const SENARYOLAR: Senaryo[] = [
     bosMetni: /Henüz ScaleX işlemi yok/
   },
   {
+    ad: 'Admin > ScaleX AWX bağlantısı',
+    ui: () => <ScaleXAdminTab />,
+    uc: '/api/ansible/playbooks',
+    kutu: 'scalex-awx-hatasi',
+    yokMetni: /^Tanımsız$|AWX Template ID girin/,
+    bosYanit: { ok: true, playbooks: [] },
+    bosMetni: /^Tanımsız$/
+  },
+  {
     ad: 'Admin > ScaleX cluster yetenekleri',
     ui: () => <ScaleXAdminTab />,
     uc: '/admin/cluster-caps',

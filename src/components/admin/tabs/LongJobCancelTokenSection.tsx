@@ -18,6 +18,7 @@ import { safeJson } from '@/api/http';
 import { fmtDateTime } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useOnay } from '@/components/common/OnayPenceresi';
+import LoadError from '@/components/common/LoadError';
 
 interface TokenVerify {
   at: string | null;
@@ -79,6 +80,21 @@ function invalidLabel(row: CancelTokenRow): string {
     return "İPTAL TOKEN'I ÇÖZÜLEMEDİ";
   }
   return "İPTAL TOKEN'I GEÇERSİZ";
+}
+
+/** Token kaydı okunamadıysa (`olculdu` yanlış) "tanımlı değil" DENMEZ. */
+function TanimRozeti({ tanimli, olculdu }: Readonly<{ tanimli: boolean; olculdu: boolean }>) {
+  const kutu = 'text-[10px] px-1.5 rounded border';
+  if (!olculdu) {
+    return (
+      <span className={`${kutu} border-amber-300 bg-amber-50 text-amber-800`}>ölçülemedi</span>
+    );
+  }
+  return tanimli ? (
+    <span className={`${kutu} border-emerald-200 bg-emerald-50 text-emerald-700`}>tanımlı</span>
+  ) : (
+    <span className={`${kutu} border-gray-200 bg-gray-50 text-gray-500`}>tanımlı değil</span>
+  );
 }
 
 function VerifyLine({ v }: Readonly<{ v: TokenVerify | null }>) {
@@ -257,7 +273,24 @@ export default function LongJobCancelTokenSection({
         yazılır). Tanımlı değilse Portal servis kullanıcısı kullanılır.
       </p>
       {err && (
-        <div className="text-xs text-red-600 mb-2">İptal token'ı durumu alınamadı: {err}</div>
+        <div className="mb-2">
+          <LoadError
+            compact
+            testId="ljc-token-hatasi"
+            title={
+              data
+                ? "İptal token'ı durumu tazelenemedi; bilgi önceki okumadan"
+                : "İptal token'ı durumu okunamadı"
+            }
+            message={err}
+            onRetry={() => void load()}
+          />
+        </div>
+      )}
+      {!data && !err && (
+        <p role="status" className="text-[11px] text-gray-500">
+          İptal token'ı durumu okunuyor…
+        </p>
       )}
       {keyMissing && (
         <div
@@ -291,15 +324,7 @@ export default function LongJobCancelTokenSection({
             >
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-semibold text-gray-700">{row.serverName}</span>
-                {row.defined ? (
-                  <span className="text-[10px] px-1.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-700">
-                    tanımlı
-                  </span>
-                ) : (
-                  <span className="text-[10px] px-1.5 rounded border border-gray-200 bg-gray-50 text-gray-500">
-                    tanımlı değil
-                  </span>
-                )}
+                <TanimRozeti tanimli={row.defined} olculdu={data?.measured !== false} />
                 {row.invalid && (
                   <span
                     data-testid={`ljc-token-invalid-${row.serverId}`}

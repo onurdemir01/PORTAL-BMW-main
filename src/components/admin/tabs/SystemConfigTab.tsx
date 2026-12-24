@@ -401,6 +401,7 @@ export default function SystemConfigTab() {
                     acik={v.acik}
                     onAcKapat={() => acKapat(v.grup.id, v.acik)}
                     ozet={v.ozet}
+                    okundu={hazir}
                     uygulanma={v.uygulanma}
                     baslikRef={(el) => {
                       if (el) {

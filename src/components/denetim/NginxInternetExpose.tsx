@@ -8,7 +8,7 @@
 //
 // EYLEM GERİ ALINMASI KOLAY DEĞİL (bir tanım internete açılıyor), bu yüzden tıklama
 // doğrudan iş başlatmaz: önce ne yapılacağını yazan bir onay adımı gelir.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -38,6 +38,7 @@ function ExposeConfigPanel({
   onSaved: () => void;
 }>) {
   const [servers, setServers] = useState<AwxServer[]>([]);
+  const [sunucuHatasi, setSunucuHatasi] = useState('');
   const [awxServerId, setAwxServerId] = useState(config.awxServerId || 0);
   const [templateId, setTemplateId] = useState(String(config.templateId || ''));
   // Varsayilan hedef sunucudan gelir (kurum ayari nginx.exposeHedefi); bos olabilir.
@@ -45,26 +46,16 @@ function ExposeConfigPanel({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const r = await ansibleApi.servers();
-        if (alive && r.ok) {
-          setServers(r.servers || []);
-        }
-      } catch {
-        // Sunucu listesi alinamazsa form yine kullanilabilir olmali: id elle de
-        // girilebilir. Bu yuzden hata YUTULMUYOR, sadece listeyi bos birakiyor.
-        if (alive) {
-          setMsg({ tone: 'bad', text: 'AWX sunucu listesi alınamadı.' });
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
+  const sunuculariOku = useCallback(async () => {
+    setSunucuHatasi('');
+    try {
+      const r = await ansibleApi.servers();
+      setServers(r.servers || []);
+    } catch (e: unknown) {
+      setSunucuHatasi(e instanceof Error ? e.message : String(e));
+    }
   }, []);
+  useAsyncEffect(sunuculariOku, [sunuculariOku]);
 
   const save = async () => {
     const tid = Number(templateId) || 0;
@@ -108,6 +99,10 @@ function ExposeConfigPanel({
             className={inputCls}
           >
             <option value={0}>seçiniz…</option>
+            {/* Kayitli sunucu listede yoksa (liste okunamadi / devre disi) "seciniz" gorunmesin. */}
+            {awxServerId > 0 && !servers.some((sv) => sv.id === awxServerId) && (
+              <option value={awxServerId}>#{awxServerId}</option>
+            )}
             {servers.map((sv) => (
               <option key={sv.id} value={sv.id}>
                 {sv.name}
@@ -157,6 +152,18 @@ function ExposeConfigPanel({
           </span>
         )}
       </div>
+
+      {sunucuHatasi && (
+        <div className="px-3 pb-2">
+          <LoadError
+            compact
+            testId="nginx-expose-sunucu-hatasi"
+            title="AWX sunucuları okunamadı"
+            message={sunucuHatasi}
+            onRetry={() => void sunuculariOku()}
+          />
+        </div>
+      )}
 
       <p className="px-3 pb-3 text-[11px] text-[var(--text-muted)] leading-relaxed">
         Template <Code>bmw_nginx/api_expose/api_expose.yaml</Code> için açılmalı ve{' '}

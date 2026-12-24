@@ -111,12 +111,45 @@ describe('ScaleXAdminTab', () => {
     expect(await screen.findAllByText('Tanımsız')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'SMART / OCO ayarlarını düzenle' })).toBeNull();
     expect(screen.getByText(/satırına AWX Template ID girin/)).toBeTruthy();
-    pr.list.mockResolvedValueOnce({ ok: false, message: 'Kayitlar okunamadi' });
+    const tazeleme = ertelenen<unknown>();
+    pr.list.mockReturnValueOnce(tazeleme.soz);
     fireEvent.click(within(bolum('AWX bağlantısı')).getByRole('button', { name: /Yenile/ }));
+    await waitFor(() => expect(pr.list).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText('Tanımsız')).toHaveLength(2);
+    expect(within(bolum('AWX bağlantısı')).queryByText('Yükleniyor…')).toBeNull();
+    await act(async () => tazeleme.coz({ ok: false, message: 'Kayitlar okunamadi' }));
     expect(await screen.findByText('Kayitlar okunamadi')).toBeTruthy();
+    // Kayitlar daha once OKUNDU: bilgi kalir, eski oldugu yazilir.
+    expect(screen.getByText('AWX bağlantısı tazelenemedi; bilgi önceki okumadan')).toBeTruthy();
+    expect(screen.getAllByText('Tanımsız')).toHaveLength(2);
     pr.list.mockRejectedValueOnce(new Error('ag koptu'));
     fireEvent.click(screen.getAllByRole('button', { name: /Yenile/ })[0]);
     expect(await screen.findByText('ag koptu')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('DB: #41')).toBeTruthy();
+    expect(screen.queryByTestId('scalex-awx-hatasi')).toBeNull();
+    expect(screen.queryByText('Tanımsız')).toBeNull();
+  });
+
+  it('kayitlar okunmadan "Tanimsiz" ve "Template ID girin" denmez; diger bolumler beklemez', async () => {
+    const yolda = ertelenen<unknown>();
+    pr.list.mockReturnValueOnce(yolda.soz);
+    render(<ScaleXAdminTab />);
+    await waitFor(() => expect(pr.list).toHaveBeenCalled());
+    const hukumYok = () => {
+      expect(screen.queryByText('Tanımsız')).toBeNull();
+      expect(screen.queryByText(/AWX sunucusu:/)).toBeNull();
+      expect(screen.queryByText(/satırına AWX Template ID girin/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'SMART / OCO ayarlarını düzenle' })).toBeNull();
+    };
+    hukumYok();
+    expect(within(bolum('AWX bağlantısı')).getByText('Yükleniyor…')).toBeTruthy();
+    expect(screen.getByText('kapi durumu 0')).toBeTruthy();
+    await waitFor(() => expect(sx.clusterCaps).toHaveBeenCalled());
+    await act(async () => yolda.dusur(new Error('ag koptu')));
+    expect(await screen.findByText('AWX bağlantısı okunamadı')).toBeTruthy();
+    expect(screen.getByText('ag koptu')).toBeTruthy();
+    hukumYok();
   });
 
   it('cluster yetenekleri: satir durumlari, kapsam suzgeci, tarama', async () => {
