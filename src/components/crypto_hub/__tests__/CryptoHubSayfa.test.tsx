@@ -4,9 +4,10 @@
 // yapılandırma eksik), katalogda olmayan bağlantı, kapsam şeridi, yükleme hatası, yapılandırılmamış ortam, tablo yok
 // uyarısı ve notlar, yeniden tarama (iş takibi ve bitince tazeleme; ret; istisna), "Ortamı değiştir".
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({
   tenants: vi.fn(),
@@ -213,16 +214,19 @@ describe('ortam seçici', () => {
   });
 
   it('kiracı listesi alınamadı; katalogda olmayan bağlantı', async () => {
+    const yolda = ertelenen();
     api.tenants
       .mockResolvedValueOnce({ ok: false, message: 'katalog yok' })
-      .mockRejectedValueOnce(new Error('ag'));
+      .mockReturnValueOnce(yolda.soz);
     const a = ciz();
     const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
     expect(await screen.findByText('katalog yok')).toBeTruthy();
     expect(screen.getByText('Ortam listesi okunamadı')).toBeTruthy();
     tekrar();
-    expect(await screen.findByText('ag')).toBeTruthy();
+    expect(await screen.findByText('Yükleniyor…')).toBeTruthy();
     expect(screen.queryByText('katalog yok')).toBeNull();
+    await act(async () => yolda.dusur(new Error('ag')));
+    expect(screen.getByText('ag')).toBeTruthy();
     tekrar();
     expect((await screen.findAllByText('Wyden')).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('crypto-ortam-hatasi')).toBeNull();

@@ -38,12 +38,15 @@ export default function QueryHelpPanel({
     async (alive) => {
       setLoading(true);
       setHata('');
-      // Takma ad yardımcı bilgidir: okunamazsa tablo listesi yine gösterilir.
-      const adlar = await inventoryApi.tableAliases().catch(() => null);
-      await guncelOku(alive, inventoryApi.tables(), {
+      const istek = Promise.all([
+        inventoryApi.tables(),
+        // Takma ad yardımcı bilgidir: okunamazsa tablo listesi yine gösterilir.
+        inventoryApi.tableAliases().catch(() => null)
+      ]).then(([tablolar, adlar]) => ({ ...tablolar, aliases: adlar?.aliases }));
+      await guncelOku(alive, istek, {
         yaz: (r) => {
           setTables(r.tables || []);
-          setAliases(adlar?.aliases || {});
+          setAliases(r.aliases || {});
         },
         hata: setHata,
         bitti: () => setLoading(false)

@@ -238,7 +238,9 @@ describe('AnsiblePage', () => {
 
   it('biten isin SON ciktisi okunana dek yoklanir; kapanan pencere yeni istek acmaz', async () => {
     api.run.mockResolvedValue({ ok: true, jobId: 78 });
-    api.jobStatus.mockResolvedValue({ ok: true, status: 'successful' });
+    api.jobStatus
+      .mockResolvedValueOnce({ ok: false, message: 'AWX yanit vermedi.' })
+      .mockResolvedValue({ ok: true, status: 'successful' });
     api.jobOutput
       .mockRejectedValueOnce(new Error('ag'))
       .mockResolvedValueOnce({ ok: false })
@@ -253,6 +255,10 @@ describe('AnsiblePage', () => {
     };
     baslat();
     expect(await screen.findByText(/çıktısı okunamadı; yeniden deneniyor/)).toBeTruthy();
+    expect(api.jobOutput).not.toHaveBeenCalled(); // reddedilen durum "bitti" sayilmaz
+    await ilerle(5000);
+    expect(api.jobOutput).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/yeniden deneniyor/)).toBeTruthy();
     expect(screen.getByText('Çıktı bekleniyor…')).toBeTruthy();
     expect(screen.queryByText('Çıktı yok.')).toBeNull();
     await ilerle(5000);
@@ -262,7 +268,7 @@ describe('AnsiblePage', () => {
     expect(screen.getByText('PLAY RECAP ok=9')).toBeTruthy();
     expect(screen.queryByText(/yeniden deneniyor/)).toBeNull();
     await ilerle(20_000);
-    expect(api.jobStatus).toHaveBeenCalledTimes(3);
+    expect(api.jobStatus).toHaveBeenCalledTimes(4);
 
     // Yanit yoldayken kapanan pencere: gelen yanit yeni tur kurmaz, cikti istemez.
     fireEvent.click(screen.getAllByRole('button', { name: 'Kapat' }).at(-1)!);

@@ -1141,6 +1141,8 @@ export default function CryptoHubPage() {
       acikOrtam.current = scope?.env.key ?? null;
       sonIstek();
       setData(null);
+      // Yalnız node yetkisiyle açılan ortamda `load` çağrılmaz: eski hatayı bu satır temizler.
+      setErr('');
       setPlanFor(null);
       if (scope) {
         setTab(baslangicSekmesi(params.get('s'), sekmeler));

@@ -168,6 +168,22 @@ describe('Crypto Hub sayfası', () => {
     await act(async () => qa.coz(notlu('qa verisi')));
     expect(await screen.findByText(/qa verisi/)).toBeTruthy();
   });
+
+  it('GY3c önceki ortamın hatası, yalnız node yetkisiyle açılan ortamda da kalmaz', async () => {
+    const [app] = UYGULAMALAR;
+    const envs = [ortam('kart_test'), { ...ortam('kart_qa'), nodeOnly: true }];
+    api.tenants.mockResolvedValue({
+      ok: true,
+      apps: [{ ...app, app: 'metaco', domains: [{ ...app.domains[0], envs }] }]
+    });
+    api.overview.mockRejectedValue(new Error('test okunamadı'));
+    sayfa();
+    expect(await screen.findByText('test okunamadı')).toBeTruthy();
+    qayaGec();
+    expect(await screen.findByText('NODE PANELI')).toBeTruthy();
+    expect(screen.queryByText('test okunamadı')).toBeNull();
+    expect(api.overview).toHaveBeenCalledTimes(1);
+  });
 });
 
 /** AWX işi hemen başlar; sonucu `sonuclar`daki sırayla, ertelenmişse testin istediği anda gelir. */

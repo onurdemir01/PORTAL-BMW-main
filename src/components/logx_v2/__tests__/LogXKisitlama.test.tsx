@@ -183,6 +183,40 @@ describe('K4 AppNameStep okunamayan liste', () => {
     await waitFor(() => expect(screen.queryByTestId('logx-uygulama-listesi-hatasi')).toBeNull());
   });
 
+  it("önceki namespace'in kısıtı ve tarama kaydı, okunamayan namespace'e taşınmaz", async () => {
+    mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
+    mockInventoryApps
+      .mockReset()
+      .mockResolvedValueOnce({
+        ...BOS,
+        restriction: { resourceKey: 'ark/prod/c1/kisitli' },
+        message: 'Bu namespace kısıtlı.'
+      })
+      .mockRejectedValueOnce(new Error('Katalog kapalı.'))
+      .mockResolvedValueOnce({ ...BOS, scannedEmpty: true, scannedAt: '2026-12-20T10:00:00Z' })
+      .mockRejectedValueOnce(new Error('Katalog kapalı.'));
+    const adim = (namespace: string) => (
+      <AppNameStep
+        env="prod"
+        tenant="ark"
+        clusters={['c1']}
+        namespace={namespace}
+        onSubmit={() => {}}
+        onDiscover={() => {}}
+        autoScanMemo={new Map()}
+      />
+    );
+    const { rerender } = render(adim('kisitli'));
+    expect(await screen.findByText('Bu namespace kısıtlı.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /tara$/ })).toBeNull();
+    rerender(adim('kapali-1'));
+    expect(await screen.findByRole('button', { name: "Bu namespace'i tara" })).toBeTruthy();
+    rerender(adim('bos'));
+    expect(await screen.findByRole('button', { name: 'Yine de tekrar tara' })).toBeTruthy();
+    rerender(adim('kapali-2'));
+    expect(await screen.findByRole('button', { name: "Bu namespace'i tara" })).toBeTruthy();
+  });
+
   it('önceki namespace için geç gelen hata, açık olanın listesini silmez', async () => {
     const eski = ertelenen();
     mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });

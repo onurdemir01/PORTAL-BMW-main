@@ -352,6 +352,8 @@ const AppNameStep: React.FC<Props> = ({
       };
       setLoadingCache(true);
       setOkumaHatasi(null);
+      setDenied(false);
+      setScannedAt(null);
       setSelected(new Set());
       setKesifZamani(null);
       try {
@@ -362,10 +364,10 @@ const AppNameStep: React.FC<Props> = ({
         // KISITLI NAMESPACE: otomatik canlı tarama YAPILMAZ. Eskiden liste boş
         // (cached:false) geldiği için sihirbaz "taranmamış" sanıp AWX taramasını
         // başlatıyor, o da 403 ile düşüyordu — kullanıcı sebepsiz bir "hata" görüyordu.
-        setDenied(!!r.restriction);
-        setDeniedMessage((r.restriction && r.message) || '');
         if (r.restriction) {
           listeyiBosalt();
+          setDenied(true);
+          setDeniedMessage(r.message || '');
           return;
         }
         setScannedAt(r.scannedAt ?? null);
