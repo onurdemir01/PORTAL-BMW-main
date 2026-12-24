@@ -25,6 +25,7 @@ import {
 } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDate, fmtNumber } from '@/utils/datetime';
 import { SM_BTN, TH_STIL, TON, smBtn } from '@/components/server_hub/retirementStil';
 import { Hap, UyariKutusu } from '@/components/server_hub/RetirementUi';
@@ -78,11 +79,11 @@ export default function Karsilastir() {
   const istekNo = useRef(0);
 
   const yukle = useCallback(async () => {
+    setListeHata('');
     try {
       // Sunucu suzer (on kontroller ve bitmemis kosular 200'luk pencereyi doldurmasin); istemci suzgeci yedek.
       const r = await nginxLoadtestApi.kosular({ islem: 'kosu', durum: 'DONE', limit: 200 });
       setKosular((r.kosular || []).filter((k) => k.islem === 'kosu' && k.durum === 'DONE'));
-      setListeHata('');
     } catch (e) {
       setListeHata(e instanceof Error ? e.message : String(e));
     }
@@ -233,9 +234,13 @@ export default function Karsilastir() {
       >
         {listeHata && (
           <div className="mb-3">
-            <UyariKutusu ton="hata" rol="alert" baslik="Koşular okunamadı">
-              {listeHata}
-            </UyariKutusu>
+            <LoadError
+              compact
+              title="Koşular okunamadı"
+              message={listeHata}
+              onRetry={() => void yukle()}
+              testId="karsilastir-kosu-hatasi"
+            />
           </div>
         )}
         <div className="grid items-end gap-3 @lg/yuk:grid-cols-2 @5xl/yuk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_7rem_auto]">

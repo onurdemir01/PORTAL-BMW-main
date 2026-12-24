@@ -27,10 +27,10 @@ import {
   CalendarDaysIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  ExclamationTriangleIcon,
   ClockIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
+import LoadError from '@/components/common/LoadError';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
 import { gunSinifi, gunVurgu, pencereKapandi, type GunSinifi } from '@/components/oco/takvimVurgu';
@@ -449,19 +449,14 @@ export default function OcoTakvimiPage() {
       </div>
 
       {data && !data.ok && (
-        <div
-          className="text-[12px] rounded-lg px-3 py-2 border flex items-start gap-2"
-          style={{
-            color: 'var(--status-danger)',
-            background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)'
-          }}
-        >
-          <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
-          {/* Mesaj artik cagrilan ADRESI de tasiyor (bkz. server/oco/search.cjs
-          aramaHatasi). Uzun bir URL sarmalanmazsa kutuyu yatayda tasirir. */}
-          <span className="min-w-0 break-words">{data.message || 'OCO listesi alınamadı.'}</span>
-        </div>
+        <LoadError
+          compact
+          title="OCO listesi okunamadı"
+          message={data.message}
+          onRetry={() => void yukle(true)}
+          retrying={loading}
+          testId="oco-liste-hatasi"
+        />
       )}
 
       <OcoEtiketSuzgeci etiketler={etiketler} secili={seciliEtiketler} onDegis={etiketSec} />
@@ -517,7 +512,7 @@ export default function OcoTakvimiPage() {
 
       {/* TABLO (2026-12-14): ekrandaki donemin satirlari, sutun sutun. */}
       {gorunum === 'tablo' && loading && !data && <LoadingLogo compact />}
-      {gorunum === 'tablo' && data && <OcoTablo rows={ekrandaki} toplam={suzulmus.length} />}
+      {gorunum === 'tablo' && data?.ok && <OcoTablo rows={ekrandaki} toplam={suzulmus.length} />}
       {gorunum !== 'tablo' &&
         (loading && !data ? (
           <LoadingLogo compact />

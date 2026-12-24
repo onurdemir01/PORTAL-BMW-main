@@ -230,6 +230,18 @@ describe('BMW Hub Açık İşler: liste', () => {
     expect(sayisizKutu()).toBe(0);
   });
 
+  it('pano: liste okunmadan "Bu sütunda iş yok" denmez', async () => {
+    const bekleyen = ertelenen();
+    api.liste.mockReturnValueOnce(bekleyen.soz);
+    ciz('/bmw-hub?duzen=pano');
+    const acik = await screen.findByRole('region', { name: 'Açık' });
+    expect(within(acik).getByText('—')).toBeTruthy();
+    expect(screen.queryByText('Bu sütunda iş yok.')).toBeNull();
+    await act(async () => bekleyen.coz({ ...LISTE, isler: [] }));
+    expect(within(acik).getByText('0')).toBeTruthy();
+    expect(within(acik).getByText('Bu sütunda iş yok.')).toBeTruthy();
+  });
+
   it('geç gelen eski liste (yanıtı ya da hatası) yenisinin yerini almaz', async () => {
     ciz();
     await screen.findByText('Geciken benim');

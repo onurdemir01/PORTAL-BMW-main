@@ -1402,9 +1402,10 @@ function AcikIsler() {
                         className="text-[12px] tabular-nums"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        {kart.length}
+                        {ozet ? kart.length : '—'}
                       </span>
                     </header>
+                    {!ozet && <div className="h-24 skeleton rounded" />}
                     {kart.map((i) => (
                       <PanoKart
                         key={i.id}
@@ -1413,7 +1414,7 @@ function AcikIsler() {
                         onAc={() => paramDegis('is', i.id)}
                       />
                     ))}
-                    {!kart.length && (
+                    {ozet && !kart.length && (
                       <p
                         className="px-1 py-4 text-center text-[12px]"
                         style={{ color: 'var(--text-muted)' }}

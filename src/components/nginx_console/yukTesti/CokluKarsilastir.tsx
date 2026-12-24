@@ -33,6 +33,7 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
 import { SM_BTN, TBL_BTN, TH_STIL, TON, smBtn } from '@/components/server_hub/retirementStil';
+import LoadError from '@/components/common/LoadError';
 import { Cip, Hap, UyariKutusu } from '@/components/server_hub/RetirementUi';
 import { Alan, Bolum, GIRDI, girdiStili } from './YukUi';
 import {
@@ -143,10 +144,10 @@ export default function CokluKarsilastir({
   const istekNo = useRef(0);
 
   const yukle = useCallback(async () => {
+    setListeHata('');
     try {
       const r = await nginxLoadtestApi.kosular({ islem: 'kosu', durum: 'DONE', limit: 200 });
       setKosular((r.kosular || []).filter((k) => k.islem === 'kosu'));
-      setListeHata('');
     } catch (e) {
       setListeHata(e instanceof Error ? e.message : String(e));
     }
@@ -306,9 +307,13 @@ export default function CokluKarsilastir({
       >
         {listeHata && (
           <div className="mb-3">
-            <UyariKutusu ton="hata" rol="alert" baslik="Koşular okunamadı">
-              {listeHata}
-            </UyariKutusu>
+            <LoadError
+              compact
+              title="Koşular okunamadı"
+              message={listeHata}
+              onRetry={() => void yukle()}
+              testId="coklu-kosu-hatasi"
+            />
           </div>
         )}
         <div className="grid gap-3 @lg/yuk:grid-cols-3">
@@ -431,8 +436,9 @@ export default function CokluKarsilastir({
         <div
           className="mt-3 max-h-72 overflow-y-auto rounded-lg border"
           style={{ borderColor: 'var(--border-subtle)' }}
+          hidden={!kosular && !!listeHata}
         >
-          {kosular == null && !listeHata ? (
+          {kosular == null ? (
             <div className="skeleton m-3 h-12 rounded-lg" aria-busy="true">
               <span className="sr-only">Koşular yükleniyor…</span>
             </div>
@@ -490,7 +496,7 @@ export default function CokluKarsilastir({
             </ul>
           ) : (
             <p className="px-3 py-3 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              {kosular?.length ? 'Süzgece uyan koşu yok.' : 'Henüz bitmiş koşu yok.'}
+              {kosular.length ? 'Süzgece uyan koşu yok.' : 'Henüz bitmiş koşu yok.'}
             </p>
           )}
         </div>

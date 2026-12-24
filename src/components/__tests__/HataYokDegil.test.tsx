@@ -53,6 +53,7 @@ import DenetimAccessTab from '@/components/admin/tabs/DenetimAccessTab';
 import DenetimPage from '@/components/DenetimPage';
 import EnvanterPage from '@/components/EnvanterPage';
 import LogXv2AdminTab from '@/components/admin/tabs/LogXv2AdminTab';
+import OcoTakvimiPage from '@/components/OcoTakvimiPage';
 import ScaleXAdminTab, { IsGecmisiPanel } from '@/components/admin/tabs/ScaleXAdminTab';
 import OcoSchedulePanel from '@/components/scalex/OcoSchedulePanel';
 import AnsibleConfigTab from '@/components/admin/tabs/AnsibleConfigTab';
@@ -60,7 +61,10 @@ import QueryHelpPanel from '@/components/envanter/QueryHelpPanel';
 import { DriftTab } from '@/components/nginx_console/DriftTab';
 import { CisTab } from '@/components/nginx_console/CisTab';
 import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
+import CokluKarsilastir from '@/components/nginx_console/yukTesti/CokluKarsilastir';
+import Karsilastir from '@/components/nginx_console/yukTesti/Karsilastir';
 import KosuListesi from '@/components/nginx_console/yukTesti/KosuListesi';
+import Senaryolar from '@/components/nginx_console/yukTesti/Senaryolar';
 import ServerHubPage, { FindingsTab } from '@/components/server_hub/ServerHubPage';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';
 
@@ -430,6 +434,24 @@ const SENARYOLAR: Senaryo[] = [
     bosMetni: /Henüz yük testi koşusu yok/
   },
   {
+    ad: 'Nginx Hub > Yük Testi senaryoları',
+    ui: () => <Senaryolar isAdmin />,
+    uc: '/senaryolar',
+    kutu: 'senaryo-listesi-hatasi',
+    yokMetni: /Henüz senaryo yok/,
+    bosYanit: { ok: true, senaryolar: [] },
+    bosMetni: /Henüz senaryo yok/
+  },
+  {
+    ad: 'Nginx Hub > Yük Testi çoklu karşılaştırma',
+    ui: () => <CokluKarsilastir />,
+    uc: '/kosular',
+    kutu: 'coklu-kosu-hatasi',
+    yokMetni: /Henüz bitmiş koşu yok/,
+    bosYanit: { ok: true, kosular: [], dahaVar: false },
+    bosMetni: /Henüz bitmiş koşu yok/
+  },
+  {
     ad: 'Server Hub > Sunucular',
     ui: () => (
       <Sayfa>
@@ -482,6 +504,26 @@ const SENARYOLAR: Senaryo[] = [
     bosYanit: { ok: true, columns: [{ COLUMN_NAME: 'ad' }] },
     bosMetni: /Kayıt bulunamadı/,
     digerleri: [['/api/inventory/data/', json(200, BOS_TABLO)], ...ENVANTER_TABLO]
+  },
+  {
+    ad: 'OCO Takvimi > Liste',
+    ui: () => <OcoTakvimiPage />,
+    adres: '/oco-takvimi?gorunum=liste',
+    uc: '/api/oco/calendar',
+    kutu: 'oco-liste-hatasi',
+    yokMetni: /Bu dönemde OCO yok/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /Bu dönemde OCO yok/
+  },
+  {
+    ad: 'OCO Takvimi > Tablo',
+    ui: () => <OcoTakvimiPage />,
+    adres: '/oco-takvimi?gorunum=tablo',
+    uc: '/api/oco/calendar',
+    kutu: 'oco-liste-hatasi',
+    yokMetni: /eşleşen OCO yok|0 \/ 0 OCO/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /eşleşen OCO yok/
   },
   {
     ad: 'Denetim > init script',
@@ -753,6 +795,16 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     render(s.ui());
     expect(await screen.findByText(s.yokMetni)).toBeTruthy();
     expect(screen.queryByText(/Veritabanına ulaşılamadı\./)).toBeNull();
+  });
+
+  it('HY25 Karşılaştır: okunamayan koşu listesi sebebini yazar; tekrar denenince seçenekler gelir', async () => {
+    fetchKur([['/kosular', HATA('Geçici hata')]]);
+    render(<Karsilastir />);
+    const kutu = await screen.findByTestId('karsilastir-kosu-hatasi');
+    expect(kutu.textContent).toMatch(/Koşular okunamadı.*Geçici hata/);
+    fetchKur([['/kosular', json(200, { ok: true, kosular: [], dahaVar: false })]]);
+    fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    await waitFor(() => expect(screen.queryByTestId('karsilastir-kosu-hatasi')).toBeNull());
   });
 
   it('HY22 Smart talepleri: yenilenen liste okununca hata kalkar', async () => {
