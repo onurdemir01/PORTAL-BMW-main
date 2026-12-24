@@ -817,6 +817,27 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(screen.queryByText(/Geçici hata/)).toBeNull();
   });
 
+  it('HY26 LogX istekleri: süzgeç değişince önceki süzgecin satırları yenisinin altında beklemez', async () => {
+    const satir = {
+      id: 'istek-1',
+      username: 'k1',
+      platform: 'legacy',
+      state: 'FAILED',
+      createdAt: '2026-10-07T10:00:00Z',
+      updatedAt: '2026-10-07T10:00:00Z'
+    };
+    fetchKur([['/admin/requests', json(200, { ok: true, requests: [satir] })]]);
+    render(<RequestsSection />);
+    expect(await screen.findByText('1 kayıt')).toBeTruthy();
+    fetchKur([['/admin/requests?platform=openshift', () => ertelenen<Response>().soz]]);
+    fireEvent.change(screen.getByLabelText('Platforma göre süz'), {
+      target: { value: 'openshift' }
+    });
+    await waitFor(() => expect(cagriSayisi('platform=openshift')).toBeGreaterThan(0));
+    expect(screen.queryByText('k1')).toBeNull();
+    expect(screen.queryByText('1 kayıt')).toBeNull();
+  });
+
   it('HY23 Tutarlilik: sonraki okuma duserse onceki sayilar gizlenir', async () => {
     const UC = '/api/nginx-console/drift';
     fetchKur([[UC, json(200, { ok: true, groups: [], services: [], generatedAt: '' })]]);

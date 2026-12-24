@@ -244,6 +244,8 @@ export const RequestsSection: React.FC = () => {
   useAsyncEffect(
     async (alive) => {
       if (alive()) {
+        // Süzgeç değişti: önceki süzgecin satırları yenisinin altında beklemez.
+        setRows(null);
         await load();
       }
     },
