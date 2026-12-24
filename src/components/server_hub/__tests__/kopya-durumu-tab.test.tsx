@@ -18,7 +18,7 @@
 //         hepsini seç" süzülmüş satırları seçer; toplu düğme toplu paneli açar; JVM tavanı ve aktif iş düğmeyi kapatır;
 //         saf kdTopluSecim
 //   KDT13 sunucu paneli yalnız o sunucunun etiketlerini okur; okunamazsa sebebi panele geçer
-//   KDT14 bir grubun ret metni, sonra açılan grubun planında kalmaz
+//   KDT14 bir grubun ret metni, sonra açılan grubun planında kalmaz; biten işin paneli yeni plana yerini bırakır
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -581,6 +581,21 @@ describe('Kopya Durumu', () => {
       'Kopya kapatma işi #7 sürüyor; bitince yeniden deneyin.'
     );
     expect(kdTopluSecim([sifK], new Set([sifK.anahtar]), null).engel).toBeUndefined();
+  });
+
+  it('KDT14b biten iş ekrandayken açılan plan onun yerini alır', async () => {
+    const biten = { id: 9, durum: 'BITTI', olusturan: 'ali', createdAt: '2026-12-16T10:00:00Z' };
+    m.kopyaDurumu.mockReset().mockResolvedValue({
+      ...yanit(),
+      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }]
+    });
+    m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: biten, son: [] });
+    m.kopyaKapatDurum.mockResolvedValue({ ok: true, is: biten, grup: null, ogeler: [] });
+    render(<KopyaDurumuTab />);
+    expect(await screen.findByTestId('kk-is-durumu')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Durdur + auto-start kapat' }));
+    expect(screen.getByTestId('kk-plan')).toBeTruthy();
+    expect(screen.queryByTestId('kk-is-durumu')).toBeNull();
   });
 
   it('KDT14 bir grubun ret metni sonra açılan grubun planında kalmaz', async () => {

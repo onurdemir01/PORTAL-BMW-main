@@ -215,6 +215,17 @@ describe('EnvanterDegisim', () => {
     expect(screen.queryByText('+ ESKI-KAYIT')).toBeNull();
     expect(screen.getByText('+ YENI-KAYIT')).toBeTruthy();
     expect(screen.getByText('en yüksek 777')).toBeTruthy();
+
+    // Ayni tablo tazelenirken ekrandaki veri durur.
+    const tazelenen = ertelenen();
+    api.historyDiff.mockReturnValueOnce(tazelenen.soz);
+    const once = api.historyDiff.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    await waitFor(() => expect(api.historyDiff).toHaveBeenCalledTimes(once + 1));
+    expect(screen.getByText('+ YENI-KAYIT')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    await act(async () => tazelenen.coz(fark('SON-KAYIT')));
+    expect(screen.getByText('+ SON-KAYIT')).toBeTruthy();
   });
 
   it('yukleme hatasi; tablo listesi hatasi; tablo yoksa yukleme biter', async () => {
@@ -222,6 +233,12 @@ describe('EnvanterDegisim', () => {
     const { unmount } = render(<EnvanterDegisim />);
     expect(await screen.findByText('baglanti koptu')).toBeTruthy();
     unmount();
+
+    api.historySeries.mockRejectedValueOnce(new Error('seri okunamadi'));
+    const serisiz = render(<EnvanterDegisim />);
+    expect(await screen.findByText('seri okunamadi')).toBeTruthy();
+    expect(screen.getByText('Gelen')).toBeTruthy();
+    serisiz.unmount();
 
     // Tablo listesi okunamadi: secili tablo yok, iki dugme de listeyi yeniden okur.
     for (const [yanit, sebep] of [
