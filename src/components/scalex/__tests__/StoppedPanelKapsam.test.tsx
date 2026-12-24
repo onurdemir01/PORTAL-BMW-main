@@ -42,7 +42,10 @@ const liste = (appName: string, ek: Partial<ScaleXStoppedItem> = {}) => ({
 const panel = (tenant: string, ek: Partial<React.ComponentProps<typeof StoppedPanel>> = {}) => (
   <StoppedPanel env="test" tenant={tenant} {...ek} />
 );
-const ilerlet = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const ilerlet = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });

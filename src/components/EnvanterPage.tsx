@@ -91,6 +91,23 @@ interface Sayfalama {
   hasMore: boolean;
 }
 
+/** Sayfa numarası; sayfa sayısı yalnız kesin sayım yapıldıysa bilinir. */
+const sayfaNo = (p: Sayfalama) => (p.exact ? `${p.page}/${p.pages}` : String(p.page));
+
+/** Kayıtlı kolon seçimi: önce sunucu tercihi (portal_user_preferences), yoksa localStorage. Geçerli bir
+ *  seçim yoksa ilk 12 kolon. */
+function kolonSecimi(tablo: string, kolonlar: string[]): string[] {
+  const kayitli =
+    prefsApi.get(COL_STORAGE_KEY(tablo)) ?? localStorage.getItem(COL_STORAGE_KEY(tablo));
+  let gecerli: string[] = [];
+  try {
+    gecerli = (JSON.parse(kayitli || '[]') as string[]).filter((c) => kolonlar.includes(c));
+  } catch {
+    /* bozuk kayıt: varsayılan seçim */
+  }
+  return gecerli.length > 0 ? gecerli : kolonlar.slice(0, 12);
+}
+
 const EnvanterPage: React.FC = () => {
   const { user } = useContext(AuthContext);
   const isAdmin = user?.role === 'Admin';
@@ -321,21 +338,7 @@ const EnvanterPage: React.FC = () => {
         }
         const cols = r.columns.map((c) => c.COLUMN_NAME);
         setAllColumns(cols);
-        // Kolon secimi: once sunucu tercihi (portal_user_preferences), yoksa localStorage.
-        const saved =
-          prefsApi.get(COL_STORAGE_KEY(activeTable)) ??
-          localStorage.getItem(COL_STORAGE_KEY(activeTable));
-        if (saved) {
-          try {
-            const parsed: string[] = JSON.parse(saved);
-            const valid = parsed.filter((c) => cols.includes(c));
-            setVisibleCols(valid.length > 0 ? valid : cols.slice(0, 12));
-          } catch {
-            setVisibleCols(cols.slice(0, 12));
-          }
-        } else {
-          setVisibleCols(cols.slice(0, 12));
-        }
+        setVisibleCols(kolonSecimi(activeTable, cols));
       } catch (e: unknown) {
         // Veri istegi yine gider; kolonsuz tablo bos gorunurdu, onun yerine sebep yazilir. Onceki
         // tablonun kolonlari bu tablonun suzgecinde kalmaz.
@@ -922,8 +925,7 @@ const EnvanterPage: React.FC = () => {
 
         <span className="text-xs text-gray-400 ml-auto flex items-center gap-1.5">
           <span>
-            {pagination &&
-              `Toplam: ${toplam} | Sayfa ${pagination.page}${pagination.exact ? `/${pagination.pages}` : ''} | `}
+            {pagination && `Toplam: ${toplam} | Sayfa ${sayfaNo(pagination)} | `}
             {limit} satır/sayfa
           </span>
           {/* Kesin sayi VARSAYILAN olmaktan cikti ama KAYBOLMADI: istendiginde ayri bir

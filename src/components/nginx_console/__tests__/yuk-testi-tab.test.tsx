@@ -620,8 +620,13 @@ describe('Yük Testi — yeni koşu akışı', () => {
     ['yenisi okunduktan sonra', false]
   ])('YT6b önceki ön kontrolün %s gelen kaydı onun sonucu sayılmaz', async (_an, once) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    onTestFinished(() => void vi.useRealTimers());
-    const ilerlet = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const ilerlet = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
     const kayit = (id: number) => ({
       ok: true,
       kosu: ayrinti({
@@ -647,7 +652,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
     const baslat = () => screen.getByRole('button', { name: /Koşuyu başlat/ });
     await yeniKosuAc();
     fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
-    fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.1.2.3' } });
+    fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: KOSU_LISTE.hedefIp } });
     await ilerlet(1000);
     fireEvent.click(okDugmesi());
     await ilerlet(100);

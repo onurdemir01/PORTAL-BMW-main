@@ -325,10 +325,11 @@ async function readVisibleTables({ taze = false } = {}) {
  *  birakmaz. Bilinmeyen tablo adi eslesmedigi icin atlanir. */
 async function writeVisibleTablesForRole(role, tables) {
   const adlar = tables === '*' ? ['*'] : tables || [];
-  const ekle = adlar.length
+  const imler = adlar.map((_, i) => `@t${i}`).join(', ');
+  const ekle = imler
     ? `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view)
          SELECT id, @r, 1 FROM inventory_table_visibility
-          WHERE table_name IN (${adlar.map((_, i) => `@t${i}`).join(', ')});`
+          WHERE table_name IN (${imler});`
     : '';
   await query(
     `SET XACT_ABORT ON;

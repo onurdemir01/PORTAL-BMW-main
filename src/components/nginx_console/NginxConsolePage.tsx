@@ -8,7 +8,7 @@
 // Portal sunuculara YALNIZ Ansible ile ulasir: okuma = nginx_console_fetch.yml dokumu
 // (/sw'den okunur), yazma = nginx_console_push.yml (www, kilit, yedek, nginx -t, geri alma,
 // reload). Tum filo dokumu 30-40 dk surdugu icin "Yenile" yalniz secili sunuculari gonderir.
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -534,7 +534,7 @@ function ListeOkununca({
       />
     );
   }
-  return hosts ? ciz(hosts) : <LoadingLogo compact />;
+  return hosts ? <>{ciz(hosts)}</> : <LoadingLogo compact />;
 }
 
 // ── Konfigurasyon ─────────────────────────────────────────────────────────────────────

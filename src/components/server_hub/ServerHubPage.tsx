@@ -4862,10 +4862,11 @@ function elleDugmesi(
       stil: { borderColor: 'var(--accent)', color: 'var(--accent)' }
     };
   }
+  const adet = sayi === null ? '' : ` (${fmtNumber(sayi)})`;
   return {
     title:
       'Elle kontrol edilip "burada bulgu yok" diye kaydedilen bulgular (sayılmaz); not, kim, ne zaman ve Geri al',
-    metin: `Elle doğrulananlar${sayi === null ? '' : ` (${fmtNumber(sayi)})`}`,
+    metin: `Elle doğrulananlar${adet}`,
     birim: 'bulgu',
     stil: {}
   };

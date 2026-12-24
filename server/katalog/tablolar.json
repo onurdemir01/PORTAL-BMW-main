@@ -1135,7 +1135,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kolon ayarı",
-        "dosya": "server/inventory/index.cjs:1497",
+        "dosya": "server/inventory/index.cjs:1498",
         "nasil": "UPDATE, yoksa INSERT (:1219)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1143,7 +1143,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter veri görüntüleme (gizli kolon filtresi)",
-        "dosya": "server/inventory/index.cjs:894"
+        "dosya": "server/inventory/index.cjs:895"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1192,7 +1192,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü geçmiş ayarı (PUT /history/config)",
-        "dosya": "server/inventory/index.cjs:2547",
+        "dosya": "server/inventory/index.cjs:2548",
         "nasil": "UPDATE, yoksa INSERT",
         "ne_zaman": "Admin işlemi"
       }
@@ -1204,7 +1204,7 @@
       },
       {
         "ad": "Admin geçmiş ayar ekranı",
-        "dosya": "server/inventory/index.cjs:2450"
+        "dosya": "server/inventory/index.cjs:2451"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1250,7 +1250,7 @@
       {
         "tur": "portal",
         "ad": "Envanter > Kayıtlı sorgular (kaydet/yayınla/varsayılan/sil)",
-        "dosya": "server/inventory/index.cjs:617",
+        "dosya": "server/inventory/index.cjs:618",
         "nasil": "UPDATE (:547), yoksa INSERT; DELETE (:596)",
         "ne_zaman": "Kullanıcı işlemi"
       }
@@ -1258,7 +1258,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter > Kayıtlı sorgular",
-        "dosya": "server/inventory/index.cjs:587"
+        "dosya": "server/inventory/index.cjs:588"
       }
     ],
     "saklama": "yok",
@@ -1287,7 +1287,7 @@
       },
       {
         "ad": "Envanter görünürlük listesi",
-        "dosya": "server/inventory/index.cjs:1226"
+        "dosya": "server/inventory/index.cjs:1227"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1304,7 +1304,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü rol ayarı",
-        "dosya": "server/inventory/index.cjs:336",
+        "dosya": "server/inventory/index.cjs:337",
         "nasil": "rol için delete+insert (:293)",
         "ne_zaman": "Admin işlemi; ilk kurulumda eski tablodan göç (:226)"
       }
@@ -1329,7 +1329,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü kullanıcı istisnası",
-        "dosya": "server/inventory/index.cjs:1421",
+        "dosya": "server/inventory/index.cjs:1422",
         "nasil": "UPDATE (:1131), yoksa INSERT; DELETE (:1159)",
         "ne_zaman": "Admin işlemi"
       }
@@ -1337,7 +1337,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter erişim filtresi",
-        "dosya": "server/inventory/index.cjs:354"
+        "dosya": "server/inventory/index.cjs:355"
       }
     ],
     "saklama": "anlik goruntu",
@@ -1361,7 +1361,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Envanter Görünürlüğü düzenle",
-        "dosya": "server/inventory/index.cjs:1334",
+        "dosya": "server/inventory/index.cjs:1335",
         "nasil": "UPDATE",
         "ne_zaman": "Admin işlemi"
       }
@@ -1369,11 +1369,11 @@
     "okuyanlar": [
       {
         "ad": "Envanter görünürlük ekranı",
-        "dosya": "server/inventory/index.cjs:1225"
+        "dosya": "server/inventory/index.cjs:1226"
       },
       {
         "ad": "Erişim filtreleri",
-        "dosya": "server/inventory/index.cjs:378"
+        "dosya": "server/inventory/index.cjs:379"
       }
     ],
     "saklama": "anlik goruntu (silinmez, pasifleşir)",
@@ -4335,7 +4335,7 @@
     "okuyanlar": [
       {
         "ad": "Envanter katmanı getTeamOwnership (kolonları ad kalıbıyla keşfeder: host/sunucu + ekip/team)",
-        "dosya": "server/inventory/index.cjs:1011-861"
+        "dosya": "server/inventory/index.cjs:1012-861"
       },
       {
         "ad": "Dynatrace varlık keşfi ekranı - owningTeam zenginleştirme",
@@ -4596,7 +4596,7 @@
       },
       {
         "ad": "AI Analist host araclari (getHostsForAiTools)",
-        "dosya": "server/inventory/index.cjs:2622"
+        "dosya": "server/inventory/index.cjs:2623"
       }
     ],
     "saklama": "anlik goruntu (her kosuda guncellenir; kaybolan satir silinir); yedek CSV mwapps_backup.py ile",
@@ -4859,7 +4859,7 @@
     ],
     "okuyanlar": [],
     "saklama": "yok",
-    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2548). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
+    "notlar": "LEGACY: Portal apps-table.cjs varsayilani artik MWAppsInventory; AI Analist araclari da apps tablosunu okuyor (server/inventory/index.cjs:2549). ai-analyst/portal-tools.cjs ve logx/v2/legacy.cjs aciklamalarinda ad hala 'EnvanterApps' geciyor (yaniltici metin).",
     "kullanilmiyor": true,
     "guven": "MAKUL"
   },

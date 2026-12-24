@@ -58,8 +58,10 @@ vi.mock('@/contexts/AuthContext', async () => {
 vi.mock('@/components/common/HelpModal', () => ({ default: () => null }));
 vi.mock('@/hooks/useToast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/components/envanter/DynamicTable', () => ({
-  default: (p: { rows: Record<string, unknown>[] }) => (
-    <div data-testid="satirlar">{p.rows.map((r) => String(r.ad)).join(',')}</div>
+  default: (p: { rows: Record<string, unknown>[]; visibleCols: string[] }) => (
+    <div data-testid="satirlar" data-kolonlar={p.visibleCols.join(',')}>
+      {p.rows.map((r) => String(r.ad)).join(',')}
+    </div>
   )
 }));
 vi.mock('@/components/envanter/ColumnPicker', () => ({ default: () => null }));
@@ -280,6 +282,8 @@ describe('EnvanterPage okunamayan tablo', () => {
     m.data.mockResolvedValueOnce(sayfali(1, { exact: false }));
     render(<EnvanterPage />);
     await bekle(1000);
+    // Sayim kesin degilse sayfa sayisi da bilinmez.
+    expect(screen.getByText(/\+ \| Sayfa 1 \| 200 satır\/sayfa/)).toBeTruthy();
     m.data.mockRejectedValueOnce(new Error('Zaman aşımı.'));
     await bas('tam sayıyı hesapla');
     expect(satirlar()).toBe('sayfa-1');
@@ -290,6 +294,27 @@ describe('EnvanterPage okunamayan tablo', () => {
     await bas('Yenile');
     expect(sonIstek()).toMatchObject({ page: 1, exactCount: false });
     expect(kutu()).toBeNull();
+  });
+
+  it('kayitli kolon secimi uygulanir; gecersiz ya da bozuk kayitta ilk 12 kolon', async () => {
+    const kolonlar = Array.from({ length: 14 }, (_, i) => `k${i + 1}`);
+    m.columns.mockResolvedValue({ ok: true, columns: kolonlar.map((c) => ({ COLUMN_NAME: c })) });
+    const ilk12 = kolonlar.slice(0, 12).join(',');
+    for (const [kayit, beklenen] of [
+      [null, ilk12],
+      ['["k14","silinen","k2"]', 'k14,k2'],
+      ['["silinen"]', ilk12],
+      ['{bozuk', ilk12]
+    ]) {
+      localStorage.clear();
+      if (kayit) {
+        localStorage.setItem('inventory_cols_Inventory', kayit);
+      }
+      const { unmount } = render(<EnvanterPage />);
+      await bekle(0);
+      expect(screen.getByTestId('satirlar').dataset.kolonlar, String(kayit)).toBe(beklenen);
+      unmount();
+    }
   });
 
   it('kolonlari okunamayan tablo onceki tablonun kolonlariyla suzulmez; tekrar denenince okunur', async () => {
