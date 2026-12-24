@@ -8,6 +8,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { ertelenen } from '@/test/ertelenen';
 
 type Res = {
   ok: boolean;
@@ -234,6 +235,8 @@ describe('EnvanterPage okunamayan tablo', () => {
     pagination: { page, pages: 3, total: 600, limit: 200, exact: true, hasMore: page < 3, ...ek }
   });
   const sonIstek = () => m.data.mock.lastCall?.[1];
+  const csvKapali = () =>
+    (screen.getByRole('button', { name: /CSV/ }) as HTMLButtonElement).disabled;
 
   it('sayfa okunamazsa okunan sayfa kalir; "Tekrar dene" ISTENEN sayfayi ister', async () => {
     m.data.mockResolvedValueOnce(sayfali(1));
@@ -244,11 +247,15 @@ describe('EnvanterPage okunamayan tablo', () => {
     expect(kutu()?.textContent).toMatch(/Tablo tazelenemedi; liste önceki okumadan.*Zaman aşımı\./);
     expect(satirlar()).toBe('sayfa-1');
     expect(screen.getByText(/Toplam: 600 \| Sayfa 1\/3/)).toBeTruthy();
-    m.data.mockResolvedValueOnce(sayfali(3));
+    m.data.mockResolvedValueOnce({ ...sayfali(3), appliedWhere: 'ad LIKE 1' });
     await bas('Tekrar dene');
     expect(sonIstek()).toMatchObject({ page: 3 });
+    expect(screen.getByText(/ad LIKE 1/)).toBeTruthy();
     expect(satirlar()).toBe('sayfa-3');
     expect(kutu()).toBeNull();
+    expect(csvKapali()).toBe(false);
+    // Sayisi kesin olan tabloda yeniden saydirma onerilmez.
+    expect(screen.queryByRole('button', { name: 'tam sayıyı hesapla' })).toBeNull();
     // Yenile de ekrandaki sayfayi okur.
     m.data.mockRejectedValueOnce(new Error('ağ yok'));
     await bas('Yenile');
@@ -261,6 +268,8 @@ describe('EnvanterPage okunamayan tablo', () => {
     expect(kutu()?.textContent).toMatch(/Tablo okunamadı.*ağ yok/);
     expect(satirlar()).toBeUndefined();
     expect(screen.queryByText(/600/)).toBeNull();
+    expect(screen.queryByText(/ad LIKE 1/)).toBeNull();
+    expect(csvKapali()).toBe(true);
     m.data.mockResolvedValueOnce(yanit('aranan'));
     await bas('Tekrar dene');
     expect(sonIstek()).toMatchObject({ page: 1, search: 'gb' });
@@ -293,11 +302,28 @@ describe('EnvanterPage okunamayan tablo', () => {
     expect(satirlar()).toBeUndefined();
     await bas(/Gelişmiş Filtre/);
     expect(screen.queryByTestId('suzgec-kolonlari')).toBeNull();
+    // Satirlari okundu ama kolonlari bilinmiyor: basliksiz dosya inmez.
+    expect(csvKapali()).toBe(true);
     await bas('Tekrar dene');
     await bekle(1000);
     expect(kutu()).toBeNull();
+    expect(csvKapali()).toBe(false);
     expect(satirlar()).toBe('Middleware-1');
     expect(screen.getByTestId('suzgec-kolonlari').textContent).toBe('Middleware_id,ad');
+  });
+
+  it('onceki tablonun gec dusen kolon istegi yeni tablonun altina yazilmaz', async () => {
+    const eski = ertelenen();
+    m.columns.mockReturnValueOnce(eski.soz);
+    render(<EnvanterPage />);
+    await bekle(1000);
+    await bas('Middleware');
+    await bekle(1000);
+    expect(satirlar()).toBe('Middleware-1');
+    await act(async () => eski.dusur(new Error('geç düşen kolonlar')));
+    expect(kutu()).toBeNull();
+    expect(satirlar()).toBe('Middleware-1');
+    expect(csvKapali()).toBe(false);
   });
 });
 

@@ -216,10 +216,23 @@ describe('AuditLogTab', () => {
     expect(screen.queryByText('logxkullanici')).toBeNull();
     expect(screen.getByText('kullanici1')).toBeTruthy();
 
+    // Yoldaki dogrulama kaynak degisince dusurulur: gec gelen sonuc yeni kaynaga yazilmaz.
+    const [zincir, liste] = [ertelenen(), yanitlar[0]];
+    yanitlar = [{ body: zincir.soz }, liste];
+    fireEvent.click(dugme('Zincir Doğrula'));
+    await waitFor(() => expect(istekler.at(-1)).toBe('/api/portal-audit/verify'));
+    audit.list.mockResolvedValueOnce([kayit(9, { username: 'logxkullanici' })]);
+    fireEvent.click(dugme('LogX'));
+    await screen.findByText('logxkullanici');
+    await act(async () => zincir.coz({ ok: false, verified: 5, broken: 1, firstBrokenId: 7 }));
+    expect(screen.queryByText('Zincir kırık!')).toBeNull();
+    fireEvent.click(dugme('Portal'));
+    await screen.findByText('kullanici1');
+
     const dusecek = ertelenen<unknown[]>();
     audit.list.mockReturnValueOnce(dusecek.soz);
     fireEvent.click(dugme('LogX'));
-    await waitFor(() => expect(audit.list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(audit.list).toHaveBeenCalledTimes(3));
     fireEvent.click(dugme('Portal'));
     await screen.findByText('kullanici1');
     await act(async () => dusecek.dusur(new Error('logx okunamadi')));

@@ -148,9 +148,15 @@ type Senaryo = {
   digerleri?: [string, Yanit][];
   /** Sekmesini adresten okuyan sayfalar icin. */
   adres?: string;
+  /** Cizilince basilacak ic sekme. */
+  sekme?: string;
 };
-const ciz = (s: Pick<Senaryo, 'ui' | 'adres'>) =>
+const ciz = (s: Pick<Senaryo, 'ui' | 'adres' | 'sekme'>) => {
   render(s.ui(), s.adres ? { initialEntries: [s.adres] } : undefined);
+  if (s.sekme) {
+    fireEvent.click(screen.getByRole('button', { name: s.sekme }));
+  }
+};
 /** LogX erisim ekraninin yonetici bolumleri yalniz kaynak listesi okununca cizilir. */
 const LOGX_YONETICI: [string, Yanit][] = [
   ['/manage/resources', json(200, { ok: true, isAdmin: true, resources: [] })]
@@ -177,6 +183,12 @@ const BOS_TABLO = {
   rows: [],
   pagination: { page: 1, pages: 1, total: 0, limit: 200, exact: true, hasMore: false }
 };
+/** Uc tablo birlikte okunur; dusen uc bunlardan once eslesir. */
+const LOGX_TABLOLARI = [
+  '/admin/ocp-cluster-index',
+  '/admin/ocp-vault-keys',
+  '/admin/ocp-terminal-host-map'
+].map((uc): [string, Yanit] => [uc, json(200, { ok: true, rows: [] })]);
 const nginxSekmesi = (sekme: string) => ({
   ui: () => (
     <Sayfa>
@@ -626,10 +638,29 @@ const SENARYOLAR: Senaryo[] = [
     yokMetni: /^Kayıt yok\.$|^Ekle$/,
     bosYanit: { ok: true, rows: [] },
     bosMetni: /^Kayıt yok\.$/,
-    digerleri: [
-      ['/admin/ocp-terminal-host-map', json(200, { ok: true, rows: [] })],
-      ['/admin/ocp-vault-keys', json(200, { ok: true, rows: [] })]
-    ]
+    digerleri: LOGX_TABLOLARI
+  },
+  {
+    ad: 'Admin > OCP vault anahtarları',
+    ui: () => <LogXv2AdminTab />,
+    sekme: 'Vault Anahtarları',
+    uc: '/admin/ocp-vault-keys',
+    kutu: 'vault-anahtari-hatasi',
+    yokMetni: /^Kayıt yok\.$|^Ekle$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /^Kayıt yok\.$/,
+    digerleri: LOGX_TABLOLARI
+  },
+  {
+    ad: 'Admin > OCP terminal eşlemesi',
+    ui: () => <LogXv2AdminTab />,
+    sekme: 'Terminal/Bastion Host',
+    uc: '/admin/ocp-terminal-host-map',
+    kutu: 'terminal-esleme-hatasi',
+    yokMetni: /^Kayıt yok\.$|^Ekle$/,
+    bosYanit: { ok: true, rows: [] },
+    bosMetni: /^Kayıt yok\.$/,
+    digerleri: LOGX_TABLOLARI
   },
   {
     ad: 'Admin > ScaleX iş geçmişi',
@@ -790,7 +821,7 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
 
   it.each([...SENARYOLAR, ...LISTELER] as Pick<
     Senaryo,
-    'ad' | 'ui' | 'uc' | 'yokMetni' | 'digerleri' | 'adres'
+    'ad' | 'ui' | 'uc' | 'yokMetni' | 'digerleri' | 'adres' | 'sekme'
   >[])('HY24 $ad: ilk yanit gelene dek "yok" denmez', async (s) => {
     fetchKur([[s.uc, () => ertelenen<Response>().soz], ...(s.digerleri ?? [])]);
     ciz(s);
@@ -809,6 +840,87 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     expect(await screen.findByText(s.yokMetni)).toBeTruthy();
     expect(screen.queryByText(/Veritabanına ulaşılamadı\./)).toBeNull();
   });
+
+  const GUN = '2026-10-07T10:00:00Z';
+  it.each([
+    {
+      ad: 'Admin > zamanlanmış işler',
+      yanit: {
+        ok: true,
+        total: 1,
+        items: [
+          {
+            id: 1,
+            username: 'k1',
+            ocoNumber: '7',
+            runAt: GUN,
+            windowEnd: GUN,
+            status: 'CANCELLED',
+            createdAt: GUN
+          }
+        ]
+      },
+      kalir: false
+    },
+    {
+      ad: 'Admin > Smart talepleri',
+      yanit: {
+        ok: true,
+        total: 1,
+        summary: {},
+        tickets: [{ id: 1, username: 'k1', status: 'LAUNCHED', createdAt: GUN }]
+      },
+      kalir: false
+    },
+    {
+      ad: 'Admin > LogX istekleri',
+      yanit: {
+        ok: true,
+        requests: [
+          { id: 'istek-1', username: 'k1', platform: 'legacy', state: 'ready', createdAt: GUN }
+        ]
+      },
+      kalir: false
+    },
+    {
+      ad: 'Admin > ScaleX iş geçmişi',
+      yanit: {
+        ok: true,
+        items: [{ id: 1, username: 'k1', env: 'test', action: 'stop', created_at: GUN }]
+      },
+      kalir: true
+    },
+    {
+      ad: 'Nginx Hub > Yük Testi koşuları',
+      yanit: {
+        ok: true,
+        dahaVar: false,
+        kosular: [{ id: 1, islem: 'kosu', etiket: 'k1', durum: 'DONE', createdAt: GUN }]
+      },
+      kalir: true
+    }
+  ])(
+    'HY27 $ad: dolu listede "yok" ve bekleme yok; tazeleme duserse satir ya kalkar ya da eski oldugu yazilir',
+    async (d) => {
+      const s = SENARYOLAR.find((x) => x.ad === d.ad) as Senaryo;
+      fetchKur([[s.uc, json(200, d.yanit)]]);
+      ciz(s);
+      expect(await screen.findByText('k1')).toBeTruthy();
+      expect(screen.queryByText(s.bosMetni)).toBeNull();
+      expect(bekleyenler()).toEqual([]);
+      expect(csvDugmeleri().filter((b) => b.disabled)).toEqual([]);
+      fetchKur([[s.uc, HATA('Geçici hata')]]);
+      fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+      const kutu = await screen.findByTestId(s.kutu);
+      expect(kutu.textContent).toContain('Geçici hata');
+      expect(kutu.textContent).toMatch(
+        d.kalir ? /tazelenemedi; liste önceki okumadan/ : /okunamadı/
+      );
+      expect(screen.queryAllByText('k1')).toHaveLength(d.kalir ? 1 : 0);
+      expect(csvDugmeleri().filter((b) => b.disabled !== !d.kalir)).toEqual([]);
+      expect(screen.queryByText(s.bosMetni)).toBeNull();
+    }
+  );
 
   it('HY25 Karşılaştır: okunamayan koşu listesi sebebini yazar; tekrar denenince seçenekler gelir', async () => {
     fetchKur([['/kosular', HATA('Geçici hata')]]);

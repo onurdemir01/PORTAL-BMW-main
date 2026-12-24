@@ -241,6 +241,7 @@ describe('BMW Hub Açık İşler: liste', () => {
     await act(async () => bekleyen.coz({ ...LISTE, isler: [] }));
     expect(within(acik).getByText('0')).toBeTruthy();
     expect(within(acik).getByText('Bu sütunda iş yok.')).toBeTruthy();
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(0);
   });
 
   it('geç gelen eski liste (yanıtı ya da hatası) yenisinin yerini almaz', async () => {
@@ -265,7 +266,7 @@ describe('BMW Hub Açık İşler: liste', () => {
     });
     expect(screen.getByText('Yeni liste')).toBeTruthy();
     expect(screen.queryByText('Geciken benim')).toBeNull();
-    expect(screen.queryByText('geç kalan hata')).toBeNull();
+    expect(screen.queryByText(/geç kalan hata/)).toBeNull();
   });
 
   it('hiç iş yoksa boş liste metni', async () => {
