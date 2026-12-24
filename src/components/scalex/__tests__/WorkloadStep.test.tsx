@@ -846,6 +846,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
     });
     expect(screen.getByText('odeme-api')).toBeInTheDocument();
     expect(screen.queryByTestId('scalex-uygulama-listesi-hatasi')).toBeNull();
+    expect(screen.queryByText(/için kayıtlı liste yok/)).toBeNull();
   });
 
   it('HS6 otomatik tarama REMOUNT sonrasi TEKRARLANMAZ (sonsuz dongu korumasi)', async () => {
