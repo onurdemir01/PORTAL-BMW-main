@@ -1123,6 +1123,27 @@ function SemaBandi({ su }: Readonly<{ su: boolean | null | undefined }>) {
   );
 }
 
+/** Envanter gibi istege bagli bir tablo okunamadiysa: ona dayanan sayi "0" degil bilinmiyordur. */
+function OkunamayanKaynakBandi({ k }: Readonly<{ k: string[] | undefined }>) {
+  if (!k?.length) {
+    return null;
+  }
+  return (
+    <div
+      role="alert"
+      className="rounded-xl border px-4 py-2.5 text-[12px]"
+      style={{
+        borderColor: 'var(--status-warning)',
+        background: 'var(--status-warning-bg)',
+        color: 'var(--status-warning-text)'
+      }}
+    >
+      Okunamayan kaynak: <b>{k.join(', ')}</b>. Buna dayanan sayı ve bulgular eksik ya da yanlış
+      olabilir; Yenile ile tekrar okuyun.
+    </div>
+  );
+}
+
 /**
  * C4 rozeti: yukleyici proxy hedef listesini kesti (~); kesilen kisimdaki sunucu:port bilinmez.
  * EK-6.9: kesik liste katmandaki durmus JVM'in retire'ini JVM'in port bilgisinden (otoriter
@@ -2710,6 +2731,7 @@ function HostsTab({
       <CiftSatirBandi c={data.summary?.ciftSatir} />
       {/* C3: sys.columns okunamadi - tarayici sema surumu bilinmiyor, tum eylemler kapali. */}
       <SemaBandi su={data.schemaUnknown} />
+      <OkunamayanKaynakBandi k={data.okunamayanKaynak} />
       {/* EK-1: v3 tarayici verisi varken Portal eski surume geri ALINMAZ - tek satir uyari. */}
       <GeriAlmaBandi rb={data.rollback} />
       {/* Kurallar & Limitler (2026-10-20): Admin seviye degistirdiyse rapor bunu SOYLER. */}
@@ -2765,7 +2787,9 @@ function HostsTab({
               EN BASTA DURUYOR cunku altindaki TUM sayilar yalnizca TARANAN sunuculardan
               hesaplaniyor. Erisilemeyen sunucu hicbir bulgu uretmez; kapsama gorunmezse
               "sorun yok" ile "bakamadik" ayni okunur. */}
-          {s.scanCoverage && <KapsamaPaneli c={s.scanCoverage} />}
+          {s.scanCoverage && !data.okunamayanKaynak?.includes('dbo.Inventory') && (
+            <KapsamaPaneli c={s.scanCoverage} />
+          )}
 
           {/* ── Genel durum: yuvarlak + bar ── */}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -5063,6 +5087,7 @@ export function FindingsTab({
       <BayatFiloBandi sf={data?.staleFleet} />
       <TaramadanDusenBandi td={data?.taramadanDusen} />
       <SemaBandi su={data?.schemaUnknown} />
+      <OkunamayanKaynakBandi k={data?.okunamayanKaynak} />
       {hata && (
         <LoadError
           compact

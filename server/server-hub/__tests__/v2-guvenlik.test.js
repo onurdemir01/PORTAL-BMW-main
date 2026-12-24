@@ -2431,15 +2431,54 @@ test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jv
   assert.equal(data.loadIssues.length, 1);
   // LoadIssues tablosu YOKSA uclar dusmez
   aktifSorgu = sahteSorgu({ ...V3_SEMA, Server_Hub_LoadIssues: undefined }, ESKI_SATIRLAR, []);
-  assert.deepEqual((await loadLatest()).data.loadIssues, []);
-  // metin bekcisi (normalize): LoadIssues sorgusunun catch'i
-  const src = normalize(fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8'));
-  const i = src.indexOf('FROM dbo.Server_Hub_LoadIssues li');
-  assert.ok(i > 0, 'LoadIssues sorgusu bulunamadi');
-  assert.ok(
-    src.slice(i, i + 500).includes('.catch(() => [])'),
-    'LoadIssues sorgusunda .catch(() => []) yok'
-  );
+  const tablosuz = (await loadLatest()).data;
+  assert.deepEqual([tablosuz.loadIssues, tablosuz.okunamayanKaynak], [[], []]);
+});
+
+const INVENTORY_SEMA = [
+  'host',
+  'env',
+  'nginx_version',
+  'ihs_version',
+  'rha_version',
+  'jboss_version',
+  'was_version'
+];
+
+test('D1-C11b istege bagli kaynak OKUNAMAZSA adi okunamayanKaynak ile doner; tablo yoksa donmez', async (t) => {
+  const uyari = t.mock.method(console, 'warn', () => {});
+  const { loadLatest } = require('../index.cjs');
+  const saglam = sahteSorgu({ ...V3_SEMA, Inventory: INVENTORY_SEMA }, ESKI_SATIRLAR, []);
+  const oku = async (desen, metin) => {
+    aktifSorgu = async (s, p) => {
+      if (desen.test(String(s))) {
+        throw new Error(metin);
+      }
+      return saglam(s, p);
+    };
+    return (await loadLatest()).data;
+  };
+  const bilinen = await oku(/hicbiri/, '');
+  assert.deepEqual(bilinen.okunamayanKaynak, []);
+  assert.ok(Object.values(bilinen.invProductUnknown).every((x) => x === false));
+  for (const [desen, ad] of [
+    [/FROM dbo\.MWAppsInventory/, 'dbo.MWAppsInventory'],
+    [/OBJECT_ID\('dbo\.Inventory'\)/, 'dbo.Inventory'],
+    [/FROM dbo\.Inventory/, 'dbo.Inventory'],
+    [/dbo\.Inventory/, 'dbo.Inventory'],
+    [/FROM dbo\.Server_Hub_LoadIssues li/, 'dbo.Server_Hub_LoadIssues'],
+    [/FROM dbo\.Server_Hub_Sshd t\b/, 'dbo.Server_Hub_Sshd']
+  ]) {
+    const d = await oku(desen, 'zaman asimi');
+    assert.deepEqual(d.okunamayanKaynak, [ad], String(desen));
+    // Envanter okunamadiysa hicbir urun "envanterde 0" sayilmaz.
+    assert.ok(
+      Object.values(d.invProductUnknown).every((x) => x === (ad === 'dbo.Inventory')),
+      `${desen}: ${JSON.stringify(d.invProductUnknown)}`
+    );
+    assert.deepEqual((await oku(desen, "Invalid object name 'x'.")).okunamayanKaynak, []);
+  }
+  assert.ok(uyari.mock.callCount() >= 6);
 });
 
 test("D1-C22 eski 8 tablolu sema: loadLatest dusmez, SELECT'lerde yeni kolon yok, yeni alanlar null, eski satir fix null; /overview /host /reboot-readiness 200", async () => {
@@ -3055,4 +3094,31 @@ test("T4-C12 CONF_UNREADABLE vhost: '' (eski satir) ve '~DYNAMIC' (yeni tarayici
   );
   // KONTROL: okunan conf'ta proxy'siz vhost (gercekten proxy yok) retire'i engellemez
   assert.deepEqual(crmRetire(ek3Kur('')).fix, CRM_FIX);
+});
+
+test('OK1 /overview ve /findings okunamayan istege bagli kaynagi soyler; zorunlu tablo dusunce 200 donmez', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  const saglam = sahteSorgu(V3_SEMA, v3Satirlar(gunumuz), []);
+  const dusen = (desen) => async (s, p) => {
+    if (desen.test(String(s))) {
+      throw new Error('zaman asimi');
+    }
+    return saglam(s, p);
+  };
+  await httpIle(async (kok) => {
+    const al = async (yol) => {
+      const r = await fetch(`${kok}${yol}?fresh=1`);
+      return { status: r.status, ...(await r.json()) };
+    };
+    for (const yol of ['/overview', '/findings']) {
+      aktifSorgu = dusen(/FROM dbo\.MWAppsInventory/);
+      assert.deepEqual((await al(yol)).okunamayanKaynak, ['dbo.MWAppsInventory'], yol);
+      aktifSorgu = saglam;
+      assert.deepEqual((await al(yol)).okunamayanKaynak, [], yol);
+      aktifSorgu = dusen(/FROM dbo\.Server_Hub_Hosts t\b/);
+      const r = await al(yol);
+      assert.ok(r.status >= 500 && r.ok === false, `${yol}: ${r.status}`);
+    }
+  });
 });

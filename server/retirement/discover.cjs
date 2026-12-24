@@ -630,18 +630,21 @@ function webZenginlestir(app, host, web, ctx) {
 
 /** Server Hub baglami (en yeni tarama): vhost'lar, JVM portlari, IP sahipleri. Okunamayan kaynak bos kalir. */
 async function hubBaglamiYukle(query) {
+  const hata = [];
   const enYeni = `JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date`;
   const jvmCols = await query(
     `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`
   )
     .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
-    .catch(() => []);
+    .catch((e) => {
+      hata.push(`jvm şeması: ${e.message}`);
+      return [];
+    });
   const jvmSel = ['host', 'jvm', 'ports']
     .concat(jvmCols.includes('gen') ? ['gen'] : [])
     .concat(jvmCols.includes('cfg_ports') ? ['cfg_ports'] : [])
     .map((c) => `t.${c}`)
     .join(', ');
-  const hata = [];
   const [vhostRows, jvmRows, ipRows] = await Promise.all([
     query(
       `SELECT t.host, t.server_name, t.aliases, t.listen, t.conf_file, t.product, t.proxy_targets FROM dbo.Server_Hub_Vhosts t ${enYeni}`

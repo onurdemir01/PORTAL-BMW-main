@@ -19,7 +19,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   retirementApi,
-  type SccKaynak,
+  type RtAyar,
   type RtRecordRow,
   type RtRecord,
   type RtDiscovery,
@@ -34,6 +34,7 @@ import {
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
+import LoadError from '@/components/common/LoadError';
 import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { guncelOku, useGuncelRef, useSonIstek } from '@/hooks/useSonIstek';
@@ -1036,6 +1037,57 @@ function SilmeDurumu({ t, onListe }: Readonly<{ t: RtTarget; onListe: () => void
   );
 }
 
+/**
+ * SCC ADRESI: ne oldugu, NEREDEN geldigi ve duzenleme tek satirda. Okunamayan adres "tanimli degil"
+ * degildir ve duzenlenemez: pencere bos acilir, kaydetmek kayitli adresi silerdi.
+ */
+function SccSatiri({
+  cfg,
+  duzenle,
+  tekrarOku
+}: Readonly<{ cfg: RtAyar; duzenle: () => void; tekrarOku: () => void }>) {
+  const okunamadi = !!cfg.sccDbHatasi;
+  const adresYok = okunamadi ? 'adres okunamadı' : "tanımlı değil — prod STOP'ta mail gitmez";
+  const duzenleMetni = cfg.sccMailConfigured ? 'düzenle' : 'adres gir';
+  return (
+    <div
+      className="text-[11px] flex items-center gap-1.5 flex-wrap"
+      style={{
+        color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)'
+      }}
+    >
+      <span>SCC bilgilendirme (PROD ilk STOP):</span>
+      {cfg.sccMailConfigured ? (
+        <b className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+          {cfg.sccMailTo}
+          {cfg.sccMailCc ? ` · cc ${cfg.sccMailCc}` : ''}
+        </b>
+      ) : (
+        <b>{adresYok}</b>
+      )}
+      {cfg.sccKaynak === 'env' && <span>(Portal ortam değişkeninden)</span>}
+      {cfg.sccKaynak === 'ekran' && cfg.sccGuncelleyen && (
+        <span>
+          ({cfg.sccGuncelleyen}
+          {cfg.sccGuncellendi ? `, ${fmtDateTime(cfg.sccGuncellendi)}` : ''})
+        </span>
+      )}
+      {okunamadi && (
+        <span style={{ color: 'var(--status-warning-text)' }}>
+          (ekrandan girilen adres okunamadı: {cfg.sccDbHatasi})
+        </span>
+      )}
+      <button
+        onClick={okunamadi ? tekrarOku : duzenle}
+        className="underline decoration-dotted"
+        style={{ color: 'var(--accent)' }}
+      >
+        {okunamadi ? 'tekrar oku' : duzenleMetni}
+      </button>
+    </div>
+  );
+}
+
 export default function RetirementTab({
   oneri = null
 }: { oneri?: { uygulama: string; not: string; no: number } | null } = {}) {
@@ -1053,16 +1105,20 @@ export default function RetirementTab({
     setOneriAcik({ uygulama: oneri.uygulama, not: oneri.not });
     setCreating(true);
   }
-  const [cfg, setCfg] = useState<{
-    defaultDays: number;
-    sccMailConfigured: boolean;
-    sccMailTo: string | null;
-    sccMailCc?: string | null;
-    sccKaynak?: SccKaynak;
-    sccGuncelleyen?: string | null;
-    sccGuncellendi?: string | null;
-    sccDbHatasi?: string | null;
-  } | null>(null);
+  // null: ayar okunmadi ya da okunamadi (cfgHata).
+  const [cfg, setCfg] = useState<RtAyar | null>(null);
+  const [cfgHata, setCfgHata] = useState('');
+  const ayarOku = useCallback(async () => {
+    try {
+      const c = await retirementApi.config();
+      if (c.ok) {
+        setCfg(c);
+      }
+      setCfgHata(c.ok ? '' : c.message || 'Sunucu ayarı veremedi.');
+    } catch (e: unknown) {
+      setCfgHata(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
   // SCC ADRESI EKRANDAN (2026-10-08, kullanici: "bunu application retirement sayfasinda girmek
   // istiyorum"). Eskiden yalniz Portal sunucusunun ortam degiskeniydi.
   const [sccAc, setSccAc] = useState(false);
@@ -1150,20 +1206,9 @@ export default function RetirementTab({
       setLoading(false);
     }
   }, []);
-  useAsyncEffect(
-    async (alive) => {
-      await load();
-      try {
-        const c = await retirementApi.config();
-        if (alive() && c.ok) {
-          setCfg(c);
-        }
-      } catch {
-        /* yapilandirma opsiyonel */
-      }
-    },
-    [load]
-  );
+  useAsyncEffect(async () => {
+    await Promise.all([load(), ayarOku()]);
+  }, [load, ayarOku]);
 
   return (
     <div className="space-y-3">
@@ -1173,46 +1218,9 @@ export default function RetirementTab({
           <b>tüm ortamlardaki ve iki sitedeki</b> sunucuları envanterden bulunur (sahibin yazmadığı
           Ankara dâhil), web sunucuları Denetim Web-App kuralıyla eşlenir. STOP adımı: auto-start
           kapat → durdur → paketi <code>.&lt;smart&gt;.old</code> yap. Silme, stop'tan sonra seçilen
-          tarihte (varsayılan {cfg?.defaultDays ?? 45} gün) ayrı adımdır.
+          tarihte{cfg ? ` (varsayılan ${cfg.defaultDays} gün)` : ''} ayrı adımdır.
         </p>
-        {/* SCC ADRESI: ne oldugu, NEREDEN geldigi ve duzenleme tek satirda. */}
-        {cfg && (
-          <div
-            className="text-[11px] flex items-center gap-1.5 flex-wrap"
-            style={{
-              color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)'
-            }}
-          >
-            <span>SCC bilgilendirme (PROD ilk STOP):</span>
-            {cfg.sccMailConfigured ? (
-              <b className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                {cfg.sccMailTo}
-                {cfg.sccMailCc ? ` · cc ${cfg.sccMailCc}` : ''}
-              </b>
-            ) : (
-              <b>tanımlı değil — prod STOP'ta mail gitmez</b>
-            )}
-            {cfg.sccKaynak === 'env' && <span>(Portal ortam değişkeninden)</span>}
-            {cfg.sccKaynak === 'ekran' && cfg.sccGuncelleyen && (
-              <span>
-                ({cfg.sccGuncelleyen}
-                {cfg.sccGuncellendi ? `, ${fmtDateTime(cfg.sccGuncellendi)}` : ''})
-              </span>
-            )}
-            {cfg.sccDbHatasi && (
-              <span style={{ color: 'var(--status-warning-text)' }}>
-                (ayar okunamadı: {cfg.sccDbHatasi})
-              </span>
-            )}
-            <button
-              onClick={sccAcik}
-              className="underline decoration-dotted"
-              style={{ color: 'var(--accent)' }}
-            >
-              {cfg.sccMailConfigured ? 'düzenle' : 'adres gir'}
-            </button>
-          </div>
-        )}
+        {cfg && <SccSatiri cfg={cfg} duzenle={sccAcik} tekrarOku={() => void ayarOku()} />}
         <div className="ml-auto flex items-center gap-2">
           <button onClick={load} className={SM_BTN} style={smBtn()}>
             <ArrowPathIcon className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
@@ -1276,6 +1284,15 @@ export default function RetirementTab({
           </p>
         </div>
       </Modal>
+      {cfgHata && (
+        <LoadError
+          compact
+          title="Retirement ayarları okunamadı (SCC adresi, varsayılan silme günü)"
+          message={cfgHata}
+          onRetry={() => void ayarOku()}
+          testId="rt-ayar-hatasi"
+        />
+      )}
       {err && (
         <div
           className="text-sm rounded-xl px-3 py-2 border"

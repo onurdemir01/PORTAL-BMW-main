@@ -632,6 +632,57 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     expect(screen.queryByText(YOK)).toBeNull();
   });
 
+  it('RK17 SCC adresi okunamadiysa "tanımlı değil" denmez ve bos pencereyle uzerine yazilamaz', async () => {
+    const ayar = (o: Record<string, unknown>) => ({
+      ok: true,
+      defaultDays: 30,
+      sccMailConfigured: false,
+      sccMailTo: null,
+      smartFlows: {},
+      ...o
+    });
+    api.config.mockResolvedValue(ayar({ sccDbHatasi: 'zaman aşımı (örnek)' }));
+    render(<RetirementTab />);
+    expect(await screen.findByText('adres okunamadı')).toBeTruthy();
+    expect(
+      screen.getByText(/ekrandan girilen adres okunamadı: zaman aşımı \(örnek\)/)
+    ).toBeTruthy();
+    expect(screen.queryByText(/tanımlı değil/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /adres gir|düzenle/ })).toBeNull();
+    // Ortam degiskenindeki adres kullanilir, ama ekrandaki okunmadan duzenlenemez.
+    api.config.mockResolvedValue(
+      ayar({
+        sccMailConfigured: true,
+        sccMailTo: 'ortam@ornek.invalid',
+        sccKaynak: 'env',
+        sccDbHatasi: 'zaman aşımı (örnek)'
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'tekrar oku' }));
+    expect(await screen.findByText('ortam@ornek.invalid')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'düzenle' })).toBeNull();
+    api.config.mockResolvedValue(ayar({}));
+    fireEvent.click(screen.getByRole('button', { name: 'tekrar oku' }));
+    expect(await screen.findByText(/tanımlı değil — prod STOP'ta mail gitmez/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'adres gir' }));
+    expect(await screen.findByRole('dialog', { name: 'SCC bilgilendirme adresi' })).toBeTruthy();
+  });
+
+  it('RK18 ayarlar okunamadiysa varsayilan gun soylenmez; sebep ve "Tekrar dene" gorunur', async () => {
+    api.config.mockResolvedValueOnce({ ok: false, message: 'Ayar okunamadı (örnek).' });
+    render(<RetirementTab />);
+    const uyari = await screen.findByTestId('rt-ayar-hatasi');
+    expect(uyari).toHaveTextContent('Ayar okunamadı (örnek).');
+    expect(screen.queryByText(/varsayılan \d+ gün/)).toBeNull();
+    expect(screen.queryByText(/SCC bilgilendirme/)).toBeNull();
+    api.config.mockRejectedValueOnce(new Error('bağlantı koptu (örnek)'));
+    fireEvent.click(within(uyari).getByRole('button', { name: 'Tekrar dene' }));
+    await waitFor(() => expect(uyari).toHaveTextContent('bağlantı koptu (örnek)'));
+    fireEvent.click(within(uyari).getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText(/varsayılan 45 gün/)).toBeTruthy();
+    expect(screen.queryByTestId('rt-ayar-hatasi')).toBeNull();
+  });
+
   it('RK15 erisilebilirlik: Olaylar baslik, Akis oku okunmaz, yukleniyor metni', async () => {
     api.get.mockReturnValueOnce(new Promise(() => {}));
     render(<RetirementTab />);

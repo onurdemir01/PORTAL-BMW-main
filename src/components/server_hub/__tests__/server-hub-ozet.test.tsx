@@ -12,6 +12,7 @@
 //   SO7 (2026-12-16) Retirement ayrimi: Kapsama'da erisilemeyenlerin kaci Retirement'ta (+ onlar haric kapsama),
 //       taramadan dusen bandinda Retirement sayisi ve kayit no'lari; Retirement okunamadi -> "ayrilamadi" (0 denmez)
 //   SO8 tazeleme duserse liste kalir ve bunu yazar; yarisan iki okumadan yalniz sonuncusu yazar
+//   SO9 okunamayan istege bagli tablo iki sekmede de adiyla yazilir; envanter okunamadiysa Kapsama (0 sunucu) cizilmez
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -809,6 +810,30 @@ describe('Açılış Hazırlığı', () => {
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ikinci kez ağ yok'));
     expect(screen.queryByText(/sunucu soruldu/)).toBeNull();
     expect(dugme).toHaveTextContent('Açılır mı?');
+  });
+
+  it('SO9 okunamayan kaynak adıyla yazılır; envanter okunamadıysa Kapsama çizilmez', async () => {
+    const bant = () => document.querySelector('[data-sekme]:not([hidden]) [role="alert"]');
+    m.overview.mockResolvedValue(yanit({ okunamayanKaynak: ['dbo.Inventory'] }));
+    m.findings.mockResolvedValue({
+      ok: true,
+      findings: [],
+      okunamayanKaynak: ['dbo.MWAppsInventory']
+    });
+    const { unmount } = render(<ServerHubPage />);
+    await waitFor(() => expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.Inventory.'));
+    expect(screen.queryByText(/Kapsama — envanterde ne var/)).toBeNull();
+    fireEvent.click(sekme('Bulgular'));
+    await waitFor(() =>
+      expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.MWAppsInventory.')
+    );
+    unmount();
+    shOnbellek._sifirlaForTest();
+    // Kapsama yalnız envantere dayanır: başka kaynak okunamadıysa durur.
+    m.overview.mockResolvedValue(yanit({ okunamayanKaynak: ['dbo.Server_Hub_Sshd'] }));
+    render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    expect(bant()).toHaveTextContent('Okunamayan kaynak: dbo.Server_Hub_Sshd.');
   });
 
   it('SO8 tazeleme düşerse liste kalır ve bunu yazar; geç gelen eski yanıt yenisini ezmez', async () => {
