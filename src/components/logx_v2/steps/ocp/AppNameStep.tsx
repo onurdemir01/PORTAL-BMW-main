@@ -349,8 +349,6 @@ const AppNameStep: React.FC<Props> = ({
       const listeyiBosalt = () => {
         setItems([]);
         setCache(null);
-        setSources({});
-        setMembership({});
       };
       setLoadingCache(true);
       setOkumaHatasi(null);

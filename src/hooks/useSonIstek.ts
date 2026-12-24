@@ -8,14 +8,6 @@ import { useCallback, useRef } from 'react';
 /**
  * @returns Her istekten hemen önce çağrılır; dönen işlev "bu istek hâlâ sonuncu mu?" sorusunu
  *          yanıtlar. Seçim boşaltılınca tek başına çağrılması yoldaki yanıtı geçersiz kılar.
- *
- * @example
- *   const sonIstek = useSonIstek();
- *   const yukle = async (ortam: string) => {
- *     const guncel = sonIstek();
- *     const r = await api.oku(ortam);
- *     if (guncel()) { setVeri(r); }
- *   };
  */
 export function useSonIstek(): () => () => boolean {
   const sira = useRef(0);
@@ -24,4 +16,48 @@ export function useSonIstek(): () => () => boolean {
     const benim = sira.current;
     return () => sira.current === benim;
   }, []);
+}
+
+interface Yanit {
+  ok: boolean;
+  message?: string;
+  error?: string;
+}
+
+/**
+ * Okumanın üç sonucunu da (yanıt, hata, "yükleniyor"un bitişi) yalnız `guncel` iken yazar: eski
+ * isteğin geç gelen HATASI da yeni veriyi silmez. Sunucunun reddi (`ok: false`) hatadır.
+ *
+ * @example
+ *   const sonIstek = useSonIstek();
+ *   const yukle = async (ortam: string) => {
+ *     setYukleniyor(true);
+ *     await guncelOku(sonIstek(), api.oku(ortam), {
+ *       yaz: setVeri,
+ *       hata: setHata,
+ *       bitti: () => setYukleniyor(false)
+ *     });
+ *   };
+ */
+export async function guncelOku<T extends Yanit>(
+  guncel: () => boolean,
+  istek: Promise<T>,
+  sonuc: { yaz: (yanit: T) => void; hata: (sebep: string) => void; bitti?: () => void }
+): Promise<void> {
+  try {
+    const r = await istek;
+    if (!r.ok) {
+      throw new Error(r.message || r.error || 'Veri alınamadı.');
+    }
+    if (guncel()) {
+      sonuc.yaz(r);
+    }
+  } catch (e: unknown) {
+    if (guncel()) {
+      sonuc.hata(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (guncel()) {
+    sonuc.bitti?.();
+  }
 }

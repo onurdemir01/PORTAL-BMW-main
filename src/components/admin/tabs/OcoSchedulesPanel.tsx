@@ -13,7 +13,7 @@
 //                   atlardı). Portal o saatte AYAKTA OLMALI.
 import React, { useCallback, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -88,29 +88,20 @@ export default function OcoSchedulesPanel() {
 
   const sonIstek = useSonIstek();
   const load = useCallback(async () => {
-    const guncel = sonIstek();
     setLoading(true);
     setErr('');
-    try {
-      const r = await ansibleApi.ocoScheduledAll({ limit: PAGE_SIZE, offset, status, q });
-      if (!guncel()) {
-        return;
+    await guncelOku(
+      sonIstek(),
+      ansibleApi.ocoScheduledAll({ limit: PAGE_SIZE, offset, status, q }),
+      {
+        yaz: (r) => {
+          setRows(r.items || []);
+          setTotal(r.total || 0);
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
       }
-      if (!r.ok) {
-        setErr(r.message || 'Liste alınamadı.');
-        return;
-      }
-      setRows(r.items || []);
-      setTotal(r.total || 0);
-    } catch (e: unknown) {
-      if (guncel()) {
-        setErr(e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
-    }
+    );
   }, [offset, status, q, sonIstek]);
 
   useAsyncEffect(async () => {

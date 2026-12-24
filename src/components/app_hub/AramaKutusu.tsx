@@ -14,15 +14,15 @@ interface Cevap {
   hata?: string;
 }
 
-/** Listenin üstündeki satır. "Bulunamadı" yalnız YAZILAN metnin araması bittiyse denir. */
-function durumMetni(bekliyor: boolean, cevap: Cevap | null): string | null {
-  if (bekliyor || !cevap) {
+/** Listenin üstündeki satır. `yanit`: YAZILAN metnin yanıtı; "bulunamadı" yalnız o gelince denir. */
+function durumMetni(yanit: Cevap | null): string | null {
+  if (!yanit) {
     return 'Aranıyor…';
   }
-  if (cevap.hata || cevap.sonuclar.length) {
+  if (yanit.hata || yanit.sonuclar.length) {
     return null;
   }
-  return cevap.okunamayan.length
+  return yanit.okunamayan.length
     ? 'Okunabilen envanterlerde bu adla uygulama bulunamadı.'
     : 'Bu adla JBoss, WebSphere ya da OpenShift uygulaması bulunamadı.';
 }
@@ -80,9 +80,9 @@ export default function AramaKutusu({
   }, []);
 
   // Yazılan metnin yanıtı gelene dek önceki liste görünür kalır ama Enter onu SEÇMEZ.
-  const bekliyor = cevap?.q !== aranan;
+  const yanit = cevap?.q === aranan ? cevap : null;
   const gorunen = aranan.length >= 2 ? (cevap?.sonuclar ?? []) : [];
-  const durum = durumMetni(bekliyor, cevap);
+  const durum = durumMetni(yanit);
   const sec = (s: AppAramaSonucu) => {
     setAcik(false);
     setQ(s.ad);
@@ -116,7 +116,7 @@ export default function AramaKutusu({
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setVurgu((v) => Math.max(v - 1, 0));
-          } else if (e.key === 'Enter' && !bekliyor && gorunen[vurgu]) {
+          } else if (e.key === 'Enter' && yanit && gorunen[vurgu]) {
             e.preventDefault();
             sec(gorunen[vurgu]);
           } else if (e.key === 'Escape') {
@@ -150,11 +150,11 @@ export default function AramaKutusu({
               {durum}
             </div>
           )}
-          {!bekliyor && cevap?.hata && (
+          {yanit?.hata && (
             <LoadError
               compact
               title="Arama yapılamadı; sonuçlar okunamadı"
-              message={cevap.hata}
+              message={yanit.hata}
               onRetry={() => {
                 setCevap(null);
                 setTur((n) => n + 1);
@@ -205,7 +205,7 @@ export default function AramaKutusu({
               </li>
             ))}
           </ul>
-          {!bekliyor && !!cevap?.okunamayan.length && (
+          {!!yanit?.okunamayan.length && (
             <div
               className="px-4 py-2 text-[12px] flex items-center gap-1.5"
               style={{
@@ -214,7 +214,7 @@ export default function AramaKutusu({
               }}
             >
               <ExclamationTriangleIcon className="w-4 h-4" />{' '}
-              {cevap.okunamayan.map((o) => TIP_AD[o.tip]).join(', ')} envanteri okunamadı; sonuçlar
+              {yanit.okunamayan.map((o) => TIP_AD[o.tip]).join(', ')} envanteri okunamadı; sonuçlar
               eksik olabilir.
             </div>
           )}

@@ -7,17 +7,8 @@ import React, { useState } from 'react';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { inventoryApi, type ColumnMeta } from '@/api/inventoryApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku } from '@/hooks/useSonIstek';
 import LoadError from '@/components/common/LoadError';
-
-/** Okunan yanıt; red sunucunun sebebiyle hata olur ("tablo yok" değil). */
-function okunan<T extends { ok: boolean }>(r: T): T {
-  if (!r.ok) {
-    const { message, error } = r as { message?: string; error?: string };
-    throw new Error(message || error || 'Sunucu hatası.');
-  }
-  return r;
-}
-const sebep = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const EXAMPLES = [
   { label: 'Basit SELECT + LIMIT', sql: 'SELECT TOP 100 * FROM Inventory' },
@@ -47,37 +38,27 @@ export default function QueryHelpPanel({
     async (alive) => {
       setLoading(true);
       setHata('');
-      try {
-        const [tr, ar] = await Promise.all([
-          inventoryApi.tables(),
-          // Takma ad yardımcı bilgidir: okunamazsa tablo listesi yine gösterilir.
-          inventoryApi.tableAliases().catch(() => ({ aliases: {} }))
-        ]);
-        if (alive()) {
-          setTables(okunan(tr).tables || []);
-          setAliases(ar.aliases || {});
-        }
-      } catch (e: unknown) {
-        if (alive()) {
-          setHata(sebep(e));
-        }
-      } finally {
-        if (alive()) {
-          setLoading(false);
-        }
-      }
+      // Takma ad yardımcı bilgidir: okunamazsa tablo listesi yine gösterilir.
+      const adlar = await inventoryApi.tableAliases().catch(() => null);
+      await guncelOku(alive, inventoryApi.tables(), {
+        yaz: (r) => {
+          setTables(r.tables || []);
+          setAliases(adlar?.aliases || {});
+        },
+        hata: setHata,
+        bitti: () => setLoading(false)
+      });
     },
     [tur]
   );
 
   async function kolonlariOku(table: string) {
     setKolonHatasi((h) => ({ ...h, [table]: '' }));
-    try {
-      const r = okunan(await inventoryApi.columns(table));
-      setColumnsByTable((prev) => ({ ...prev, [table]: r.columns || [] }));
-    } catch (e: unknown) {
-      setKolonHatasi((h) => ({ ...h, [table]: sebep(e) }));
-    }
+    // Yanıt tablo adıyla saklanır: sıra önemsiz.
+    await guncelOku(() => true, inventoryApi.columns(table), {
+      yaz: (r) => setColumnsByTable((prev) => ({ ...prev, [table]: r.columns || [] })),
+      hata: (sebep) => setKolonHatasi((h) => ({ ...h, [table]: sebep }))
+    });
   }
 
   async function toggleTable(table: string) {

@@ -17,7 +17,7 @@ import {
 import { denetimApi, type AppEnvsResult } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtNumber } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { downloadCsv as csvDownload } from '@/utils/csv';
@@ -37,28 +37,15 @@ export default function AppEnvs() {
   const sonIstek = useSonIstek();
   const load = useCallback(
     async (s: string) => {
-      const guncel = sonIstek();
       setLoading(true);
-      try {
-        const r = await denetimApi.appEnvs(s);
-        if (!guncel()) {
-          return;
-        }
-        if (r.ok) {
+      await guncelOku(sonIstek(), denetimApi.appEnvs(s), {
+        yaz: (r) => {
           setData(r);
           setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (guncel()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
     [sonIstek]
   );

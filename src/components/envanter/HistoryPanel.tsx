@@ -12,7 +12,7 @@
 // özellik mi bozuk" ikilemine düşmesin.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ClockIcon,
   ArrowsRightLeftIcon,
@@ -90,51 +90,29 @@ export default function HistoryPanel({
 
   const sonIstek = useSonIstek();
   const loadAt = useCallback(async () => {
-    const guncel = sonIstek();
     setLoading(true);
     setErr('');
-    try {
-      const r = await inventoryApi.historyAt(table, atDate);
-      if (!r.ok) {
-        throw new Error(r.message || 'Veri alınamadı.');
-      }
-      if (guncel()) {
-        setRows(r.rows);
-      }
-    } catch (e: unknown) {
-      if (guncel()) {
+    await guncelOku(sonIstek(), inventoryApi.historyAt(table, atDate), {
+      yaz: (r) => setRows(r.rows),
+      hata: (sebep) => {
         setRows([]);
-        setErr(e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
-    }
+        setErr(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
   }, [table, atDate, sonIstek]);
 
   const loadDiff = useCallback(async () => {
-    const guncel = sonIstek();
     setLoading(true);
     setErr('');
-    try {
-      const r = await inventoryApi.historyDiff(table, fromDate, toDate);
-      if (!r.ok) {
-        throw new Error(r.message || 'Veri alınamadı.');
-      }
-      if (guncel()) {
-        setDiff(r);
-      }
-    } catch (e: unknown) {
-      if (guncel()) {
+    await guncelOku(sonIstek(), inventoryApi.historyDiff(table, fromDate, toDate), {
+      yaz: setDiff,
+      hata: (sebep) => {
         setDiff(null);
-        setErr(e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
-    }
+        setErr(sebep);
+      },
+      bitti: () => setLoading(false)
+    });
   }, [table, fromDate, toDate, sonIstek]);
 
   useAsyncEffect(

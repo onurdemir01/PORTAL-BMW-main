@@ -6,7 +6,7 @@
 // server/ansible/runner.cjs GET /ss/smart-tickets/all).
 import React, { useCallback, useId, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -123,37 +123,22 @@ export default function SmartTicketsTab() {
   const sonIstek = useSonIstek();
   const load = useCallback(
     async (nextOffset = offset) => {
-      const guncel = sonIstek();
       setLoading(true);
-      try {
-        const r = await ansibleApi.smartTicketsAll({
-          limit: PAGE_SIZE,
-          offset: nextOffset,
-          status,
-          username,
-          q
-        });
-        if (!guncel()) {
-          return;
+      await guncelOku(
+        sonIstek(),
+        ansibleApi.smartTicketsAll({ limit: PAGE_SIZE, offset: nextOffset, status, username, q }),
+        {
+          yaz: (r) => {
+            setRows(r.tickets || []);
+            setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
+            setTotal(r.total || 0);
+            setSummary(r.summary || {});
+            setErr('');
+          },
+          hata: setErr,
+          bitti: () => setLoading(false)
         }
-        if (r.ok) {
-          setRows(r.tickets || []);
-          setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
-          setTotal(r.total || 0);
-          setSummary(r.summary || {});
-          setErr('');
-        } else {
-          setErr(r.message || 'Talepler alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (guncel()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+      );
     },
     [offset, status, username, q, sonIstek]
   );

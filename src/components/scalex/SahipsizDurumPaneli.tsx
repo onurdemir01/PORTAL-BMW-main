@@ -6,7 +6,7 @@
 // (server/scalex/sahipsiz.cjs); "Portala al" kaydi aynaya alir ve buradan dusurur.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { scalexApi, type ScaleXSahipsizKayit } from '@/api/scalexApi';
 import { fmtRelative } from '@/utils/datetime';
 
@@ -122,23 +122,17 @@ export default function SahipsizDurumPaneli(props: Readonly<Props>) {
 
   const sonIstek = useSonIstek();
   const yukle = useCallback(async () => {
-    const guncel = sonIstek();
-    try {
-      const r = await scalexApi.sahipsiz(env, tenant);
-      if (!r.ok) {
-        throw new Error(r.message || 'sebep bildirilmedi');
-      }
-      if (guncel()) {
+    await guncelOku(sonIstek(), scalexApi.sahipsiz(env, tenant), {
+      yaz: (r) => {
         setHata(null);
         setKayitlar(r.items || []);
         setKirpildi(r.kirpildi === true);
-      }
-    } catch (e) {
-      if (guncel()) {
+      },
+      hata: (sebep) => {
         setKayitlar(null);
-        setHata(`Sahipsiz durum kayıtları okunamadı: ${(e as Error).message}`);
+        setHata(`Sahipsiz durum kayıtları okunamadı: ${sebep}`);
       }
-    }
+    });
   }, [env, tenant, sonIstek]);
 
   useAsyncEffect(async () => {

@@ -404,13 +404,9 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
         title: item.title,
         fetchStatus: async () => {
           const r = await ansibleApi.ssJobStatus(item.awxServerId, id);
-          if (!r.ok) {
-            throw new Error(r.message || 'Durum okunamadı.');
-          }
           // Parse/erken hatada AWX stdout'u BOŞ döner; hata result_traceback/job_explanation'dadır.
-          // Log önceliği: stdout > traceback > explanation.
-          const log = r.output || r.resultTraceback || r.jobExplanation || '';
-          return { status: r.status, output: log };
+          // Log önceliği: stdout > traceback > explanation. Reddi (`ok`, `message`) takipçi yazar.
+          return { ...r, output: r.output || r.resultTraceback || r.jobExplanation || '' };
         }
       });
       setTrackedJobId(trackerId);

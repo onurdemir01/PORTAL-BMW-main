@@ -13,7 +13,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ArrowPathIcon,
@@ -317,33 +317,19 @@ function OcpCoverage() {
   const sonIstek = useSonIstek();
   const load = useCallback(
     async (p: string) => {
-      const guncel = sonIstek();
       setLoading(true);
-      try {
-        const r = await denetimApi.ocpCoverage(p);
-        if (!guncel()) {
-          return;
-        }
-        // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
-        const bicimTamam =
-          Array.isArray(r.rows) && Array.isArray(r.clusters) && Array.isArray(r.patterns);
-        if (r.ok && bicimTamam) {
+      await guncelOku(sonIstek(), denetimApi.ocpCoverage(p), {
+        yaz: (r) => {
+          // BİÇİM DENETİMİ (2026-10-23): `ok: true` ama listeler yoksa sayfa çökmesin, okunamadı desin.
+          if (![r.rows, r.clusters, r.patterns].every(Array.isArray)) {
+            throw new TypeError('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
+          }
           setData(r);
           setErr('');
-        } else if (r.ok) {
-          setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (guncel()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
     [sonIstek]
   );
@@ -943,29 +929,16 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
 
   const sonIstek = useSonIstek();
   const load = useCallback(
-    async (r: string) => {
-      const guncel = sonIstek();
+    async (kok: string) => {
       setLoading(true);
-      try {
-        const res = await meta.api(r);
-        if (!guncel()) {
-          return;
-        }
-        if (res.ok) {
-          setData(res);
+      await guncelOku(sonIstek(), meta.api(kok), {
+        yaz: (r) => {
+          setData(r);
           setErr('');
-        } else {
-          setErr(res.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (guncel()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
     [meta, sonIstek]
   );

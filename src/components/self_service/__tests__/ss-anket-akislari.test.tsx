@@ -310,14 +310,18 @@ describe('Self Servis survey formu', () => {
         jobExplanation: 'x'
       })
       .mockResolvedValueOnce({ ok: true, status: 'successful', output: 'ok=3' })
-      .mockResolvedValueOnce({ ok: true, status: 'running', output: '' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({
-      status: 'failed',
-      output: 'şablon yok'
-    });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'failed', output: 'Traceback' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'successful', output: 'ok=3' });
-    await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'running', output: '' });
+      .mockResolvedValueOnce({ ok: true, status: 'running', output: '' })
+      .mockResolvedValueOnce({ ok: false, message: 'İş okunamadı.' });
+    for (const beklenen of [
+      { status: 'failed', output: 'şablon yok' },
+      { status: 'failed', output: 'Traceback' },
+      { status: 'successful', output: 'ok=3' },
+      { status: 'running', output: '' },
+      // Ret "sürüyor" gibi yutulmaz: sebebi takipçiye olduğu gibi gider.
+      { ok: false, message: 'İş okunamadı.' }
+    ]) {
+      await expect(sonIs().fetchStatus()).resolves.toMatchObject(beklenen);
+    }
     expect(api.ssJobStatus).toHaveBeenCalledWith(2, 777);
   });
 

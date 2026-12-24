@@ -176,7 +176,7 @@ describe('Performance sayfası', () => {
     expect(await screen.findByText('avg=42')).toBeTruthy();
     dt.metricsQuery.mockResolvedValueOnce({ ok: false });
     fireEvent.keyDown(secici, { key: 'Enter' });
-    expect(await screen.findByText('Dynatrace sunucusuna ulaşılamadı.')).toBeTruthy();
+    expect(await screen.findByText('Veri alınamadı.')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText(/Metrik ara/), { target: { value: '  ' } });
     dt.metrics.mockRejectedValueOnce(new Error('zaman asimi'));
     fireEvent.keyDown(screen.getByPlaceholderText(/Metrik ara/), { key: 'Enter' });

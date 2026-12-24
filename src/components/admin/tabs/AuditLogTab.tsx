@@ -14,7 +14,7 @@ import {
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { downloadCsv as csvIndir } from '@/utils/csv';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { isTetiklemeEtiketi, isTetiklemeOzeti } from './denetimIsTetikleme';
 
 const PAGE_SIZE = 50;
@@ -105,76 +105,69 @@ const AuditLogTab: React.FC = () => {
     overscan: 10
   });
 
+  async function kayitlariGetir(p: number): Promise<{ ok: boolean; logs: AuditLog[] }> {
+    const params = {
+      username: filters.username || undefined,
+      targetHost: filters.targetHost || undefined,
+      action: filters.action || undefined,
+      // fetch one extra to detect hasMore
+      limit: PAGE_SIZE + 1,
+      offset: (p - 1) * PAGE_SIZE
+    };
+    if (source !== 'portal') {
+      return { ok: true, logs: await auditApi.list(params) };
+    }
+    const qs = new URLSearchParams();
+    if (params.username) {
+      qs.set('username', params.username);
+    }
+    if (params.action) {
+      qs.set('action', params.action);
+    }
+    // `targetHost` UZUN SURE GONDERILMIYORDU: kutu ekranda vardi, yazilan deger
+    // sorguya hic girmiyordu — olu bir filtre.
+    if (params.targetHost) {
+      qs.set('targetHost', params.targetHost);
+    }
+    if (filters.module) {
+      qs.set('actionPrefix', filters.module);
+    }
+    if (filters.dateFrom) {
+      qs.set('dateFrom', filters.dateFrom);
+    }
+    // Bitis GUNUN SONUNU kapsamali: kullanici "2 Eylul" dediginde 2 Eylul'un
+    // kayitlarini gormek ister, gun basina kadar olanlari degil.
+    if (filters.dateTo) {
+      qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
+    }
+    if (filters.detay.trim()) {
+      qs.set('detailContains', filters.detay.trim());
+    }
+    qs.set('limit', String(params.limit));
+    qs.set('offset', String(params.offset));
+    const r = await fetch(`/api/portal-audit?${qs.toString()}`);
+    // Sunucunun metni `message` ya da `error` alaninda gelir; eskiden yalniz `error`
+    // okunuyor, digerinde ekranda ciplak "HTTP 500" kaliyordu. JSON olmayan govde
+    // (gecit hatasi) ayristirma istisnasi yerine anlasilir bir metne dusmeli.
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
+    }
+    return d;
+  }
+
   const sonIstek = useSonIstek();
   async function load(p = page) {
-    const guncel = sonIstek();
     setLoading(true);
     setError(null);
-    try {
-      const params = {
-        username: filters.username || undefined,
-        targetHost: filters.targetHost || undefined,
-        action: filters.action || undefined,
-        // fetch one extra to detect hasMore
-        limit: PAGE_SIZE + 1,
-        offset: (p - 1) * PAGE_SIZE
-      };
-      let data: AuditLog[];
-      if (source === 'portal') {
-        const qs = new URLSearchParams();
-        if (params.username) {
-          qs.set('username', params.username);
-        }
-        if (params.action) {
-          qs.set('action', params.action);
-        }
-        // `targetHost` UZUN SURE GONDERILMIYORDU: kutu ekranda vardi, yazilan deger
-        // sorguya hic girmiyordu — olu bir filtre.
-        if (params.targetHost) {
-          qs.set('targetHost', params.targetHost);
-        }
-        if (filters.module) {
-          qs.set('actionPrefix', filters.module);
-        }
-        if (filters.dateFrom) {
-          qs.set('dateFrom', filters.dateFrom);
-        }
-        // Bitis GUNUN SONUNU kapsamali: kullanici "2 Eylul" dediginde 2 Eylul'un
-        // kayitlarini gormek ister, gun basina kadar olanlari degil.
-        if (filters.dateTo) {
-          qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
-        }
-        if (filters.detay.trim()) {
-          qs.set('detailContains', filters.detay.trim());
-        }
-        qs.set('limit', String(params.limit));
-        qs.set('offset', String(params.offset));
-        const r = await fetch(`/api/portal-audit?${qs.toString()}`);
-        // Sunucunun metni `message` ya da `error` alaninda gelir; eskiden yalniz `error`
-        // okunuyor, digerinde ekranda ciplak "HTTP 500" kaliyordu. JSON olmayan govde
-        // (gecit hatasi) ayristirma istisnasi yerine anlasilir bir metne dusmeli.
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok) {
-          throw new Error(d.message || d.error || `Sunucu hatası (HTTP ${r.status}).`);
-        }
-        data = d.logs as AuditLog[];
-      } else {
-        data = await auditApi.list(params);
-      }
-      if (!guncel()) {
-        return;
-      }
-      setHasMore(data.length > PAGE_SIZE);
-      setLogs(data.slice(0, PAGE_SIZE));
-    } catch (err: unknown) {
-      if (guncel()) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
-    }
+    await guncelOku(sonIstek(), kayitlariGetir(p), {
+      yaz: (r) => {
+        setHasMore(r.logs.length > PAGE_SIZE);
+        setLogs(r.logs.slice(0, PAGE_SIZE));
+      },
+      hata: setError,
+      bitti: () => setLoading(false)
+    });
   }
 
   const sonDogrulama = useSonIstek();

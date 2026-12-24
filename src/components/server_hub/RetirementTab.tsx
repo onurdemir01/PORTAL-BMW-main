@@ -36,7 +36,7 @@ import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { fmtDate, fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { kalanGun } from './RetirementAkis';
 import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
@@ -1599,22 +1599,16 @@ export function CreateModal({
   // hedefleri yeni adin altinda gorunmez, kayit acilamaz.
   const sonKesif = useSonIstek();
   const pick = async (a: string) => {
-    const guncel = sonKesif();
     setApp(a);
     setQ(a);
-    setOneri(null);
     setDisc(null);
     setTrafikOnay(false); // "istek var, yine de devam" onayi yalniz sorulan uygulama icindir
     setDiscLoading(true);
     // JBOSS SURUMU KARISIKSA HICBIRI ON SECILI DEGIL (2026-10-13, kullanici: "yalniz JBoss 7'yi
     // retirement'a dahil etmek isterken JBoss 8'i de istemim disi surece soktu"). Ayni uygulama goc
     // doneminde iki surumde birden calisiyor; hangisinin retire edildigini kullanici ACIKCA secer.
-    try {
-      const d = await retirementApi.discover(a);
-      if (!guncel()) {
-        return;
-      }
-      if (d.ok) {
+    await guncelOku(sonKesif(), retirementApi.discover(a), {
+      yaz: (d) => {
         setDisc(d);
         const surumler = new Set(d.targets.map((t) => t.gen ?? 0));
         // IN-PLACE (job_3438186): ayni sunucuda iki kurulum iki ayri hedef; anahtar kurulumu da icerir.
@@ -1623,18 +1617,10 @@ export function CreateModal({
             ? new Set()
             : new Set(d.targets.map((t) => `${t.host}|${t.appName}|${t.gen ?? ''}`))
         );
-      } else {
-        toast.error(d.message || 'Keşif başarısız.');
-      }
-    } catch (e: unknown) {
-      if (guncel()) {
-        toast.error(e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      if (guncel()) {
-        setDiscLoading(false);
-      }
-    }
+      },
+      hata: (sebep) => toast.error(sebep),
+      bitti: () => setDiscLoading(false)
+    });
   };
   // Server Hub etiketinden gelen uygulama: form acilinca kesif kendiliginden baslar; hangi hedeflerin
   // secilecegi ve kaydin acilmasi yine kullanicinin karari.

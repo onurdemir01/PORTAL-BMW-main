@@ -25,6 +25,7 @@ import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import CodeChip from '@/components/common/CodeChip';
 import LoadError from '@/components/common/LoadError';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { guncelOku } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtDateTimeSeconds } from '@/utils/datetime';
 
 // ── Simple YAML key:value parser (no external deps) ──────────────────────────
@@ -1097,20 +1098,13 @@ function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
   useAsyncEffect(
     async (alive) => {
       setError(null);
-      try {
-        const r = await ansibleApi.templates(server.id);
-        if (!r.ok) {
-          throw new Error(r.message || 'Sunucu hatası.');
-        }
-        if (alive()) {
+      await guncelOku(alive, ansibleApi.templates(server.id), {
+        yaz: (r) => {
           setPage(1);
           setTemplates(r.templates);
-        }
-      } catch (e: unknown) {
-        if (alive()) {
-          setError(e instanceof Error ? e.message : String(e));
-        }
-      }
+        },
+        hata: setError
+      });
     },
     [server.id, tur]
   );

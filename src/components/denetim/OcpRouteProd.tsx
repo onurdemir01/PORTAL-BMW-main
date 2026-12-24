@@ -19,7 +19,7 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Select } from '@/components/ui/Form';
 import { denetimApi, type OcpCoverageResult } from '@/api/denetimApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 
@@ -51,28 +51,15 @@ export default function OcpRouteProd() {
   const sonIstek = useSonIstek();
   const load = useCallback(
     async (p: string) => {
-      const guncel = sonIstek();
       setLoading(true);
-      try {
-        const r = await denetimApi.ocpRouteCoverage(p);
-        if (!guncel()) {
-          return;
-        }
-        if (r.ok) {
+      await guncelOku(sonIstek(), denetimApi.ocpRouteCoverage(p), {
+        yaz: (r) => {
           setData(r);
           setErr('');
-        } else {
-          setErr(r.message || 'Veri alınamadı.');
-        }
-      } catch (e: unknown) {
-        if (guncel()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
     [sonIstek]
   );

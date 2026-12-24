@@ -23,7 +23,6 @@ import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
@@ -136,16 +135,10 @@ export function NginxApiEnvanteri() {
   const [onlyProblem, setOnlyProblem] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
-  // Ilk yukleme, secim degisimi ve Yenile AYNI yoldan gecer; yalniz son istegin yaniti yazilir.
-  const sonIstek = useSonIstek();
   const load = useCallback(async () => {
-    const guncel = sonIstek();
     setLoading(true);
     try {
       const r = await denetimApi.nginxApi();
-      if (!guncel()) {
-        return;
-      }
       if (r.ok) {
         setData(r);
         setErr('');
@@ -153,15 +146,11 @@ export function NginxApiEnvanteri() {
         setErr(r.message || 'Veri alınamadı.');
       }
     } catch (e: unknown) {
-      if (guncel()) {
-        setErr(e instanceof Error ? e.message : String(e));
-      }
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
-  }, [sonIstek]);
+  }, []);
 
   useAsyncEffect(async () => {
     await load();

@@ -13,7 +13,7 @@
 // kimliği `scalex_run` kaydından çözülüp doğru yerden açılıyor.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ExclamationTriangleIcon,
@@ -1257,31 +1257,17 @@ function ClusterCapsPanel() {
   const sonIstek = useSonIstek();
   const load = useCallback(
     async (kapsam?: { env: string; tenant: string }) => {
-      const guncel = sonIstek();
       setLoading(true);
-      try {
-        const r = await scalexApi.clusterCaps(
-          kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {}
-        );
-        if (!guncel()) {
-          return;
-        }
-        if (r.ok) {
+      const secim = kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {};
+      await guncelOku(sonIstek(), scalexApi.clusterCaps(secim), {
+        yaz: (r) => {
           setRows(r.items || []);
           setTtl(r.ttlDays ?? null);
           setErr(null);
-        } else {
-          setErr(r.message || 'Yetenek envanteri okunamadı.');
-        }
-      } catch (e) {
-        if (guncel()) {
-          setErr((e as Error).message);
-        }
-      } finally {
-        if (guncel()) {
-          setLoading(false);
-        }
-      }
+        },
+        hata: setErr,
+        bitti: () => setLoading(false)
+      });
     },
     [sonIstek]
   );

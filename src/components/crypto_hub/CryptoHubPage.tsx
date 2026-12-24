@@ -57,7 +57,7 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
-import { useSonIstek } from '@/hooks/useSonIstek';
+import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
@@ -1079,30 +1079,16 @@ export default function CryptoHubPage() {
     if (acikOrtam.current !== key) {
       return;
     }
-    const guncel = sonIstek();
     setLoading(true);
     setErr('');
-    try {
-      const r = await cryptoHubApi.overview(key, fresh);
-      if (!guncel()) {
-        return;
-      }
-      if (!r.ok) {
-        setErr(r.message || 'Veri alınamadı.');
+    await guncelOku(sonIstek(), cryptoHubApi.overview(key, fresh), {
+      yaz: setData,
+      hata: (sebep) => {
+        setErr(sebep);
         setData(null);
-        return;
-      }
-      setData(r);
-    } catch (e: unknown) {
-      if (guncel()) {
-        setErr(e instanceof Error ? e.message : String(e));
-        setData(null);
-      }
-    } finally {
-      if (guncel()) {
-        setLoading(false);
-      }
-    }
+      },
+      bitti: () => setLoading(false)
+    });
   }
 
   /** URL'deki kiracı anahtarından kapsamı çöz. Anahtar bilinmiyorsa seçim ekranı açılır. */
