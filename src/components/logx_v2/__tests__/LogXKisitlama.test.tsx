@@ -108,6 +108,17 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
 
 describe('K4 AppNameStep okunamayan liste', () => {
   const BOS = { ok: true, items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  const adim = (namespace: string, onDiscover?: () => void) => (
+    <AppNameStep
+      env="prod"
+      tenant="ark"
+      clusters={['c1']}
+      namespace={namespace}
+      onSubmit={() => {}}
+      onDiscover={onDiscover}
+      autoScanMemo={new Map()}
+    />
+  );
 
   it('"kayıtlı liste yok" denmez, otomatik tarama açılmaz; "Tekrar dene" yeniden okur', async () => {
     mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
@@ -122,17 +133,7 @@ describe('K4 AppNameStep okunamayan liste', () => {
         source: 'mixed'
       });
     const onDiscover = vi.fn();
-    render(
-      <AppNameStep
-        env="prod"
-        tenant="ark"
-        clusters={['c1']}
-        namespace="ns"
-        onSubmit={() => {}}
-        onDiscover={onDiscover}
-        autoScanMemo={new Map()}
-      />
-    );
+    render(adim('ns', onDiscover));
     const kutu = async () =>
       (await screen.findByTestId('logx-uygulama-listesi-hatasi')).textContent ?? '';
     const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
@@ -161,16 +162,6 @@ describe('K4 AppNameStep okunamayan liste', () => {
       })
       .mockRejectedValueOnce(new Error('Katalog kapalı.'))
       .mockResolvedValueOnce({ ...BOS, scannedEmpty: true });
-    const adim = (namespace: string) => (
-      <AppNameStep
-        env="prod"
-        tenant="ark"
-        clusters={['c1']}
-        namespace={namespace}
-        onSubmit={() => {}}
-        autoScanMemo={new Map()}
-      />
-    );
     const { rerender } = render(adim('dolu'));
     expect(await screen.findByText('odeme-api')).toBeTruthy();
     expect(screen.getByText(/Envanterden/)).toBeTruthy();
@@ -184,6 +175,7 @@ describe('K4 AppNameStep okunamayan liste', () => {
   });
 
   it("önceki namespace'in kısıtı ve tarama kaydı, okunamayan namespace'e taşınmaz", async () => {
+    const tara = vi.fn();
     mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
     mockInventoryApps
       .mockReset()
@@ -195,25 +187,14 @@ describe('K4 AppNameStep okunamayan liste', () => {
       .mockRejectedValueOnce(new Error('Katalog kapalı.'))
       .mockResolvedValueOnce({ ...BOS, scannedEmpty: true, scannedAt: '2026-12-20T10:00:00Z' })
       .mockRejectedValueOnce(new Error('Katalog kapalı.'));
-    const adim = (namespace: string) => (
-      <AppNameStep
-        env="prod"
-        tenant="ark"
-        clusters={['c1']}
-        namespace={namespace}
-        onSubmit={() => {}}
-        onDiscover={() => {}}
-        autoScanMemo={new Map()}
-      />
-    );
-    const { rerender } = render(adim('kisitli'));
+    const { rerender } = render(adim('kisitli', tara));
     expect(await screen.findByText('Bu namespace kısıtlı.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /tara$/ })).toBeNull();
-    rerender(adim('kapali-1'));
+    rerender(adim('kapali-1', tara));
     expect(await screen.findByRole('button', { name: "Bu namespace'i tara" })).toBeTruthy();
-    rerender(adim('bos'));
+    rerender(adim('bos', tara));
     expect(await screen.findByRole('button', { name: 'Yine de tekrar tara' })).toBeTruthy();
-    rerender(adim('kapali-2'));
+    rerender(adim('kapali-2', tara));
     expect(await screen.findByRole('button', { name: "Bu namespace'i tara" })).toBeTruthy();
   });
 
@@ -228,16 +209,6 @@ describe('K4 AppNameStep okunamayan liste', () => {
         items: [{ name: 'odeme-api', kind: 'Deployment' }],
         cached: true
       });
-    const adim = (namespace: string) => (
-      <AppNameStep
-        env="prod"
-        tenant="ark"
-        clusters={['c1']}
-        namespace={namespace}
-        onSubmit={() => {}}
-        autoScanMemo={new Map()}
-      />
-    );
     const { rerender } = render(adim('ilk'));
     await waitFor(() => expect(mockInventoryApps).toHaveBeenCalledTimes(1));
     rerender(adim('ikinci'));

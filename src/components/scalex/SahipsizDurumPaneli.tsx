@@ -144,7 +144,8 @@ export default function SahipsizDurumPaneli(props: Readonly<Props>) {
   if (!kayitlar?.length && !hata) {
     return null;
   }
-  const sayi = kayitlar ? `${kayitlar.length}${kirpildi ? '+' : ''}` : 'okunamadı';
+  const fazlasi = kirpildi ? '+' : '';
+  const sayi = kayitlar ? `${kayitlar.length}${fazlasi}` : 'okunamadı';
   return (
     <details
       className="rounded-xl border border-[var(--border)] text-xs"
