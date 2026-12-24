@@ -53,14 +53,17 @@ export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: 
 
   async function incele(no: number) {
     setInceleme({ no, ozet: null, hata: '' });
+    // Bölüm kapandıysa ya da başka sunucu açıldıysa geç gelen yanıt yazılmaz.
+    const yaz = (ozet: AwxBagimlilikOzeti | null, sebep: string) =>
+      setInceleme((i) => (i?.no === no ? { no, ozet, hata: sebep } : i));
     try {
       const r = await ansibleApi.awxSunucuBagimlilik(no);
       if (!r.ok || !r.ozet) {
         throw new Error(r.message || 'Bağımlılık özeti alınamadı.');
       }
-      setInceleme({ no, ozet: r.ozet, hata: '' });
+      yaz(r.ozet, '');
     } catch (e: unknown) {
-      setInceleme({ no, ozet: null, hata: e instanceof Error ? e.message : String(e) });
+      yaz(null, e instanceof Error ? e.message : String(e));
     }
   }
 

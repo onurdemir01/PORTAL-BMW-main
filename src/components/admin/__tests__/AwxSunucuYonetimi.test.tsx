@@ -6,8 +6,9 @@
 //   AU4 sunucu 409 + güncel özet dönerse panel güncellenir, kapatıldı denmez
 //   AU5 etkinleştirme onay ister; vazgeçilirse istek gitmez
 //   AU6 bölüm Admin > Ansible sekmesine bağlı
+//   AU7 geç gelen özet kapanan bölümü açmaz, başka sunucunun bölümünün yerine geçmez
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -20,6 +21,7 @@ vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 import AwxSunucuYonetimi from '../tabs/AwxSunucuYonetimi';
+import { ertelenen } from '@/test/ertelenen';
 
 const M1 = {
   no: 1,
@@ -177,6 +179,35 @@ describe('AWX sunucu yönetimi', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Etkinleştir' })
     );
     await waitFor(() => expect(api.awxSunucuDurum).toHaveBeenCalledWith(1, true));
+  });
+
+  it('AU7 geç gelen özet kapanan bölümü açmaz, başka sunucununkinin yerine geçmez', async () => {
+    const bekleyen = [ertelenen(), ertelenen(), ertelenen()];
+    let sira = 0;
+    api.awxSunucuBagimlilik.mockImplementation(() => bekleyen[sira++].soz);
+    render(<AwxSunucuYonetimi />);
+    const dugme = async (no: number) =>
+      within(await screen.findByTestId(`awx-sunucu-${no}`)).getByRole('button', {
+        name: /Devre dışı bırak…/
+      });
+    const yanitla = (i: number) =>
+      act(async () => {
+        bekleyen[i].coz({ ok: true, ozet: TEMIZ });
+        await bekleyen[i].soz;
+      });
+    // Açılıp kapatıldı: yanıt sonradan gelir.
+    fireEvent.click(await dugme(1));
+    fireEvent.click(await dugme(1));
+    await yanitla(0);
+    expect(screen.queryByTestId('awx-bagimlilik')).toBeNull();
+    // 1 açıldı, sonra 2: 1'in yanıtı 2'nin bölümünü kapatmaz.
+    fireEvent.click(await dugme(1));
+    fireEvent.click(await dugme(2));
+    await yanitla(1);
+    expect((await dugme(2)).getAttribute('aria-expanded')).toBe('true');
+    expect((await dugme(1)).getAttribute('aria-expanded')).toBe('false');
+    await yanitla(2);
+    expect(within(screen.getByTestId('awx-sunucu-2')).getByTestId('awx-kapat-onay')).toBeEnabled();
   });
 
   it('AU6 Admin > Ansible sekmesi bölümü gösterir ve değişince sağlığı yeniler (kaynak)', () => {

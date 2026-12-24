@@ -106,6 +106,7 @@ describe('OturumListesi', () => {
     expect(screen.getByText('Safari · macOS')).toBeInTheDocument();
     const yenile = () => fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
     yenile();
+    expect(screen.queryByText('Kapatılamadı.')).toBeNull();
     yenile();
     await act(async () => yeni.coz([satir('a', true, 'Yeni cihaz')]));
     await act(async () => eski.dusur(new Error('geç hata')));
