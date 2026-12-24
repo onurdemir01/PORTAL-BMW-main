@@ -221,6 +221,9 @@ export const METIN = {
   ankaraDugme: 'Ankara için de talep aç',
   ankaraKapali: 'Bu ortamda node değişikliği şimdilik kapalı.',
   gecmisBaslik: 'Son talepler',
+  taleplerOkunamadi: 'Talepler okunamadı',
+  taleplerOkunamadiAciklama:
+    'Sonuçlanmamış bir talep olabileceği için okunana kadar yeni talep açılamaz.',
   gecmisBasliklar: [
     'Zaman',
     'Grup',

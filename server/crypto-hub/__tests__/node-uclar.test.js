@@ -930,6 +930,11 @@ test('N13 PS8 baska kiracinin NODESUM satiri talebi kapatamaz; gecmis okunamazsa
       r.body.gruplar.every((g) => g.degistirilebilir === false),
       'gecmis okunamazken grup degistirilebilir'
     );
+    // Sebep dogru yazilir: yetkisi olan kullaniciya "yetkiniz yok" denmez.
+    assert.equal(r.body.yetki.talep, true);
+    for (const g of r.body.gruplar) {
+      assert.match(g.engel, /^Açık talepler okunamadı/);
+    }
   }));
 
 test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING bilet yerelde iptal; sinir icinde acik', () =>

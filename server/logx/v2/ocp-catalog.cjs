@@ -271,7 +271,8 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     // Cluster'lardan HERHANGI birinin tarama kaydi OKUNAMADIYSA sihirbaz otomatik
     // tarama yapmaz: kayit okunamadigi surece tarama sonrasi da ayni belirsizlik
     // surer ve her giris yeni bir AWX job'i acardi (sonsuz dongu).
-    scanUnknown: cachedPerCluster.some((c) => c.scanUnknown),
+    // Onbellegin kendisi okunamadiysa (`unreadable`) kayit da okunmamistir.
+    scanUnknown: unreadable.includes('cache') || cachedPerCluster.some((c) => c.scanUnknown),
     unreadableSources: unreadable,
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,

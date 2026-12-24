@@ -34,6 +34,7 @@ import {
   type NodeSmartOnizleme
 } from '@/api/cryptoHubApi';
 import { Modal } from '@/components/common/Modal';
+import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -762,7 +763,17 @@ export function NodePanel({
     return <Bant ton="warn">{METIN.prodKapali}</Bant>;
   }
   if (hata && !data) {
-    return <Bant ton="danger">{hata}</Bant>;
+    return (
+      <LoadError
+        title="Node bilgisi okunamadı"
+        message={hata}
+        onRetry={() => {
+          setHata('');
+          void yukle();
+        }}
+        testId="node-bilgisi-hatasi"
+      />
+    );
   }
   if (!data) {
     return <LoadingLogo compact />;
@@ -866,6 +877,15 @@ export function NodePanel({
         </Bant>
       )}
       {okuma?.eksik && <Bant ton="warn">{METIN.okumaEksik}</Bant>}
+      {data.gecmisOkunamadi && (
+        <LoadError
+          compact
+          title={METIN.taleplerOkunamadi}
+          message={METIN.taleplerOkunamadiAciklama}
+          onRetry={() => void yukle()}
+          testId="node-talepleri-hatasi"
+        />
+      )}
       {okumaTaze && okuma?.gosterim && METIN.goster.kapali[okuma.gosterim] && (
         <div className="text-[12px]" style={{ color: 'var(--text-muted)' }} data-gosterim-kapali>
           {METIN.goster.kapali[okuma.gosterim]}
@@ -941,7 +961,7 @@ export function NodePanel({
               </tr>
             </thead>
             <tbody>
-              {gecmis.length === 0 && (
+              {gecmis.length === 0 && !data.gecmisOkunamadi && (
                 <TableEmptyRow
                   colSpan={6}
                   title="Talep yok"

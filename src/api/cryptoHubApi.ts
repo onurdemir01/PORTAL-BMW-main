@@ -716,6 +716,8 @@ export interface CryptoNodesResponse {
   gruplar?: NodeGrup[];
   /** son 20 talep, yeni başta */
   gecmis?: NodeTalepOzet[];
+  /** Talepler okunamadı: `gecmis` boş gelir ama "talep yok" demek değildir, yeni talep açılamaz. */
+  gecmisOkunamadi?: boolean;
 }
 
 /** İstanbul talebinden sonra Ankara önerisi (yalnız metaco_das_prod). */
