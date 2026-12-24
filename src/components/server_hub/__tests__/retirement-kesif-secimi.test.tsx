@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Yeni retirement kaydı: keşif ve onay SEÇİLİ uygulamaya aittir.
 //   RK1 keşif sürerken başka uygulama seçilirse öncekinin hedefleri ve hatası yazılmaz
+//   RK1b okunamayan keşif sebebiyle bildirilir, "taranıyor" göstergesi kapanır
 //   RK2 keşif sürerken ad değiştirilirse öncekinin hedefleri görünmez, kayıt açılamaz
 //   RK3 "istek var, yine de devam" onayı başka uygulamaya taşınmaz
 //   RK4 geç gelen ad önerisi, sonradan yazılan adın listesini ezmez
@@ -42,6 +43,7 @@ const kesif = (uygulama: string, trafik = 'yok') => ({
 const kutu = () => screen.getByPlaceholderText('CRM');
 const kaydet = () => screen.getByRole('button', { name: 'Kaydı aç' }) as HTMLButtonElement;
 const gorunur = (metin: string) => (document.body.textContent ?? '').includes(metin);
+const SURUYOR = 'Envanter taranıyor…';
 
 /** Ad yazar, önerilen uygulamayı seçer. */
 async function sec(uygulama: string) {
@@ -81,11 +83,23 @@ describe('Yeni retirement kaydı: keşif seçimi', () => {
     expect(gorunur('YENI-SUNUCU')).toBe(true);
   });
 
+  it('RK1b okunamayan keşif sebebiyle bildirilir; gösterge kapanır', async () => {
+    const yolda = ertelenen();
+    api.discover.mockReturnValueOnce(yolda.soz);
+    await sec('KART');
+    expect(gorunur(SURUYOR)).toBe(true);
+    await act(async () => yolda.coz({ ok: false, message: 'Envanter kapalı.' }));
+    expect(toast.error).toHaveBeenCalledWith('Envanter kapalı.');
+    expect(gorunur(SURUYOR)).toBe(false);
+    expect(kaydet().disabled).toBe(true);
+  });
+
   it('RK2 ad değiştirilirse geç gelen keşif görünmez, kayıt açılamaz', async () => {
     const yolda = ertelenen();
     api.discover.mockReturnValue(yolda.soz);
     await sec('KART');
     fireEvent.change(kutu(), { target: { value: 'KARTX' } });
+    expect(gorunur(SURUYOR)).toBe(false);
     await act(async () => yolda.coz(kesif('KART')));
     expect(gorunur('KART-SUNUCU')).toBe(false);
     expect(kaydet().disabled).toBe(true);
@@ -117,6 +131,7 @@ describe('Yeni retirement kaydı: keşif seçimi', () => {
     await waitFor(() => expect(api.apps).toHaveBeenCalledWith('KA'));
     fireEvent.change(kutu(), { target: { value: 'IB' } });
     expect(await screen.findByRole('button', { name: 'IBAN' })).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull(); // öneri varken "bulunamadı" denmez
     await act(async () => eski.coz({ ok: true, apps: ['KART'] }));
     expect(screen.queryByRole('button', { name: 'KART' })).toBeNull();
     expect(screen.getByRole('button', { name: 'IBAN' })).toBeTruthy();

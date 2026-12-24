@@ -4,8 +4,9 @@
 //       dönülebilir; önceki tarihin satırları yeni tarihin altında kalmaz
 //   RL2 "son tarama" etiketi seçilen tarihi değil listenin en yenisini gösterir
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ertelenen } from '@/test/ertelenen';
 
 const api = vi.hoisted(() => ({ rateLimit: vi.fn() }));
 vi.mock('@/api/nginxConsoleApi', async (asil) => ({
@@ -53,9 +54,15 @@ describe('Rate Limit tarama tarihi', () => {
     expect(screen.queryByText('Rate limit verisi yok')).toBeNull();
     expect(secici().value).toBe(ESKI);
 
-    api.rateLimit.mockRejectedValueOnce(new Error('ağ yok'));
+    const yeniden = ertelenen();
+    api.rateLimit.mockReturnValueOnce(yeniden.soz);
     fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
-    expect(await screen.findByText('ağ yok')).toBeTruthy();
+    // Yeniden okunurken de önceki tarihin satırları görünmez.
+    await waitFor(() => expect(api.rateLimit).toHaveBeenCalledTimes(3));
+    expect(screen.queryByTestId('rate-limit-hatasi')).toBeNull();
+    expect(satir(YENI)).toBeNull();
+    await act(async () => yeniden.dusur(new Error('ağ yok')));
+    expect(screen.getByText('ağ yok')).toBeTruthy();
     expect(api.rateLimit).toHaveBeenLastCalledWith(ESKI);
 
     api.rateLimit.mockResolvedValueOnce(yanit(YENI));

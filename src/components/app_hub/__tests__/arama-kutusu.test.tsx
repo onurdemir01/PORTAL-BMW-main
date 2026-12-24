@@ -4,6 +4,7 @@
 //   AK2 önceki aramanın listesi görünür kalır ama Enter onu seçmez; geç gelen yanıt yazılmaz
 //   AK3 arama düşerse sebep + "Tekrar dene"; "bulunamadı" denmez
 //   AK4 bir envanter okunamadıysa "hiçbir yerde yok" denmez, hangisinin okunamadığı yazar
+//   AK4b yeni metin aranırken önceki aramanın hatası ve "okunamadı" notu kalmaz
 //   AK5 iki harften kısa metin aranmaz; ok tuşları + Enter seçer
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -91,6 +92,22 @@ describe('Uygulama araması', () => {
     ).toBeTruthy();
     expect(screen.getByText(/OpenShift envanteri okunamadı; sonuçlar eksik olabilir/)).toBeTruthy();
     expect(screen.queryByText(YOK)).toBeNull();
+  });
+
+  it('AK4b yeni metin aranırken önceki aramanın hatası ve notu kalmaz', async () => {
+    api.ara
+      .mockRejectedValueOnce(new Error('Envanter kapalı.'))
+      .mockResolvedValueOnce({ ...sonuc('KART-A'), okunamayan: [{ tip: 'ocp', hata: 'x' }] })
+      .mockReturnValueOnce(ertelenen().soz);
+    yaz('kar');
+    await screen.findByTestId('uygulama-arama-hatasi');
+    yaz('kart');
+    expect(screen.queryByTestId('uygulama-arama-hatasi')).toBeNull();
+    expect(screen.getByText('Aranıyor…')).toBeTruthy();
+    expect(await screen.findByText(/sonuçlar eksik olabilir/)).toBeTruthy();
+    yaz('mobil');
+    expect(screen.queryByText(/sonuçlar eksik olabilir/)).toBeNull();
+    expect(screen.getByText('Aranıyor…')).toBeTruthy();
   });
 
   it('AK5 kısa metin aranmaz; ok tuşları ve Enter seçer', async () => {

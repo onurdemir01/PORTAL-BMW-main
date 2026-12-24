@@ -837,7 +837,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
     expect(screen.getByTestId('scalex-uygulama-listesi-hatasi').textContent).toMatch(
       /Uygulama listesi okunamadı.*Katalog kapali\./
     );
-    expect(screen.queryByText(/kayıtlı liste yok/)).toBeNull();
+    expect(screen.queryByText(/için kayıtlı liste yok|uygulama kayıtlı/)).toBeNull();
     expect(mockDiscover).not.toHaveBeenCalled();
     mockApps.mockResolvedValueOnce({ ok: true, items: [{ name: 'odeme-api' }], clusters: {} });
     fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));

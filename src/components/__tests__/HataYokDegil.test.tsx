@@ -18,6 +18,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import { AuthContext } from '@/contexts/AuthContext';
 import { AppDataProvider, useAppData } from '@/contexts/AppContext';
 import { JobTrackerProvider } from '@/contexts/JobTrackerContext';
@@ -477,11 +478,27 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     render(s.ui());
     const kutu = await screen.findByTestId(s.kutu);
     const once = cagriSayisi(s.uc);
-    fetchKur([[s.uc, json(200, s.bosYanit)], ...(s.digerleri ?? [])]);
+    const yolda = ertelenen<Response>();
+    fetchKur([[s.uc, () => yolda.soz], ...(s.digerleri ?? [])]);
     fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
+    await waitFor(() => expect(cagriSayisi(s.uc)).toBeGreaterThan(once));
+    // Yeniden okunurken de "yok" denmez.
+    expect(screen.queryByText(s.yokMetni)).toBeNull();
+    fetchKur([[s.uc, json(200, s.bosYanit)], ...(s.digerleri ?? [])]);
+    yolda.coz((await json(200, s.bosYanit)()) as Response);
     await waitFor(() => expect(screen.queryByTestId(s.kutu)).toBeNull());
     expect(cagriSayisi(s.uc)).toBeGreaterThan(once);
     expect((await screen.findAllByText(s.bosMetni)).length).toBeGreaterThan(0);
+  });
+
+  it.each([...SENARYOLAR, ...LISTELER] as Pick<
+    Senaryo,
+    'ad' | 'ui' | 'uc' | 'yokMetni' | 'digerleri'
+  >[])('HY24 $ad: ilk yanit gelene dek "yok" denmez', async (s) => {
+    fetchKur([[s.uc, () => ertelenen<Response>().soz], ...(s.digerleri ?? [])]);
+    render(s.ui());
+    await waitFor(() => expect(cagriSayisi(s.uc)).toBeGreaterThan(0));
+    expect(screen.queryByText(s.yokMetni)).toBeNull();
   });
 
   it.each(LISTELER)('HY17 $ad: hata gorunurken "yok" satiri cizilmez', async (s) => {
@@ -494,6 +511,27 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
     render(s.ui());
     expect(await screen.findByText(s.yokMetni)).toBeTruthy();
     expect(screen.queryByText(/Veritabanına ulaşılamadı\./)).toBeNull();
+  });
+
+  it('HY22 Smart talepleri: yenilenen liste okununca hata kalkar', async () => {
+    fetchKur([['/ss/smart-tickets/all', HATA('Geçici hata')]]);
+    render(<SmartTicketsTab />);
+    expect(await screen.findByText(/Geçici hata/)).toBeTruthy();
+    fetchKur([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    expect(await screen.findByText(/Kayıt bulunamadı/)).toBeTruthy();
+    expect(screen.queryByText(/Geçici hata/)).toBeNull();
+  });
+
+  it('HY23 Tutarlilik: sonraki okuma duserse onceki sayilar gizlenir', async () => {
+    const UC = '/api/nginx-console/drift';
+    fetchKur([[UC, json(200, { ok: true, groups: [], services: [], generatedAt: '' })]]);
+    render(<DriftTab onOpen={() => {}} />);
+    expect(await screen.findByText('aynı dosya')).toBeTruthy();
+    fetchKur([[UC, HATA('Geçici hata')]]);
+    fireEvent.click(screen.getByRole('button', { name: 'Yenile' }));
+    expect(await screen.findByTestId('tutarlilik-hatasi')).toBeTruthy();
+    expect(screen.queryByText('aynı dosya')).toBeNull();
   });
 
   it('HY4 Sistem: degerler okunamazsa "yukleniyor…" SONSUZA DEK kalmaz', async () => {

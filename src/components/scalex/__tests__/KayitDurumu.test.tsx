@@ -396,6 +396,20 @@ describe('SAHIPSIZ DURUM KAYDI', () => {
     expect(screen.getByText('yeni-kapsam')).toBeInTheDocument();
   });
 
+  it('KU8b okunamayan kapsamin uyarisi, sonra okunan kapsamda kalmaz', async () => {
+    mockSahipsiz
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValueOnce({ ok: true, items: [sahipsiz('yeni-kapsam', 1)] });
+    const panel = (tenant: string) => (
+      <SahipsizDurumPaneli env="test" tenant={tenant} onAlindi={vi.fn()} />
+    );
+    const { rerender } = render(panel('ark'));
+    expect(await screen.findByText(/okunamadı: ağ yok/)).toBeInTheDocument();
+    rerender(panel('kart'));
+    expect(await screen.findByText('yeni-kapsam')).toBeInTheDocument();
+    expect(screen.queryByText(/ağ yok/)).toBeNull();
+  });
+
   it('KU6 yonetici degilse sorulmaz; liste bossa bolum cizilmez', async () => {
     mockStopped.mockResolvedValue(liste([kayit(1, 'dogrulandi')]));
     ciz(false);

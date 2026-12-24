@@ -345,13 +345,17 @@ describe('U1 liste', () => {
   });
 
   it('okunamayan node bilgisi: sebep ve "Tekrar dene"', async () => {
+    const yeniden = ertelenen();
     m.nodes
       .mockResolvedValueOnce({ ok: false, message: 'Okuma kaydı kilitli.' })
-      .mockResolvedValueOnce(yanit());
+      .mockReturnValueOnce(yeniden.soz);
     render(<NodePanel tenantKey="metaco_das_test" />);
     const kutu = await screen.findByTestId('node-bilgisi-hatasi');
     expect(kutu.textContent).toMatch(/Node bilgisi okunamadı.*Okuma kaydı kilitli\./);
     fireEvent.click(within(kutu).getByRole('button', { name: 'Tekrar dene' }));
+    // Yeniden okunurken önceki hata ekranda kalmaz.
+    expect(screen.queryByTestId('node-bilgisi-hatasi')).toBeNull();
+    await act(async () => yeniden.coz(yanit()));
     expect(await screen.findByText('Talep yok')).toBeTruthy();
     expect(screen.queryByTestId('node-bilgisi-hatasi')).toBeNull();
   });
@@ -1679,11 +1683,8 @@ describe('U10 tıkla-göster', () => {
         gruplar: [uisGrup({ acilabilir: true })]
       })
     );
-    m.reveal.mockResolvedValue({
-      ok: false,
-      blocked: 'node_acma_denetim',
-      message: 'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
-    });
+    const RED = 'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.';
+    m.reveal.mockResolvedValue({ ok: false, blocked: 'node_acma_denetim', message: RED });
     render(<NodePanel tenantKey="metaco_das_test" />);
     expect(
       await screen.findByText(
@@ -1691,12 +1692,15 @@ describe('U10 tıkla-göster', () => {
       )
     ).toBeTruthy();
     fireEvent.click(goster(UIS)!);
-    expect(
-      await screen.findByText(
-        'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
-      )
-    ).toBeTruthy();
+    expect(await screen.findByText(RED)).toBeTruthy();
     expect(screen.queryByText(VA)).toBeNull();
+    // Yeniden denenirken önceki ret ekranda kalmaz.
+    const yeniden = ertelenen();
+    m.reveal.mockReturnValueOnce(yeniden.soz);
+    fireEvent.click(goster(UIS)!);
+    expect(screen.queryByText(RED)).toBeNull();
+    await act(async () => yeniden.dusur(new Error('ag yok')));
+    expect(within(kart(UIS)).getByText(METIN.goster.hata)).toBeTruthy();
   });
 });
 

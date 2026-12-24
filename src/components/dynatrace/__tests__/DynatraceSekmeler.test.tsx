@@ -611,11 +611,24 @@ describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
     const yolda = ertelenen();
     dt.entities.mockReturnValueOnce(yolda.soz);
     fireEvent.keyDown(ad, { key: 'Enter' });
+    expect(screen.queryByText('swift-api')).toBeNull(); // yeni arama sürerken eski sonuç kalmaz
     ortam('test-a');
     await act(async () => yolda.coz({ ok: true, entities: [varlik('prod-api', 'Ekip-Kart')] }));
     expect(screen.queryByText('prod-api')).toBeNull();
     expect((ad as HTMLInputElement).value).toBe('odeme');
     expect((screen.getByRole('button', { name: 'Ara' }) as HTMLButtonElement).disabled).toBe(false);
+
+    // Ekranda duran sonuç da hata da ortam değişince kalkar.
+    dt.entities.mockResolvedValueOnce({ ok: true, entities: [varlik('test-api', 'Ekip-Kart')] });
+    fireEvent.keyDown(ad, { key: 'Enter' });
+    expect(await screen.findByText('test-api')).toBeTruthy();
+    ortam('prod-a');
+    expect(screen.queryByText('test-api')).toBeNull();
+    dt.entities.mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.keyDown(ad, { key: 'Enter' });
+    expect(await screen.findByText('ağ yok')).toBeTruthy();
+    ortam('test-a');
+    expect(screen.queryByText('ağ yok')).toBeNull();
   });
 
   it('Metrikler: ortam değişince sonuç kalkar; istek sürerken Enter ikinciyi başlatmaz', async () => {
@@ -641,6 +654,22 @@ describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
     fireEvent.keyDown(ara, { key: 'Enter' });
     expect(await screen.findByText('test metrikleri')).toBeTruthy();
     expect(dt.metrics).toHaveBeenLastCalledWith({ search: 'cpu.usage', env: 'test-a' });
+
+    // Ekranda duran liste, sorgu sonucu ve hata da ortam değişince kalkar.
+    const secici = screen.getByPlaceholderText(/Metric selector/);
+    fireEvent.change(secici, { target: { value: 'builtin:cpu' } });
+    dt.metricsQuery
+      .mockResolvedValueOnce({ ok: true, text: 'avg=42' })
+      .mockRejectedValueOnce(new Error('ağ yok'));
+    fireEvent.keyDown(secici, { key: 'Enter' });
+    expect(await screen.findByText('avg=42')).toBeTruthy();
+    ortam('prod-a');
+    expect(screen.queryByText('test metrikleri')).toBeNull();
+    expect(screen.queryByText('avg=42')).toBeNull();
+    fireEvent.keyDown(secici, { key: 'Enter' });
+    expect(await screen.findByText('ağ yok')).toBeTruthy();
+    ortam('test-a');
+    expect(screen.queryByText('ağ yok')).toBeNull();
   });
 
   it('Instana: ayarı eksik ortam ötekini kapatmaz; geç yanıt ve hata seçili ortama aittir', async () => {
@@ -652,13 +681,18 @@ describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
       ok: true,
       configured: env === 'prod'
     }));
-    ins.problems.mockResolvedValue(kayit('prod sorunu'));
+    const ilk = ertelenen();
+    ins.problems.mockReturnValueOnce(ilk.soz);
     ciz();
     expect(await screen.findByText('Instana (nonprod) yapılandırılmamış')).toBeTruthy();
     expect(screen.queryByText('Dynatrace MCP sunucusuna ulaşılamıyor')).toBeNull();
     expect(ins.problems).not.toHaveBeenCalled();
     sec('prod');
-    expect(await screen.findByText('prod sorunu')).toBeTruthy();
+    await waitFor(() => expect(ins.problems).toHaveBeenCalled());
+    // Okunurken önceki ortamın "yapılandırılmamış" kutusu kalmaz.
+    expect(screen.queryByText(/yapılandırılmamış/)).toBeNull();
+    await act(async () => ilk.coz(kayit('prod sorunu')));
+    expect(screen.getByText('prod sorunu')).toBeTruthy();
     expect(screen.queryByText(/yapılandırılmamış/)).toBeNull();
 
     // Durumu okunamayan ortam: sebep yazilir, "yapilandirilmamis" denmez, prod listesi kalmaz.
@@ -713,6 +747,11 @@ describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
     expect(await screen.findByText('ikinci kart satiri')).toBeTruthy();
     await act(async () => gec.coz({ ok: true, eventCount: 1, sample: ['mobil satiri'] }));
     expect(screen.queryByText('mobil satiri')).toBeNull();
+    // Okunamayan ürünün altında önceki ürünün satırları kalmaz.
+    spl.search.mockResolvedValueOnce({ ok: false, message: 'indeks kapalı' });
+    fireEvent.change(screen.getByDisplayValue('kart'), { target: { value: 'mobil' } });
+    expect(await screen.findByText('indeks kapalı')).toBeTruthy();
+    expect(screen.queryByText('ikinci kart satiri')).toBeNull();
     a.unmount();
 
     spl.products.mockResolvedValueOnce({ ok: true, products: [] });
@@ -728,7 +767,13 @@ describe('Geç gelen yanıt, okunamayan kaynak ve "Tekrar dene"', () => {
     ciz();
     expect(await screen.findByText('Son hata: kapalı')).toBeTruthy();
     const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    const yoklama = ertelenen();
+    dt.health.mockReturnValueOnce(yoklama.soz);
     tekrar();
+    // Yeniden yoklanırken "Bağlantı yok" ve eski sebep kalmaz.
+    expect(screen.getByText('Kontrol ediliyor…')).toBeTruthy();
+    expect(screen.queryByText('Son hata: kapalı')).toBeNull();
+    await act(async () => yoklama.coz({ mcpConnected: true }));
     const ortamKutusu = async () =>
       (await screen.findByTestId('dynatrace-ortam-hatasi')).textContent;
     expect(await ortamKutusu()).toMatch(/Ortam listesi alınamadı\./);

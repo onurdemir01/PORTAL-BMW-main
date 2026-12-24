@@ -4,11 +4,13 @@
 //   IO2 yoldaki istek paylaşılır; "bugün kayıt yok" okunmuş yanıttır
 //   IO3 hızlı bağlantılar yalnız etkin Nöbet bağlantılarıdır; okunamazsa reddeder
 //   IO4 sohbet listesi: `degraded` (DB okunamadı) boş liste sayılmaz
+//   IO5 servis kaldırma: sunucunun reddi (409) sebebiyle reddedilir, "kaldırıldı" sayılmaz
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nobetciApi } from '../nobetciApi';
 import { dynatraceApi } from '../dynatraceApi';
 import { aiAnalystApi } from '../aiAnalystApi';
 import { inventoryApi } from '../inventoryApi';
+import { ansibleApi } from '../ansibleApi';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -91,5 +93,11 @@ describe('İstemci önbellekleri', () => {
     await expect(aiAnalystApi.listConversations()).rejects.toThrow('DB kapalı');
     await expect(aiAnalystApi.listConversations()).rejects.toThrow('Yetkiniz yok.');
     expect(await aiAnalystApi.listConversations()).toEqual(liste);
+  });
+
+  it('IO5 servis kaldırma reddi sebebiyle gelir', async () => {
+    sirala(json({ ok: false, message: 'Açık talep var.' }, 409), json({ ok: true, items: [] }));
+    await expect(ansibleApi.deleteSsItem('a1')).rejects.toThrow('Açık talep var.');
+    expect(await ansibleApi.deleteSsItem('a1')).toEqual({ ok: true, items: [] });
   });
 });

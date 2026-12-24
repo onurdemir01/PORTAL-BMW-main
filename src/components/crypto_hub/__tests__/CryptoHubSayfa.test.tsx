@@ -213,14 +213,20 @@ describe('ortam seçici', () => {
   });
 
   it('kiracı listesi alınamadı; katalogda olmayan bağlantı', async () => {
-    api.tenants.mockResolvedValueOnce({ ok: false, message: 'katalog yok' });
+    api.tenants
+      .mockResolvedValueOnce({ ok: false, message: 'katalog yok' })
+      .mockRejectedValueOnce(new Error('ag'));
     const a = ciz();
+    const tekrar = () => fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
     expect(await screen.findByText('katalog yok')).toBeTruthy();
-    a.unmount();
-    api.tenants.mockRejectedValueOnce(new Error('ag'));
-    const b = ciz();
+    expect(screen.getByText('Ortam listesi okunamadı')).toBeTruthy();
+    tekrar();
     expect(await screen.findByText('ag')).toBeTruthy();
-    b.unmount();
+    expect(screen.queryByText('katalog yok')).toBeNull();
+    tekrar();
+    expect((await screen.findAllByText('Wyden')).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('crypto-ortam-hatasi')).toBeNull();
+    a.unmount();
     ciz('/crypto-hub?t=yok_boyle');
     expect(await screen.findByText(/Bağlantıdaki ortam \(yok_boyle\) katalogda yok/)).toBeTruthy();
   });

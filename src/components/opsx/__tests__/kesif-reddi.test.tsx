@@ -3,6 +3,7 @@
 //   KR2 art arda okunamayan durum, sunucunun sebebiyle reddedilir; araya giren okuma sayacı sıfırlar
 //   KR3 ekran kapandıysa sonuç yazılmaz ve yeni istek gitmez
 //   KR4 üç adım da sebebi ve "Tekrar dene"yi gösterir, "yükleniyor"da kalmaz
+//   KR5 biten iş liste döndürmediyse sebebi yazılır
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -133,5 +134,16 @@ describe('Keşif adımları', () => {
     });
     expect(a.baslat).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('İş sahipliği doğrulanamadı.')).toBeNull();
+  });
+
+  it.each(ADIMLAR)('KR5 $ad: liste döndürmeden biten iş sebebiyle yazılır', async (a) => {
+    a.baslat.mockResolvedValue({ ok: true, jobId: 7, awxServerId: 2 });
+    a.durum.mockResolvedValue({ ok: true, status: 'failed', message: 'Hedefe erişilemedi.' });
+    render(a.ui());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(screen.getByText('Hedefe erişilemedi.')).toBeTruthy();
+    expect(screen.getByText('Tekrar dene')).toBeTruthy();
   });
 });

@@ -175,6 +175,9 @@ describe('OpsXSmartConfigModal', () => {
     expect((screen.getByRole('button', { name: 'Önizle' }) as HTMLButtonElement).disabled).toBe(
       true
     );
+    // Hata da acik platforma aittir: sekme degisince kalkar.
+    fireEvent.click(sekme(/OpenShift/));
+    expect(screen.queryByText('Sablon hatasi')).toBeNull();
   });
 
   it('kaydet: uc platform govdesi, reddedilen alanlar, hata; kapat', async () => {

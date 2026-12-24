@@ -6,8 +6,9 @@
 //      (eskiden boş liste "taranmamış" sanılıp AWX taraması açılıyor, o da 403 ile
 //      düşüyordu — kullanıcı sebepsiz bir hata görüyordu)
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
+import { ertelenen } from '@/test/ertelenen';
 import NamespacePickerStep from '@/components/logx_v2/steps/ocp/NamespacePickerStep';
 import AppNameStep from '@/components/logx_v2/steps/ocp/AppNameStep';
 import FileSelectionStep from '@/components/logx_v2/steps/legacy/FileSelectionStep';
@@ -145,6 +146,70 @@ describe('K4 AppNameStep okunamayan liste', () => {
     expect(mockReadiness).not.toHaveBeenCalled();
     tekrar();
     expect(await screen.findByText('odeme-api')).toBeTruthy();
+    expect(screen.queryByTestId('logx-uygulama-listesi-hatasi')).toBeNull();
+  });
+
+  it('okunamayan namespace altında öncekinin listesi kalmaz; boş çıkan namespace hata sayılmaz', async () => {
+    mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
+    mockInventoryApps
+      .mockReset()
+      .mockResolvedValueOnce({
+        ...BOS,
+        items: [{ name: 'odeme-api', kind: 'Deployment' }],
+        cached: true,
+        source: 'openshift_inventory'
+      })
+      .mockRejectedValueOnce(new Error('Katalog kapalı.'))
+      .mockResolvedValueOnce({ ...BOS, scannedEmpty: true });
+    const adim = (namespace: string) => (
+      <AppNameStep
+        env="prod"
+        tenant="ark"
+        clusters={['c1']}
+        namespace={namespace}
+        onSubmit={() => {}}
+        autoScanMemo={new Map()}
+      />
+    );
+    const { rerender } = render(adim('dolu'));
+    expect(await screen.findByText('odeme-api')).toBeTruthy();
+    expect(screen.getByText(/Envanterden/)).toBeTruthy();
+    rerender(adim('kapali'));
+    expect(await screen.findByTestId('logx-uygulama-listesi-hatasi')).toBeTruthy();
+    expect(screen.queryByText('odeme-api')).toBeNull();
+    expect(screen.queryByText(/Envanterden/)).toBeNull();
+    rerender(adim('bos'));
+    await waitFor(() => expect(mockInventoryApps).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.queryByTestId('logx-uygulama-listesi-hatasi')).toBeNull());
+  });
+
+  it('önceki namespace için geç gelen hata, açık olanın listesini silmez', async () => {
+    const eski = ertelenen();
+    mockReadiness.mockReset().mockResolvedValue({ ok: true, rows: [] });
+    mockInventoryApps
+      .mockReset()
+      .mockReturnValueOnce(eski.soz)
+      .mockResolvedValueOnce({
+        ...BOS,
+        items: [{ name: 'odeme-api', kind: 'Deployment' }],
+        cached: true
+      });
+    const adim = (namespace: string) => (
+      <AppNameStep
+        env="prod"
+        tenant="ark"
+        clusters={['c1']}
+        namespace={namespace}
+        onSubmit={() => {}}
+        autoScanMemo={new Map()}
+      />
+    );
+    const { rerender } = render(adim('ilk'));
+    await waitFor(() => expect(mockInventoryApps).toHaveBeenCalledTimes(1));
+    rerender(adim('ikinci'));
+    expect(await screen.findByText('odeme-api')).toBeTruthy();
+    await act(async () => eski.dusur(new Error('Katalog kapalı.')));
+    expect(screen.getByText('odeme-api')).toBeTruthy();
     expect(screen.queryByTestId('logx-uygulama-listesi-hatasi')).toBeNull();
   });
 });

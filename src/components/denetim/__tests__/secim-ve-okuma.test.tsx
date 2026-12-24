@@ -4,6 +4,7 @@
 //   SO2 yeni seçim yüklenirken inen CSV ekrandaki verinin adını taşır
 //   SO3 okunamazsa seçim ekranda kalır; "Tekrar dene" seçili olanı okur, önceki seçime dönülebilir
 //   SO4 seçimi olmayan ekranlar: okunamazsa sebep ve "Tekrar dene"; okununca hata kalkar
+//   SO5 sütun süzgeci platforma aittir: platform değişince kalkar
 import React from 'react';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -239,6 +240,7 @@ type Ekran = (typeof EKRANLAR)[number];
 
 const secici = (e: Ekran) => screen.getByLabelText(e.secim) as HTMLSelectElement;
 const gorunur = (metin: string) => screen.queryAllByText(metin).length > 0;
+const okunuyor = () => document.querySelector('.animate-spin') !== null;
 const sec = (e: Ekran, deger: string) => fireEvent.change(secici(e), { target: { value: deger } });
 
 /** Ekranı ilk seçimin verisiyle açar. */
@@ -278,7 +280,10 @@ describe.each(EKRANLAR)('$ad', (e) => {
     });
     expect(gorunur(`${e.diger}-verisi`)).toBe(false);
     expect(gorunur('geç hata')).toBe(false);
+    // Eski yanıt göstergeyi de kapatmaz: seçili olan hâlâ okunuyor.
+    expect(okunuyor()).toBe(true);
     await act(async () => yeni.coz(e.veri(e.ilk)));
+    expect(okunuyor()).toBe(false);
     expect(gorunur(`${e.ilk}-verisi`)).toBe(true);
     expect(secici(e).value).toBe(e.ilk);
   });
@@ -315,6 +320,23 @@ describe.each(EKRANLAR)('$ad', (e) => {
     sec(e, e.ilk);
     await waitFor(() => expect(gorunur(`${e.ilk}-verisi`)).toBe(true));
     expect(screen.queryByText('ağ yok')).toBeNull();
+  });
+});
+
+describe.each([
+  { ...EKRANLAR[0], sutun: 'prod sütununa göre süz' },
+  { ...EKRANLAR[1], sutun: 'orocpprod1 sütununa göre süz' }
+])('$ad', (e) => {
+  it('SO5 sütun süzgeci platform değişince kalkar', async () => {
+    await ac(e);
+    const suzgec = () => screen.getByLabelText(e.sutun) as HTMLSelectElement;
+    fireEvent.change(suzgec(), { target: { value: 'yok' } });
+    expect(suzgec().value).toBe('yok');
+    expect(gorunur(`${e.ilk}-verisi`)).toBe(false);
+    e.uc.mockResolvedValueOnce(e.veri(e.diger));
+    sec(e, e.diger);
+    await waitFor(() => expect(gorunur(`${e.diger}-verisi`)).toBe(true));
+    expect(suzgec().value).toBe('');
   });
 });
 

@@ -234,9 +234,13 @@ describe('ScaleXAdminTab', () => {
     sx.clusters.mockRejectedValueOnce(new Error('agac yok'));
     render(<ScaleXAdminTab />);
     expect(await screen.findByText('Envanter yok')).toBeTruthy();
-    sx.clusterCaps.mockResolvedValueOnce({ ok: true, items: [] });
+    const yolda = ertelenen();
+    sx.clusterCaps.mockReturnValueOnce(yolda.soz);
     fireEvent.click(within(bolum('Cluster yetenekleri')).getByRole('button', { name: /Yenile/ }));
-    expect(await screen.findByText(/Bu kapsamda taranmış cluster yok/)).toBeTruthy();
+    expect(screen.getByText('Envanter okunuyor…')).toBeTruthy();
+    await act(async () => yolda.coz({ ok: true, items: [] }));
+    expect(screen.getByText(/Bu kapsamda taranmış cluster yok/)).toBeTruthy();
+    expect(screen.queryByText('Envanter yok')).toBeNull();
   });
 
   it('OCO tanisi: yapilandirilmamis, okunamadi, hata ve simulasyon', async () => {

@@ -1022,12 +1022,13 @@ export default function CryptoHubPage() {
   const [data, setData] = useState<CryptoOverview | null>(null);
   // SEKME URL'DE (?s=node): Ankara onerisi ve baglanti paylasimi sekmeyi korusun.
   const [tab, setTab] = useState<CryptoSekme>('durum');
-  const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [actions, setActions] = useState<CryptoActionDef[]>([]);
   const [actionsHata, setActionsHata] = useState<string | null>(null);
   const [planFor, setPlanFor] = useState<CryptoActionDef | null>(null);
+  /** Ortam listesi "Tekrar dene" ile yeniden okunur. */
+  const [tur, setTur] = useState(0);
 
   // Islem katalogu: ekran hangi islemleri sunacagini SUNUCUDAN ogrenir; yeni islem
   // eklendiginde arayuz degismek zorunda kalmasin.
@@ -1049,24 +1050,14 @@ export default function CryptoHubPage() {
 
   useAsyncEffect(
     async (alive) => {
-      try {
-        const r = await cryptoHubApi.tenants();
-        if (!alive()) {
-          return;
-        }
-        if (!r.ok) {
-          setErr(r.message || 'Kiracı listesi alınamadı.');
-          return;
-        }
-        setApps(r.apps);
-      } catch (e: unknown) {
-        if (alive()) {
-          setErr(e instanceof Error ? e.message : String(e));
-        }
-      }
+      setErr('');
+      await guncelOku(alive, cryptoHubApi.tenants(), {
+        yaz: (r) => setApps(r.apps),
+        hata: setErr
+      });
       await islemleriOku(alive);
     },
-    [islemleriOku]
+    [islemleriOku, tur]
   );
 
   // YALNIZ EKRANDAKI ORTAM (2026-12-24): tarama isi ya da rollout, kullanici baska ortama gectikten
@@ -1079,15 +1070,13 @@ export default function CryptoHubPage() {
     if (acikOrtam.current !== key) {
       return;
     }
-    setLoading(true);
     setErr('');
     await guncelOku(sonIstek(), cryptoHubApi.overview(key, fresh), {
       yaz: setData,
       hata: (sebep) => {
         setErr(sebep);
         setData(null);
-      },
-      bitti: () => setLoading(false)
+      }
     });
   }
 
@@ -1152,8 +1141,6 @@ export default function CryptoHubPage() {
       acikOrtam.current = scope?.env.key ?? null;
       sonIstek();
       setData(null);
-      setErr('');
-      setLoading(false);
       setPlanFor(null);
       if (scope) {
         setTab(baslangicSekmesi(params.get('s'), sekmeler));
@@ -1213,16 +1200,12 @@ export default function CryptoHubPage() {
 
   if (err && !apps) {
     return (
-      <div
-        className="text-sm rounded-xl px-3 py-2 border"
-        style={{
-          color: 'var(--status-danger)',
-          background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)'
-        }}
-      >
-        {err}
-      </div>
+      <LoadError
+        title="Ortam listesi okunamadı"
+        message={err}
+        onRetry={() => setTur((n) => n + 1)}
+        testId="crypto-ortam-hatasi"
+      />
     );
   }
   if (!apps) {
@@ -1523,7 +1506,7 @@ export default function CryptoHubPage() {
               }
               onAnkara={ankaraAc}
             />
-          ) : loading && !data ? (
+          ) : !data && !err ? (
             <LoadingLogo compact />
           ) : data ? (
             tab === 'durum' ? (

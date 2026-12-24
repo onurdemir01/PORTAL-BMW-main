@@ -62,9 +62,8 @@ function BaglantiKutusu({ health }: Readonly<{ health: HealthStatus | null }>) {
         <p className={`text-sm font-medium ${health.ok ? 'text-green-800' : 'text-red-700'}`}>
           {health.ok ? 'AWX Bağlı' : 'AWX Erişilemiyor'}
         </p>
-        {health.message && !health.ok && (
-          <p className="text-xs text-red-500 mt-0.5">{health.message}</p>
-        )}
+        {/* Sunucu `message`i yalnız bağlantı yokken gönderir: sebeptir. */}
+        {health.message && <p className="text-xs text-red-500 mt-0.5">{health.message}</p>}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 // Crypto Hub — geç gelen yanıt başka ortamın / dosyanın altına yazılmaz.
 //   GY1 ortam değişince önceki ortamın geç yanıtı ve hatası ekrana yazılmaz
 //   GY2 tarama işi, kullanıcı başka ortama geçtikten sonra biterse o ortamın verisi okunmaz
-//   GY3 iki ortam arasında doğrudan geçişte (tarayıcının geri tuşu) eski veri ve plan penceresi kalmaz
+//   GY3 iki ortam arasında doğrudan geçişte (tarayıcının geri tuşu) eski veri, hata ve plan penceresi kalmaz
 //   GY4 config map: okuma sürerken başkası seçilemez; kayıt ekrandaki config map'e gider
 //   GY5 eski sürümler: okuma sürerken dosya değişmez, sonra seçilen dosyanın yedekleri okunur
 //   GY6 rollout: fark okunurken uygulanacak dosya değişmez
@@ -148,6 +148,22 @@ describe('Crypto Hub sayfası', () => {
     await waitFor(() => expect(api.overview).toHaveBeenCalledWith('kart_qa', false));
     expect(screen.queryByText(/test verisi/)).toBeNull();
     expect(screen.queryByText(/^PLAN/)).toBeNull();
+    expect(screen.getByText('Yükleniyor…')).toBeTruthy();
+    await act(async () => qa.coz(notlu('qa verisi')));
+    expect(await screen.findByText(/qa verisi/)).toBeTruthy();
+  });
+
+  it('GY3b önceki ortamın okuma hatası yeni ortamda kalmaz', async () => {
+    const qa = ertelenen();
+    api.overview.mockImplementation((k: string) =>
+      k === 'kart_test' ? Promise.reject(new Error('test okunamadı')) : qa.soz
+    );
+    sayfa();
+    expect(await screen.findByText('test okunamadı')).toBeTruthy();
+    expect(screen.queryByText('Yükleniyor…')).toBeNull();
+    qayaGec();
+    await waitFor(() => expect(api.overview).toHaveBeenCalledWith('kart_qa', false));
+    expect(screen.queryByText('test okunamadı')).toBeNull();
     expect(screen.getByText('Yükleniyor…')).toBeTruthy();
     await act(async () => qa.coz(notlu('qa verisi')));
     expect(await screen.findByText(/qa verisi/)).toBeTruthy();
