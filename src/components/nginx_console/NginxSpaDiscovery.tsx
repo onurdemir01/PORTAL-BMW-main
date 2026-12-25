@@ -142,11 +142,11 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 const nf = (n: number) => fmtNumber(n);
 
 // ── AĞ / RP / RP İSTEĞİ ETİKETLERİ ─────────────────────────────────────────────────────
-/** Konfigürasyon'da sunucuyu (dizini biliniyorsa namespace ve uygulamayı da) açar. */
-type SunucuAc = (host: string, ns?: string, app?: string) => void;
-/** Dizin tanımının location'ı sunucudaki <namespace>/<uygulama> dizinidir; ötekilerde yalnız sunucu bilinir. */
-const tanimYeri = (t: Pick<NgSpaRpTanim, 'yol' | 'location'>) =>
-  t.yol === 'dizin' ? t.location.split('/') : [];
+/** Konfigürasyon'da sunucu › namespace › uygulama açar. */
+type SunucuAc = (host: string, ns: string, app: string) => void;
+/** Dizin tanımının location'ı sunucudaki <namespace>/<uygulama> dizinidir; proxy tanımı uygulamanın kendisine gider. */
+const tanimYeri = (t: NgSpaRpTanim, a: NgSpaApp) =>
+  t.yol === 'dizin' ? t.location.split('/') : [a.namespace, a.application];
 const MUTED = 'var(--text-muted)';
 /**
  * TABLODA ikincil ama ANLAM taşıyan metin (namespace, "Hayır", "kapsam dışı", "—" ...).
@@ -981,7 +981,7 @@ function RpAyrinti({
   surum: number;
   tabloHesap?: string;
   onYenile: () => void;
-  /** Sunucu adı: Konfigürasyon'da o sunucuyu, dizin tanımında uygulamayı da açar (sayfa verdiyse). */
+  /** Sunucu adı: Konfigürasyon'da uygulamanın o sunucudaki yerini açar (sayfa verdiyse). */
   onOpen?: SunucuAc;
 }>) {
   // Yanit HANGI tablo surumu icin cekildi: eski surumun yaniti yenisi gelene kadar GOSTERILMEZ
@@ -1136,7 +1136,7 @@ function RpAyrinti({
                           title="Konfigürasyon sekmesinde aç"
                           onClick={(e) => {
                             e.stopPropagation();
-                            const [ns, app] = tanimYeri(t);
+                            const [ns, app] = tanimYeri(t, a);
                             onOpen(t.host, ns, app);
                           }}
                         >

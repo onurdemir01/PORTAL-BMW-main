@@ -8,7 +8,7 @@
 // Portal sunuculara YALNIZ Ansible ile ulasir: okuma = nginx_console_fetch.yml dokumu
 // (/sw'den okunur), yazma = nginx_console_push.yml (www, kilit, yedek, nginx -t, geri alma,
 // reload). Tum filo dokumu 30-40 dk surdugu icin "Yenile" yalniz secili sunuculari gonderir.
-import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -46,7 +46,8 @@ import { RateLimitTab } from './RateLimitTab';
 import { RvpSecimTab } from './RvpSecimTab';
 import { SourceNote, type SourceKey } from './SourceNote';
 import { EskiSunucuNotu, EskiSunucuTemizligi } from './EskiSunucular';
-import { DosyaAgaci, UygulamaAgaci, fmtBytes, shortSha } from './KonfigAgaci';
+import { BaglanamayanHedefler, DosyaAgaci, UygulamaAgaci, fmtBytes, shortSha } from './KonfigAgaci';
+import { editordeGoster, hedefIzleri } from './editorKonumu';
 import { konfigAdresi, type KonfigYeri } from './konfigAdresi';
 import type { EskiKaynak } from '@/api/nginxEskiSunucuApi';
 // DENETIM'DEN TASINDI (kullanici, 2026-09-22): "Denetim'deki tum nginx sayfalarini Nginx Hub'a
@@ -615,6 +616,8 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const acikYolRef = useGuncelRef(acikYol);
   const dosyaIstegi = useRef(0);
   const acilanUygulama = useRef('');
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const izlerRef = useRef<string[]>([]);
   const loadTree = useCallback(
     async (h: string) => {
       if (curRef.current !== h) {
@@ -649,8 +652,14 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
     await loadTree(cur);
   }, [cur, loadTree]);
 
-  /** `yayinlanan`: yayin bitince yeniden okunan dosya; bu arada yazilmaya devam edildiyse taslak kalir. */
-  const openFile = async (p: string, yayinlanan?: string) => {
+  /**
+   * `yayinlanan`: yayin bitince yeniden okunan dosya; bu arada yazilmaya devam edildiyse taslak kalir.
+   * `izler`: dosyada gosterilecek yer (editorKonumu).
+   */
+  const openFile = async (
+    p: string,
+    { yayinlanan, izler = [] }: { yayinlanan?: string; izler?: string[] } = {}
+  ) => {
     if (!cur) {
       return;
     }
@@ -671,24 +680,35 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
       return;
     }
     const icerik = f.content || '';
+    izlerRef.current = izler;
     setFile(f);
     setDraft((d) => (yayinlanan === undefined || d === yayinlanan ? icerik : d));
     setMode('update');
     setNewPath('');
     setHistOpen(false);
   };
+  useLayoutEffect(() => {
+    if (editorRef.current) {
+      editordeGoster(editorRef.current, izlerRef.current);
+    }
+  }, [file]);
 
   // SECILEN UYGULAMA: kendi conf'u editorde acilir (tiklamada da, baglantiyla gelince de). Secim basina BIR KEZ: dokum
   // yenilenince acik dosyanin ve yazilan taslagin ustune yazilmaz.
   const uygulamalar = tree?.uygulamalar || {};
   const uygulamaDosyalari = uygulamalar[`${ns}/${app}`];
   const uygulamaConfu = uygulamaDosyalari?.[0];
+  const uygulamaIzleri = [
+    ...(tree?.proxyler?.[`${ns}/${app}`]?.hedefler || []).flatMap(hedefIzleri),
+    `/applications/${ns}/${app}`,
+    ...(uygulamaDosyalari || []).map((p) => p.slice(p.lastIndexOf('/')))
+  ];
   useAsyncEffect(async () => {
     const secim = app ? `${ns}/${app}` : '';
     if ((uygulamaConfu || !secim) && acilanUygulama.current !== secim) {
       acilanUygulama.current = secim;
       if (uygulamaConfu) {
-        await openFile(uygulamaConfu);
+        await openFile(uygulamaConfu, { izler: uygulamaIzleri });
       }
     }
   }, [cur, ns, app, uygulamaConfu]);
@@ -909,7 +929,7 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
           await loadTree(cur);
           // Kullanici bu arada baska sunucuya ya da dosyaya gectiyse actigi dosyaya ve taslagina dokunulmaz.
           if (curRef.current === cur && acikYolRef.current === p) {
-            await openFile(p, draft);
+            await openFile(p, { yayinlanan: draft });
           }
         }
       );
@@ -936,7 +956,10 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const uygulamaSayisi = Object.keys(uygulamalar).length;
   const uygulamaGorunumu = uygulamaSayisi > 0 && gorunum === 'uygulama';
   const nsVar = !!ns && Object.keys(uygulamalar).some((k) => k.startsWith(`${ns}/`));
-  const yerYok = !!tree?.uygulamalar && (app ? !uygulamaDosyalari : !!ns && !nsVar);
+  const baglanamayan = tree?.baglanamayan || [];
+  // Envanter okunamadiysa "yok" denmez: uygulama proxy_pass ile gidenlerden olabilir.
+  const yerYok =
+    !!tree?.uygulamalar && !tree.proxyHata && (app ? !uygulamaDosyalari : !!ns && !nsVar);
   const groupHosts = useMemo(
     () => hosts.filter((h) => h.dumpedAt && h.host !== cur && groupKey(h) === groupKey(curHost)),
     [hosts, cur, curHost]
@@ -1235,11 +1258,35 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                   Namespace görünümü yok: {tree.uygulamaHata}
                 </div>
               )}
-              {yerYok && (
-                <div className="mb-2" style={{ color: 'var(--status-warning-text)' }}>
-                  Bu sunucunun conf dosyalarında {[ns, app].filter(Boolean).join(' › ')} yok.
+              {tree.buyukDokum && tree.uygulamalar && (
+                <div className="mb-2" style={{ color: 'var(--text-muted)' }}>
+                  Döküm çok büyük: uygulamalar yalnız nginx&apos;in yüklediği dosyalardan bulundu.
                 </div>
               )}
+              {tree.proxyHata && (
+                <div className="mb-2">
+                  <LoadError
+                    compact
+                    title="Proxy ile giden uygulamalar okunamadı"
+                    message={tree.proxyHata}
+                    onRetry={() => void loadTree(cur)}
+                    retrying={treeLoading}
+                    testId="nc-proxy-hata"
+                  />
+                </div>
+              )}
+              {yerYok && (
+                <div className="mb-2" style={{ color: 'var(--status-warning-text)' }}>
+                  Bu sunucunun conf dosyalarında {[ns, app].filter(Boolean).join(' › ')}{' '}
+                  {baglanamayan.length
+                    ? 'bulunamadı; bağlanamayan hedeflerden biri olabilir.'
+                    : 'yok.'}
+                </div>
+              )}
+              <BaglanamayanHedefler
+                hedefler={baglanamayan}
+                onOpen={(h) => openFile(h.dosyalar[0], { izler: hedefIzleri(h.hedef) })}
+              />
               {uygulamaSayisi > 0 && (
                 <div
                   className="mb-2 flex w-fit gap-1 rounded-lg p-0.5"
@@ -1271,15 +1318,20 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                 (uygulamaGorunumu ? (
                   <UygulamaAgaci
                     uygulamalar={uygulamalar}
+                    proxyler={tree.proxyler}
                     agac={tree.tree}
                     ns={ns}
                     app={app}
                     onSec={(n, a) => yerSec({ host: cur, ns: n, app: a })}
-                    onOpen={openFile}
+                    onOpen={(p) => openFile(p, { izler: uygulamaIzleri })}
                     current={file?.path || null}
                   />
                 ) : (
-                  <DosyaAgaci node={tree.tree} onOpen={openFile} current={file?.path || null} />
+                  <DosyaAgaci
+                    node={tree.tree}
+                    onOpen={(p) => openFile(p)}
+                    current={file?.path || null}
+                  />
                 ))}
             </>
           )}
@@ -1397,6 +1449,7 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                   path={file.path}
                   currentSha={file.sha256}
                   isAdmin={isAdmin}
+                  buyukDokum={!!tree?.buyukDokum}
                   onRestore={(content) => {
                     if (curRef.current !== cur || acikYolRef.current !== file.path) {
                       return;
@@ -1408,6 +1461,8 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
                 />
               )}
               <textarea
+                key={acikYol}
+                ref={editorRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 readOnly={!isAdmin || !!file?.tooLarge}
@@ -1963,12 +2018,15 @@ function FileHistory({
   path,
   currentSha,
   isAdmin,
+  buyukDokum,
   onRestore
 }: Readonly<{
   host: string;
   path: string;
   currentSha: string;
   isAdmin: boolean;
+  /** Döküm tavanı aşıyor: sunucudaki değişiklikler izlenmez. */
+  buyukDokum: boolean;
   onRestore: (content: string) => void;
 }>) {
   const [versions, setVersions] = useState<NcChange[] | null>(null);
@@ -2032,7 +2090,12 @@ function FileHistory({
         />
       )}
       {hata === null && versions === null && <LoadingLogo compact />}
-      {versions && versions.length === 0 && (
+      {buyukDokum && (
+        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Bu sunucunun dökümü çok büyük: yalnız Portal&apos;dan yapılan yayınlar kayıtlı.
+        </div>
+      )}
+      {versions && versions.length === 0 && !buyukDokum && (
         <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
           Henüz kayıt yok — ilk dokumdan sonra oluşur.
         </div>

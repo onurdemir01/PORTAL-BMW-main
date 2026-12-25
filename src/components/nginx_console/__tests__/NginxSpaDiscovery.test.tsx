@@ -2888,8 +2888,8 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     ).toEqual(['TEST Nginx’te · Int 1/2 · Intra 0/1', 'QA Nginx’te yok']);
     // Neden cümleleri (eski Bulgular satır ayrıntısı): deploy hükmü.
     expect(container.querySelector('[data-neden="Deploy"]')?.textContent).toContain("Nginx'te yok");
-    // RP tanımındaki sunucu adı Konfigürasyon'da açılır (satırı kapatmaz): dizin tanımında uygulamasıyla,
-    // proxy_pass tanımında yalnız sunucu.
+    // RP tanımındaki sunucu adı uygulamanın o sunucudaki yerini açar (satırı kapatmaz): dizin tanımında da
+    // proxy_pass tanımında da.
     const sunucu = (host: string) =>
       waitFor(() => {
         const b = [...container.querySelectorAll('tr.ng-ayrinti button')].find(
@@ -2903,7 +2903,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     fireEvent.click(await sunucu('ORNGXP40'));
     expect(onOpen).toHaveBeenLastCalledWith('ORNGXP40', 'odeme-prod', 'kart-ui');
     fireEvent.click(await sunucu('ORRVPP01'));
-    expect(onOpen).toHaveBeenLastCalledWith('ORRVPP01', undefined, undefined);
+    expect(onOpen).toHaveBeenLastCalledWith('ORRVPP01', 'odeme-prod', 'kart-ui');
     expect(container.querySelector('tr.ng-ayrinti')).not.toBeNull();
     // Eşleşmeyen PROD uygulaması: "eşlenemedi" (non-PROD'da yok DENMEZ).
     ac(container, 'yalniz-ui');

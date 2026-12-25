@@ -1084,7 +1084,7 @@ export function InstancesTab({
                             background: 'var(--status-warning-bg)',
                             color: 'var(--status-warning)'
                           }}
-                          title={`Dokum ${h.dumpTooLarge} MB — özet (ağaç, sertifika, nginx -t) okunuyor ama dosya içerikleri bu ekranda açılamıyor.`}
+                          title={`Döküm ${h.dumpTooLarge} MB: sunucudaki değişikliklerin geçmişi tutulmaz. Ağaç, sertifikalar ve dosyalar okunur.`}
                         >
                           dokum {h.dumpTooLarge} MB
                         </span>
