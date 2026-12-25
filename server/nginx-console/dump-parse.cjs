@@ -16,9 +16,11 @@ const { StringDecoder } = require('node:string_decoder');
  *
  * opts.skipFileContent: file bloklarinin icerigi saklanmaz (yalniz sha/size).
  * Ozet ekranlarinin (host listesi, sertifika, tutarlilik) icerige ihtiyaci yok.
+ * opts.icerikSec(yol, boyut, dokum): yalniz secilen dosyalarin icerigi saklanir (tavani asan dokumden secerek
+ * okuma). `dokum`de o ana kadar okunan bolumler vardir (@@LOADED ve @@TREE dosyalardan once gelir).
  */
 function parseDumpFrom(readLine, opts = {}) {
-  const skipContent = !!opts.skipFileContent;
+  const icerikSec = opts.skipFileContent ? () => false : opts.icerikSec || (() => true);
   const out = {
     host: null,
     time: null,
@@ -114,14 +116,15 @@ function parseDumpFrom(readLine, opts = {}) {
       const size = Number(parts.pop()) || 0;
       const sha256 = parts.pop() || '';
       const p = parts.join(' ');
+      const sakla = icerikSec(p, size, out);
       const buf = [];
       let l;
       while ((l = readLine()) !== null && l.replace(/\r$/, '') !== '@@END') {
-        if (!skipContent) {
+        if (sakla) {
           buf.push(l);
         }
       }
-      if (!skipContent) {
+      if (sakla) {
         out.files.set(p, { sha256, size, content: buf.join('\n') });
       }
     } else if (line.startsWith('@@CERTUSE ')) {

@@ -28,6 +28,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { zamanSinirli } = require('../util/zaman-siniri.cjs');
 
 const KATALOG_YOLU = path.join(__dirname, '..', 'katalog', 'tablolar.json');
 
@@ -88,19 +89,6 @@ const SQL_SATIRLI = `SELECT DB_NAME() AS db_adi,
 
 const IZIN_HATASI = /permission|VIEW DATABASE STATE|VIEW SERVER STATE|denied|izin/i;
 
-function zamanla(p, ms, ad) {
-  let t = null;
-  const zaman = new Promise((_, rej) => {
-    // `.unref()` KULLANILMAZ: Promise.race beklenirken baska aktif tutamak yoksa
-    // Node 22 olay dongusu zamanlayici dolmadan cikis yapar (finally zaten temizler).
-    t = setTimeout(
-      () => rej(new Error(`${ad}: ${Math.round(ms / 1000)} sn içinde yanıt gelmedi`)),
-      ms
-    );
-  });
-  return Promise.race([Promise.resolve().then(p), zaman]).finally(() => clearTimeout(t));
-}
-
 /** Tek DB'nin canli tablo istatistigi. Hata firlatmaz: { ok:false, hata } doner. */
 async function canliOku(ad, sorgu, zamanAsimiMs) {
   if (typeof sorgu !== 'function') {
@@ -110,13 +98,13 @@ async function canliOku(ad, sorgu, zamanAsimiMs) {
     let boyutVar = true;
     let r;
     try {
-      r = await zamanla(() => sorgu(SQL_BOYUTLU), zamanAsimiMs, ad);
+      r = await zamanSinirli(() => sorgu(SQL_BOYUTLU), zamanAsimiMs, ad);
     } catch (e) {
       if (!IZIN_HATASI.test(String(e?.message || e))) {
         throw e;
       }
       boyutVar = false;
-      r = await zamanla(() => sorgu(SQL_SATIRLI), zamanAsimiMs, ad);
+      r = await zamanSinirli(() => sorgu(SQL_SATIRLI), zamanAsimiMs, ad);
     }
     const rows = r?.recordset || [];
     const ilk = rows[0] || {};

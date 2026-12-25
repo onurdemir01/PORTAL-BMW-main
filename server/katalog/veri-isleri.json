@@ -184,7 +184,8 @@
         { "ad": "Denetim › OpenShift", "yol": "/denetim" },
         { "ad": "LogX", "yol": "/logx-v2" },
         { "ad": "ScaleX", "yol": "/scalex" },
-        { "ad": "Application Hub", "yol": "/application-hub" }
+        { "ad": "Application Hub", "yol": "/application-hub" },
+        { "ad": "Nginx Hub › Konfigürasyon", "yol": "/nginx-console" }
       ],
       "zamanlama": "Günde bir (AWX zamanlaması)",
       "bayatSaat": 36,
@@ -199,7 +200,8 @@
       "tablolar": ["TBMWANS.BMW_Openshift_Route_Inventory", "TBMWANS.Openshift_Scan_Runs"],
       "ekranlar": [
         { "ad": "Denetim › OpenShift Route", "yol": "/denetim" },
-        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }
+        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" },
+        { "ad": "Nginx Hub › Konfigürasyon", "yol": "/nginx-console" }
       ],
       "zamanlama": "Haftalık (AWX zamanlaması)",
       "bayatSaat": 192,

@@ -130,10 +130,17 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
     },
     backups
   );
+  // OpenShift envanteri (Konfigurasyon agacindaki proxy uygulamalari).
+  let ocpOku = async (metin) => {
+    throw new Error(`beklenmeyen sorgu: ${metin}`);
+  };
   setMockModule(
     '../inventory/mssql.cjs',
     {
       query: async (sqlText) => {
+        if (/dbo\.(BMW_Openshift_Route|Openshift)_Inventory/.test(sqlText)) {
+          return ocpOku(sqlText);
+        }
         if (sqlText.includes('dbo.nginx_inventory')) {
           return {
             recordset: [
@@ -184,7 +191,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         }
         return { recordset: [] };
       },
-      sql: {}
+      sql: { NVarChar: () => 'nvarchar' }
     },
     backups
   );
@@ -252,7 +259,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
 
   delete require.cache[require.resolve('../nginx-console/history.cjs')];
   delete require.cache[require.resolve('../nginx-console/index.cjs')];
-  const { initNginxConsole } = require('../nginx-console/index.cjs');
+  const { initNginxConsole, _proxyUygulamalari } = require('../nginx-console/index.cjs');
 
   const app = express();
   initNginxConsole(app);
@@ -459,19 +466,19 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   // Konfigurasyon > sunucu > namespace > uygulama: agac ucu uygulamanin conf dosyalarini da verir.
   const vhost = '/usr/nginx/conf.d/PORTAL-PROD.conf';
   const uygConf = '/usr/nginx/conf.d/application-confs/portal-uyg-ns-prod.conf';
-  const spaDokum = (app) => {
+  const spaDokum = (app, { ek = '', host = 'SPA01', yuklu = [vhost] } = {}) => {
     const dosyalar = [
-      [vhost, `server { location /uyg/ { include ${uygConf}; } }`],
+      [vhost, `server { location /uyg/ { include ${uygConf}; } ${ek} }`],
       [uygConf, `alias /usr/nginx/applications/ns-prod/${app}/;`]
     ];
     return [
-      '@@HOST SPA01',
+      `@@HOST ${host}`,
       '@@TIME 2026-11-10T10:00:00Z',
       '@@PREFIX /usr/nginx',
       '@@NGINX_T ok',
       '@@END',
       '@@LOADED',
-      vhost,
+      ...yuklu,
       '@@END',
       '@@TREE',
       ...dosyalar.map(([yol, m]) => `${m.length}\t2026-11-10T10:00:00Z\t${sha1}\twww\t${yol}`),
@@ -494,12 +501,83 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   fs.writeFileSync(spaYol, spaDokum('yeni'), 'utf8');
   fs.utimesSync(spaYol, new Date(), new Date(Date.now() + 5000));
   assert.deepEqual(Object.keys((await agac('SPA01')).uygulamalar), ['ns-prod/yeni']);
-  // Tavani asan dokum: dosya agaci ozetten gelir, uygulamalar "yok" degil okunamadi.
+  // Tavani asan dokum: agac ozetten, uygulamalar yalniz yuklenen dosyalardan; istenen dosya acilir.
   const dolgu = `${'x'.repeat(4095)}\n`.repeat(6200);
-  fs.writeFileSync(spaYol, `${spaDokum('uyg')}\n${dolgu}`, 'utf8');
-  fs.utimesSync(spaYol, new Date(), new Date(Date.now() + 10000));
-  const buyuk = await agac('SPA01');
-  assert.equal(buyuk.fileCount, 2);
-  assert.equal(buyuk.uygulamalar, null);
-  assert.match(buyuk.uygulamaHata, /çok büyük/);
+  let saniye = 5;
+  const buyukAgac = (yuklu, son = '') => {
+    saniye += 5;
+    fs.writeFileSync(spaYol, `${spaDokum('uyg', { yuklu })}\n${dolgu}${son}`, 'utf8');
+    fs.utimesSync(spaYol, new Date(), new Date(Date.now() + saniye * 1000));
+    return agac('SPA01');
+  };
+  const buyuk = await buyukAgac([vhost, uygConf]);
+  assert.deepEqual([buyuk.fileCount, buyuk.buyukDokum, spa.buyukDokum], [2, true, false]);
+  assert.deepEqual(buyuk.uygulamalar, { 'ns-prod/uyg': [uygConf, vhost] });
+  assert.equal(buyuk.proxyHata, null, 'aranacak hedef yok: envanter sorulmaz');
+  // Yuklenen listesi yok ya da yuklenenler de tavani asiyor: "yok" degil okunamadi.
+  const dev = `@@FILE ${vhost} ${sha1} ${25 * 1024 * 1024}\nx\n@@END\n`;
+  for (const okunamayan of [await buyukAgac([]), await buyukAgac([vhost, uygConf], dev)]) {
+    assert.equal(okunamayan.fileCount, 2);
+    assert.equal(okunamayan.uygulamalar, null);
+    assert.match(okunamayan.uygulamaHata, /çok büyük/);
+  }
+  // Istenen dosya yine acilir: otekiler okunmaz, tavana sayilmaz.
+  const ac = await fetch(
+    `${base}/api/nginx-console/file/SPA01?path=${encodeURIComponent(uygConf)}`
+  );
+  assert.equal((await ac.json()).content, 'alias /usr/nginx/applications/ns-prod/uyg/;');
+
+  // proxy_pass ile giden uygulamalar ayni gorunumde; "-prod" eki yalniz PROD sunucuda denenir.
+  const proxyler =
+    'location /k/ { proxy_pass https://kart-ns/; } location /e/ { proxy_pass https://eski.invalid/; }' +
+    ' location /u/ { proxy_pass https://uyg-ns-prod.apps.ornek.invalid/; }';
+  for (const host of ['ORNGXP09', 'ORNGXT09']) {
+    fs.writeFileSync(
+      path.join(rawPath, `${host}.txt`),
+      spaDokum('uyg', { ek: proxyler, host }),
+      'utf8'
+    );
+  }
+  ocpOku = async (metin) => ({
+    recordset: metin.includes('Route')
+      ? [
+          { route_address: 'kart-ns-prod.apps.ornek.invalid', namespace_name: 'ns-prod' },
+          { route_address: 'uyg-ns-prod.apps.ornek.invalid', namespace_name: 'ns-prod' }
+        ]
+      : []
+  });
+  const prod = await agac('ORNGXP09');
+  assert.deepEqual(prod.uygulamalar, {
+    'ns-prod/kart': [vhost],
+    'ns-prod/uyg': [uygConf, vhost]
+  });
+  assert.deepEqual(prod.proxyler, {
+    'ns-prod/kart': { hedefler: ['kart-ns'], ekli: true },
+    'ns-prod/uyg': { hedefler: ['uyg-ns-prod.apps.ornek.invalid'], ekli: false }
+  });
+  assert.deepEqual(prod.baglanamayan, [{ hedef: 'eski.invalid', belirsiz: [], dosyalar: [vhost] }]);
+  assert.equal(prod.proxyHata, null);
+  const test1 = await agac('ORNGXT09');
+  assert.deepEqual(Object.keys(test1.uygulamalar), ['ns-prod/uyg']);
+  assert.deepEqual(
+    test1.baglanamayan.map((x) => x.hedef),
+    ['eski.invalid', 'kart-ns']
+  );
+  // Envanter okunamadi: agac ve SPA'lar gelir, sebep yazilir, hedefler "baglanamadi" sayilmaz.
+  ocpOku = async () => {
+    throw new Error('envanter düştü');
+  };
+  const dusen = await agac('ORNGXP09');
+  assert.deepEqual(dusen.uygulamalar, { 'ns-prod/uyg': [uygConf, vhost] });
+  assert.equal(dusen.proxyHata, 'envanter düştü');
+  assert.deepEqual([dusen.proxyler, dusen.baglanamayan], [{}, []]);
+  assert.equal(dusen.fileCount, 2);
+  // Yanit vermeyen envanter agaci bekletmez.
+  ocpOku = () => new Promise(() => {});
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const bekleyen = _proxyUygulamalari('ORNGXP09', [
+    { hedef: 'kart-ns', adaylar: [['kart-ns']], dosyalar: [vhost] }
+  ]);
+  t.mock.timers.tick(8000);
+  assert.equal((await bekleyen).hata, 'OpenShift envanteri: 8 sn içinde yanıt gelmedi');
 });

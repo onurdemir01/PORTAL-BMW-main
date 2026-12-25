@@ -184,7 +184,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:984",
+        "dosya": "server/nginx-console/index.cjs:1069",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -4434,7 +4434,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:870"
+        "dosya": "server/nginx-console/index.cjs:955"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4953,7 +4953,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:1117"
+        "dosya": "server/nginx-console/index.cjs:1202"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -4986,7 +4986,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:1165"
+        "dosya": "server/nginx-console/index.cjs:1250"
       },
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA capasi: son basarili kosu, routesuz / routesuz_kapsam)",
@@ -5273,7 +5273,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:1214"
+        "dosya": "server/nginx-console/index.cjs:1299"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5381,7 +5381,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1187"
+        "dosya": "server/nginx-console/index.cjs:1272"
       },
       {
         "ad": "non_prod_delete_spa (Portal path listesini buradan doldurur)",
@@ -5460,7 +5460,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:865"
+        "dosya": "server/nginx-console/index.cjs:950"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5560,7 +5560,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1233"
+        "dosya": "server/nginx-console/index.cjs:1318"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5633,7 +5633,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:1152"
+        "dosya": "server/nginx-console/index.cjs:1237"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5688,6 +5688,10 @@
       {
         "ad": "Nginx Hub SPA Uygulamalari > Ozet cluster route kartlari (cluster basina route, kaci SPA; GET /api/nginx-console/spa-discovery/route-ozeti)",
         "dosya": "server/nginx-console/spa-route-ozeti.cjs:57"
+      },
+      {
+        "ad": "Nginx Hub > Konfigürasyon, proxy_pass ile giden uygulamalar (GET /api/nginx-console/tree/:host)",
+        "dosya": "server/nginx-console/proxy-uygulamalari.cjs:159"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); CSV yedegi /sw/WAS_IMAGES/Openshift/route-inventory/backups/",
@@ -5716,7 +5720,7 @@
       },
       {
         "ad": "Ozet okuyucu haritasi (spaRouteTrafikOku)",
-        "dosya": "server/nginx-console/index.cjs:595",
+        "dosya": "server/nginx-console/index.cjs:680",
         "uzerinden": "server/nginx-console/route-trafik.cjs"
       }
     ],
@@ -5825,6 +5829,10 @@
       {
         "ad": "nginx_auto_migrate",
         "dosya": "bmw_nginx/nginx_config_audit/nginx_auto_migrate.yml:3"
+      },
+      {
+        "ad": "Nginx Hub > Konfigürasyon, proxy_pass ile giden uygulamalar (GET /api/nginx-console/tree/:host)",
+        "dosya": "server/nginx-console/proxy-uygulamalari.cjs:165"
       }
     ],
     "saklama": "anlık görüntü (her koşuda yeniden yazılır)",
