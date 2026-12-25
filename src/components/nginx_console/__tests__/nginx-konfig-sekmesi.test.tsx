@@ -21,6 +21,10 @@
 //   NK18 yayin bitince: baska dosyaya gecildiyse acik dosya kalir; ayni dosyada yazmaya devam edildiyse taslak kalir
 //   NK19 Degisiklikler sekmesi: okunamayan liste "Kayıt yok." demez; suzgec degisince eski yanit yazilmaz
 //   NK20 publish penceresi: karsilastirma okunamazsa sebep yazilir; bu arada baska yer secilirse pencere acilmaz
+// proxy_pass ile giden uygulamalar (2026-12-25):
+//   NK21 ayni gorunumde, etiketli; dosya uygulamanin gectigi satirda acilir; baglanamayan hedefler listelenir
+//   NK22 envanter okunamazsa "yok" denmez, sebep ve tekrar dene; bulunamayan uygulama baglanamayanlara yonlendirir
+//   NK23 buyuk dokum: uygulamalarin nereden bulundugu ve gecmisin neden bos oldugu yazilir
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -1506,6 +1510,141 @@ describe('Nginx Hub › Konfigürasyon › sunucu › namespace › uygulama', (
     fireEvent.click(dugme(/^WEBFORMS-PROD\.conf/));
     await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('ağ hatası'));
     expect(editor().value).toBe(icerik('ORNGXP02', B_CONF));
+  });
+
+  /** Editörde seçili gösterilen yazı. */
+  const secili = () => editor().value.slice(editor().selectionStart, editor().selectionEnd);
+  const PROXY = {
+    uygulamalar: {
+      'ns-prod/wf-a': [A_CONF, VHOST],
+      'ns-prod/kart': [VHOST],
+      'ns-prod/odeme': [B_CONF, VHOST]
+    },
+    proxyler: {
+      'ns-prod/kart': { hedefler: ['kart-ns', 'deniz'], ekli: true },
+      'ns-prod/odeme': { hedefler: ['odeme-ns-prod.apps.invalid'], ekli: false }
+    },
+    baglanamayan: [
+      { hedef: 'a-b-c', belirsiz: ['b-c/a', 'c/a-b'], dosyalar: [VHOST, A_CONF] },
+      { hedef: 'eski.invalid', belirsiz: [], dosyalar: [B_CONF] }
+    ],
+    proxyHata: null
+  };
+
+  it('NK21 proxy_pass ile giden uygulama etiketlidir; dosya onun satırında açılır; bağlanamayan hedefler listelenir', async () => {
+    const vhost = [
+      'server {',
+      '  # location /k/ { proxy_pass https://kart-ns/; }',
+      '  location /k2/ { proxy_pass https://kart-ns-yeni/; }',
+      '  location /k/ { proxy_pass https://kart-ns$request_uri; }',
+      `  location /o/ { include ${B_CONF}; }`,
+      '  location /abc/ { proxy_pass http://a-b-c; }',
+      '}'
+    ].join('\n');
+    const odeme = 'proxy_pass https://odeme-ns-prod.apps.invalid/;';
+    const wfA = 'alias /usr/nginx/applications/ns-prod/wf-a/;';
+    const metinler: Record<string, string> = { [VHOST]: vhost, [B_CONF]: odeme, [A_CONF]: wfA };
+    api.tree.mockImplementation(async (h: string) => spaAgaci(h, PROXY));
+    api.file.mockImplementation(async (h: string, p: string) =>
+      dosya({ host: h, path: p, content: metinler[p] ?? icerik(h, p) })
+    );
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod');
+    await baslik('ORNGXP01 › ns-prod');
+    expect(within(dugme(/^kart/)).getByText('proxy · -prod eklendi').title).toBe(
+      'proxy_pass hedefi: kart-ns, deniz'
+    );
+    expect(within(dugme(/^odeme/)).getByText('proxy')).toBeTruthy();
+    expect(within(dugme(/^wf-a/)).queryByText(/proxy/)).toBeNull();
+    // Yorum satırı ve daha uzun ad atlanır; odak ağaçta kalır.
+    fireEvent.click(dugme(/^kart/));
+    await waitFor(() => expect(editor()?.value).toBe(vhost));
+    expect(secili()).toBe('//kart-ns');
+    expect(editor().value.slice(editor().selectionEnd)).toMatch(/^\$request_uri/);
+    expect(document.activeElement).not.toBe(editor());
+    // SPA: dizinini gösteren satır.
+    fireEvent.click(dugme(/^wf-a/));
+    await waitFor(() => expect(editor().value).toBe(wfA));
+    expect(secili()).toBe('/applications/ns-prod/wf-a');
+    // Uygulamanın kendi conf'u, sonra vhost: orada onu include eden satır.
+    fireEvent.click(dugme(/^odeme/));
+    await waitFor(() => expect(editor().value).toBe(odeme));
+    expect(secili()).toBe('//odeme-ns-prod.apps.invalid');
+    fireEvent.click(dugme(/^WEBFORMS-PROD\.conf/));
+    await waitFor(() => expect(editor().value).toBe(vhost));
+    expect(secili()).toBe('/webforms-wf-b-ns-prod.conf');
+    // Bağlanamayan hedef: belirsizse adayları yazar, yazıldığı satır açılır.
+    const liste = screen.getByText('Uygulamaya bağlanamayan proxy hedefi (2)');
+    expect(liste.closest('details')!.open).toBe(false);
+    fireEvent.click(liste);
+    expect(liste.closest('details')!.open).toBe(true);
+    expect(dugme(/^a-b-c/).textContent).toBe('a-b-c · belirsiz: b-c/a, c/a-b');
+    fireEvent.click(dugme(/^a-b-c/));
+    await waitFor(() => expect(secili()).toBe('//a-b-c'));
+    fireEvent.click(dugme('eski.invalid'));
+    await waitFor(() => expect(editor().value).toBe(odeme));
+    // Dosya ağacından açılan dosyada aranacak uygulama yok: dosya baştan, seçimsiz açılır.
+    editor().scrollTop = 50;
+    fireEvent.click(dugme('Dosya ağacı'));
+    fireEvent.click(dugme(/^WEBFORMS-PROD\.conf/));
+    await waitFor(() => expect(editor().value).toBe(vhost));
+    expect([secili(), editor().scrollTop]).toEqual(['', 0]);
+  });
+
+  it('NK22 envanter okunamazsa "yok" denmez; bulunamayan uygulama bağlanamayan hedeflere yönlendirir', async () => {
+    const dusen = { ...PROXY, uygulamalar: { 'ns-prod/wf-a': [A_CONF] }, baglanamayan: [] };
+    api.tree.mockImplementationOnce(async (h: string) =>
+      spaAgaci(h, { ...dusen, proxyler: {}, proxyHata: 'envanter düştü' })
+    );
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=kart');
+    const uyari = await screen.findByTestId('nc-proxy-hata');
+    expect(uyari.textContent).toContain('Proxy ile giden uygulamalar okunamadı');
+    expect(uyari.textContent).toContain('envanter düştü');
+    expect(screen.queryByText(/conf dosyalarında/)).toBeNull();
+    expect(screen.queryByText(/bağlanamayan proxy hedefi/)).toBeNull();
+    expect(dugme(/^wf-a/)).toBeTruthy();
+    // Tekrar denenince okunur: uygulamanın conf'u açılır.
+    api.tree.mockImplementation(async (h: string) => spaAgaci(h, PROXY));
+    fireEvent.click(within(uyari).getByRole('button', { name: /Tekrar dene/ }));
+    await baslik('ORNGXP01 › ns-prod › kart');
+    await acilan('ORNGXP01', VHOST);
+    expect(screen.queryByTestId('nc-proxy-hata')).toBeNull();
+    // Öteki sunucuda bulunamadı ama bağlanamayan hedef var: "yok" denmez.
+    api.tree.mockImplementation(async (h: string) =>
+      spaAgaci(h, { ...PROXY, uygulamalar: {}, proxyler: {} })
+    );
+    await sunucuSec('ORNGXP02');
+    expect(
+      await screen.findByText(
+        'Bu sunucunun conf dosyalarında ns-prod › kart bulunamadı; bağlanamayan hedeflerden biri olabilir.'
+      )
+    ).toBeTruthy();
+    expect(screen.getByText('Uygulamaya bağlanamayan proxy hedefi (2)')).toBeTruthy();
+    expect(dugme(/^application-confs/)).toBeTruthy();
+  });
+
+  it('NK23 büyük döküm: uygulamaların nereden bulunduğu ve geçmişin neden boş olduğu yazılır', async () => {
+    const not = /uygulamalar yalnız nginx'in yüklediği dosyalardan bulundu/;
+    const farkli: Record<string, Partial<NcTree>> = {
+      ORNGXP01: { buyukDokum: true },
+      ORNGXP02: { buyukDokum: true, uygulamalar: null, uygulamaHata: 'döküm çok büyük' }
+    };
+    api.tree.mockImplementation(async (h: string) => spaAgaci(h, farkli[h]));
+    api.history.mockResolvedValue({ ok: true, versions: [] });
+    goster('?tab=config&host=ORNGXP01&ns=ns-prod&app=wf-a');
+    await acilan('ORNGXP01', A_CONF);
+    expect(screen.getByText(not)).toBeTruthy();
+    fireEvent.click(dugme('Geçmiş'));
+    expect(await screen.findByText(/yalnız Portal'dan yapılan yayınlar kayıtlı/)).toBeTruthy();
+    await waitFor(() => expect(api.history).toHaveBeenCalled());
+    expect(screen.queryByText(/ilk dokumdan sonra oluşur/)).toBeNull();
+    // Uygulamalar hiç okunamadıysa yalnız sebebi yazar.
+    await sunucuSec('ORNGXP02');
+    expect(await screen.findByText('Namespace görünümü yok: döküm çok büyük')).toBeTruthy();
+    expect(screen.queryByText(not)).toBeNull();
+    // Olağan dökümde not yoktur.
+    await sunucuSec('ORNGXP04');
+    await acilan('ORNGXP04', A_CONF);
+    expect(screen.queryByText(not)).toBeNull();
   });
 
   it('NK15 başka sekmeye gidip dönünce seçim kalır', async () => {

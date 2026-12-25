@@ -56,8 +56,8 @@ import {
 interface Props {
   /** `tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa` yetkisi — tüm bölümleri açar. */
   gorunur: boolean;
-  /** Uygulamalar açılımındaki sunucu adı: Konfigürasyon'da o sunucuyu, dizini biliniyorsa uygulamayı da açar. */
-  onOpen: (host: string, ns?: string, app?: string) => void;
+  /** Uygulamalar açılımındaki sunucu adı: Konfigürasyon'da uygulamanın o sunucudaki yerini açar. */
+  onOpen: (host: string, ns: string, app: string) => void;
 }
 
 export default function NginxSpaBirlesik({ gorunur, onOpen }: Readonly<Props>) {

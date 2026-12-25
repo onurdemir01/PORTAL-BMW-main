@@ -24,7 +24,9 @@
 // ORTAK DOSYA (2026-12-23): birden cok vhost'un include ettigi dosya HER vhost icin gezilir. Eskiden yalniz ilk vhost'a
 // yaziliyordu: ikinci serviste uygulama tanimsiz, CORS / NO_CACHE kapsami eksik gorunuyordu.
 // UYGULAMA DOSYALARI: 'ns/app' -> uygulamanin dizinini gosteren conf dosyasi, sonra ona ulasan vhost'lar (`dosyalar`;
-// Nginx Hub > Konfigurasyon: sunucu > namespace > uygulama).
+// Nginx Hub > Konfigurasyon: sunucu > namespace > uygulama). proxy_pass ile giden uygulamanin conf'unda dizin yoktur,
+// yalniz hedefin adi vardir: hedefler ve dosyalari `proxyler`de; uygulamaya baglanmasi proxy-uygulamalari.cjs'te
+// (OpenShift envanteri ister, burada veritabani okunmaz).
 //
 // KURALLAR:
 //   payda      : servisin sunucu kumesi FILONUN TUMU (kullanici karari R2). Servis vhost'u olmayan sunucu
@@ -56,6 +58,7 @@ const { servisAnahtari } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
 const { ndEtkin, ndBayatMi, sinifKarari, nginxOneki } = require('./spa-envanter-ozet.cjs');
 const CN = require('./cors-nocache.cjs');
+const { proxyHedefi, proxyListesi, proxyPassler } = require('./proxy-uygulamalari.cjs');
 
 const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
 const SERVIS_ORTAM_RE = /^(.+)-(PROD|PREPROD|UAT|TEST|QA|DEV|EDU)$/i;
@@ -212,16 +215,6 @@ function direktifIsle(metin, ctx, yol, d, derinlik) {
   }
 }
 
-/** proxy_pass argumani -> host (sema, port, yol atilir); bos ise null. */
-function proxyHedefi(arg) {
-  const h = String(arg || '')
-    .replace(/^["']|["']$/g, '')
-    .replace(/^[a-z]+:\/\//i, '')
-    .split('/')[0]
-    .replace(/:\d+$/, '');
-  return h || null;
-}
-
 /**
  * Location karsilastirma anahtari (I38): '^~' ve '=' onekleri atilir (ayni yol), regex location oldugu gibi kalir.
  * Adli location (@ad) yol degildir: null.
@@ -257,6 +250,7 @@ function gez(yol, ctx, d, derinlik) {
   if (!d.ifade.has(yol)) {
     d.ifade.set(yol, ifadeler(metin));
   }
+  d.proxyEkle(yol, ctx.zincir);
   const yigin = [ctx.location || null];
   for (const s of d.ifade.get(yol)) {
     if (s.tur === 'blok') {
@@ -309,6 +303,21 @@ function hostKipiMi(vhost, metin) {
   return false;
 }
 
+/** zincir: vhost -> include -> ... -> tanimi yazan dosya. Uzaklik 0 = tanimi yazan dosyanin kendisi. */
+function uzaklikEkle(harita, key, zincir) {
+  if (!harita.has(key)) {
+    harita.set(key, new Map());
+  }
+  const m = harita.get(key);
+  for (const [i, yol] of zincir.entries()) {
+    const uzaklik = zincir.length - 1 - i;
+    m.set(yol, Math.min(m.get(yol) ?? uzaklik, uzaklik));
+  }
+}
+/** En yakin dosya once. */
+const yakindanUzaga = (uzakliklar) =>
+  [...uzakliklar].sort((a, b) => a[1] - b[1] || varsayilanSira(a[0], b[0])).map(([yol]) => yol);
+
 /**
  * SAF: bir sunucunun conf icerigi -> uygulama dizini (ns/app) -> servis kayitlari.
  * @param {{prefix?: string, files: Map<string, {content?: string}>|Record<string, string>, tree?: {path: string}[]}} ozet
@@ -316,7 +325,8 @@ function hostKipiMi(vhost, metin) {
  *            kayitlar: Record<string, {servis: string, env: string, vhost: string, location: string|null, include: string|null}[]>,
  *            eksikIcerik: string[], kirikInclude: string[], uyarilar: {kod: string, key: string, servisler: string[]}[],
  *            locationlar: Record<string, {location: string, hedefler: string[]}[]>,
- *            dosyalar: Record<string, string[]>}}
+ *            dosyalar: Record<string, string[]>,
+ *            proxyler: {hedef: string, adaylar: string[][], dosyalar: string[]}[]}}
  */
 function servisHaritasi(ozet) {
   const prefix = nginxOneki(ozet?.prefix);
@@ -356,6 +366,7 @@ function servisHaritasi(ozet) {
   }
   const kayitlar = new Map();
   const dosyalar = new Map();
+  const proxyDosyalari = new Map();
   const d = {
     prefix,
     icerik,
@@ -389,15 +400,12 @@ function servisHaritasi(ozet) {
       }
       this.locationEkle(ctx.servis, ctx.location)?.add(hedef);
     },
-    // zincir: vhost -> include -> ... -> dizini gosteren dosya. Uzaklik 0 = dizini gosteren dosyanin kendisi.
     dosyaEkle(key, zincir) {
-      if (!dosyalar.has(key)) {
-        dosyalar.set(key, new Map());
-      }
-      const m = dosyalar.get(key);
-      for (const [i, yol] of zincir.entries()) {
-        const uzaklik = zincir.length - 1 - i;
-        m.set(yol, Math.min(m.get(yol) ?? uzaklik, uzaklik));
+      uzaklikEkle(dosyalar, key, zincir);
+    },
+    proxyEkle(yol, zincir) {
+      for (const p of proxyPassler(this.ifade.get(yol))) {
+        uzaklikEkle(proxyDosyalari, JSON.stringify(p), zincir);
       }
     },
     kayitEkle(ns, app, ctx) {
@@ -432,17 +440,23 @@ function servisHaritasi(ozet) {
     );
   }
   // Servis vhost'undan ulasilmayan conf (ad kurali disi vhost, hicbir vhost'un include etmedigi dosya): kayitlara
-  // girmez ama uygulamanin dizinini gosteriyorsa onun dosyasidir.
+  // girmez ama uygulamanin dizinini ya da proxy hedefini gosteriyorsa onun dosyasidir.
   for (const [yol, metin] of icerik) {
-    if (d.ifade.has(yol) || !metin.includes('/applications/')) {
+    if (d.ifade.has(yol) || !/\/applications\/|proxy_pass\s/.test(metin)) {
       continue;
     }
-    for (const s of ifadeler(metin)) {
+    d.ifade.set(yol, ifadeler(metin));
+    d.proxyEkle(yol, [yol]);
+    for (const s of d.ifade.get(yol)) {
       for (const m of s.tur === 'direktif' ? s.metin.matchAll(UYG_YOL_RE) : []) {
         d.dosyaEkle(`${m[1]}/${m[2]}`, [yol]);
       }
     }
   }
+  const proxyTanimlari = [...proxyDosyalari.keys()]
+    .sort(varsayilanSira)
+    .map((key) => ({ ...JSON.parse(key), yollar: yakindanUzaga(proxyDosyalari.get(key)) }));
+  const ifadeOf = (yol) => d.ifade.get(yol) || ifadeler(icerik.get(yol));
   const uyarilar = [];
   const cikti = {};
   for (const key of [...kayitlar.keys()].sort(varsayilanSira)) {
@@ -468,9 +482,7 @@ function servisHaritasi(ozet) {
   }
   const uygulamaDosyalari = {};
   for (const key of [...dosyalar.keys()].sort(varsayilanSira)) {
-    uygulamaDosyalari[key] = [...dosyalar.get(key)]
-      .sort((a, b) => a[1] - b[1] || varsayilanSira(a[0], b[0]))
-      .map(([yol]) => yol);
+    uygulamaDosyalari[key] = yakindanUzaga(dosyalar.get(key));
   }
   // JSON gidis-donus: alt-dizgeler (slice) ham dokum metnini canli tutmasin (index.cjs MEM1 dersi).
   return JSON.parse(
@@ -484,6 +496,7 @@ function servisHaritasi(ozet) {
       uyarilar,
       locationlar,
       dosyalar: uygulamaDosyalari,
+      proxyler: proxyListesi(proxyTanimlari, icerik, ifadeOf, ozet?.loaded),
       cors: cn.cors,
       noCache: cn.noCache,
       corsBaslik: cn.corsBaslik

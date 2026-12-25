@@ -304,5 +304,5 @@ module.exports = {
   filoOzeti,
   mapHukmu,
   corsDegiskeni,
-  _ic: { bloklar }
+  bloklar
 };

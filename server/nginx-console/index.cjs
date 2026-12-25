@@ -32,7 +32,9 @@ const {
 const history = require('./history.cjs');
 const { computeDrift } = require('./drift.cjs');
 const eskiSunucu = require('./eski-sunucu.cjs');
+const { oku: proxyOku, birlestir } = require('./proxy-uygulamalari.cjs');
 const { tabloYokMu } = require('../util/tablo-yok.cjs');
+const { zamanSinirli } = require('../util/zaman-siniri.cjs');
 
 const REGISTRY_KEYS = Object.freeze({
   fetch: 'nginx_console_fetch',
@@ -124,6 +126,30 @@ function parseFull(host, st) {
   return parsed;
 }
 
+/**
+ * Tavani asan dokumden yalniz `sec`ilen dosyalarin icerigi: dokum diskten parca parca okunur, gerisi bellege alinmaz.
+ * Secilenlerin toplami da ayni tavana tabidir.
+ */
+function parseSecili(host, st, sec) {
+  if (st.size > DUMP_STREAM_MAX_BYTES) {
+    throw dumpTooLargeError(host, st.size);
+  }
+  let toplam = 0;
+  const parsed = parseDumpFileSync(dumpPathOf(host), {
+    icerikSec: (yol, boyut, dokum) => {
+      if (!sec(yol, dokum)) {
+        return false;
+      }
+      toplam += boyut;
+      return toplam <= DUMP_MAX_BYTES;
+    }
+  });
+  if (toplam > DUMP_MAX_BYTES) {
+    throw dumpTooLargeError(host, toplam);
+  }
+  return parsed;
+}
+
 // Ozet yan dosyasinin (raw/<HOST>.summary.json) sema surumu. Yan dosya yalniz dokum mtime'i ile
 // dogrulaniyordu: yeni alan eklenince (2026-11-16 pkgs) eski Portal'in yeni dokumden yazdigi ozet,
 // dokum degismedigi surece alan olmadan okunmaya devam ederdi. Surum uyusmazsa yeniden uretilir.
@@ -200,8 +226,9 @@ function loadSummary(host) {
     }
     // TAVANI ASAN DOKUM: bellege almadan, diskten parca parca okuyarak ozet cikarmayi
     // dene (2026-09-22). Ozet ekranlarinin (host listesi, sertifikalar, tutarlilik,
-    // artik dosyalar) dosya ICERIGINE ihtiyaci yok; icerik isteyen uclar yine "cok
-    // buyuk" der. Boylece 31-33 MB'lik reverse-proxy dokumleri Hub'da gorunur kalir.
+    // artik dosyalar) dosya ICERIGINE ihtiyaci yok; Konfigurasyon istedigi dosyayi
+    // secerek okur (parseSecili), gecmis ve SPA olcumleri "cok buyuk" der. Boylece
+    // 31-33 MB'lik reverse-proxy dokumleri Hub'da gorunur kalir.
     if (st.size <= DUMP_STREAM_MAX_BYTES) {
       try {
         const akisli = parseDumpFileSync(dumpPathOf(H), { skipFileContent: true });
@@ -352,6 +379,12 @@ function loadFull(host) {
   return parsed;
 }
 
+/** Tek dosyanin acilmasi icin dokum: tavani asan dokumde yalniz istenen dosya okunur. */
+function dosyaDokumu(host, yol) {
+  const st = statDump(host);
+  return st && st.size > DUMP_MAX_BYTES ? parseSecili(host, st, (y) => y === yol) : loadFull(host);
+}
+
 // Geriye uyumluluk (eski ad): OZET doner, icerik icermez.
 const loadDump = loadSummary;
 
@@ -482,12 +515,14 @@ function filoVerileri(gruplar, ne, o = {}) {
 // ── Servis envanteri (2026-11-29) ────────────────────────────────────────────────────────
 // Conf iceriginden servis haritasi (servis-envanter.cjs servisHaritasi). Ozet icerik TASIMAZ; harita tam
 // ayristirmadan bir kez cikarilir ve dokum mtime'ina gore KUCUK sonuc olarak tutulur (tam ayristirma
-// birakilir; _full LRU'suna girmez, OOM dersi). Cok buyuk dokum: harita yok, sunucu 'conf-okunamadi'.
+// birakilir; _full LRU'suna girmez, OOM dersi). Cok buyuk dokum: harita yok, sunucu 'conf-okunamadi'
+// (Konfigurasyon gorunumu haric: konfigHaritasiOf).
 // Ayni ayristirmadan uygulama basina normalize conf imzasi da (conf-imza.cjs, SPA Ozet S6 / S7) cikarilir:
 // ikinci ayristirma yok; ayristirma hatasinda confImza null, sebep `hata`; yalniz imza hatasinda harita
 // kalir, confImza null, sebep `confHata`.
-// HOST -> { mtimeMs, harita, confImza, hata, confHata? }
+// HOST -> { mtimeMs, harita, confImza, hata, confHata?, tooLarge?, konfig? }
 const _haritalar = new Map();
+const COK_BUYUK = 'döküm çok büyük, conf içeriği okunamadı';
 function servisHaritasiOf(H) {
   const st = statDump(H);
   if (!st) {
@@ -518,13 +553,63 @@ function servisHaritasiOf(H) {
       mtimeMs: st.mtimeMs,
       harita: null,
       confImza: null,
-      hata: e?.tooLarge
-        ? 'döküm çok büyük, conf içeriği okunamadı'
-        : `conf içeriği ayrıştırılamadı: ${e.message}`
+      tooLarge: !!e?.tooLarge,
+      hata: e?.tooLarge ? COK_BUYUK : `conf içeriği ayrıştırılamadı: ${e.message}`
     };
   }
   _haritalar.set(H, kayit);
   return kayit;
+}
+
+/** Tavani asan dokumun haritasi: yalniz nginx'in yukledigi dosyalar okunur (nginx -T listesi yoksa hicbiri). */
+function yuklenenHaritasi(H) {
+  let yuklu = null;
+  try {
+    const parsed = parseSecili(H, statDump(H), (yol, dokum) => {
+      yuklu ??= yuklenenler(dokum) || new Set();
+      return yuklu.has(yol);
+    });
+    if (parsed.files.size > 0) {
+      const { servisHaritasi } = require('./servis-envanter.cjs');
+      return { harita: servisHaritasi(parsed), hata: null };
+    }
+  } catch (e) {
+    console.warn('[NginxHub] buyuk dokumun haritasi cikarilamadi:', H, e.message);
+  }
+  return { harita: null, hata: COK_BUYUK };
+}
+
+/**
+ * Konfigurasyon gorunumunun haritasi. Buyuk reverse proxy'lerin dokumu tavani asar: orada yuklenen dosyalar taranir,
+ * ekran bunu yazar (`buyukDokum`). SPA olcumleri servisHaritasiOf'ta kalir ("olculemedi" demeye devam eder).
+ */
+function konfigHaritasiOf(H) {
+  const kayit = servisHaritasiOf(H);
+  if (!kayit.tooLarge) {
+    return kayit;
+  }
+  kayit.konfig ??= yuklenenHaritasi(H);
+  return kayit.konfig;
+}
+
+/** Envanter yavassa agac beklemez: ekran agaci gosterir, proxy uygulamalari icin sebebi yazar. */
+const PROXY_SINIR_MS = 8000;
+
+/** Konfigurasyon agaci: proxy_pass ile giden uygulamalar (proxy-uygulamalari.cjs); okunamazsa sebep `hata`. */
+async function proxyUygulamalari(host, proxyler) {
+  const { query, sql } = require('../inventory/mssql.cjs');
+  const { envOfHost } = require('../audit/nginx-hosts.cjs');
+  try {
+    const o = { query, sql, prodMu: envOfHost(host) === 'PROD' };
+    const r = await zamanSinirli(
+      () => proxyOku(proxyler, o),
+      PROXY_SINIR_MS,
+      'OpenShift envanteri'
+    );
+    return { ...r, hata: null };
+  } catch (e) {
+    return { dosyalar: {}, uygulamalar: {}, baglanamayan: [], hata: e.message };
+  }
 }
 
 /**
@@ -1688,8 +1773,8 @@ function initNginxConsole(app) {
           fileCount: parsed ? parsed.tree.length : null,
           certCount: parsed ? parsed.certs.length : null,
           certMinDays: parsed ? minDays(parsed) : null,
-          // Dokum tavani asiyorsa ozet AKISLA uretilir: agac/sertifika gelir, dosya
-          // ICERIGI gelmez. Ekran bunu soylesin ki "dosya acilmiyor" sasirtmasin.
+          // Dokum tavani asiyorsa dosya gecmisi (surumler) tutulmaz: ekran bunu soyler ki
+          // bos "Geçmiş" sasirtmasin. Agac, sertifika ve dosya icerigi yine gelir.
           dumpTooLarge: parsed?.tooLarge ? Math.round((parsed.tooLargeBytes || 0) / 1048576) : null
         };
       });
@@ -1741,7 +1826,7 @@ function initNginxConsole(app) {
     }
   });
 
-  router.get('/tree/:host', (req, res) => {
+  router.get('/tree/:host', async (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
     if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
@@ -1756,8 +1841,10 @@ function initNginxConsole(app) {
       });
     }
     // SUNUCU > NAMESPACE > UYGULAMA (kullanici, 2026-11-06): 'ns/app' -> o uygulamayi gosteren conf yollari. Conf icerigi
-    // okunamadiysa null + sebep (yok DEGIL); dosya agaci ozetten geldigi icin yine doner.
-    const servis = servisHaritasiOf(host);
+    // okunamadiysa null + sebep (yok DEGIL); dosya agaci ozetten geldigi icin yine doner. proxy_pass ile giden uygulamalar
+    // OpenShift envanteriyle bulunur: envanter okunamazsa SPA'lar ve agac yine gelir, sebep `proxyHata`.
+    const servis = konfigHaritasiOf(host);
+    const proxy = await proxyUygulamalari(host, servis.harita?.proxyler || []);
     res.json({
       ok: true,
       host,
@@ -1767,8 +1854,12 @@ function initNginxConsole(app) {
       prefix: d.prefix,
       nginxT: d.nginxT,
       tree: buildTree(d.tree, d.prefix, yuklenenler(d)),
-      uygulamalar: servis.harita?.dosyalar ?? null,
+      uygulamalar: servis.harita && birlestir(servis.harita.dosyalar, proxy.dosyalar),
       uygulamaHata: servis.hata,
+      buyukDokum: !!d.tooLarge,
+      proxyler: proxy.uygulamalar,
+      baglanamayan: proxy.baglanamayan,
+      proxyHata: proxy.hata,
       fileCount: d.tree.length,
       certs: d.certs.map((c) => ({ ...c, daysLeft: daysLeft(c.notAfter) })),
       certUses: d.certUses
@@ -1781,7 +1872,7 @@ function initNginxConsole(app) {
     if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
     }
-    const d = loadFull(host);
+    const d = dosyaDokumu(host, p);
     if (!d) {
       return res.status(400).json({ ok: false, message: 'Dokum yok.' });
     }
@@ -2543,6 +2634,7 @@ function minDays(parsed) {
 module.exports = {
   initNginxConsole,
   _adminKapisi: adminKapisi,
+  _proxyUygulamalari: proxyUygulamalari,
   _ADMIN_DISI_OKUMA: ADMIN_DISI_OKUMA,
   _SEKME_YOLLARI: SEKME_YOLLARI,
   _servisEnvanterForTest: servisEnvanterYaniti,

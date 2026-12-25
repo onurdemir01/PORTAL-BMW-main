@@ -51,6 +51,8 @@
 //   SE26 dosyalar: 'ns/app' -> once dizini gosteren conf, sonra ona ulasan vhost'lar; servis vhost'undan ulasilmayan
 //        conf da listelenir (kayitlara girmez); yorum satiri ve uygulamasiz sunucu dosya uretmez
 //   SE27 iki vhost'un include ettigi ORTAK dosya ikisine de yazilir: kayit, cok_servis, location hedefi, CORS kapsami
+//   SE28 proxyler: proxy_pass hedefi, aday kademeleri (upstream server > proxy_ssl_name > ad) ve dosyalari; yorum satiri
+//        degil; ayni adli upstream birden cok dosyadaysa nginx'in yukledigi
 'use strict';
 
 const { test } = require('node:test');
@@ -1259,4 +1261,60 @@ test('SE27 iki vhost un include ettigi ortak dosya ikisine de yazilir', () => {
     assert.deepEqual(h.locationlar[s], [{ location: '/x/', hedefler: ['ns-prod/x'] }], s);
     assert.deepEqual(h.corsBaslik[s], ['ortak'], s);
   }
+});
+
+test('SE28 proxyler: hedef, aday kademeleri ve dosyalar; yuklenen upstream tanimi gecerli', () => {
+  const conf = (ad) => `${P}/conf.d/${ad}.conf`;
+  const yeni = conf('application-confs/yeni-ns-prod');
+  const dosyalar = {
+    [conf('ODEME-PROD')]: [
+      'server {',
+      '  location /k/ { proxy_pass https://deniz/; proxy_ssl_name kart-ns-prod.apps.ornek.invalid; }',
+      '  location /k2/ { proxy_pass https://deniz/k2/; proxy_ssl_name kart-ns-prod.apps.ornek.invalid; }',
+      `  location /y/ { include ${yeni}; }`,
+      '  # location /z/ { proxy_pass https://yorum-ns-prod/; }',
+      '}'
+    ].join('\n'),
+    [yeni]: 'proxy_pass https://yeni-ns-prod.apps.ornek.invalid:443$request_uri;',
+    // Hicbir vhost'tan ulasilmayan dosya; upstream tanimi eski (nginx yuklemiyor).
+    [conf('kopya')]:
+      'upstream deniz { server eski.invalid; }\nserver { location / { proxy_pass http://$arka; } }',
+    [conf('upstreamler')]: [
+      'upstream deniz {',
+      '  server kart-ns-prod.c1.invalid:443 weight=2;',
+      '  server kart-ns-prod.c2.invalid:443 backup;',
+      '  keepalive 8;',
+      '}'
+    ].join('\n')
+  };
+  const h = SE.servisHaritasi({
+    ...ozetOf(dosyalar),
+    loaded: [conf('ODEME-PROD'), yeni, conf('upstreamler')]
+  });
+  const deniz = {
+    hedef: 'deniz',
+    adaylar: [
+      ['kart-ns-prod.c1.invalid', 'kart-ns-prod.c2.invalid'],
+      ['kart-ns-prod.apps.ornek.invalid'],
+      ['deniz']
+    ],
+    dosyalar: [conf('ODEME-PROD'), conf('upstreamler')]
+  };
+  const yeniHedef = 'yeni-ns-prod.apps.ornek.invalid';
+  assert.deepEqual(h.proxyler, [
+    { hedef: '$arka', adaylar: [['$arka']], dosyalar: [conf('kopya')] },
+    deniz,
+    { hedef: yeniHedef, adaylar: [[yeniHedef]], dosyalar: [yeni, conf('ODEME-PROD')] }
+  ]);
+  // Dizini gosteren uygulama yok; location hedefleri (eski filo karsilastirmasi) ad olarak kalir.
+  assert.deepEqual(h.dosyalar, {});
+  assert.deepEqual(h.locationlar.ODEME, [
+    { location: '/k/', hedefler: ['deniz'] },
+    { location: '/k2/', hedefler: ['deniz'] },
+    { location: '/y/', hedefler: [yeniHedef] }
+  ]);
+  // Eski dokumde yuklenen listesi yok: ilk tanim gecerli.
+  const eski = SE.servisHaritasi(ozetOf(dosyalar)).proxyler.find((p) => p.hedef === 'deniz');
+  assert.deepEqual(eski.adaylar[0], ['eski.invalid']);
+  assert.deepEqual(eski.dosyalar, [conf('ODEME-PROD'), conf('kopya')]);
 });

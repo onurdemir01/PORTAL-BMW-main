@@ -82,6 +82,12 @@ export interface NcCertUse {
   keyState: string;
 }
 
+export interface NcHedef {
+  hedef: string;
+  belirsiz: string[];
+  dosyalar: string[];
+}
+
 export interface NcTree {
   ok: boolean;
   host: string;
@@ -94,6 +100,14 @@ export interface NcTree {
   /** 'ns/app' → uygulamanın conf dosyaları (kendi conf'u, sonra vhost); null: conf içeriği okunamadı (uygulamaHata). */
   uygulamalar?: Record<string, string[]> | null;
   uygulamaHata?: string | null;
+  /** Döküm tavanı aşıyor: uygulamalar yalnız nginx'in yüklediği dosyalardan; dosya geçmişi tutulmaz. */
+  buyukDokum?: boolean;
+  /** proxy_pass ile giden uygulamalar ('ns/app'). `ekli`: uygulama adın sonuna "-prod" eklenerek bulundu. */
+  proxyler?: Record<string, { hedefler: string[]; ekli: boolean }>;
+  /** Uygulaması bulunamayan proxy_pass hedefleri. `belirsiz`: ada uyan uygulamalar (birden çok, seçilmez). */
+  baglanamayan?: NcHedef[];
+  /** OpenShift envanteri okunamadı: proxy_pass ile giden uygulamalar bilinmiyor (yok DEĞİL). */
+  proxyHata?: string | null;
   fileCount?: number;
   certs?: NcCert[];
   certUses?: NcCertUse[];
