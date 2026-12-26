@@ -549,6 +549,7 @@ const OpsXWizardPage: React.FC = () => {
   function trackWasJob(awxServerId: number, jobId: number, label: string) {
     const id = addJob({
       title: `OpsX WAS ${label} #${jobId}`,
+      yol: `/api/opsx/was/run/${awxServerId}/${jobId}/status`,
       fetchStatus: async () => {
         const s = await opsxWasApi.runStatus(awxServerId, jobId);
         if (!s.ok) {

@@ -43,6 +43,21 @@
 .adim-ileri { animation: adimIleri var(--h-pencere) var(--giris) both; }
 .adim-geri  { animation: adimGeri var(--h-pencere) var(--giris) both; }
 
+/* Açılır bölüm (<details>): yükseklik yumuşak açılır ve kapanır. Taşan içerik yalnız hareket sürerken kırpılır;
+   açıkken içindeki menü ve yapışkan başlık serbesttir. */
+@keyframes kirp { from, to { overflow: clip; } }
+details::details-content {
+  interpolate-size: allow-keywords;
+  block-size: 0;
+  overflow: clip;
+  transition: block-size var(--h-kisa) var(--giris), content-visibility var(--h-kisa) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  overflow: visible;
+  animation: kirp var(--h-kisa);
+}
+
 /* İlk yüklemede art arda beliren ilk 8 öge; sonrakiler beklemeden gelir. */
 .sirali > * { animation: slideUp var(--h-pencere) var(--giris) both; }
 .sirali > :nth-child(2) { animation-delay: 40ms; }

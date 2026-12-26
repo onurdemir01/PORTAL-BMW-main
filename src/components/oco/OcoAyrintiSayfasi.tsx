@@ -4,6 +4,7 @@
 // Görsel dil takvimle aynı: rozetler (OcoRozetleri), ayrıntı (OcoDetay) ve onay adımları (OcoIlerleme) ortak
 // bileşenlerden gelir; bir yerde değişen her yerde değişir. Hata kutusu portalın ortak LoadError'ı (yeniden dene ile).
 // "Tüm alanlar" servisin döndürdüğü her alanı gösterir (hangi alan var, ne değer taşıyor). Sayfa salt okunur.
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeftIcon, ArrowTopRightOnSquareIcon, ClockIcon } from '@heroicons/react/24/outline';
@@ -45,8 +46,7 @@ function kaynakMetni(y: OcoKayitYaniti): string {
   }
   return 'itibarıyla OCO servisinden';
 }
-const SECILI_SEKME = `bg-[var(--bg-surface)] ${BIRINCIL}`;
-const SEKME_SINIFI = [SOLUK, SECILI_SEKME];
+const SEKME_SINIFI = [SOLUK, BIRINCIL];
 const BASLIK_HUCRESI = `text-left font-medium px-2 py-1.5 ${IKINCIL}`;
 
 function hataMetni(y: OcoKayitYaniti, no: string): string {
@@ -242,8 +242,9 @@ export default function OcoAyrintiSayfasi() {
                 role="tab"
                 aria-selected={sekme === id}
                 onClick={() => setSekme(id)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md ${SEKME_SINIFI[Number(sekme === id)]} ${ODAK}`}
+                className={`relative isolate px-2.5 py-1 text-xs font-medium rounded-md ${SEKME_SINIFI[Number(sekme === id)]} ${ODAK}`}
               >
+                {sekme === id && <SekmeIsareti grup="oco" tur="hap" />}
                 {SEKME_ADI[id]}
                 {sekmeSayisi(id, sayilar)}
               </button>

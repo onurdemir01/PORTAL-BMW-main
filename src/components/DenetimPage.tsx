@@ -8,6 +8,7 @@
 //   Jboss/WAS Applications Audit-> ad kuralindan ortam matrisi + sapmalar
 //   Web-App Relations           -> uygulamayi servis eden web sunucusu/vhost
 //   Veri Katalogu               -> Portal DB + TBMWANS tablolari: amac, yazan, okuyan, canli boyut
+import AkanSayi from '@/components/common/AkanSayi';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAuth } from '@/contexts/AuthContext';
@@ -1673,7 +1674,9 @@ function Stat({
         : 'text-[var(--text-primary)]';
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-      <div className={`text-2xl font-bold tabular-nums ${color}`}>{fmtNumber(n)}</div>
+      <div className={`text-2xl font-bold tabular-nums ${color}`}>
+        <AkanSayi deger={n} />
+      </div>
       <div className="text-xs text-[var(--text-secondary)] mt-0.5">{l}</div>
       {hint && <div className="text-[10px] text-[var(--text-muted)] mt-1 leading-snug">{hint}</div>}
     </div>

@@ -557,6 +557,7 @@ const ScaleXPage: React.FC = () => {
       setJob({ serverId: r.serverId, jobId: r.jobId });
       const id = addJob({
         title: `ScaleX ${s.action} — ${namespace}`,
+        yol: `/api/scalex/run/${r.serverId}/${r.jobId}/status`,
         fetchStatus: async () => {
           const st = await scalexApi.runStatus(r.serverId, r.jobId);
           return { status: st.status, output: st.output, result: st.result };

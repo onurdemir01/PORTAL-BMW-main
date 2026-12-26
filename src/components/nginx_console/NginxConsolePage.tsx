@@ -55,7 +55,7 @@ import { NGINX_DENETIM_HELP } from '@/components/DenetimPage';
 import { NginxApiEnvanteri } from '@/components/denetim/NginxApiEnvanteri';
 import { NginxEnvanteri } from '@/components/denetim/NginxEnvanteri';
 import { NginxAudit } from '@/components/denetim/NginxAudit';
-import HelpModal from '@/components/common/HelpModal';
+import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import {
   nginxConsoleApi,
   type NcHost,
@@ -371,10 +371,7 @@ export default function NginxConsolePage() {
             </span>
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Tüm nginx sunucularının konfigürasyon ağacı, dosya içerikleri ve sertifikaları; tek
-            dosya değişikliği push (nginx -t, geri alma, reload). Veriler Ansible dokumundan gelir;
-            zamanlanmış tarama yalnız değişen sunucuları döker (parmak izi), "Yenile" tam dokum
-            alır.
+            Nginx sunucularının konfigürasyonu, dosyaları ve sertifikaları
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -509,12 +506,21 @@ export default function NginxConsolePage() {
       <HelpModal
         open={showHelp}
         onClose={() => setShowHelp(false)}
-        title="Nginx Hub — Denetim bölümleri"
-        sections={NGINX_DENETIM_HELP}
+        title="Nginx Hub — nasıl kullanılır?"
+        sections={NGINX_YARDIM}
       />
     </div>
   );
 }
+
+const NGINX_YARDIM: HelpSection[] = [
+  {
+    icon: ServerStackIcon,
+    title: 'Bu sayfa',
+    body: 'Tüm nginx sunucularının konfigürasyon ağacı, dosya içerikleri ve sertifikaları; tek dosya değişikliği push (nginx -t, geri alma, reload). Veriler Ansible dokumundan gelir; zamanlanmış tarama yalnız değişen sunucuları döker (parmak izi), "Yenile" tam dokum alır.'
+  },
+  ...NGINX_DENETIM_HELP
+];
 
 /** Dashboard ve Instances aynı listeden çizilir: okunamadıysa sebep, okunuyorsa bekleme görünür. */
 function ListeOkununca({

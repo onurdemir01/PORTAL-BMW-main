@@ -113,16 +113,31 @@ export const prefsApi = {
         const d = await json<{ ok: boolean; prefs?: Record<string, string> }>(res);
         _cache = d.prefs ?? {};
       } catch {
-        _cache = {};
+        // Okunamadı: önbelleğe "boş" YAZILMAZ; sonraki okuma yeniden dener (bkz. okundu).
       } finally {
         _inflight = null;
       }
-      return _cache;
+      return _cache ?? {};
     })();
     return _inflight;
   },
 
+  /** Tercihler sunucudan okundu mu? Okunmadan bir listeye ekleyip yazmak kayıtlı listeyi silerdi. */
+  okundu(): boolean {
+    return _cache !== null;
+  },
+
+  /** Oturum kapanınca: sonraki kullanıcı öncekinin tercihlerini görmesin. */
+  unut(): void {
+    _cache = null;
+    _inflight = null;
+  },
+
+  /** Yazılmayı bekleyen değişiklik de sayılır: art arda iki ekleme birbirini silmesin. */
   get(key: string): string | undefined {
+    if (Object.prototype.hasOwnProperty.call(_queued, key)) {
+      return _queued[key] ?? undefined;
+    }
     return _cache?.[key];
   },
 

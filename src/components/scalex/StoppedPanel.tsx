@@ -536,6 +536,7 @@ const StoppedPanel: React.FC<Props> = ({
       for (const j of r.launched || []) {
         addJob({
           title: `ScaleX geri alma — ${j.namespace} @ ${j.cluster}`,
+          yol: `/api/scalex/run/${j.serverId}/${j.jobId}/status`,
           fetchStatus: async () => {
             const st = await scalexApi.runStatus(j.serverId, j.jobId);
             return { status: st.status, output: st.output, result: st.result };

@@ -11,6 +11,7 @@
 // conf; PROD dışı dizin taraması (sunucu kodları ekrana çevrilerek: spaOzetGenelSaf kurulumMetni …).
 // Yenile yalnız kendi isteğinde fresh=1 gönderir (sonraki süzgeç / sayfa 60 sn belleği kullanır); CSV satır sınırında
 // kesildiyse uyarı yazılır (sessizce eksik inmez).
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownTrayIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -278,12 +279,12 @@ function ServisSekmeleri({
             role="tab"
             aria-selected={servis === s.servis}
             onClick={() => onServis(s.servis)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-t-lg border-b-2 -mb-px"
+            className="relative px-3 py-1.5 text-xs font-semibold rounded-t-lg"
             style={{
-              borderColor: servis === s.servis ? 'var(--accent)' : 'transparent',
               color: servis === s.servis ? 'var(--accent)' : 'var(--text-muted)'
             }}
           >
+            {servis === s.servis && <SekmeIsareti grup="spa-ortam" tur="cizgi" />}
             {s.servis || 'Tüm uygulamalar'}
             {s.toplam != null && (
               <span className="ml-1 text-[10px] font-normal" style={soluk}>

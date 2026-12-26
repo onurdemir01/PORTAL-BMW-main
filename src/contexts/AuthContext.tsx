@@ -28,6 +28,7 @@ import {
 } from './sessionClock';
 import ReloginOverlay from '@/components/ReloginOverlay';
 import { surenIsleriSil } from './JobTrackerContext';
+import { prefsApi } from '@/api/prefsApi';
 
 interface AuthContextType {
   user: User | null;
@@ -156,12 +157,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Kullanicinin BILEREK yaptigi cikis. Diger sekmelere de yayilir — onlar sunucuya
   // ayrica gitmez. Istemci bunun DISINDA hicbir kosulda kendi basina logout CAGIRMAZ.
   const logout = useCallback(async () => {
+    await prefsApi.flush().catch(() => {});
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {
       // ignore network errors on logout
     }
     surenIsleriSil();
+    prefsApi.unut();
     saat.cikisYay();
     saat.sifirla();
     setOturumDustu(null);

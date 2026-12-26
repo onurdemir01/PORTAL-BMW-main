@@ -30,6 +30,7 @@ import { gorunurkenYokla } from '@/utils/gorunurkenYokla';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import AramaKutusu from '@/components/app_hub/AramaKutusu';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
+import KisiselSatir from '@/components/dashboard/KisiselSatir';
 
 // ─── Kisayollar ────────────────────────────────────────────
 
@@ -85,6 +86,11 @@ const HELP_SECTIONS: HelpSection[] = [
     icon: ServerStackIcon,
     title: 'Envanter özeti',
     body: 'Açık performans sorunu, yayındaki self service sayısı ve LogX kısayolu. Her satır ilgili sayfayı açar; ayrıntılı envanter için ayrı Envanter sayfası kullanılır.'
+  },
+  {
+    icon: CommandLineIcon,
+    title: 'Sizin için',
+    body: 'Onay bekleyen talepleriniz, son başlattığınız işler, son baktığınız uygulamalar ve süresi yaklaşan sertifikalar. Kart yalnız ilgili sayfa size açıksa görünür.'
   },
   {
     icon: LinkIcon,
@@ -389,6 +395,8 @@ const DashboardPage: React.FC = () => {
           />
         </section>
       )}
+
+      <KisiselSatir />
 
       {/* ── Durum + Bugunun nobetcisi ─────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

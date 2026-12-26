@@ -1240,6 +1240,7 @@ describe('Dashboard', () => {
   const oturum = {
     user: { username: 'u', role: 'Admin', displayName: 'Deneme' },
     canViewPage: () => true,
+    canSee: () => true,
     visibilityReady: true
   };
   const ac = (kapali: string[] = []) =>

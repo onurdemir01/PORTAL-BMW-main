@@ -8,12 +8,14 @@
 //   NH4 depolama yazilamazsa daraltma yine calisir (yalniz bu oturum)
 //   NH5 etkin oge menunun gorunur alaninin disindaysa menu (yalniz menu) kaydirilir
 //   NH6 yetki haritasi gelmeden hicbir baglanti cizilmez; harita gelince ya da okunamadigi kesinlesince cizilir
+//   NH7 sık kullanılanlar üstte ayrı liste; kapalı sayfa yıldızlı olsa da çizilmez
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PageNav, { NAV_DARALTMA_ANAHTARI } from '@/components/layout/PageNav';
 import { AuthContext } from '@/contexts/AuthContext';
+import { prefsApi } from '@/api/prefsApi';
 
 vi.mock('@/api/adminApi', () => ({
   visibilityApi: { getNavGroups: vi.fn().mockResolvedValue([]) }
@@ -124,5 +126,30 @@ describe('sol menu bolum hafizasi', () => {
     expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
     r.rerender(menu('/dashboard', { visibilityReady: false, visibilityFailed: true }));
     expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
+  });
+
+  it('NH7 yıldızlanan sayfa üstte; kapalı sayfa yıldızlı olsa da çizilmez', async () => {
+    prefsApi._resetForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ ok: true, prefs: { nav_sik_kullanilan: '["LogX","OpsX"]' } }),
+            { headers: { 'Content-Type': 'application/json' } }
+          )
+      )
+    );
+    render(menu('/dashboard', { visibilityReady: true, canViewPage: (k: string) => k !== 'OpsX' }));
+    const liste = await screen.findByRole('list', { name: 'Sık kullanılanlar' });
+    expect(within(liste).getByRole('link', { name: 'LogX' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'OpsX' })).toBeNull();
+    fireEvent.click(
+      within(liste).getByRole('button', { name: 'LogX: sık kullanılanlardan çıkar' })
+    );
+    expect(screen.queryByRole('list', { name: 'Sık kullanılanlar' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+    prefsApi._resetForTests();
   });
 });

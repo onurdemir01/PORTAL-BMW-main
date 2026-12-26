@@ -6960,14 +6960,16 @@ function initAnsibleRunner(app) {
   app.get('/api/ansible/history', requireAuth, async (req, res) => {
     const username = req.session?.user?.username || '';
     const role = req.session?.user?.role || 'User';
+    // ?kendi=1 (ana sayfa): Admin de yalniz kendi baslattigi isleri gorur.
+    const herkes = role === 'Admin' && req.query.kendi !== '1';
     const days = Math.min(Number(req.query.days) || 30, 90);
     try {
       const db = require('../db/index.cjs');
       const sql =
-        role === 'Admin'
+        herkes
           ? `SELECT TOP 100 ${HISTORY_COLUMNS} FROM ansible_job_history WHERE started_at >= DATEADD(day, -${days}, GETUTCDATE()) ORDER BY started_at DESC`
           : `SELECT TOP 100 ${HISTORY_COLUMNS} FROM ansible_job_history WHERE username = $1 AND started_at >= DATEADD(day, -${days}, GETUTCDATE()) ORDER BY started_at DESC`;
-      const params = role === 'Admin' ? [] : [username];
+      const params = herkes ? [] : [username];
       const r = await db.query(sql, params);
       // K-3 (2026-10-02): Crypto Hub'in ESKI satirlarinda values dosyasinin tamami duruyor
       // olabilir (values_put); cevaba icerik degil sha256 + boyut gider.

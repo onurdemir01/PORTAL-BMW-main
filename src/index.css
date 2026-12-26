@@ -360,7 +360,7 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
 *::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after, details::details-content {
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
@@ -370,7 +370,8 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
 /* Kullanici menusundeki "Hareketi azalt" (utils/hareket.ts): ayni kural. */
 :root[data-hareket="az"] *,
 :root[data-hareket="az"] *::before,
-:root[data-hareket="az"] *::after {
+:root[data-hareket="az"] *::after,
+:root[data-hareket="az"] details::details-content {
   animation-duration: 0.001ms !important;
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
@@ -1059,12 +1060,13 @@ thead th {
 }
 .pf-tab:hover { color: var(--text-primary); }
 .pf-tab.is-active { color: var(--accent); font-weight: 700; }
-.pf-tab .sekme-cizgi {
+.sekme-cizgi {
   position: absolute;
   left: 0; right: 0; bottom: -1px;
-  height: 3px;
+  height: 2px;
   background: var(--accent);
 }
+.pf-tab .sekme-cizgi { height: 3px; }
 
 /* ── Segment kontrol (Ansible sunucu sekmeleri, Denetim alt sekmeleri) ─────────
    Aktif durum yalnizca `bg-white` + hafif golgeyle anlatiliyordu; uretim ekran

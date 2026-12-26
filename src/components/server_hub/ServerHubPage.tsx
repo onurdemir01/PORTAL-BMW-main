@@ -4,6 +4,9 @@
 // Nginx Hub gibi ama RAPOR gibi gozuksun: once genel durum bar ve yuvarlak grafiklerle".
 // Veri: gunluk server_hub_scan (dbo.Server_Hub_*), degerlendirme sunucuda (server/server-hub/assess.cjs).
 // Sunucu satiri -> "Simdi tara" (reboot oncesi tek sunucu) ve "Duzelt" (once PLAN, sonra onay).
+import HelpModal from '@/components/common/HelpModal';
+import YardimDugmesi from '@/components/common/YardimDugmesi';
+import AkanSayi from '@/components/common/AkanSayi';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ServerStackIcon,
@@ -2096,7 +2099,48 @@ const SEKMELER = [
 type SekmeId = (typeof SEKMELER)[number]['id'];
 
 // ── Sayfa ────────────────────────────────────────────────────────────────────────────
+const SEKME_KISA: Record<SekmeId, string> = {
+  hosts: 'Reboot hazırlığı ve atıl kaynaklar',
+  findings: 'Son taramanın bulguları',
+  kopyadurumu: 'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor',
+  uygulama360: 'Bir uygulamanın bütün ortam ve sunuculardaki kopyaları',
+  analiz: 'App, web ve IP birlikte: ne yapılabilir, kanıtı ne',
+  readiness: 'Sunucu yeniden başlatılırsa sorunsuz geri gelir mi',
+  envanter: 'EAR/WAR uygulamaları; tarama salt okunur',
+  kurallar: 'Neyin tarandığı ve bulguların seviyesi',
+  topluautostart: 'Auto-start’ı uyumsuz JVM’leri tek işlemde düzeltir',
+  toplurestart: 'Parametresi değişmiş JVM’leri sırayla restart eder; prod OpsX’ten',
+  eartemizlik: 'İçinde WAR olmayan EAR’ları yedekleyip siler'
+};
+
+/** Yardım penceresi: sekmenin tam açıklaması. */
+const SEKME_ACIKLAMA: Record<SekmeId, string> = {
+  hosts:
+    'Reboot sonrası her şey doğru açılacak mı, sunucularda atıl bir şey var mı? Günlük tarama: init script referans uyumu, JBoss 7/8 JVM’leri (auto-start, kapalı, restart-required), RHA/IHS/Nginx syntax ve vhost yükü (hc.html/hc.jsp hariç), boşta IP, sshd sınırları.',
+  findings:
+    'Son taramada kritik, uyarı ve bilgi seviyesine giren her şey; sunucu, alan ve seviyeye göre süzülür. Seviyeler Kurallar & Limitler sekmesinden değişir.',
+  kopyadurumu:
+    'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor: aynı ortam + JBoss nesli + JVM adı başına “çalışan x / y”, kapalı sunucular ve auto-start farkı. Varsayılan yalnız tutarsız gruplar; prod önce.',
+  uygulama360:
+    'Uygulama bazında bakış: bir uygulamanın bütün ortam ve sunuculardaki kopyaları, auto-start uyumu, OpenShift karşılığı, Retirement kaydı ve etiketleri tek satırda.',
+  analiz:
+    'Bir uygulama, sunucu, vhost ya da IP yazın: app + web + IP katmanları birlikte okunur, ne yapılabileceği ve şüphe sade bir kartta; neden ve kanıt ayrıntıda. Retirement etiketleri (R1–R13) listesi ve elle kontrol de burada. Ekran hiçbir şey çalıştırmaz.',
+  readiness:
+    'Sunucu listesi verin: yeniden başlatılırsa sorunsuz geri gelir mi, son taramadan özetlenir (taranmamış sunucu “hazır” sayılmaz). Reboot Kontrolü ve Retirement operasyonları BMW Hub’da.',
+  envanter:
+    '/vhosting (JBoss 7) ve /vhosting8 (JBoss 8) altındaki EAR/WAR uygulamaları: Spring / log4j sürümleri, JSP / TLD sayıları, tanımlayıcılar, eşlenik sunucu farkları ve dosya ağacı. Tarama salt okunurdur; otomatik planla (haftada / ayda bir) ya da elle.',
+  kurallar:
+    'Hangi maddeler taranıyor, hangi çıktı kritik / uyarı / bilgi / sorun yok sayılıyor; seviyeleri ve tek seferde girilebilecek sunucu sayısını buradan değiştirin.',
+  topluautostart:
+    'Taze taramada auto-start’ı uyumsuz JVM’ler (çalışıyor ama kapalı → AÇ, durmuş ama açık → KAPAT). Tek düğme önce canlı değeri salt okunur bir planla okur, onaydan sonra sunucu başına tek iş açar ve sunucuları sırayla işler.',
+  toplurestart:
+    'Taze taramada yapılandırılan JVM parametreleri çalışan süreçtekinden farklı olan çalışan JVM’ler. Tek düğme önce sunucuları salt okunur yeniden tarar, onaydan sonra JVM’leri tek tek restart eder ve her restart sonrası farkın kapandığını tarar. Prod sunucular OpsX’ten tek tek.',
+  eartemizlik:
+    'Uygulama Envanteri’nde “EAR içinde WAR yok” uyarısı olan EAR’lar. Ön kontrol dizine salt okunur bakar (ls -ltr); çıktıyı görüp teyit ettikten sonra EAR yedeklenip silinir. Uyarı, ardından başlatılan Uygulama Envanteri taraması bitince kalkar.'
+};
+
 export default function ServerHubPage() {
+  const [yardim, setYardim] = useState(false);
   // Sekmeler: Server Hub envanter + goruntuleme. OPERASYON AKISLARI (Reboot Kontrolu, Retirement)
   // 2026-11-11'de BMW Hub'a tasindi (kullanici: "Server Hub'i sadece envanterleme ve goruntuleme
   // amacli kullaniyoruz"); 2026-11-13'ten beri BMW Hub menusunde ayri sayfa (/retirement), gecis oraya.
@@ -2185,27 +2229,10 @@ export default function ServerHubPage() {
                 Hub
               </span>
             </span>
+            <YardimDugmesi onClick={() => setYardim(true)} />
           </h1>
           <p className="text-sm mt-0.5 max-w-4xl" style={{ color: 'var(--text-muted)' }}>
-            {tab === 'hosts'
-              ? 'Reboot sonrası her şey doğru açılacak mı, sunucularda atıl bir şey var mı? Günlük tarama: init script referans uyumu, JBoss 7/8 JVM’leri (auto-start, kapalı, restart-required), RHA/IHS/Nginx syntax ve vhost yükü (hc.html/hc.jsp hariç), boşta IP, sshd sınırları.'
-              : tab === 'envanter'
-                ? '/vhosting (JBoss 7) ve /vhosting8 (JBoss 8) altındaki EAR/WAR uygulamaları: Spring / log4j sürümleri, JSP / TLD sayıları, tanımlayıcılar, eşlenik sunucu farkları ve dosya ağacı. Tarama salt okunurdur; otomatik planla (haftada / ayda bir) ya da elle.'
-                : tab === 'topluautostart'
-                  ? 'Taze taramada auto-start’ı uyumsuz JVM’ler (çalışıyor ama kapalı → AÇ, durmuş ama açık → KAPAT). Tek düğme önce canlı değeri salt okunur bir planla okur, onaydan sonra sunucu başına tek iş açar ve sunucuları sırayla işler.'
-                  : tab === 'toplurestart'
-                    ? 'Taze taramada yapılandırılan JVM parametreleri çalışan süreçtekinden farklı olan çalışan JVM’ler. Tek düğme önce sunucuları salt okunur yeniden tarar, onaydan sonra JVM’leri tek tek restart eder ve her restart sonrası farkın kapandığını tarar. Prod sunucular OpsX’ten tek tek.'
-                    : tab === 'eartemizlik'
-                      ? 'Uygulama Envanteri’nde “EAR içinde WAR yok” uyarısı olan EAR’lar. Ön kontrol dizine salt okunur bakar (ls -ltr); çıktıyı görüp teyit ettikten sonra EAR yedeklenip silinir. Uyarı, ardından başlatılan Uygulama Envanteri taraması bitince kalkar.'
-                      : tab === 'kopyadurumu'
-                        ? 'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor: aynı ortam + JBoss nesli + JVM adı başına “çalışan x / y”, kapalı sunucular ve auto-start farkı. Varsayılan yalnız tutarsız gruplar; prod önce.'
-                        : tab === 'kurallar'
-                          ? 'Hangi maddeler taranıyor, hangi çıktı kritik / uyarı / bilgi / sorun yok sayılıyor; seviyeleri ve tek seferde girilebilecek sunucu sayısını buradan değiştirin.'
-                          : tab === 'uygulama360'
-                            ? 'Uygulama bazında bakış: bir uygulamanın bütün ortam ve sunuculardaki kopyaları, auto-start uyumu, OpenShift karşılığı, Retirement kaydı ve etiketleri tek satırda.'
-                            : tab === 'analiz'
-                              ? 'Bir uygulama, sunucu, vhost ya da IP yazın: app + web + IP katmanları birlikte okunur, ne yapılabileceği ve şüphe sade bir kartta; neden ve kanıt ayrıntıda. Retirement etiketleri (R1–R13) listesi ve elle kontrol de burada. Ekran hiçbir şey çalıştırmaz.'
-                              : 'Sunucu listesi verin: yeniden başlatılırsa sorunsuz geri gelir mi, son taramadan özetlenir (taranmamış sunucu “hazır” sayılmaz). Reboot Kontrolü ve Retirement operasyonları BMW Hub’da.'}
+            {SEKME_KISA[tab]}
           </p>
           <VeriKaynagi
             className="mt-1.5 max-w-4xl"
@@ -2219,7 +2246,9 @@ export default function ServerHubPage() {
           {sekmeler.map((t) => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
               className="relative isolate px-3 py-1.5 text-xs font-medium rounded-md"
               style={{
                 color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
@@ -2231,6 +2260,16 @@ export default function ServerHubPage() {
           ))}
         </div>
       </div>
+      <HelpModal
+        open={yardim}
+        onClose={() => setYardim(false)}
+        title="Server Hub — nasıl kullanılır?"
+        sections={sekmeler.map((t) => ({
+          icon: ServerStackIcon,
+          title: t.label,
+          body: SEKME_ACIKLAMA[t.id]
+        }))}
+      />
       <AnalizAcContext.Provider value={analizAc}>
         {acilan.has('hosts') && (
           <SekmeKabi id="hosts" etkin={tab}>
@@ -2981,7 +3020,7 @@ function HostsTab({
                 onClick={() => onGoFindings({ area: 'init' })}
               >
                 <div className="text-2xl font-bold tabular-nums">
-                  {s.init.compliant}{' '}
+                  <AkanSayi deger={s.init.compliant} />{' '}
                   <span className="text-sm font-normal" style={{ color: 'var(--text-muted)' }}>
                     / {s.init.hosts} sunucu filo çoğunluğuyla aynı
                   </span>
@@ -3763,12 +3802,11 @@ function HostModal({
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md"
-                style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
-                }}
+                aria-pressed={tab === t.id}
+                className="relative isolate px-3 py-1.5 text-xs font-medium rounded-md"
+                style={{ color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)' }}
               >
+                {tab === t.id && <SekmeIsareti grup="server-hub-sunucu" tur="hap" />}
                 {t.label}
               </button>
             ))}

@@ -74,7 +74,8 @@ const JobTrackerContext = createContext<JobTrackerContextValue | null>(null);
 // sessionStorage: yalnız durum ucu (sunucu + iş numarası), başlık ve başlangıç. Parametre ve çıktı YAZILMAZ;
 // çıkışta silinir (AuthContext -> surenIsleriSil). Bozuk ya da tanınmayan kayıt okunmaz.
 const DEPO = 'portal-suren-isler';
-const YOL_RE = /^\/api\/[a-z0-9/-]*\/job-status\/[0-9/]+$/;
+const YOL_RE =
+  /^\/api\/(?:[a-z0-9/-]+\/job-status\/[0-9/]+|(?:scalex|opsx\/was)\/run\/\d+\/\d+\/status)$/;
 
 interface SakliIs {
   yol: string;

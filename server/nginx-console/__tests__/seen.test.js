@@ -123,7 +123,7 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   assert.ok(nim.includes('Production: Pendik / Ankara'), 'Dashboard kaynak + lokasyon kartlari');
   assert.ok(nim.includes('title="Kaynaklar"'), 'Dashboard kaynak + lokasyon kartlari');
   assert.ok(
-    /<Th>Son görülme<\/Th>\s*<Th>Son dokum<\/Th>/.test(nim),
+    /baslik: 'Son görülme'[\s\S]*baslik: 'Son dokum'/.test(nim),
     'Instances: son gorulme ve son dokum ayri sutun'
   );
   const hub = fs.readFileSync(

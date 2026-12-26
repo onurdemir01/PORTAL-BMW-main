@@ -7,6 +7,7 @@
 //   AS4 durum: dogrulama; son etkin sunucu kapatilmaz; bitmemis is varsa / okunamayan bagimlilikta kapatilmaz;
 //       kapatma bellekten de dusurur ve denetime yazar; etkinlestirme listeyi yeniden yukler
 //   AS5 son isler: kurum ayarindaki onekli (awx.kuyrukSunucuOneki) sunucu tercih edilir; kimlik bilgisi eksik sunucu hatasi satirda
+//   AS6 is gecmisi: ?kendi=1 Admin'de de yalniz kendi islerini ister; yoksa Admin herkesinkini
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -55,6 +56,9 @@ function sahte(rel, exports) {
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
+    if (s.includes('FROM ansible_job_history')) {
+      DB.gecmis = { s, params };
+    }
     if (s.includes('FROM ansible_awx_servers')) {
       if (DB.okumaHata) {
         throw new Error('tablo kilitli');
@@ -108,7 +112,7 @@ const app = new Proxy(
           }
   }
 );
-function cagir(uc, { params = {}, body = {} } = {}) {
+function cagir(uc, { params = {}, body = {}, query = {}, role = 'Admin' } = {}) {
   return new Promise((resolve, reject) => {
     const res = {
       kod: 200,
@@ -121,10 +125,7 @@ function cagir(uc, { params = {}, body = {} } = {}) {
       }
     };
     Promise.resolve(
-      uclar[uc](
-        { params, body, query: {}, session: { user: { username: 'adm1', role: 'Admin' } } },
-        res
-      )
+      uclar[uc]({ params, body, query, session: { user: { username: 'adm1', role } } }, res)
     ).catch(reject);
   });
 }
@@ -366,5 +367,23 @@ test('AS5 son isler: kurum ayari onekli sunucu tercih edilir; 10 sn icinde AWX y
     assert.ok(t.body.servers.length > 1, 'onek yokken yalniz bir sunucu soruldu');
   } finally {
     process.env.KURUM_AYAR_DOSYASI = ORNEK_KURUM_AYARI;
+  }
+});
+
+test('AS6 is gecmisi: kendi=1 Admin icin de yalniz kendi islerini okur', async () => {
+  for (const [role, query, kendi] of [
+    ['Admin', {}, false],
+    ['Admin', { kendi: '1' }, true],
+    ['User', {}, true],
+    ['User', { kendi: '0' }, true]
+  ]) {
+    const r = await cagir('get /api/ansible/history', { query, role });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(
+      /WHERE username = \$1/.test(DB.gecmis.s),
+      kendi,
+      `${role} ${JSON.stringify(query)}`
+    );
+    assert.deepEqual(DB.gecmis.params, kendi ? ['adm1'] : []);
   }
 });

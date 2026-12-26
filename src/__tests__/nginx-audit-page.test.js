@@ -48,7 +48,7 @@ test('sunucu satiri kendi sayfasina gider; rota tanimli; geri donus Nginx Audit 
   // birebir dize eslesmesi kiriliyor. Olculen sey BICIM degil KURAL.
   assert.match(
     list.replace(/\s+/g, ' '),
-    /<Link to=\{to\}/,
+    /<Link to=\{hostPagePath\(h\.host\)\}/,
     'sunucu adi gercek bir Link olmali (yeni sekmede acilabilsin)'
   );
   assert.ok(!/onToggle|open === h\.host/.test(list), 'eski satir-ici acilir bolum kalmamali');
@@ -69,7 +69,7 @@ test('sunucu satiri kendi sayfasina gider; rota tanimli; geri donus Nginx Audit 
   );
   assert.ok(/canSee\('tab:nginx:audit'\)/.test(hub), 'audit sekmesi gorunurluk kapisinda degil');
   assert.ok(
-    /DENETIM_TABS\.includes\(v\) \? v : 'ocp'/.test(denetim),
+    /useAdresSekmesi<DenetimTab>\(visibleTabs, 'ocp'\)/.test(denetim),
     'Denetim: taninmayan tab ilk sekmeye (ocp) dusmeli'
   );
   assert.ok(
@@ -158,13 +158,13 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
   const list = read('components/denetim/NginxAudit.tsx');
   // Ikinci tur (2026-09-15): istisna yalniz proxy hucrelerini griler; ayar sapmasi ve dosya farki
   // normal hucre. Kaydettikten sonra tam yeniden yukleme ("Yukleniyor...") YOK, satir aninda guncellenir.
-  assert.ok(list.includes('proxyCell(h.proxyFqdn)'), 'atlayan/tanimsiz istisnada gri olmali');
+  assert.ok(list.includes('proxyHucresi(h, h.proxyFqdn)'), 'atlayan/tanimsiz istisnada gri olmali');
   assert.ok(
-    list.includes('proxyCell(h.proxyUndefined, true)'),
+    list.includes('proxyHucresi(h, h.proxyUndefined, true)'),
     'atlayan/tanimsiz istisnada gri olmali'
   );
   assert.ok(
-    list.includes('numCell(h.settingsMismatch, true)'),
+    list.includes('sayiHucresi(h.settingsMismatch, true)'),
     'ayar sapmasi istisnada da gosterilmeli'
   );
   assert.ok(
@@ -183,8 +183,7 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
     !/nginxAuditExceptionSet\([\s\S]{0,200}await load\(\)/.test(list),
     'kaydettikten sonra tam yeniden yukleme (spinner) olmamali'
   );
-  // Ayni sebeple bosluk-toleransli (prettier <Th> ve <span>'i ayri satirlara alir).
-  assert.match(list.replace(/\s+/g, ' '), /<Th> ?<span title="İstisna:/, 'Istisna sutunu yok');
+  assert.match(list, /baslik: 'İstisna'/, 'Istisna sutunu yok');
   assert.ok(
     list.includes('denetimApi.nginxAuditExceptionSet('),
     'kaydet/kaldir uclari cagrilmiyor'
@@ -194,7 +193,11 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
     'kaydet/kaldir uclari cagrilmiyor'
   );
   assert.ok(list.includes('disabled={excBusy || !excEdit?.note.trim()}'), 'not zorunlu olmali');
-  assert.ok(list.includes('canEdit={isAdmin}'), 'yalniz Admin duzenler');
+  assert.match(
+    list.replace(/\s+/g, ' '),
+    /isAdmin \? \(h\) => setExcEdit\([^)]*\) : undefined/,
+    'yalniz Admin duzenler'
+  );
   const page = read('components/denetim/NginxAuditHostPage.tsx');
   assert.ok(page.includes('Bu sunucu denetim istisnası'), 'sunucu sayfasinda bant yok');
   const srv = read('../server/audit/denetim.cjs');

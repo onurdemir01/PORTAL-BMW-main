@@ -6,6 +6,7 @@
 //
 // Kurallar (durum, öncelik, tarih, toplu satır biçimi) shared/bmwHub.cjs'te: ekrandaki toplu
 // ekleme önizlemesi sunucunun kaydedeceğiyle birebir aynı ayrıştırıcıyı kullanır.
+import AkanSayi from '@/components/common/AkanSayi';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -202,7 +203,7 @@ function OzetKutu({
           color: ton || 'var(--text-primary)'
         }}
       >
-        {value ?? '—'}
+        {value === undefined ? '—' : <AkanSayi deger={value} />}
       </div>
     </button>
   );
@@ -1274,7 +1275,7 @@ function AcikIsler() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="sirali grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <OzetKutu
               label="Açık"
               value={ozet?.acik}

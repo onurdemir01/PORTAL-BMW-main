@@ -98,7 +98,7 @@ export function Calistir({ is }: Readonly<{ is: VeriIsi }>) {
           aria-hidden="true"
           className={`w-3.5 h-3.5${mesgul ? ' animate-spin' : ''}`}
         />
-        Şimdi çalıştır
+        {mesgul ? 'Çalışıyor' : 'Şimdi çalıştır'}
       </button>
       <TetikNotu d={durum} />
       {onayPenceresi}

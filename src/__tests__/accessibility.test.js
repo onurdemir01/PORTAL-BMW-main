@@ -28,29 +28,12 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 // ── D2: canli bolgeler ──────────────────────────────────────────────────────
-test('D2: Toast kabi mesaj OLMADAN da DOM’da (canli bolge onceden var)', () => {
-  const src = read('components/common/Toast.tsx');
-  assert.ok(
-    !/if \(toasts\.length === 0\) return null;/.test(src),
-    'kap bos iken null donuyor — bolge mesajla AYNI ANDA olusur ve duyurulmaz'
-  );
-  assert.match(src, /aria-live="polite"/);
-  assert.match(src, /aria-atomic="false"/, 'bildirimler tek tek okunmali, kap topluca degil');
-});
-
 test('D2: hatalar KESER, digerleri sirasini bekler', () => {
   // Her bildirimi kesici yapmak, kullanicinin okudugu cumleyi "kaydedildi" gibi
-  // onemsiz bir mesaj icin yarida birakmasi demektir.
-  const src = read('components/common/Toast.tsx');
-  assert.match(src, esnek(/role=\{item\.type === "error" \? "alert" : "status"\}/));
-});
-
-test('D2: bos kap tiklamayi ENGELLEMIYOR', () => {
-  // Kap artik her zaman DOM'da; `pointer-events-none` olmasaydi ekranin sag ust
-  // koseSINDE gorunmez ama TIKLAMA YUTAN bir dikdortgen olurdu.
-  const src = read('components/common/Toast.tsx');
-  assert.match(src, /pointer-events-none/);
-  assert.match(src, /pointer-events-auto/, 'kartlarin kendisi yine tiklanabilir olmali');
+  // onemsiz bir mesaj icin yarida birakmasi demektir. Canli bolgenin mesajdan ONCE DOM'da olmasi ve
+  // bos kabin tiklamayi yutmamasi calisirken olculur: common/__tests__/Toast.test.tsx.
+  const src = read('components/common/BildirimKarti.tsx');
+  assert.match(src, esnek(/role=\{type === "error" \? "alert" : "status"\}/));
 });
 
 test('D2: is SONUCU duyuruluyor, her yoklama degil', () => {

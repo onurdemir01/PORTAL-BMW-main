@@ -1,6 +1,7 @@
 // src/hooks/useTercihListesi.ts — kullanıcıya kayıtlı kısa metin listesi (sık kullanılanlar, son bakılan uygulamalar)
 import { useCallback, useEffect, useState } from 'react';
 import { prefsApi } from '@/api/prefsApi';
+import { toast } from '@/hooks/useToast';
 
 export const SIK_KULLANILAN = 'nav_sik_kullanilan';
 export const SON_UYGULAMALAR = 'son_uygulamalar';
@@ -31,8 +32,9 @@ export async function tercihListesineEkle(
   deger: string,
   enCok: number
 ): Promise<void> {
-  const eski = coz((await prefsApi.getAll())[anahtar]);
-  if (eski[0] !== deger) {
+  await prefsApi.getAll();
+  const eski = coz(prefsApi.get(anahtar));
+  if (prefsApi.okundu() && eski[0] !== deger) {
     yaz(anahtar, [deger, ...eski.filter((x) => x !== deger)].slice(0, enCok));
   }
 }
@@ -47,9 +49,9 @@ export function useTercihListesi(anahtar: string): [string[], (liste: string[]) 
       }
     };
     dinleyenler.add(dinle);
-    void prefsApi.getAll().then((p) => {
+    void prefsApi.getAll().then(() => {
       if (canli) {
-        setListe(coz(p[anahtar]));
+        setListe(coz(prefsApi.get(anahtar)));
       }
     });
     return () => {
@@ -57,5 +59,17 @@ export function useTercihListesi(anahtar: string): [string[], (liste: string[]) 
       dinleyenler.delete(dinle);
     };
   }, [anahtar]);
-  return [liste, useCallback((l: string[]) => yaz(anahtar, l), [anahtar])];
+  const degistir = useCallback(
+    (l: string[]) => {
+      if (prefsApi.okundu()) {
+        yaz(anahtar, l);
+      } else {
+        toast.error(
+          'Tercihler okunamadı; değişiklik kaydedilmedi. Sayfayı yenileyip yeniden deneyin.'
+        );
+      }
+    },
+    [anahtar]
+  );
+  return [liste, degistir];
 }

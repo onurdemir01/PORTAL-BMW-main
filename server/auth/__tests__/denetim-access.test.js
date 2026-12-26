@@ -290,17 +290,13 @@ test('istemci: DenetimPage sekmeleri canSee ile suzer, hic yoksa mesaj; Admin se
   // gecerli yazimi var ve ikisi de kabul edilir:
   //   * `{tabAllowed && tab === 'nginx' && <X />}`  — ham durum + bekci kosulu
   //   * `{activeTab === 'nginx' && <X />}`          — turetilmis (gorunur kumeden)
-  // YASAK olan: ham `tab` durumunu KOSULSUZ render etmek.
-  const izin = /const\s+tabAllowed\s*=\s*visibleTabs\.includes\(tab\)/.test(page);
-  assert.ok(izin, 'gorunurluk kontrolu (`visibleTabs.includes(tab)`) yok');
-  const korumali = /\{\s*tabAllowed\s*&&\s*tab === 'ocp'\s*&& <OcpCoverage \/>\}/.test(page);
+  // YASAK olan: ham `tab` durumunu KOSULSUZ render etmek. 2026-12-26: turetme useAdresSekmesi'nde (yalniz
+  // verilen gorunur listeden secer; useAdresSekmesi.test.tsx).
   const turetilmis =
-    /const\s+activeTab[^=]*=\s*tabAllowed \? tab :/.test(page) &&
+    /const\s+visibleTabs = DENETIM_TABS\.filter\(\(id\) => canSee\(/.test(page) &&
+    /\[activeTab, setTab\] = useAdresSekmesi<DenetimTab>\(visibleTabs,/.test(page) &&
     /\{\s*activeTab === 'ocp'\s*&& <OcpCoverage \/>\}/.test(page);
-  assert.ok(
-    korumali || turetilmis,
-    'icerik de kapali olmali: ham `tab` durumu kosulsuz render ediliyor'
-  );
+  assert.ok(turetilmis, 'icerik de kapali olmali: ham `tab` durumu kosulsuz render ediliyor');
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
     iceriyor(admin, "{ id: 'denetimaccess', label: 'Denetim Erişimi'"),

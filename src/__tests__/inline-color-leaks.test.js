@@ -171,10 +171,10 @@ test('yapiskan tablo basligi ORTAK siniftan, sabit renksiz', () => {
   assert.match(dyn, /pf-table-sticky/);
 
   // Uzun tablosu olan ekranlarin hepsinde olmali.
+  // Denetim ve Smart Talepleri ortak tabloda (EarTablo): sinif EarEnvanterUi TABLO'dan gelir.
   for (const f of [
-    'DenetimPage.tsx',
+    'server_hub/EarEnvanterUi.tsx',
     'DutyRosterPage.tsx',
-    'admin/tabs/SmartTicketsTab.tsx',
     'admin/tabs/OcoSchedulesPanel.tsx'
   ]) {
     const src = fs.readFileSync(path.join(ROOT, 'components', f), 'utf8');
@@ -191,12 +191,8 @@ test('tablo bos-durum satiri ORTAK bilesenden', () => {
   assert.match(es, /export function TableEmptyRow/);
   assert.match(es, /colSpan: number/, 'colSpan zorunlu olmali — eksikse hucre tek kolona sikisir');
 
-  for (const f of [
-    'DenetimPage.tsx',
-    'envanter/DynamicTable.tsx',
-    'admin/tabs/SmartTicketsTab.tsx'
-  ]) {
+  for (const f of ['server_hub/EarTablo.tsx', 'envanter/DynamicTable.tsx']) {
     const src = fs.readFileSync(path.join(ROOT, 'components', f), 'utf8');
-    assert.match(src, /<TableEmptyRow colSpan=/, `${f}: hala elle yazilmis bos-durum satiri`);
+    assert.match(src, /<TableEmptyRow\s+colSpan=/, `${f}: hala elle yazilmis bos-durum satiri`);
   }
 });
