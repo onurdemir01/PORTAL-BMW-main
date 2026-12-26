@@ -48,7 +48,7 @@ test('NA3 hareket azaltma tercihi gecisi kapatir', () => {
   const css = oku('index.css');
   assert.match(
     css,
-    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{[\s\S]*?transition-duration: 0\.001ms !important;/
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after(?:, details::details-content)? \{[\s\S]*?transition-duration: 0\.001ms !important;/
   );
 });
 
@@ -71,6 +71,6 @@ test('NA4 modal acilis hareketi hafif ve hareket azaltmaya bagli', () => {
   }
   assert.match(
     oku('index.css'),
-    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*animation-duration: 0\.001ms !important;/
+    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after(?:, details::details-content)? \{\s*animation-duration: 0\.001ms !important;/
   );
 });

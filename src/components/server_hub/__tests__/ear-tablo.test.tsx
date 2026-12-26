@@ -625,7 +625,7 @@ describe('EarTablo', () => {
     fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
     expect(JSON.stringify(csvM.mock.calls[0])).toContain('Durum');
     expect(JSON.stringify(csvM.mock.calls[0])).not.toContain('İşlem');
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'isik' } });
+    fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'isik' } });
     expect(adlar()).toEqual(['Işık']);
   });
 

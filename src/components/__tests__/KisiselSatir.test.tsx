@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// src/components/dashboard/__tests__/KisiselSatir.test.tsx — ana sayfadaki kişisel kartlar
+// src/components/__tests__/KisiselSatir.test.tsx — ana sayfadaki kişisel kartlar
 //   KS1 dört kart; bekleyen talep yalnız bekleyen durumlardan sayılır; işler yalnız kullanıcının kendi işleri
 //   KS2 sayfası / sekmesi kapalı kart çizilmez ve isteği atılmaz; yetki haritası gelmeden hiçbiri
 //   KS3 okunamayan kart "yok" demez; "Tekrar dene" yeniden okur
@@ -19,7 +19,7 @@ vi.mock('@/api/prefsApi', () => ({
   prefsApi: { getAll: m.prefs, get: () => JSON.stringify(['jboss:ornek-api', 'ocp:a:b']) }
 }));
 
-import KisiselSatir from '../KisiselSatir';
+import KisiselSatir from '../dashboard/KisiselSatir';
 
 const ciz = (kapali: string[] = [], hazir = true) => {
   const acik = (k: string) => !kapali.includes(k);
