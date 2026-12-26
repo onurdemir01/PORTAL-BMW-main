@@ -5,7 +5,7 @@
 //   KS3 okunamayan kart "yok" demez; "Tekrar dene" yeniden okur
 //   KS4 bir günü geçmiş "kuyrukta" kaydı bugünün durumu gibi gösterilmez
 import React from 'react';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@/test/test-utils';
 import { AuthContext } from '@/contexts/AuthContext';
@@ -88,6 +88,7 @@ describe('kişisel satır', () => {
     expect(m.prefs).not.toHaveBeenCalled();
     m.history.mockClear();
     ciz([], false);
+    await act(async () => {});
     expect(m.history).not.toHaveBeenCalled();
   });
 

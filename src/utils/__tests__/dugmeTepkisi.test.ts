@@ -80,9 +80,8 @@ describe('düğme tepkisi', () => {
     el.click();
     vi.advanceTimersByTime(1);
     // Tıklama bitti: şimdi başlayan yoklama kimsenin düğmesine yazılmaz.
-    const baska = dugme('<button>Diğer</button>').el;
     istekIzle('/api/yokla', 'POST');
-    expect(baska.dataset.mesgul).toBeUndefined();
+    expect(el.dataset.mesgul).toBeUndefined();
   });
 
   it('DT4 onay penceresinden başlayan yazmada pencereyi açan düğme meşgul kalır', () => {
