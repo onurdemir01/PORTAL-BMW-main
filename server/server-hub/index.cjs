@@ -881,7 +881,7 @@ function launchHazirla(keyName) {
   })().catch((error) => ({ templateId: null, serverId: null, tpl: null, hata: error }));
 }
 
-async function launch(req, keyName, templateName, extraVars, detail, hazir) {
+async function launch(req, keyName, templateName, extraVars, detail, hazir, tekIs) {
   const { templateId, serverId, tpl, hata } = await (hazir || launchHazirla(keyName));
   if (hata) {
     throw hata;
@@ -909,6 +909,7 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
   try {
     result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
       anketBellegi: true,
+      tekIs,
       kaynak: `Server Hub › ${templateName}`,
       sablonAdi: templateName
     });
@@ -929,7 +930,12 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
     denetimTuru: 'server_hub',
     detay: detail
   });
-  return { jobId: result?.jobId ?? null, status: result?.status ?? null, awxServerId: serverId };
+  return {
+    jobId: result?.jobId ?? null,
+    status: result?.status ?? null,
+    awxServerId: serverId,
+    ...(result?.mevcut ? { mevcut: true } : {})
+  };
 }
 
 const isAdmin = (req) => req.session?.user?.role === 'Admin';
@@ -1291,7 +1297,9 @@ function initServerHub(app) {
         REGISTRY_KEYS.scan,
         `Server Hub: tara ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
         { target_hosts: hosts.join(',') },
-        { op: 'scan', hosts }
+        { op: 'scan', hosts },
+        undefined,
+        'ortak'
       );
       res.json({ ok: true, ...r });
     } catch (err) {
@@ -1355,7 +1363,8 @@ function initServerHub(app) {
           `Server Hub: ${confirmed ? 'düzelt' : 'plan'} ${fix.action} @ ${host}`,
           extraVars,
           { op: confirmed ? 'fix' : 'plan', host, code, fix },
-          hazir
+          hazir,
+          'kullanici'
         );
         if (confirmed) {
           _autoStart.isKaydet(r.awxServerId, r.jobId, {

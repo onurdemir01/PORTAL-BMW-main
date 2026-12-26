@@ -300,23 +300,19 @@ function initFileX(app) {
         extraVars,
         '',
         req.session?.user,
-        { kaynak: 'FileX' }
+        { kaynak: 'FileX', tekIs: 'kullanici' }
       );
 
       try {
-        const db = require('../db/index.cjs');
-        await db.query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            req.session?.user?.username || 'unknown',
-            serverId,
-            templateId,
-            'FileX: dosya listeleme',
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify(extraVars)
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          req.session?.user?.username || 'unknown',
+          serverId,
+          templateId,
+          'FileX: dosya listeleme',
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify(extraVars)
+        ]);
       } catch (e) {
         console.warn('[FileX] Gecmis kaydedilemedi:', e.message);
       }

@@ -6,24 +6,39 @@
 // params cagiranin verdigi nesnedir; sir ya da buyuk icerik tasiyorsa cagiran kisaltir (or. content_b64).
 'use strict';
 
+/**
+ * ansible_job_history satiri. Suren ise baglanildiysa (`is.mevcut`, ayni-is.cjs) yazilmaz: kaydi ve sahibi var.
+ * degerler: [username, awx_server_id, template_id, template_name, job_id, status, params(JSON)]. Hata FIRLATIR.
+ */
+async function gecmiseYaz(is, degerler) {
+  if (is?.mevcut) {
+    return;
+  }
+  await require('../db/index.cjs').query(
+    `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    degerler
+  );
+}
+
 async function isKaydiYaz(
   req,
   user,
   { serverId, templateId, templateName, result, params, etiket, denetimTuru, detay }
 ) {
+  // Suren ise baglanildi (ayni-is.cjs): kaydi ve sahibi zaten var.
+  if (result?.mevcut) {
+    return;
+  }
   try {
-    await require('../db/index.cjs').query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        user.username || 'unknown',
-        serverId,
-        templateId,
-        templateName,
-        result?.jobId,
-        result?.status || 'pending',
-        JSON.stringify(params)
-      ]
-    );
+    await gecmiseYaz(result, [
+      user.username || 'unknown',
+      serverId,
+      templateId,
+      templateName,
+      result?.jobId,
+      result?.status || 'pending',
+      JSON.stringify(params)
+    ]);
   } catch (e) {
     console.warn(`[${etiket}] job gecmisi yazilamadi:`, e.message);
   }
@@ -36,4 +51,4 @@ async function isKaydiYaz(
   }
 }
 
-module.exports = { isKaydiYaz };
+module.exports = { isKaydiYaz, gecmiseYaz };

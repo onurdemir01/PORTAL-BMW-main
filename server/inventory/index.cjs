@@ -2230,25 +2230,21 @@ function initInventory(app) {
         // ansible_job_history'ye DOGRU kullaniciyi yazarken AWX'e YANLIS kisiyi
         // gonderiyorduk. Iki kayit birbirini tutmuyordu.
         getRequestUser(req),
-        { kaynak: 'Envanter › Yenileme' }
+        { kaynak: 'Envanter › Yenileme', tekIs: 'ortak-409' }
       );
 
       // ansible_job_history: OpsX/Self-Service'in kullandigi AYNI genel-amacli tablo —
       // job-status endpoint'inin IDOR korumasi buna dayanir.
       try {
-        const db = require('../db/index.cjs');
-        await db.query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            getRequestUser(req)?.username || 'unknown',
-            server.id,
-            INVENTORY_REFRESH_TEMPLATE_ID,
-            'Envanteri Yenile',
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify(extraVars)
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          getRequestUser(req)?.username || 'unknown',
+          server.id,
+          INVENTORY_REFRESH_TEMPLATE_ID,
+          'Envanteri Yenile',
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify(extraVars)
+        ]);
       } catch (e) {
         console.warn('[Inventory] Yenileme gecmisi kaydedilemedi:', e.message);
       }

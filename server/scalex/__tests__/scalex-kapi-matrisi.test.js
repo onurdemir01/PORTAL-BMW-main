@@ -820,6 +820,8 @@ test('KM11 "Prompt on launch" kapali: soguk bellekte is BASLAMAZ; bayat bellekte
 
   // Bayat bellek: karar "acik" diye hatirlaniyor, admin o arada kapatti. AWX degiskenleri
   // yutar ve `ignored_fields` ile SOYLER -> is iptal edilir, kayit yazilmaz, bellek silinir.
+  // Onceki is bitmis sayilir (surerken ayni is ikinci kez acilmaz: ansible/ayni-is.cjs).
+  require('../../ansible/ayni-is.cjs')._sifirla();
   sim.kayit.awxIstekleri.length = 0;
   sim.kayit.islemler.length = 0;
   sim.ayar.awx.promptAcik = false;

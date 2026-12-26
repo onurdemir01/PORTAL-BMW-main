@@ -191,7 +191,7 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
         { target_host: 'h1', log_file_path: '/logs/l', grep_pattern: '', lines: beklenen },
         'h1',
         // Kim hangi isi tetikledi (2026-12-08): kaynak + aracin kullanicisi denetime gider.
-        { kaynak: 'AI Analist › Log çekme', kullanici: KULLANICI }
+        { kaynak: 'AI Analist › Log çekme', kullanici: KULLANICI, tekIs: 'kullanici' }
       ]);
     }
     await a.exec({ hostname: 'h1', logFilePath: '/logs/l', grepPattern: 'ERROR' });
@@ -415,7 +415,7 @@ test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000 ve
     77,
     { target_hosts: 'h1' },
     'h1',
-    { kaynak: 'AI Analist › JVM heap', kullanici: KULLANICI }
+    { kaynak: 'AI Analist › JVM heap', kullanici: KULLANICI, tekIs: 'kullanici' }
   ]);
   assert.equal(r.text, `[h1] JVM heap:\n${CIZGI}\n${cikti.slice(-8000)}`);
 
@@ -490,7 +490,7 @@ test('AT10 OCP playbook: cluster gercek katalogdan, girdi ekranla ayni yoldan', 
     79,
     girdi,
     'jump1',
-    { kaynak: 'AI Analist › OCP pod', kullanici: ADMIN }
+    { kaynak: 'AI Analist › OCP pod', kullanici: ADMIN, tekIs: 'kullanici' }
   ]);
   assert.deepEqual(coz.mock.calls[0].arguments, ['PROD', 'ana', ['ocp-ank']]);
   assert.deepEqual(on.mock.calls[0].arguments, [3, 79, girdi, { label: 'ocp_pod_status' }]);
@@ -620,7 +620,7 @@ test('AT12 AWX baslatma: listede olmayan sablon baslamaz; basari ve hata denetim
     12,
     { a: 1 },
     'h1',
-    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN }
+    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN, tekIs: 'kullanici' }
   ]);
   assert.deepEqual(durum.mock.calls[0].arguments, [900]);
   assert.equal(
@@ -649,7 +649,7 @@ test('AT12 AWX baslatma: listede olmayan sablon baslamaz; basari ve hata denetim
     12,
     {},
     '',
-    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN }
+    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN, tekIs: 'kullanici' }
   ]);
   assert.match(r.text, /jobId=900, durum=pending \(/);
   assert.equal(

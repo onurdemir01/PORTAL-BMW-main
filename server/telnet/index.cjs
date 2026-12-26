@@ -604,23 +604,20 @@ function initTelnet(app) {
           extraVars,
           '',
           req.session?.user,
-          { kaynak: 'Telnet' }
+          { kaynak: 'Telnet', tekIs: 'kullanici' }
         );
         rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 
         try {
-          await db.query(
-            `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [
-              req.session?.user?.username || 'unknown',
-              serverId,
-              templateId,
-              telnetTemplateName(cleanNamespaces),
-              result?.jobId,
-              result?.status || 'pending',
-              JSON.stringify({ platform: 'openshift', ...extraVars })
-            ]
-          );
+          await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+            req.session?.user?.username || 'unknown',
+            serverId,
+            templateId,
+            telnetTemplateName(cleanNamespaces),
+            result?.jobId,
+            result?.status || 'pending',
+            JSON.stringify({ platform: 'openshift', ...extraVars })
+          ]);
         } catch (e) {
           // Gecmis satiri IDOR korumasinin BIRINCIL kanitidir — sessiz bir uyari degil,
           // acikca hata seviyesinde loglanir. Kullanicinin isi yine de calisir: sahiplik
@@ -720,25 +717,22 @@ function initTelnet(app) {
         extraVars,
         limitValue,
         req.session?.user,
-        { kaynak: 'Telnet' }
+        { kaynak: 'Telnet', tekIs: 'kullanici' }
       );
       rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 
       // ansible_job_history'ye kayit — OpsX ile AYNI genel-amacli tablo (job-status
       // endpoint'inin IDOR korumasi bu kayda bakar).
       try {
-        await db.query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            req.session?.user?.username || 'unknown',
-            serverId,
-            templateId,
-            `Telnet: legacy`,
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify({ platform: 'legacy', limit: limitValue, ...extraVars })
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          req.session?.user?.username || 'unknown',
+          serverId,
+          templateId,
+          `Telnet: legacy`,
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify({ platform: 'legacy', limit: limitValue, ...extraVars })
+        ]);
       } catch (e) {
         console.error(
           "[Telnet] Gecmis YAZILAMADI (IDOR kaniti DB'de yok, bellek yedegi devrede):",

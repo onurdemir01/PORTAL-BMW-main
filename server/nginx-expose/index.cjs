@@ -254,7 +254,7 @@ function initNginxExpose(app) {
         // Kullanici NESNESI (2026-10-04): `user.username` DIZGISI gecince withRequesterVars
         // mail/username/displayName bulamaz ve is 'bilinmiyor' + DEFAULT_REQUESTER'a atfedilirdi.
         user,
-        { kaynak: 'Nginx Expose' }
+        { kaynak: 'Nginx Expose', tekIs: 'kullanici' }
       );
       res.json({ ok: true, job, targetHost: cfg.targetHost });
     } catch (err) {
