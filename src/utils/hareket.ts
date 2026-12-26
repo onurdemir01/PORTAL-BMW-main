@@ -26,10 +26,10 @@ export function hareketiAyarla(az: boolean): void {
 }
 
 export function hareketiUygula(az = hareketTercihi()): void {
+  const { dataset } = document.documentElement;
+  delete dataset.hareket;
   if (az) {
-    document.documentElement.dataset.hareket = 'az';
-  } else {
-    delete document.documentElement.dataset.hareket;
+    dataset.hareket = 'az';
   }
 }
 

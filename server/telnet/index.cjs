@@ -409,7 +409,6 @@ function initTelnet(app) {
   // KONMAZ (kullanici sartnamesi).
   app.post('/api/telnet/run', requireAuth, express.json({ limit: '64kb' }), async (req, res) => {
     const runner = require('../ansible/runner.cjs');
-    const db = require('../db/index.cjs');
     const { platform, application, hosts, env, tenant, namespaces, cluster, ip, port } =
       req.body || {};
     const plat = platform === 'openshift' ? 'openshift' : 'legacy';

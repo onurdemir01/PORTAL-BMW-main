@@ -53,12 +53,15 @@ function sahte(rel, exports) {
   const p = require.resolve(path.join(__dirname, '..', '..', rel));
   require.cache[p] = { id: p, filename: p, loaded: true, exports };
 }
+function gecmisiYakala(s, params) {
+  if (s.includes('FROM ansible_job_history')) {
+    DB.gecmis = { s, params };
+  }
+}
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.includes('FROM ansible_job_history')) {
-      DB.gecmis = { s, params };
-    }
+    gecmisiYakala(s, params);
     if (s.includes('FROM ansible_awx_servers')) {
       if (DB.okumaHata) {
         throw new Error('tablo kilitli');

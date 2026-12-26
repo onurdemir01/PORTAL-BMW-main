@@ -1215,20 +1215,16 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
     if (!shown) {
       return [];
     }
-    return shown.scripts.filter((sc) => {
-      if (
-        onlyDiff &&
-        !sc.perServer &&
-        sc.variantCount <= 1 &&
-        sc.deviatingCount === 0 &&
-        sc.missing === 0 &&
-        !sc.unreadable &&
-        !sc.crlfCount
-      ) {
-        return false;
-      }
-      return true;
-    });
+    return shown.scripts.filter(
+      (sc) =>
+        !onlyDiff ||
+        sc.perServer ||
+        sc.variantCount > 1 ||
+        sc.deviatingCount !== 0 ||
+        sc.missing !== 0 ||
+        !!sc.unreadable ||
+        !!sc.crlfCount
+    );
   }, [shown, onlyDiff]);
 
   const hostRows = useMemo(() => {
@@ -1236,18 +1232,14 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
       return [];
     }
     return shown.hostRows
-      .filter((h) => {
-        if (
-          onlyDiff &&
-          h.deviationCount === 0 &&
-          h.missingCount === 0 &&
-          !h.unreadableCount &&
-          !h.crlfCount
-        ) {
-          return false;
-        }
-        return true;
-      })
+      .filter(
+        (h) =>
+          !onlyDiff ||
+          h.deviationCount !== 0 ||
+          h.missingCount !== 0 ||
+          !!h.unreadableCount ||
+          !!h.crlfCount
+      )
       .sort((a, b) => b.deviationCount - a.deviationCount || a.host.localeCompare(b.host));
   }, [shown, onlyDiff]);
 

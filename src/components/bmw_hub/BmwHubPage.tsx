@@ -1431,26 +1431,26 @@ function AcikIsler() {
             </div>
           </div>
 
-          {duzen === 'liste' ? (
-            yukleniyor && !isler.length ? (
-              <div className="h-24 skeleton rounded" />
-            ) : (
-              <EarTablo
-                kimlik="bmw-hub-acik-isler"
-                kolonlar={kolonlar}
-                satirlar={suzulmus}
-                satirAnahtari={(i) => i.id}
-                onSatir={(i) => paramDegis('is', i.id)}
-                araEtiketi="İşlerde ara"
-                bosMetin={
-                  isler.length
-                    ? 'Bu görünümde iş yok.'
-                    : 'Henüz iş girilmemiş. "Yeni iş" ya da "Toplu ekle" ile başlayın.'
-                }
-                yerelCsv="acik_isler"
-              />
-            )
-          ) : (
+          {duzen === 'liste' && yukleniyor && !isler.length && (
+            <div className="h-24 skeleton rounded" />
+          )}
+          {duzen === 'liste' && (!yukleniyor || isler.length > 0) && (
+            <EarTablo
+              kimlik="bmw-hub-acik-isler"
+              kolonlar={kolonlar}
+              satirlar={suzulmus}
+              satirAnahtari={(i) => i.id}
+              onSatir={(i) => paramDegis('is', i.id)}
+              araEtiketi="İşlerde ara"
+              bosMetin={
+                isler.length
+                  ? 'Bu görünümde iş yok.'
+                  : 'Henüz iş girilmemiş. "Yeni iş" ya da "Toplu ekle" ile başlayın.'
+              }
+              yerelCsv="acik_isler"
+            />
+          )}
+          {duzen !== 'liste' && (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
               {panoKolonlari.map((k) => {
                 const kart = suzulmus.filter((i) => i.durum === k.key);

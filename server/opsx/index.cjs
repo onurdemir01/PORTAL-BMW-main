@@ -629,7 +629,6 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
     { kaynak: `OpsX › Keşif (${keyName})`, tekIs: 'kullanici' }
   );
   try {
-    const db = require('../db/index.cjs');
     await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
       req.session?.user?.username || 'unknown',
       serverId,
@@ -806,7 +805,6 @@ async function opsxIsiBaslat({
   // yazariz — Self Service'teki gibi maskeleme YOK, cunku OpsX parametreleri
   // (uygulama adi, sunucu listesi, islem) hassas veri tasimiyor.
   try {
-    const db = require('../db/index.cjs');
     await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
       req.session?.user?.username || 'unknown',
       serverId,

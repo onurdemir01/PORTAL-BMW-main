@@ -46,6 +46,7 @@ export function IsDugmesi({
   };
 
   const mesgul = basliyor || suren !== null;
+  const bosMetin = basliyor ? 'Başlatılıyor' : children;
   return (
     <span className="inline-flex items-center gap-2">
       <button
@@ -65,7 +66,7 @@ export function IsDugmesi({
         ) : (
           ikon
         )}
-        {suren ? surenMetin : basliyor ? 'Başlatılıyor' : children}
+        {suren ? surenMetin : bosMetin}
       </button>
       {suren && (
         <button

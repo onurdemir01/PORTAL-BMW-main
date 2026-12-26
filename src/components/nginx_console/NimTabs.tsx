@@ -870,7 +870,8 @@ function instanceKolonlari(
       suzgec: 'secim',
       deger: (h) => {
         const p = parseNginxVersion(h.nginxVersion);
-        return `${p.type}${p.version ? ` - ${p.version}` : ''}${p.release ? ` (${p.release})` : ''}`;
+        const surum = p.version ? ` - ${p.version}` : '';
+        return p.release ? `${p.type}${surum} (${p.release})` : p.type + surum;
       },
       hucre: (h) => {
         const p = parseNginxVersion(h.nginxVersion);
@@ -917,7 +918,12 @@ function instanceKolonlari(
             <span
               className="text-[11px]"
               style={{ color: 'var(--accent)' }}
-              title={`Elle etiket (Envanter): ${h.etiket.etiketler.join(', ')}${h.etiket.oto.length ? ` · conf.d: ${h.etiket.oto.join(', ')}` : ''}`}
+              title={[
+                `Elle etiket (Envanter): ${h.etiket.etiketler.join(', ')}`,
+                h.etiket.oto.length ? `conf.d: ${h.etiket.oto.join(', ')}` : ''
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             >
               elle
             </span>
@@ -932,7 +938,7 @@ function instanceKolonlari(
       aciklama: 'Son dökümdeki sözdizimi denetimi.',
       sirala: true,
       suzgec: 'secim',
-      deger: (h) => (h.nginxT === 'ok' ? 'Syntax OK' : h.nginxT === 'fail' ? 'FAIL' : 'N/A'),
+      deger: (h) => ({ ok: 'Syntax OK', fail: 'FAIL' })[h.nginxT as string] ?? 'N/A',
       hucre: (h) =>
         h.nginxT === 'ok' ? (
           <span style={{ color: 'var(--status-success)' }}>Syntax OK</span>

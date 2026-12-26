@@ -119,7 +119,7 @@ describe('İş takipçisi: sayfa yenilense de sürer', () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     expect(saklanan()).toHaveLength(1);
-    expect(Object.keys(saklanan()[0]).sort()).toEqual(['startedAt', 'title', 'yol']);
+    expect(new Set(Object.keys(saklanan()[0]))).toEqual(new Set(['startedAt', 'title', 'yol']));
     const kotu = [{ yol: 'https://baska.invalid/x', title: 'x', startedAt: 1 }, null, 3];
     sessionStorage.setItem(DEPO, JSON.stringify([...saklanan(), ...kotu]));
     ilk.unmount();
@@ -141,7 +141,10 @@ describe('İş takipçisi: sayfa yenilense de sürer', () => {
       yol: YOL,
       fetchStatus: async () => ({ status: 'running', output: '' })
     };
-    const ekle = () => act(async () => void result.current.addJob(is));
+    const ekle = () =>
+      act(async () => {
+        result.current.addJob(is);
+      });
     await ekle();
     await ekle();
     expect(result.current.jobs).toHaveLength(1);

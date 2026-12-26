@@ -36,7 +36,7 @@ export default function HelpModal({
   sections,
   steps,
   adminSteps
-}: HelpModalProps) {
+}: Readonly<HelpModalProps>) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
   const visibleSections = sections.filter((s) => !s.adminOnly || isAdmin);

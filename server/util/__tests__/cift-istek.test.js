@@ -13,6 +13,7 @@ const { ciftIstek } = require('../cift-istek.cjs');
 
 async function sunucu(t) {
   const app = express();
+  app.disable('x-powered-by');
   const say = {};
   app.use(express.json());
   app.use((req, _res, next) => {
