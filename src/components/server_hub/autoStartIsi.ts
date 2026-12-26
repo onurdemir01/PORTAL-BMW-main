@@ -214,6 +214,7 @@ export function kapatEngeli(j: {
 
 type AddJob = (input: {
   title: string;
+  yol?: string;
   fetchStatus: () => Promise<{ status: string; output: string; result?: unknown }>;
 }) => string;
 
@@ -359,6 +360,7 @@ export async function autoStartBaslat(p: {
   zamanla(yedek, YEDEK_MS);
   p.addJob({
     title: `Server Hub: auto-start ${yon} @ ${p.host}/${p.jvm}`,
+    yol: `/api/server-hub/job-status/${awx}/${jobId}`,
     fetchStatus: async () => {
       const s = await yokla();
       return { status: s.status, output: s.output || '', result: s.result };

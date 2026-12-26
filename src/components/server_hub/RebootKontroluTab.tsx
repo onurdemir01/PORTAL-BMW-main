@@ -1456,6 +1456,7 @@ export default function RebootKontroluTab() {
     let bitti = false;
     addJob({
       title: baslik,
+      yol: `/api/server-hub/job-status/${Number(serverId ?? 0)}/${jobId}`,
       fetchStatus: async () => {
         const s = await serverHubApi.jobStatus(Number(serverId ?? 0), jobId);
         if (!s.ok) {

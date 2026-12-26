@@ -15,10 +15,7 @@ import {
   InformationCircleIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
-  ArrowRightIcon,
-  EllipsisHorizontalIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon
+  ArrowRightIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxConsoleApi,
@@ -31,8 +28,10 @@ import { fmtRelative, fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
-import { useEscIleKapat } from '@/components/common/pencereKlavye';
 import Donut from '@/components/common/Donut';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { dokumIsi } from './dokumIsi';
+import { EarTablo, type EarKolon } from '@/components/server_hub/EarTablo';
 
 const ONLINE_MS = 2 * 24 * 3600 * 1000;
 const nf = (n: number) => fmtNumber(n);
@@ -815,6 +814,187 @@ export function DashboardTab({
 }
 
 // ── Instances ───────────────────────────────────────────────────────────────────────
+/** İşlem kolonu yalnız Admin'de VARDIR: kolon seçicide ve CSV'de de görünmez. */
+function instanceKolonlari(
+  now: number,
+  onOpen: (host: string) => void,
+  onRefreshHosts?: (hosts: string[]) => Promise<void>
+): EarKolon<NcHost>[] {
+  const zaman = (v: string | null, yok: string) => (
+    <span style={{ color: 'var(--text-secondary)' }} title={v ? fmtDateTime(v) : ''}>
+      {v ? fmtRelative(v) : yok}
+    </span>
+  );
+  return [
+    {
+      anahtar: 'host',
+      baslik: 'Hostname',
+      aciklama: 'Sunucu adı; tıklayınca konfigürasyonu açılır.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (h) => h.host,
+      hucre: (h) => (
+        <>
+          <button
+            className="underline font-medium"
+            style={{ color: 'var(--accent)' }}
+            onClick={() => onOpen(h.host)}
+          >
+            {h.host.toLowerCase()}
+          </button>
+          {h.inventoryMissing && (
+            <span className="ml-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              (envanterde yok)
+            </span>
+          )}
+          {h.dumpTooLarge ? (
+            <span
+              className="ml-1 text-[10px] px-1 py-0.5 rounded"
+              style={{
+                background: 'var(--status-warning-bg)',
+                color: 'var(--status-warning-text)'
+              }}
+              title={`Döküm ${h.dumpTooLarge} MB: sunucudaki değişikliklerin geçmişi tutulmaz. Ağaç, sertifikalar ve dosyalar okunur.`}
+            >
+              dokum {h.dumpTooLarge} MB
+            </span>
+          ) : null}
+        </>
+      )
+    },
+    {
+      anahtar: 'surum',
+      baslik: 'Type',
+      aciklama: 'Nginx türü ve sürümü (envanter nginx_version).',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (h) => {
+        const p = parseNginxVersion(h.nginxVersion);
+        return `${p.type}${p.version ? ` - ${p.version}` : ''}${p.release ? ` (${p.release})` : ''}`;
+      },
+      hucre: (h) => {
+        const p = parseNginxVersion(h.nginxVersion);
+        return (
+          <span className="block truncate max-w-[16rem]" title={h.nginxVersion || ''}>
+            {p.type}
+            {p.version ? ` - ${p.version}` : ''}
+            {p.release ? ` (${p.release})` : ''}
+          </span>
+        );
+      }
+    },
+    {
+      anahtar: 'etiketler',
+      baslik: 'System Tags',
+      aciklama: 'Ortam, üretimde lokasyon ve sunucunun hizmet etiketleri.',
+      suzgec: 'secim',
+      deger: (h) =>
+        [h.env, isProdEnv(h.env) ? siteOf(h) : null, ...(h.services || [])].filter(Boolean),
+      hucre: (h) => (
+        <div className="flex gap-1 flex-wrap">
+          {[h.env, isProdEnv(h.env) ? siteOf(h) : null, ...(h.services || [])]
+            .filter(Boolean)
+            .slice(0, 3)
+            .map((t) => (
+              <span
+                key={t as string}
+                className="px-1.5 py-0.5 rounded text-[11px]"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
+              >
+                {t}
+              </span>
+            ))}
+          {(h.services || []).length > 2 && (
+            <span
+              className="text-[11px]"
+              style={{ color: 'var(--text-muted)' }}
+              title={(h.services || []).join(', ')}
+            >
+              +{(h.services || []).length - 2}
+            </span>
+          )}
+          {h.etiket && (
+            <span
+              className="text-[11px]"
+              style={{ color: 'var(--accent)' }}
+              title={`Elle etiket (Envanter): ${h.etiket.etiketler.join(', ')}${h.etiket.oto.length ? ` · conf.d: ${h.etiket.oto.join(', ')}` : ''}`}
+            >
+              elle
+            </span>
+          )}
+          {!h.env && !(h.services || []).length && '-'}
+        </div>
+      )
+    },
+    {
+      anahtar: 'nginxT',
+      baslik: 'nginx -t',
+      aciklama: 'Son dökümdeki sözdizimi denetimi.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (h) => (h.nginxT === 'ok' ? 'Syntax OK' : h.nginxT === 'fail' ? 'FAIL' : 'N/A'),
+      hucre: (h) =>
+        h.nginxT === 'ok' ? (
+          <span style={{ color: 'var(--status-success)' }}>Syntax OK</span>
+        ) : h.nginxT === 'fail' ? (
+          <span className="font-semibold" style={{ color: 'var(--status-danger)' }}>
+            FAIL
+          </span>
+        ) : (
+          <span style={{ color: 'var(--text-muted)' }}>N/A</span>
+        )
+    },
+    {
+      anahtar: 'durum',
+      baslik: 'Status',
+      aciklama: 'Offline: son 2 gündür döküm işi ulaşamadı ya da hiç döküm alınmadı.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (h) => (isOnline(h, now) ? 'Online' : 'Offline'),
+      hucre: (h) => <StatusCell online={isOnline(h, now)} />
+    },
+    {
+      anahtar: 'sonGorulme',
+      baslik: 'Son görülme',
+      aciklama: 'Döküm işinin sunucuya son ulaştığı an.',
+      sirala: true,
+      suzgec: 'tarih',
+      deger: (h) => lastSeen(h),
+      hucre: (h) => zaman(lastSeen(h), 'hiç görülmedi')
+    },
+    {
+      anahtar: 'sonDokum',
+      baslik: 'Son dokum',
+      aciklama: 'Konfigürasyonun son okunduğu an.',
+      sirala: true,
+      suzgec: 'tarih',
+      deger: (h) => h.dumpedAt,
+      hucre: (h) => zaman(h.dumpedAt, 'dokum yok')
+    },
+    ...(onRefreshHosts
+      ? [
+          {
+            anahtar: 'islem',
+            baslik: 'İşlem',
+            aciklama: 'Sunucunun dökümünü Ansible ile yeniler.',
+            hucre: (h: NcHost) => (
+              <IsDugmesi
+                anahtar={dokumIsi([h.host]).anahtar}
+                surenMetin="Yenileniyor"
+                aria-label={`${h.host} dokumunu yenile`}
+                onBaslat={() => onRefreshHosts([h.host])}
+                className="underline text-[11px]"
+                style={{ color: 'var(--accent)' }}
+              >
+                Dokumu yenile
+              </IsDugmesi>
+            )
+          }
+        ]
+      : [])
+  ];
+}
+
 // onRefreshHosts YOKSA (Admin olmayan, salt okunur erisim - 2026-10-14) dokum yenileme dugmeleri cizilmez.
 export function InstancesTab({
   hosts,
@@ -825,17 +1005,11 @@ export function InstancesTab({
 }: Readonly<{
   hosts: NcHost[];
   loading: boolean;
-  onRefreshHosts?: (hosts: string[]) => void;
+  onRefreshHosts?: (hosts: string[]) => Promise<void>;
   onOpen: (host: string) => void;
   onReload: () => void;
 }>) {
-  const [q, setQ] = useState('');
-  const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(25);
-  const [menu, setMenu] = useState<string | null>(null);
-  // Eylem menusu fareyle disari tiklayinca kapaniyor (asagidaki sarmalayici); klavyede ESC.
-  useEscIleKapat(menu !== null, () => setMenu(null));
+  const [listede, setListede] = useState<NcHost[]>([]);
   // Durum suzgeci (kullanici, 2026-09-22): "offline'lari / surumu bilinmeyenleri nasil yakalarim?"
   const [only, setOnly] = useState<'all' | 'offline' | 'tfail' | 'nodump' | 'unknownver'>('all');
   const [now, setNow] = useState(() => Date.now());
@@ -844,7 +1018,6 @@ export function InstancesTab({
     return () => clearInterval(id);
   }, []);
   const rows = useMemo(() => {
-    const n = q.trim().toLowerCase();
     return hosts.filter((h) => {
       if (only === 'offline' && isOnline(h, now)) {
         return false;
@@ -858,17 +1031,9 @@ export function InstancesTab({
       if (only === 'unknownver' && parseNginxVersion(h.nginxVersion).type !== 'Bilinmiyor') {
         return false;
       }
-      return (
-        !n ||
-        h.host.toLowerCase().includes(n) ||
-        (h.env || '').toLowerCase().includes(n) ||
-        (h.services || []).some((s) => s.toLowerCase().includes(n)) ||
-        String(h.nginxVersion || '')
-          .toLowerCase()
-          .includes(n)
-      );
+      return true;
     });
-  }, [hosts, q, only, now]);
+  }, [hosts, only, now]);
   const cnt = useMemo(
     () => ({
       offline: hosts.filter((h) => !isOnline(h, now)).length,
@@ -879,10 +1044,10 @@ export function InstancesTab({
     }),
     [hosts, now]
   );
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const cur = Math.min(page, pages);
-  const view = rows.slice((cur - 1) * size, cur * size);
-  const allChecked = view.length > 0 && view.every((h) => checked.has(h.host));
+  const kolonlar = useMemo(
+    () => instanceKolonlari(now, onOpen, onRefreshHosts),
+    [now, onOpen, onRefreshHosts]
+  );
   const csv = () => {
     const header = [
       'hostname',
@@ -900,7 +1065,7 @@ export function InstancesTab({
       'ip',
       'services_auto'
     ];
-    const body = rows.map((h) => {
+    const body = listede.map((h) => {
       const p = parseNginxVersion(h.nginxVersion);
       return [
         h.host,
@@ -929,20 +1094,8 @@ export function InstancesTab({
   };
 
   return (
-    // Sarmalayici yalniz icten kabaran tiklamayi yakalar (acik menuyu kapatir); kendisi bir
-    // kontrol degil: role="presentation" (jsx-a11y'nin bu durum icin onerdigi kalip).
-    <div className="space-y-3" role="presentation" onClick={() => menu && setMenu(null)}>
+    <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <input
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(1);
-          }}
-          placeholder="sunucu, ortam, servis ya da sürüm ara"
-          className="h-8 px-3 text-[12px] border rounded-md w-72"
-          style={btnStyle}
-        />
         <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'var(--bg-elevated)' }}>
           {(
             [
@@ -955,10 +1108,7 @@ export function InstancesTab({
           ).map(([id, label, n]) => (
             <button
               key={id}
-              onClick={() => {
-                setOnly(id);
-                setPage(1);
-              }}
+              onClick={() => setOnly(id)}
               className={`px-2.5 py-1 text-[11px] rounded-md ${only === id ? 'shadow-sm' : ''}`}
               style={{
                 background: only === id ? 'var(--bg-surface)' : 'transparent',
@@ -983,278 +1133,40 @@ export function InstancesTab({
         <button onClick={csv} className={btn} style={btnStyle}>
           <ArrowDownTrayIcon className="w-3.5 h-3.5" /> Export
         </button>
-        {onRefreshHosts && (
-          <button
-            disabled={checked.size === 0}
-            onClick={() => {
-              onRefreshHosts([...checked]);
-              setChecked(new Set());
-            }}
-            className={`${btn} disabled:opacity-40`}
-            style={{
-              background: 'var(--nginx-green-dolgu)',
-              borderColor: 'var(--nginx-green-dolgu)',
-              color: 'var(--text-on-dark)'
-            }}
-            title="Seçili sunucuların dokumunu Ansible ile yenile"
-          >
-            <ArrowPathIcon className="w-3.5 h-3.5" /> Seçilileri yenile
-            {checked.size ? ` (${checked.size})` : ''}
-          </button>
-        )}
       </div>
-      <div
-        className="overflow-auto rounded-lg border"
-        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
-      >
-        <table className="w-full text-[13px] border-collapse">
-          <thead>
-            <tr>
-              <th className="px-3 py-2 w-8" style={{ background: 'var(--bg-elevated)' }}>
-                <input
-                  type="checkbox"
-                  checked={allChecked}
-                  onChange={(e) => {
-                    const s = new Set(checked);
-                    for (const h of view) {
-                      e.target.checked ? s.add(h.host) : s.delete(h.host);
-                    }
-                    setChecked(s);
-                  }}
-                  aria-label="sayfadakileri seç"
-                />
-              </th>
-              <Th>Hostname</Th>
-              <Th>Type</Th>
-              <Th>System Tags</Th>
-              <Th>nginx -t</Th>
-              <Th>Status</Th>
-              <Th>Son görülme</Th>
-              <Th>Son dokum</Th>
-              <Th right>Actions</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.length === 0 ? (
-              <TableEmptyRow
-                colSpan={9}
-                title={
-                  hosts.length ? 'Süzgeçle eşleşen sunucu yok.' : 'Envanterde nginx sunucusu yok.'
-                }
-              />
-            ) : (
-              view.map((h) => {
-                const p = parseNginxVersion(h.nginxVersion);
-                const online = isOnline(h, now);
-                return (
-                  <tr
-                    key={h.host}
-                    className="border-t hover:bg-[var(--bg-elevated)]"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <td className="px-3 py-2.5">
-                      <input
-                        type="checkbox"
-                        checked={checked.has(h.host)}
-                        onChange={(e) => {
-                          const s = new Set(checked);
-                          e.target.checked ? s.add(h.host) : s.delete(h.host);
-                          setChecked(s);
-                        }}
-                        aria-label={h.host}
-                      />
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <button
-                        className="underline font-medium"
-                        style={{ color: 'var(--accent)' }}
-                        onClick={() => onOpen(h.host)}
-                      >
-                        {h.host.toLowerCase()}
-                      </button>
-                      {h.inventoryMissing && (
-                        <span className="ml-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                          (envanterde yok)
-                        </span>
-                      )}
-                      {h.dumpTooLarge ? (
-                        <span
-                          className="ml-1 text-[10px] px-1 py-0.5 rounded"
-                          style={{
-                            background: 'var(--status-warning-bg)',
-                            color: 'var(--status-warning)'
-                          }}
-                          title={`Döküm ${h.dumpTooLarge} MB: sunucudaki değişikliklerin geçmişi tutulmaz. Ağaç, sertifikalar ve dosyalar okunur.`}
-                        >
-                          dokum {h.dumpTooLarge} MB
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="truncate max-w-[16rem]" title={h.nginxVersion || ''}>
-                        {p.type}
-                        {p.version ? ` - ${p.version}` : ''}
-                        {p.release ? ` (${p.release})` : ''}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex gap-1 flex-wrap">
-                        {[h.env, isProdEnv(h.env) ? siteOf(h) : null, ...(h.services || [])]
-                          .filter(Boolean)
-                          .slice(0, 3)
-                          .map((t) => (
-                            <span
-                              key={t as string}
-                              className="px-1.5 py-0.5 rounded text-[11px]"
-                              style={{
-                                background: 'var(--bg-elevated)',
-                                color: 'var(--text-secondary)'
-                              }}
-                            >
-                              {t}
-                            </span>
-                          ))}
-                        {(h.services || []).length > 2 && (
-                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            +{(h.services || []).length - 2}
-                          </span>
-                        )}
-                        {h.etiket && (
-                          <span
-                            className="text-[11px]"
-                            style={{ color: 'var(--accent)' }}
-                            title={`Elle etiket (Envanter): ${h.etiket.etiketler.join(', ')}${h.etiket.oto.length ? ` · conf.d: ${h.etiket.oto.join(', ')}` : ''}`}
-                          >
-                            elle
-                          </span>
-                        )}
-                        {!h.env && !(h.services || []).length && '-'}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {h.nginxT === 'ok' ? (
-                        <span style={{ color: 'var(--status-success)' }}>Syntax OK</span>
-                      ) : h.nginxT === 'fail' ? (
-                        <span className="font-semibold" style={{ color: 'var(--status-danger)' }}>
-                          FAIL
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>N/A</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <StatusCell online={online} />
-                    </td>
-                    <td
-                      className="px-3 py-2.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                      title={lastSeen(h) ? fmtDateTime(lastSeen(h)) : ''}
-                    >
-                      {lastSeen(h) ? fmtRelative(lastSeen(h)) : 'hiç görülmedi'}
-                    </td>
-                    <td
-                      className="px-3 py-2.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                      title={h.dumpedAt ? fmtDateTime(h.dumpedAt) : ''}
-                    >
-                      {h.dumpedAt ? fmtRelative(h.dumpedAt) : 'dokum yok'}
-                    </td>
-                    <td
-                      className="px-3 py-2.5 text-right relative"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        onClick={() => setMenu(menu === h.host ? null : h.host)}
-                        className="p-1 rounded"
-                        aria-label={`${h.host} eylemler`}
-                      >
-                        <EllipsisHorizontalIcon className="w-5 h-5" />
-                      </button>
-                      {menu === h.host && (
-                        <div
-                          className="absolute right-3 top-9 z-10 w-44 rounded-md border shadow-md text-left text-[12px]"
-                          style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
-                        >
-                          <button
-                            onClick={() => {
-                              setMenu(null);
-                              onOpen(h.host);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-[var(--bg-elevated)]"
-                          >
-                            Konfigürasyonu aç
-                          </button>
-                          {onRefreshHosts && (
-                            <button
-                              onClick={() => {
-                                setMenu(null);
-                                onRefreshHosts([h.host]);
-                              }}
-                              className="w-full text-left px-3 py-2 hover:bg-[var(--bg-elevated)]"
-                            >
-                              Dokumu yenile
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-        <div
-          className="flex items-center gap-3 px-3 py-2 border-t text-[12px]"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-        >
-          <span>
-            <b>{nf(rows.length)}</b> instances
-          </span>
-          <span className="ml-auto">Show</span>
-          <select
-            value={size}
-            onChange={(e) => {
-              setSize(Number(e.target.value));
-              setPage(1);
-            }}
-            className="h-7 px-2 border rounded-md text-[12px]"
-            style={btnStyle}
-          >
-            {[10, 25, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <button
-            disabled={cur <= 1}
-            onClick={() => setPage(cur - 1)}
-            className="p-1 rounded border disabled:opacity-40"
-            style={btnStyle}
-            aria-label="önceki"
-          >
-            <ChevronLeftIcon className="w-4 h-4" />
-          </button>
-          <span className="tabular-nums">
-            {cur} / {pages}
-          </span>
-          <button
-            disabled={cur >= pages}
-            onClick={() => setPage(cur + 1)}
-            className="p-1 rounded border disabled:opacity-40"
-            style={{
-              ...btnStyle,
-              background: 'var(--nginx-green-dolgu)',
-              color: 'var(--text-on-dark)',
-              borderColor: 'var(--nginx-green-dolgu)'
-            }}
-            aria-label="sonraki"
-          >
-            <ChevronRightIcon className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <EarTablo
+        kimlik="nginx-instances"
+        kolonlar={kolonlar}
+        satirlar={rows}
+        satirAnahtari={(r) => r.host}
+        araEtiketi="sunucu, ortam, servis ya da sürüm ara"
+        bosMetin={hosts.length ? 'Süzgeçle eşleşen sunucu yok.' : 'Envanterde nginx sunucusu yok.'}
+        onSuzuldu={setListede}
+        csvAdi="nginx_instances_secili"
+        secimEylemleri={
+          onRefreshHosts &&
+          ((secili) => {
+            const adlar = secili.map((x) => x.host);
+            return (
+              <IsDugmesi
+                anahtar={dokumIsi(adlar).anahtar}
+                surenMetin="Yenileniyor"
+                onBaslat={() => onRefreshHosts(adlar)}
+                ikon={<ArrowPathIcon className="w-3.5 h-3.5" />}
+                className={btn}
+                style={{
+                  background: 'var(--nginx-green-dolgu)',
+                  borderColor: 'var(--nginx-green-dolgu)',
+                  color: 'var(--text-on-dark)'
+                }}
+                title="Seçili sunucuların dokumunu Ansible ile yenile"
+              >
+                Seçilileri yenile ({adlar.length})
+              </IsDugmesi>
+            );
+          })
+        }
+      />
     </div>
   );
 }

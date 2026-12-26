@@ -34,6 +34,10 @@ import {
   type NcCisOverride,
   type NcCisObservedValue
 } from '@/api/nginxCisApi';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+
+const cisTaramaAdi = (list: string[]) =>
+  `Nginx CIS · ${list.length ? list.join(', ') : 'tüm filo'}`;
 
 /** Madde numarasi dogal sirasi: 2.4.3 < 2.10.1 (metin sirasi bunu yanlis yapar). */
 function cmpItemId(a: string, b: string) {
@@ -208,11 +212,13 @@ export function CisTab({
         toast.error(r.message || 'Tarama başlatılamadı.');
         return;
       }
-      toast.success(`CIS taraması başladı (iş #${r.jobId}).`);
+      toast.success(`CIS taraması ${r.mevcut ? 'zaten sürüyor' : 'başladı'} (iş #${r.jobId}).`);
       if (r.jobId != null) {
         let done = false;
         addJob({
-          title: `Nginx CIS · ${list.length ? list.join(', ') : 'tüm filo'} #${r.jobId}`,
+          title: `${cisTaramaAdi(list)} #${r.jobId}`,
+          anahtar: cisTaramaAdi(list),
+          yol: `/api/nginx-cis/job-status/${r.awxServerId}/${r.jobId}`,
           fetchStatus: async () => {
             const s = await nginxCisApi.jobStatus(r.awxServerId, r.jobId as number);
             if (!s.ok) {
@@ -359,13 +365,15 @@ export function CisTab({
         <span style={{ color: 'var(--text-secondary)' }}>{data.message}</span>
         {isAdmin && (
           <div className="mt-2">
-            <button
-              onClick={() => rescan([])}
+            <IsDugmesi
+              anahtar={cisTaramaAdi([])}
+              onBaslat={() => rescan([])}
+              ikon={<BoltIcon className="w-3.5 h-3.5" />}
               className="px-3 py-1.5 text-xs rounded-lg"
               style={{ background: 'var(--accent)', color: 'var(--accent-fg, #fff)' }}
             >
-              <BoltIcon className="w-3.5 h-3.5 inline" /> Tüm filoyu tara
-            </button>
+              Tüm filoyu tara
+            </IsDugmesi>
           </div>
         )}
       </div>
@@ -499,14 +507,16 @@ export function CisTab({
         )}
         <div className="ml-auto flex gap-2">
           {isAdmin && (
-            <button
-              onClick={() => rescan([])}
+            <IsDugmesi
+              anahtar={cisTaramaAdi([])}
+              onBaslat={() => rescan([])}
+              ikon={<BoltIcon className="w-3.5 h-3.5" />}
               className="px-2.5 py-1.5 text-xs border rounded-lg"
               style={{ borderColor: 'var(--border)' }}
               title="Tüm filoda CIS taramasını yeniden koş (canlı skor)"
             >
-              <BoltIcon className="w-3.5 h-3.5 inline" /> Skoru tazele
-            </button>
+              Skoru tazele
+            </IsDugmesi>
           )}
           <button
             onClick={csv}
@@ -611,14 +621,15 @@ export function CisTab({
                     onClick={(e) => e.stopPropagation()}
                   >
                     {isAdmin && (
-                      <button
-                        onClick={() => rescan([h.host])}
+                      <IsDugmesi
+                        anahtar={cisTaramaAdi([h.host])}
+                        onBaslat={() => rescan([h.host])}
                         className="text-[11px] underline"
                         style={{ color: 'var(--accent)' }}
                         title="Yalnız bu sunucuda CIS taramasını yeniden koş"
                       >
                         tazele
-                      </button>
+                      </IsDugmesi>
                     )}
                     {isAdmin &&
                       (excByHostAll.has(h.host.toUpperCase()) ? (
@@ -872,13 +883,15 @@ export function CisTab({
                 Konfigürasyonu aç
               </button>
               {isAdmin && (
-                <button
-                  onClick={() => rescan([detail.host])}
+                <IsDugmesi
+                  anahtar={cisTaramaAdi([detail.host])}
+                  onBaslat={() => rescan([detail.host])}
+                  ikon={<BoltIcon className="w-3.5 h-3.5" />}
                   className="px-2.5 py-1.5 text-xs rounded-lg"
                   style={{ background: 'var(--accent)', color: 'var(--accent-fg, #fff)' }}
                 >
-                  <BoltIcon className="w-3.5 h-3.5 inline" /> Bu sunucuyu yeniden tara
-                </button>
+                  Bu sunucuyu yeniden tara
+                </IsDugmesi>
               )}
             </div>
             <div

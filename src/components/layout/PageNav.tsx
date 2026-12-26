@@ -10,13 +10,15 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ClipboardDocumentCheckIcon,
-  Squares2X2Icon
+  Squares2X2Icon,
+  StarIcon
 } from '@heroicons/react/24/outline';
 // Hub girisleri kendi markalariyla ayrisir (kullanici, 2026-09-26): Nginx, Tux, Bitcoin.
 import { NginxIcon, TuxIcon, BitcoinIcon } from '@/components/common/BrandIcons';
 import { AuthContext } from '@/contexts/AuthContext';
 import { PAGES, NAV_GROUPS } from '@/config/elements';
 import { visibilityApi, type NavGroup } from '@/api/adminApi';
+import { SIK_KULLANILAN, useTercihListesi } from '@/hooks/useTercihListesi';
 
 const ALL_NAV_ITEMS = PAGES.map((p) => ({ id: p.id, label: p.label, to: p.route }));
 
@@ -42,6 +44,25 @@ function daraltilanlariOku(): Record<string, boolean> {
   } catch {
     return {};
   }
+}
+
+function Yildiz({
+  ad,
+  acik,
+  onDegis
+}: Readonly<{ ad: string; acik: boolean; onDegis: () => void }>) {
+  return (
+    <button
+      type="button"
+      className="pf-nav-yildiz"
+      aria-pressed={acik}
+      aria-label={`${ad}: ${acik ? 'sık kullanılanlardan çıkar' : 'sık kullanılanlara ekle'}`}
+      title={acik ? 'Sık kullanılanlardan çıkar' : 'Sık kullanılanlara ekle'}
+      onClick={onDegis}
+    >
+      <StarIcon className="h-3.5 w-3.5" fill={acik ? 'currentColor' : 'none'} />
+    </button>
+  );
 }
 
 interface Props {
@@ -118,6 +139,18 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
   const visible = ALL_NAV_ITEMS.filter((item) => canViewPage(item.id));
   const visibleIds = new Set(visible.map((i) => i.id));
   const itemById = new Map(visible.map((i) => [i.id, i]));
+  // Kapatilan sayfanin yildizi kayitta kalir ama cizilmez.
+  const [sik, setSik] = useTercihListesi(SIK_KULLANILAN);
+  const sikOgeler = sik.map((id) => itemById.get(id)).filter((i) => i !== undefined);
+  const yildiz = (item: { id: string; label: string }) => (
+    <Yildiz
+      ad={item.label}
+      acik={sik.includes(item.id)}
+      onDegis={() =>
+        setSik(sik.includes(item.id) ? sik.filter((x) => x !== item.id) : [...sik, item.id])
+      }
+    />
+  );
 
   const visibleGroups = activeNavGroups
     .map((g) => ({
@@ -149,6 +182,21 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
 
       {menuHazir ? (
         <ul className="py-2">
+          {sikOgeler.length > 0 && (
+            <li className="pf-nav-sik">
+              <p className="px-5 py-1 text-[0.75rem]">Sık kullanılanlar</p>
+              <ul aria-label="Sık kullanılanlar">
+                {sikOgeler.map((item) => (
+                  <li key={item.id} className="pf-nav-oge">
+                    <NavLink to={item.to} className={linkClass} onClick={onNavigate}>
+                      {item.label}
+                    </NavLink>
+                    {yildiz(item)}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
           {visibleGroups.map((group) => {
             // Tek ogeli grup: ust seviye baglanti (OpenShift'teki "Home" gibi tekil girisler).
             if (group.items.length === 1) {
@@ -164,7 +212,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
               // Application Hub (2026-11-08): ayni "hub" cercevesi, kehribar (bkz. index.css .app-hub-link)
               const isAppHub = item.id === 'AppHub';
               return (
-                <li key={group.id}>
+                <li key={group.id} className="pf-nav-oge">
                   <NavLink
                     to={item.to}
                     className={({ isActive }) =>
@@ -202,6 +250,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
                       group.label
                     )}
                   </NavLink>
+                  {yildiz(item)}
                 </li>
               );
             }
@@ -244,10 +293,11 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
                 {isOpen && (
                   <ul>
                     {group.items.map((item) => (
-                      <li key={item.id}>
+                      <li key={item.id} className="pf-nav-oge">
                         <NavLink to={item.to} className={linkClass} onClick={onNavigate}>
                           {item.label}
                         </NavLink>
+                        {yildiz(item)}
                       </li>
                     ))}
                   </ul>

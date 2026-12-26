@@ -27,6 +27,7 @@ import {
   type OturumOzeti
 } from './sessionClock';
 import ReloginOverlay from '@/components/ReloginOverlay';
+import { surenIsleriSil } from './JobTrackerContext';
 
 interface AuthContextType {
   user: User | null;
@@ -160,6 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore network errors on logout
     }
+    surenIsleriSil();
     saat.cikisYay();
     saat.sifirla();
     setOturumDustu(null);

@@ -31,7 +31,7 @@ vi.mock('@/api/scalexApi', () => ({
 }));
 
 vi.mock('@/contexts/JobTrackerContext', () => ({
-  useJobTracker: () => ({ addJob: vi.fn() })
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
 }));
 
 function makeItem(over: Partial<ScaleXStoppedItem> = {}): ScaleXStoppedItem {

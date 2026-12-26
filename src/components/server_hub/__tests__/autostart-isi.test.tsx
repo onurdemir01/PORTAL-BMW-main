@@ -32,7 +32,7 @@ const toastM = vi.hoisted(() => ({
   warning: vi.fn(),
   info: vi.fn()
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob, jobs: [] }) }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),

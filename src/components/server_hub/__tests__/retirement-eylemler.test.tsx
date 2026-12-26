@@ -46,7 +46,7 @@ const api = vi.hoisted(() => ({
   cikar: vi.fn(),
   webKesif: vi.fn()
 }));
-const izle = vi.hoisted(() => ({ addJob: vi.fn() }));
+const izle = vi.hoisted(() => ({ jobs: [] as never[], addJob: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/api/retirementApi', () => ({ retirementApi: api }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => izle }));

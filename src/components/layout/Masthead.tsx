@@ -31,6 +31,8 @@ import { NoelLogo } from '@/components/layout/NoelSapkasi';
 import { Modal } from '@/components/common/Modal';
 import OturumListesi from '@/components/oturum/OturumListesi';
 import { okJson } from '@/api/http';
+import { hareketiAyarla, hareketTercihi } from '@/utils/hareket';
+import { isBildirimiAcik, isBildirimiAyarla, isBildirimiVar } from '@/utils/isBildirimi';
 
 /** Kar tanesi ikonu (heroicons'ta yok): alti kollu, currentColor cizgi. */
 function KarTanesiIcon({ className }: { className?: string }) {
@@ -47,6 +49,49 @@ function KarTanesiIcon({ className }: { className?: string }) {
       <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7" />
       <path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2M4 10.2l3.2-.5-1.1-3M20 13.8l-3.2.5 1.1 3M4 13.8l3.2.5-1.1 3M20 10.2l-3.2-.5 1.1-3" />
     </svg>
+  );
+}
+
+/** Kullanıcı menüsündeki bu tarayıcıya ait iki seçenek. */
+function CihazTercihleri() {
+  const [az, setAz] = useState(hareketTercihi);
+  const [bildirim, setBildirim] = useState(isBildirimiAcik);
+  const [not, setNot] = useState('');
+  return (
+    <div className="px-4 py-2 space-y-1.5" style={{ borderTop: '1px solid var(--border)' }}>
+      <label className="flex items-center gap-2 text-[0.75rem] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={az}
+          onChange={(e) => {
+            setAz(e.target.checked);
+            hareketiAyarla(e.target.checked);
+          }}
+        />
+        <span>Hareketi azalt</span>
+      </label>
+      {isBildirimiVar() && (
+        <label className="flex items-center gap-2 text-[0.75rem] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={bildirim}
+            onChange={(e) => {
+              const ac = e.target.checked;
+              void isBildirimiAyarla(ac).then((acik) => {
+                setBildirim(acik);
+                setNot(ac && !acik ? 'Tarayıcı bildirime izin vermedi.' : '');
+              });
+            }}
+          />
+          <span>İş bitince tarayıcı bildirimi</span>
+        </label>
+      )}
+      {not && (
+        <p role="alert" className="text-[0.75rem]" style={{ color: 'var(--status-warning-text)' }}>
+          {not}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -379,6 +424,7 @@ export default function Masthead({ onToggleNav }: Readonly<Props>) {
                   </select>
                 </label>
               </div>
+              <CihazTercihleri />
               {adminMi && (
                 <div className="px-4 py-2" style={{ borderTop: '1px solid var(--border)' }}>
                   <label

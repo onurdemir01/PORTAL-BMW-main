@@ -10,7 +10,9 @@ import { render } from '@/test/test-utils';
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { username: 'u', role: 'Admin' }, canSee: () => true })
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
 import { SourceNote } from '@/components/nginx_console/SourceNote';

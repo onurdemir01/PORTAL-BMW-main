@@ -154,7 +154,8 @@ function CardShell({
         >
           {title}
         </h2>
-        {action}
+        {/* Dugmeli baslik da dugmesiz baslikla ayni yukseklikte. */}
+        {action && <div className="-my-2">{action}</div>}
       </div>
       <div className="px-6 pb-5 flex-1">{children}</div>
     </div>

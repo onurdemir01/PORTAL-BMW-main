@@ -362,9 +362,19 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+/* Kullanici menusundeki "Hareketi azalt" (utils/hareket.ts): ayni kural. */
+:root[data-hareket="az"] *,
+:root[data-hareket="az"] *::before,
+:root[data-hareket="az"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
 }
 
 /* ═══ PatternFly bilesen siniflari ══════════════════════════════════════════ */
@@ -417,7 +427,6 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
   border-radius: var(--radius-sm);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease;
   user-select: none;
 }
 
@@ -430,8 +439,8 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
   border: 1px solid var(--accent);
   box-shadow: none;
 }
-.btn-primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); color: var(--text-on-accent); box-shadow: none; transform: none; }
-.btn-primary:active:not(:disabled) { background: var(--accent-dark); transform: none; box-shadow: none; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); color: var(--text-on-accent); box-shadow: none; }
+.btn-primary:active:not(:disabled) { background: var(--accent-dark); box-shadow: none; }
 .btn-primary:disabled { background: var(--border); border-color: var(--border); color: var(--text-muted); opacity: 1; cursor: not-allowed; }
 
 .btn-secondary {
@@ -440,7 +449,7 @@ a.btn-primary:hover, a.btn-secondary:hover, a.btn-danger:hover { text-decoration
   border: 1px solid var(--accent);
 }
 .btn-secondary:hover:not(:disabled) { background: transparent; color: var(--accent-dark); border-color: var(--accent-dark); }
-.btn-secondary:active:not(:disabled) { transform: none; }
+.btn-secondary:active:not(:disabled) { background: var(--accent-bg); }
 .btn-secondary:disabled { color: var(--text-muted); border-color: var(--border); background: var(--bg-elevated); opacity: 1; cursor: not-allowed; }
 
 .btn-danger {
@@ -914,6 +923,28 @@ thead th {
   color: var(--nav-text);
   font-weight: 700;
 }
+/* Sik kullanilanlar (2026-12-26): yildiz uzerine gelince / odaklaninca; dokunmatikte ve secilince hep gorunur. */
+.pf-nav-oge { position: relative; }
+.pf-nav-oge > .pf-nav-link { padding-right: 2rem; }
+.pf-nav-yildiz {
+  position: absolute;
+  right: 0.875rem; top: 50%;
+  translate: 0 -50%;
+  padding: 0.25rem;
+  color: var(--nav-text);
+  opacity: 0;
+}
+.pf-nav-oge:hover > .pf-nav-yildiz,
+.pf-nav-yildiz:focus-visible { opacity: 0.75; }
+.pf-nav-sik .pf-nav-yildiz { opacity: 0.6; }
+.pf-nav-yildiz:hover { opacity: 1 !important; }
+@media (hover: none) { .pf-nav-yildiz { opacity: 0.6; } }
+.pf-nav-sik {
+  color: var(--nav-text);
+  margin-bottom: 0.5rem; padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--masthead-border);
+}
+.pf-nav-sik p { opacity: 0.75; }
 /* ── Nginx Hub nav girisi (2026-09-19): nginx yesili (--nginx-green) sabit ince cerceve; "Hub"
    sozcugu acik yesil parlar. Cercevenin etrafinda donen isik 2026-12-16'da KALDIRILDI (kullanici:
    "donen isigi kaldir, sadece parlakligi birak"); yalniz sozcuk parlamasi ve sabit cerceve kalir.
@@ -1028,8 +1059,7 @@ thead th {
 }
 .pf-tab:hover { color: var(--text-primary); }
 .pf-tab.is-active { color: var(--accent); font-weight: 700; }
-.pf-tab.is-active::after {
-  content: "";
+.pf-tab .sekme-cizgi {
   position: absolute;
   left: 0; right: 0; bottom: -1px;
   height: 3px;

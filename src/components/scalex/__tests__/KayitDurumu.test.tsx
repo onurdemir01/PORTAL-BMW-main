@@ -35,7 +35,7 @@ vi.mock('@/api/scalexApi', () => ({
 }));
 
 vi.mock('@/contexts/JobTrackerContext', () => ({
-  useJobTracker: () => ({ addJob: vi.fn() })
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
 }));
 
 const SIMDI = new Date().toISOString();

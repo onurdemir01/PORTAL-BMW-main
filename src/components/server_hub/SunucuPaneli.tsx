@@ -43,6 +43,8 @@ import { isMetni, type AutoStartIsDurumu } from './autoStartIsi';
 import AnalizRozeti, { sunucuAnahtari } from './AnalizRozeti';
 import { ozetKartlari, zincirRozetleri, type BolumId } from './sunucuOzet';
 import { jvmNesilEtiketi, jvmSayisiMetni } from './jvmNesil';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { taraIsi } from './taraIsi';
 
 const SIRA: Record<ShSeverity, number> = { danger: 3, warning: 2, info: 1, ok: 0 };
 
@@ -190,7 +192,7 @@ export default function SunucuPaneli({
   /** Ayrıntı zaten okunduysa (Ayrıntı penceresi): panel yeniden istemez. */
   detay?: ShHostDetail | null;
   /** "Yeniden tara" düğmesi (verilmezse düğme yok). */
-  onTara?: (host: string) => void;
+  onTara?: (host: string) => Promise<void> | void;
 }>) {
   const kodGoster = useKodGorunur();
   const kodAdi = useKodAdi();
@@ -305,9 +307,14 @@ export default function SunucuPaneli({
           <div className="flex flex-wrap items-center gap-2" data-testid="sonraki-adim">
             <span style={{ color: 'var(--text-muted)' }}>Sonraki adım:</span>
             {onTara && (
-              <button type="button" className={BTN} style={btnStil()} onClick={() => onTara(host)}>
+              <IsDugmesi
+                anahtar={taraIsi([host]).anahtar}
+                className={BTN}
+                style={btnStil()}
+                onBaslat={() => onTara(host)}
+              >
                 Yeniden tara
-              </button>
+              </IsDugmesi>
             )}
             {adimlar.length > 0 && (
               <button

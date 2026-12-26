@@ -19,7 +19,9 @@ import { render } from '@/test/test-utils';
 import type { ScaleXGateStatus, ScaleXGateSummary, ScaleXStoppedItem } from '@/api/scalexApi';
 import { degisiklikKurali, geriAlmaKurali } from '@/components/scalex/kapiMetni';
 
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import ScopeStep from '@/components/scalex/steps/ScopeStep';
 import StoppedPanel from '@/components/scalex/StoppedPanel';

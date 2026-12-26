@@ -6,7 +6,7 @@
 //
 // Nav, >=lg ekranlarda sabit acik; kucuk ekranlarda masthead'deki toggle ile
 // acilan bir overlay (PF "drawer" davranisi).
-import React, { Suspense, useContext, useEffect, useState } from 'react';
+import React, { Suspense, useContext, useEffect, useState, ViewTransition } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Masthead from '@/components/layout/Masthead';
 import { KurumAyarUyarisi } from '@/components/layout/KurumAyarUyarisi';
@@ -185,18 +185,20 @@ export default function AppLayout() {
                   kullanıcı BEYAZ EKRAN yerine hata mesajı görsün (bkz. PageErrorBoundary).
                   `key` olarak yol verilir: başka bir sayfaya geçince sınır sıfırlanır,
                   aksi halde hata kartı yeni sayfada da takılı kalırdı. */}
-                <PageErrorBoundary key={location.pathname}>
-                  {/* SUSPENSE SINIRI BURADA (2026-08-28). Eskiden App.tsx'te TUM
+                <ViewTransition key={location.pathname} enter="sayfa" exit="sayfa" default="none">
+                  <PageErrorBoundary>
+                    {/* SUSPENSE SINIRI BURADA (2026-08-28). Eskiden App.tsx'te TUM
                     <Routes>'u sariyordu: lazy bir sayfaya hard reload yapildiginda
                     masthead ve menu de dahil HICBIR SEY cizilmiyor, ekranda yalnizca
                     ortada bir spinner duruyordu — sonra kabuk aniden beliriyordu.
                     Sinir Outlet'in etrafina alininca kabuk AYAKTA KALIR, yalnizca
                     icerik alani yuklenir. Iskelet, PageErrorBoundary ile ayni yerde
                     olmali: ikisi de "yalnizca sayfa" kapsaminda. */}
-                  <Suspense fallback={<PageSkeleton />}>
-                    <Outlet />
-                  </Suspense>
-                </PageErrorBoundary>
+                    <Suspense fallback={<PageSkeleton />}>
+                      <Outlet />
+                    </Suspense>
+                  </PageErrorBoundary>
+                </ViewTransition>
               </div>
             </main>
 

@@ -22,7 +22,9 @@ const m = vi.hoisted(() => ({
   jobStatus: vi.fn(),
   ozet: vi.fn()
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
   serverHubApi: {
@@ -193,7 +195,7 @@ describe('SH5 kaynak kapıları', () => {
     const sh = oku('ServerHubPage.tsx');
     // key zorunlu; sonradan eklenen proplar (onRetirementAc, 2026-11-06) bekciyi kirmasin.
     expect(sh).toMatch(/<FindingsTab key=\{bulguNo\} initial=\{findingsFilter\}[^>]*\/>/);
-    expect(sh).toMatch(/setBulguNo\(\(n\) => n \+ 1\);\s*sekmeAc\('findings'\);/);
+    expect(sh).toMatch(/setBulguNo\(\(n\) => n \+ 1\);\s*setTab\('findings'\);/);
     const rt = oku('RetirementTab.tsx');
     expect(rt).toMatch(esnek(/if \(!canliGerek \|\| !gorunur\) return;/));
     expect(rt).toMatch(esnek(/if \(!rec \|\| !tids \|\| !gorunur\) return;/));

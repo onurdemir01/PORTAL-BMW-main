@@ -32,6 +32,7 @@ export default function Button({
     return (
       <button
         disabled={disabled || loading}
+        data-yukleniyor={loading || undefined}
         className={`pf-btn-link disabled:opacity-50 ${SIZE_CLASSES[size]} ${className}`}
         {...rest}
       >
@@ -45,6 +46,7 @@ export default function Button({
   return (
     <button
       disabled={disabled || loading}
+      data-yukleniyor={loading || undefined}
       className={`${variantClass} ${SIZE_CLASSES[size]} ${className}`}
       {...rest}
     >

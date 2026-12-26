@@ -9,7 +9,17 @@
 //
 // Yalnızca TEK bir iş aynı anda "büyütülmüş" (expanded) olabilir — diğerleri otomatik
 // küçültülür; bu, ekranı floating panel'lerle doldurmadan "tarayıcı sekmesi" hissini verir.
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import { safeJson } from '@/api/http';
+import { isBittiBildir } from '@/utils/isBildirimi';
 
 export interface TrackedJobResult {
   status: string;
@@ -36,15 +46,21 @@ export interface TrackedJob {
   /** İşin eklendiği an — geçen süreyi göstermek için (kullanıcı "takıldı mı" diye
    *  AWX'e bakmak zorunda kalmasın). */
   startedAt: number;
+  /** Aynı işi başlatan düğmeyi tanır (IsDugmesi); verilmezse başlık. */
+  anahtar: string;
+  yol?: string;
 }
 
 interface AddJobInput {
   title: string;
+  anahtar?: string;
+  /** İşin durum ucu. Verilirse iş sayfa yenilenince de izlenir; aynı uç ikinci kez listeye girmez. */
+  yol?: string;
   fetchStatus: () => Promise<TrackedJobResult>;
   filterable?: boolean;
 }
 
-interface JobTrackerContextValue {
+export interface JobTrackerContextValue {
   jobs: TrackedJob[];
   addJob: (input: AddJobInput) => string;
   expand: (id: string) => void;
@@ -53,6 +69,44 @@ interface JobTrackerContextValue {
 }
 
 const JobTrackerContext = createContext<JobTrackerContextValue | null>(null);
+
+// ── YENILEYINCE KAYBOLMAZ ────────────────────────────────────────────────────────
+// sessionStorage: yalnız durum ucu (sunucu + iş numarası), başlık ve başlangıç. Parametre ve çıktı YAZILMAZ;
+// çıkışta silinir (AuthContext -> surenIsleriSil). Bozuk ya da tanınmayan kayıt okunmaz.
+const DEPO = 'portal-suren-isler';
+const YOL_RE = /^\/api\/[a-z0-9/-]*\/job-status\/[0-9/]+$/;
+
+interface SakliIs {
+  yol: string;
+  title: string;
+  startedAt: number;
+}
+
+function sakliOku(): SakliIs[] {
+  try {
+    const ham: unknown = JSON.parse(sessionStorage.getItem(DEPO) || '[]');
+    return (Array.isArray(ham) ? ham : []).filter(
+      (k): k is SakliIs =>
+        typeof k?.yol === 'string' &&
+        YOL_RE.test(k.yol) &&
+        typeof k.title === 'string' &&
+        Number.isFinite(k.startedAt)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function surenIsleriSil(): void {
+  try {
+    sessionStorage.removeItem(DEPO);
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
+const yoldanOku = (yol: string) => () =>
+  fetch(yol, { credentials: 'include' }).then((r) => safeJson(r) as Promise<TrackedJobResult>);
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 // stdout akıyor → hızlı tazele
@@ -82,7 +136,17 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
   const stoppedRef = useRef<Set<string>>(new Set());
   const isNoRef = useRef(0);
 
-  const addJob = useCallback((input: AddJobInput): string => {
+  const jobsRef = useRef<TrackedJob[]>(jobs);
+  useEffect(() => {
+    jobsRef.current = jobs;
+  }, [jobs]);
+
+  const addJob = useCallback((input: AddJobInput & { startedAt?: number }): string => {
+    // Süren işe bağlanıldıysa (sunucu aynı numarayı döndürdü) ikinci satır açılmaz.
+    const ayni = input.yol && jobsRef.current.find((j) => j.yol === input.yol && !j.done);
+    if (ayni) {
+      return ayni.id;
+    }
     isNoRef.current += 1;
     const id = `${Date.now()}-${isNoRef.current}`;
     // minimized: true BASTAN — yuzen paneli OTOMATIK ACMAYIZ. Isi tetikleyen sayfa
@@ -102,7 +166,9 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
         minimized: true,
         done: false,
         filterable: input.filterable,
-        startedAt: nowMs()
+        startedAt: input.startedAt ?? nowMs(),
+        anahtar: input.anahtar ?? input.title,
+        yol: input.yol
       }
     ]);
 
@@ -135,6 +201,7 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
             )
           );
           if (terminal) {
+            isBittiBildir(input.title, r.status);
             // Daha once gelen metin varsa korunur: son okuma dusmus olabilir, cikti "yok" degildir.
             if (!r.output && (r.status === 'failed' || r.status === 'error')) {
               setJobs((prev) =>
@@ -187,6 +254,34 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
     return id;
   }, []);
 
+  // Sayfa yenilendi: süren işler kaldığı yerden izlenir (bir kez; StrictMode ikinci çağrısı aynı uca düşer).
+  const [yuklendi, setYuklendi] = useState(false);
+  useEffect(() => {
+    if (yuklendi) {
+      return;
+    }
+    for (const k of sakliOku()) {
+      addJob({ ...k, fetchStatus: yoldanOku(k.yol) });
+    }
+    setYuklendi(true);
+  }, [yuklendi, addJob]);
+
+  const saklanacak = JSON.stringify(
+    jobs
+      .filter((j) => j.yol && !j.done)
+      .map(({ yol, title, startedAt }) => ({ yol, title, startedAt }))
+  );
+  useEffect(() => {
+    if (!yuklendi) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(DEPO, saklanacak);
+    } catch {
+      /* depolama kapalı: iş yalnız bu açılışta izlenir */
+    }
+  }, [saklanacak, yuklendi]);
+
   const expand = useCallback((id: string) => {
     setJobs((prev) => prev.map((j) => ({ ...j, minimized: j.id !== id })));
   }, []);
@@ -200,11 +295,11 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
     setJobs((prev) => prev.filter((j) => j.id !== id));
   }, []);
 
-  return (
-    <JobTrackerContext.Provider value={{ jobs, addJob, expand, minimize, remove }}>
-      {children}
-    </JobTrackerContext.Provider>
+  const deger = useMemo(
+    () => ({ jobs, addJob, expand, minimize, remove }),
+    [jobs, addJob, expand, minimize, remove]
   );
+  return <JobTrackerContext.Provider value={deger}>{children}</JobTrackerContext.Provider>;
 }
 
 export function useJobTracker(): JobTrackerContextValue {

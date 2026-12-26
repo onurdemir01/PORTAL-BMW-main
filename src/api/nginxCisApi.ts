@@ -159,6 +159,7 @@ export const nginxCisApi = {
     ok: boolean;
     message?: string;
     jobId: number | null;
+    mevcut?: boolean;
     status: string | null;
     awxServerId: number;
   }> =>

@@ -40,6 +40,10 @@ import StoppedPanel from './StoppedPanel';
 import OcoSchedulePanel from './OcoSchedulePanel';
 import KatlanirPanel, { usePanelAcik } from './KatlanirPanel';
 import { yoklamaBekle, yoklamaSayisi } from '@/utils/scalexYoklama';
+import { useAdimSinifi } from '@/components/common/sihirbaz/useAdimSinifi';
+
+/** Adımların akış sırası: geçişin yönü bundan bulunur. */
+const ADIM_SIRASI = ['scope', 'namespace', 'workloads', 'operation', 'done'];
 
 // ADIMLAR (2026-10-13): "İşlem" ile "Önizleme" TEK adım oldu (`operation`, bkz.
 // steps/IslemOnayStep). Kullanıcı seçimini yaparken ne olacağını ve hangi onayların
@@ -125,6 +129,7 @@ const ScaleXPage: React.FC = () => {
   const [scheduleReload, setScheduleReload] = useState(0);
 
   const [step, setStep] = useState<Step>('scope');
+  const adimSinifi = useAdimSinifi(step, ADIM_SIRASI);
   const [env, setEnv] = useState('');
   const [tenant, setTenant] = useState('');
   const [clusters, setClusters] = useState<string[]>([]);
@@ -779,7 +784,7 @@ const ScaleXPage: React.FC = () => {
         </div>
       )}
 
-      <div key={step} className="card p-5 animate-slide-up">
+      <div key={step} className={`card p-5 ${adimSinifi}`}>
         {step === 'scope' && (
           <ScopeStep
             busy={busy}

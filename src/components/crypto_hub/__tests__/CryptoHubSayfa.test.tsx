@@ -24,7 +24,7 @@ vi.mock('@/api/cryptoHubApi', () => ({
 }));
 vi.mock('../NodePanel', () => ({ NodePanel: () => <div>NODE PANELI</div> }));
 vi.mock('../CryptoHubSmartModal', () => ({ default: () => null }));
-const is = vi.hoisted(() => ({ addJob: vi.fn() }));
+const is = vi.hoisted(() => ({ jobs: [] as never[], addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => is }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { username: 'ali', role: 'User' } })

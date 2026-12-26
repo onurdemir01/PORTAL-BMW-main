@@ -1315,6 +1315,8 @@ export interface NcChange {
 
 export interface NcLaunch {
   ok: boolean;
+  /** Aynı iş zaten sürüyordu: yenisi açılmadı, onun numarası döndü. */
+  mevcut?: boolean;
   jobId: number | null;
   status: string | null;
   awxServerId: number;

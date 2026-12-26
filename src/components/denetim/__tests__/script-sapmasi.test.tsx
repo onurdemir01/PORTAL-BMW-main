@@ -3,7 +3,7 @@
 // Sunucu geneli bolum (appdomain.service) InitSunucuGeneli testinde.
 //   DS1 script bazli: ozet, referans cipi, surum rozetleri, sapan / yok sutunlari, acilan satir (surumler,
 //       bayt bicimleri, CRLF, okunamayan, "dosya yok" listesi)
-//   DS2 sunucu bazli: siralama, rozetler, startCustom sutunu, 500 satir siniri; arama ve "sadece farki olanlar"
+//   DS2 sunucu bazli: siralama, rozetler, startCustom sutunu, sayfalama; arama ve "sadece farki olanlar"
 //   DS3 CSV: script ve sunucu gorunumu, init ve deployment basliklari
 //   DS4 kok secimi, Yenile, genel / ozel envanter, bicim / CRLF ozeti, eksik sutun, bos tarama mesaji
 //   DS5 okunamadi: kok degisince veri gelmezse kok secimi ve Yenile ekranda kalir, geri donulur
@@ -230,8 +230,8 @@ describe('Denetim › script sapması', () => {
     expect(screen.getByText('referansla uyumlu').previousSibling!.textContent).toBe('38');
     expect(screen.getByText("en az bir script'te farklı").previousSibling!.textContent).toBe('12');
     expect(screen.getByText('toplam farklı sürüm').previousSibling!.textContent).toBe('12');
-    expect(screen.getByText('8 script')).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Referans' })).toBeTruthy();
+    expect(screen.getByText('1–8 / 8')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /^Referans/ })).toBeTruthy();
 
     // start.sh: ekip cipi, kirpilmis hash (tam deger title'da), referans adedi, bicim / CRLF / okunamayan
     const start = betikSatiri('start.sh');
@@ -309,22 +309,22 @@ describe('Denetim › script sapması', () => {
     await ac();
     // script gorunumunde suzgecler
     fireEvent.change(ara(), { target: { value: 'ST' } });
-    expect(screen.getByText('3 script')).toBeTruthy(); // start, stop, startCustom
+    expect(screen.getByText('1–3 / 3')).toBeTruthy(); // start, stop, startCustom
     fireEvent.change(ara(), { target: { value: 'yok-boyle' } });
     expect(screen.getByText('Kayıt bulunamadı.')).toBeTruthy();
     fireEvent.change(ara(), { target: { value: '' } });
     fireEvent.click(screen.getByLabelText('Sadece farkı olanlar'));
-    expect(screen.getByText('7 script')).toBeTruthy();
+    expect(screen.getByText('1–7 / 7')).toBeTruthy();
     expect(screen.queryByText('env.sh', { selector: 'span.font-mono' })).toBeNull();
     expect(screen.getByText('ozel_tek.sh', { selector: 'span.font-mono' })).toBeTruthy();
     expect(screen.getByText('satir.sh', { selector: 'span.font-mono' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Sadece farkı olanlar'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Sunucu bazlı' }));
-    expect(ara().getAttribute('placeholder')).toBe('sunucu ara');
-    expect(screen.getByText('5 sunucu')).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Referanstan sapan' })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'startCustom.sh' })).toBeTruthy();
+    expect(ara().getAttribute('placeholder')).toBe('Sunucu ara');
+    expect(screen.getByText('1–5 / 5')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /^Referanstan sapan/ })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /^startCustom.sh/ })).toBeTruthy();
     // sapma sayisi azalan, esitse ada gore
     expect(satirlar().map((r) => r.cells[0].textContent)).toEqual([
       'ORWASP02',
@@ -349,15 +349,15 @@ describe('Denetim › script sapması', () => {
     expect(within(p03).getByText('—')).toBeTruthy();
     expect(within(p05).queryByText('aynı')).toBeNull(); // CRLF'li sunucu "ayni" degil
     fireEvent.click(screen.getByLabelText('Sadece farkı olanlar'));
-    expect(screen.getByText('4 sunucu')).toBeTruthy();
+    expect(screen.getByText('1–4 / 4')).toBeTruthy();
     expect(screen.queryByText('ORWASP03')).toBeNull();
     fireEvent.change(ara(), { target: { value: 'p0' } });
-    expect(screen.getByText('4 sunucu')).toBeTruthy();
+    expect(screen.getByText('1–4 / 4')).toBeTruthy();
     fireEvent.change(ara(), { target: { value: 'wasp05' } });
     expect(satirlar().map((r) => r.cells[0].textContent)).toEqual(['ORWASP05']);
   });
 
-  it('DS2b sunucu bazlı 500 satır sınırı; startCustom yoksa sütun yok', async () => {
+  it('DS2b sunucu bazlı sayfalama; startCustom yoksa sütun yok', async () => {
     api.init.mockResolvedValue(
       yanit({
         scripts: [betik({ key: 'a', label: 'a.sh' })],
@@ -375,13 +375,14 @@ describe('Denetim › script sapması', () => {
     );
     await ac();
     fireEvent.click(screen.getByRole('button', { name: 'Sunucu bazlı' }));
-    expect(screen.getByText('504 sunucu')).toBeTruthy();
-    expect(satirlar()).toHaveLength(500);
-    expect(screen.getByText(/İlk 500 satır gösteriliyor/)).toBeTruthy();
-    expect(screen.queryByRole('columnheader', { name: 'startCustom.sh' })).toBeNull();
-    expect(screen.getByRole('columnheader', { name: 'Çoğunluktan sapan' })).toBeTruthy();
+    expect(screen.getByText('1–100 / 504')).toBeTruthy();
+    expect(satirlar()).toHaveLength(100); // kalanı sonraki sayfalarda, kesilmez
+    fireEvent.click(screen.getByRole('button', { name: 'Sonraki' }));
+    expect(screen.getByText('101–200 / 504')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /^startCustom.sh/ })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: /^Çoğunluktan sapan/ })).toBeTruthy();
     fireEvent.change(ara(), { target: { value: 'ORWASV' } });
-    expect(screen.queryByText(/İlk 500 satır/)).toBeNull();
+    expect(satirlar()).toHaveLength(9);
   });
 
   it('DS3 CSV: script ve sunucu görünümü', async () => {
@@ -487,10 +488,10 @@ describe('Denetim › script sapması', () => {
     fireEvent.click(screen.getByRole('button', { name: '…EVM / …PRV · 4' }));
     expect(screen.getByText('ekip sürümüyle uyumlu').previousSibling!.textContent).toBe('1');
     expect(screen.getByText("en az bir script'te farklı").previousSibling!.textContent).toBe('3');
-    expect(screen.getByText('1 script')).toBeTruthy();
+    expect(screen.getByText('1–1 / 1')).toBeTruthy();
     expect(screen.queryByText(/sunucuda yalnız biçim farkı/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Genel envanter · 50' }));
-    expect(screen.getByText('8 script')).toBeTruthy();
+    expect(screen.getByText('1–8 / 8')).toBeTruthy();
     // kok degisimi ve Yenile ayni ucu yeniden cagirir
     expect([...kok().options].map((o) => o.textContent)).toEqual(['/vhosting', '/vhosting8']);
     fireEvent.change(kok(), { target: { value: 'vhosting8' } });
@@ -514,7 +515,7 @@ describe('Denetim › script sapması', () => {
     await ac();
     expect(screen.getByText('Tablo boş: job henüz çalışmadı.')).toBeTruthy();
     expect(screen.getByText('çoğunlukla birebir aynı')).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Çoğunluk' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /^Çoğunluk/ })).toBeTruthy();
   });
 
   it('DS5 okunamadı: kök seçimi ve Yenile ekranda kalır, önceki köke dönülür', async () => {
@@ -653,13 +654,13 @@ describe('Denetim › script sapması', () => {
     expect(screen.getByText(/Deployment script'leri/)).toBeTruthy();
     expect(screen.getByText('check_deployment_scripts', { selector: 'code' })).toBeTruthy();
     expect(screen.getByText(/· son tarama 26\.11\.2026/)).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Çoğunluk' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /^Çoğunluk/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
     expect(api.csv.mock.calls[0][0]).toBe('deployment_script_sapma_vhosting');
     expect(api.csv.mock.calls[0][1]).toHaveLength(7);
     fireEvent.click(screen.getByRole('button', { name: 'Sunucu bazlı' }));
-    expect(screen.queryByRole('columnheader', { name: 'startCustom.sh' })).toBeNull();
-    expect(screen.getByRole('columnheader', { name: 'Çoğunluktan sapan' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /^startCustom.sh/ })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: /^Çoğunluktan sapan/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
     expect(api.csv.mock.calls[1][1]).toEqual([
       'host',

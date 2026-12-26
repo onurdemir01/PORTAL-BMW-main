@@ -45,7 +45,6 @@
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "ldapts": "^9.3.8",
-    "motion": "^15.0.3",
     "mssql": "^12.8.9",
     "nunjucks": "^3.2.4",
     "react": "^19.3.1",

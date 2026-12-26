@@ -139,8 +139,8 @@ describe('Admin > Smart Talepleri zaman asimi sayaci', () => {
     vi.setSystemTime(new Date(Date.now() + 5 * 60_000)); // 5 dk OCO panelinde
     fireEvent.click(screen.getByRole('button', { name: 'Smart Talepleri' }));
     await screen.findByText('JBoss restart');
-    // Liste yeniden cekilmedi: satirlar ve serverNow 5 dk once alinan yanittan.
+    // Liste yeniden cekilmedi: satirlar ve serverNow 5 dk once alinan yanittan (sayac saniyede bir yazar).
+    await waitFor(() => expect(metin()).toBe('Kalan 04:41'), { timeout: 3000 });
     expect(api.smartTicketsAll.mock.calls).toHaveLength(cagri);
-    expect(metin()).toBe('Kalan 04:41');
   });
 });

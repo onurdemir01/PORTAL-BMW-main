@@ -10,19 +10,16 @@
 //   Veri Katalogu               -> Portal DB + TBMWANS tablolari: amac, yazan, okuyan, canli boyut
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
-import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import {
   ShieldCheckIcon,
   ArrowPathIcon,
-  MagnifyingGlassIcon,
   ServerStackIcon,
   Squares2X2Icon,
   ArrowDownTrayIcon,
   DocumentDuplicateIcon,
-  ChevronRightIcon,
   ChartBarSquareIcon,
   RectangleGroupIcon,
   LinkIcon,
@@ -47,7 +44,6 @@ import VeriKatalogu from '@/components/denetim/VeriKatalogu';
 import OcpRouteProd from '@/components/denetim/OcpRouteProd';
 import InitSunucuGeneli from '@/components/denetim/InitSunucuGeneli';
 import InitSurumKartlari from '@/components/denetim/InitSurumKartlari';
-import { TableEmptyRow } from '@/components/common/EmptyState';
 import CodeChip from '@/components/common/CodeChip';
 import LoadError from '@/components/common/LoadError';
 import { fmtNumber } from '@/utils/datetime';
@@ -56,6 +52,9 @@ import YardimDugmesi from '@/components/common/YardimDugmesi';
 import { ogeyeKaydir } from '@/components/admin/tabs/sistem/kaydir';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { denetimVeriIsleri } from '@/config/veriIsiEslemesi';
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
+import { useAdresSekmesi } from '@/hooks/useAdresSekmesi';
+import { EarTablo, type EarKolon } from '@/components/server_hub/EarTablo';
 
 // NGINX BOLUMLERI NGINX HUB'A TASINDI (kullanici, 2026-09-22): sekmeler ve yardim metinleri
 // Nginx Hub'da; bilesenler yerinde. Bu dizi oradan import edilir.
@@ -149,25 +148,12 @@ const DENETIM_TABS: DenetimTab[] = [
 ];
 
 export default function DenetimPage() {
-  // ?tab=<id>: dis baglantidan dogru sekmeye gelsin. Tanınmayan deger sessizce ilk sekmeye duser.
-  const [searchParams] = useSearchParams();
-  const initialTab = ((): DenetimTab => {
-    const v = searchParams.get('tab') as DenetimTab | null;
-    return v && DENETIM_TABS.includes(v) ? v : 'ocp';
-  })();
-  const [tab, setTab] = useState<DenetimTab>(initialTab);
   const [showHelp, setShowHelp] = useState(false);
   // SEKME BAZLI erisim (2026-09-17): Admin > "Denetim Erisimi" ile acilan sekmeler; Admin
   // hepsini gorur. Gorunmeyen sekme URL'den istense de acilmaz (sunucu ucu zaten 403).
   const { canSee } = useAuth();
   const visibleTabs = DENETIM_TABS.filter((id) => canSee(`tab:denetim:${id}`));
-  // TUREVDIR, DURUM DEGIL. Onceden bir `useEffect` icinde `setTab(visibleTabs[0])`
-  // cagriliyordu; bu hem fazladan bir render turu uretiyor (o arada ekran BOS
-  // kaliyor: `tabAllowed` false oldugu icin hicbir sekme cizilmiyordu) hem de
-  // `react-hooks/set-state-in-effect` uyarisi veriyordu. Gorunur sekmeler yalnizca
-  // `canSee`den turuyor — yani zaten bir TUREV; durum olarak tutmaya gerek yok.
-  const tabAllowed = visibleTabs.includes(tab);
-  const activeTab: DenetimTab = tabAllowed ? tab : (visibleTabs[0] ?? tab);
+  const [activeTab, setTab] = useAdresSekmesi<DenetimTab>(visibleTabs, 'ocp');
 
   if (visibleTabs.length === 0) {
     return (
@@ -223,10 +209,10 @@ export default function DenetimPage() {
         </div>
 
         {/* SEKMELER — yedi sekme dolgulu bir hap seridinde sikisiyordu. Alt-cizgi
-            secimi daha az gurultu uretir ve dar ekranda yatay kaydirilir; kaydirma
-            KENDI icinde olur, sayfa govdesi yana kaymaz. */}
+            secimi daha az gurultu uretir; sigmayan sekme alt satira iner (saga kaydirilinca
+            son sekmeler kesik gorunuyordu). */}
         <nav
-          className="flex gap-0.5 px-3 overflow-x-auto border-t"
+          className="flex flex-wrap gap-0.5 px-3 border-t"
           style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
           aria-label="Denetim bölümleri"
         >
@@ -253,12 +239,10 @@ export default function DenetimPage() {
                   key={t.id}
                   onClick={() => setTab(t.id)}
                   aria-current={active ? 'page' : undefined}
-                  className="flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors border-b-2"
-                  style={{
-                    color: active ? 'var(--accent)' : 'var(--text-muted)',
-                    borderColor: active ? 'var(--accent)' : 'transparent'
-                  }}
+                  className="relative flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium whitespace-nowrap"
+                  style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
                 >
+                  {active && <SekmeIsareti grup="denetim" tur="cizgi" />}
                   <t.icon className="w-4 h-4 flex-shrink-0" /> {t.label}
                 </button>
               );
@@ -293,7 +277,7 @@ function OcpCoverage() {
   const [data, setData] = useState<OcpCoverageResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [q, setQ] = useState('');
+  const [listede, setListede] = useState<OcpCoverageRow[]>([]);
   const [onlyMissing, setOnlyMissing] = useState(true);
   // Kismi kapsam: uygulama o ortamin cluster'larinin BIR KISMINDA var. Bu bir HUKUM
   // degil GOZLEMDIR - bazi uygulamalarin bazi cluster'larda (or. DR) olmamasi mesru
@@ -338,7 +322,7 @@ function OcpCoverage() {
     await load(platform);
   }, [platform, load]);
 
-  const envs = data?.envs || ['dev', 'test', 'qa', 'prod'];
+  const envs = useMemo(() => data?.envs || ['dev', 'test', 'qa', 'prod'], [data]);
   /** Bir uygulamanin bir ortamdaki cluster kapsami: kacinda var / o ortamda kac cluster. */
   const coverageOf = useCallback(
     (row: OcpCoverageRow, env: string) => {
@@ -404,16 +388,12 @@ function OcpCoverage() {
     if (!data) {
       return [];
     }
-    const needle = q.trim().toLowerCase();
     const aktif = Object.entries(envFiltre).filter(([, v]) => v);
     return data.rows.filter((r) => {
       if (onlyMissing && r.missingCount === 0) {
         return false;
       }
       if (onlyPartial && !isPartial(r)) {
-        return false;
-      }
-      if (needle && !r.application.toLowerCase().includes(needle)) {
         return false;
       }
       for (const [e, f] of aktif) {
@@ -423,7 +403,7 @@ function OcpCoverage() {
       }
       return true;
     });
-  }, [data, q, onlyMissing, onlyPartial, isPartial, envFiltre, envFiltreUyar]);
+  }, [data, onlyMissing, onlyPartial, isPartial, envFiltre, envFiltreUyar]);
 
   /** Ortamda en az bir namespace'i olan uygulama sayisi (filtreden bagimsiz, TUM satirlar). */
   const ortamdaSayi = useMemo(() => {
@@ -438,6 +418,35 @@ function OcpCoverage() {
   const partialCount = useMemo(
     () => (data ? data.rows.filter(isPartial).length : 0),
     [data, isPartial]
+  );
+
+  const kolonlar = useMemo<EarKolon<OcpCoverageRow>[]>(
+    () => [
+      {
+        anahtar: 'uygulama',
+        baslik: 'Uygulama',
+        aciklama: 'Uygulama adı (namespace tabanından).',
+        sirala: true,
+        suzgec: 'metin',
+        deger: (r) => r.application,
+        hucre: (r) => <span className="font-mono">{r.application}</span>
+      },
+      ...envs.map(
+        (e): EarKolon<OcpCoverageRow> => ({
+          anahtar: e,
+          baslik: e.toUpperCase(),
+          aciklama: `${e} ortamında kaç cluster'da var (k/n).`,
+          sirala: true,
+          suzgec: 'secim',
+          deger: (r) => {
+            const { k, n } = coverageOf(r, e);
+            return k ? `${k}/${n}` : 'YOK';
+          },
+          hucre: (r) => <OrtamHucresi env={e} hit={r.envs[e]} kapsam={coverageOf(r, e)} />
+        })
+      )
+    ],
+    [envs, coverageOf]
   );
 
   if (loading && !data) {
@@ -479,16 +488,6 @@ function OcpCoverage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {platformSecici}
-        <div className="relative">
-          <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="uygulama ara"
-            aria-label="Uygulama ara"
-            className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-56"
-          />
-        </div>
         <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
           <input
             type="checkbox"
@@ -505,9 +504,6 @@ function OcpCoverage() {
           />
           <span>Sadece kısmi kapsam</span>
         </label>
-        <span className="text-xs text-[var(--text-muted)] tabular-nums">
-          {rows.length} uygulama
-        </span>
         {filtreVar && (
           <button
             onClick={() => setEnvFiltre({})}
@@ -522,7 +518,7 @@ function OcpCoverage() {
               csvDownload(
                 `ocp_kapsam_${data?.platform ?? platform}`,
                 ['application', ...envs, 'eksik'],
-                rows.map((r) => [
+                listede.map((r) => [
                   r.application,
                   ...envs.map((e) => {
                     const { k, n } = coverageOf(r, e);
@@ -766,122 +762,112 @@ function OcpCoverage() {
         </div>
       )}
 
-      <div
-        ref={tabloRef}
-        className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] scroll-mt-4"
-      >
-        <table className="w-full text-sm pf-table-sticky">
-          <thead>
-            <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-left">
-              <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">Uygulama</th>
-              {envs.map((e) => (
-                <th
-                  key={e}
-                  className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)] uppercase"
+      <div ref={tabloRef} className="space-y-2 scroll-mt-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-[11px] text-[var(--text-muted)]">Ortama göre süz:</span>
+          {envs.map((e) => {
+            const kumeler = (data?.envClusters?.[e] ?? []).filter((c) => !c.veriYok);
+            return (
+              <label
+                key={e}
+                className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]"
+              >
+                <span className="uppercase font-semibold">{e}</span>
+                <select
+                  value={envFiltre[e] ?? ''}
+                  onChange={(ev) => envFiltreKur(e, ev.target.value)}
+                  aria-label={`${e} sütununa göre süz`}
+                  className="w-full max-w-[11rem] px-1.5 py-1 text-[11px] font-normal border border-[var(--border)] rounded-md bg-[var(--bg-surface)] text-[var(--text-primary)]"
                 >
-                  {e}
-                </th>
-              ))}
-            </tr>
-            <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-left">
-              <th className="px-3 pb-2 text-[10px] font-normal text-[var(--text-muted)]">süzgeç</th>
-              {envs.map((e) => {
-                const kumeler = (data?.envClusters?.[e] ?? []).filter((c) => !c.veriYok);
-                return (
-                  <th key={e} className="px-3 pb-2">
-                    <select
-                      value={envFiltre[e] ?? ''}
-                      onChange={(ev) => envFiltreKur(e, ev.target.value)}
-                      aria-label={`${e} sütununa göre süz`}
-                      className="w-full max-w-[11rem] px-1.5 py-1 text-[11px] font-normal border border-[var(--border)] rounded-md bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    >
-                      <option value="">Hepsi</option>
-                      <option value="tam">Tam (n/n)</option>
-                      <option value="kismi">Kısmi (tam değil)</option>
-                      <option value="var">Bu ortamda var</option>
-                      <option value="yok">Bu ortamda YOK</option>
-                      {kumeler.map((c) =>
-                        c.beklenmeyen ? (
-                          <option key={c.cluster} value={`var:${c.cluster}`}>
-                            {c.cluster}’de var (beklenmeyen)
-                          </option>
-                        ) : (
-                          <option key={c.cluster} value={`yok:${c.cluster}`}>
-                            {c.cluster}’de yok
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
-            {rows.length === 0 && <TableEmptyRow colSpan={envs.length + 1} />}
-            {rows.slice(0, 500).map((r) => (
-              <tr key={r.application} className="hover:bg-[var(--bg-elevated)]/60">
-                <td className="px-3 py-2 font-mono text-xs text-[var(--text-primary)]">
-                  {r.application}
-                </td>
-                {envs.map((e) => {
-                  const hit = r.envs[e];
-                  // Onceden hucre yalnizca VAR/YOK gosteriyordu: 5 cluster'in 1'inde
-                  // olan uygulama, 5'inde olanla AYNI gorunuyordu (2026-09-10 bulgusu).
-                  // Artik kac cluster'da oldugu yazili; kismi kapsam sari.
-                  const { k, n, on, all, beklenmeyen, veriYok } = coverageOf(r, e);
-                  const partial = k > 0 && n > 0 && k < n;
-                  const cls = (() => {
-                    if (!k) {
-                      return 'bg-red-50 text-red-600 border-red-200';
-                    }
-                    if (partial) {
-                      return 'bg-amber-50 text-amber-700 border-amber-200';
-                    }
-                    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                  })();
-                  const eksik = all.filter((c) => !on.has(c));
-                  return (
-                    <td key={e} className="px-3 py-2">
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-lg border tabular-nums ${cls}`}
-                        title={
-                          (k
-                            ? `VAR: ${[...on].sort((a, b) => a.localeCompare(b)).join(', ')}` +
-                              (eksik.length
-                                ? `\nYOK: ${[...eksik].sort((a, b) => a.localeCompare(b)).join(', ')}`
-                                : '') +
-                              `\n\n${hit?.map((h) => `${h.cluster} / ${h.namespace}`).join('\n')}`
-                            : `Bu ortamda hiç yok (${n} cluster tarandı)`) +
-                          (veriYok.length
-                            ? `\n\nVeri yok (ölçülemedi, n'ye katılmadı): ${veriYok.join(', ')}`
-                            : '')
-                        }
-                      >
-                        {k ? `${k}/${n}` : 'YOK'}
-                      </span>
-                      {beklenmeyen.length > 0 && (
-                        <span
-                          className="ml-1 text-[10px] px-1 rounded border bg-amber-50 text-amber-800 border-amber-300"
-                          title={`${e} ortamının resmi cluster listesinde olmayan cluster'da da var: ${beklenmeyen.join(', ')}`}
-                        >
-                          +{beklenmeyen.length} beklenmeyen
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <option value="">Hepsi</option>
+                  <option value="tam">Tam (n/n)</option>
+                  <option value="kismi">Kısmi (tam değil)</option>
+                  <option value="var">Bu ortamda var</option>
+                  <option value="yok">Bu ortamda YOK</option>
+                  {kumeler.map((c) =>
+                    c.beklenmeyen ? (
+                      <option key={c.cluster} value={`var:${c.cluster}`}>
+                        {c.cluster}’de var (beklenmeyen)
+                      </option>
+                    ) : (
+                      <option key={c.cluster} value={`yok:${c.cluster}`}>
+                        {c.cluster}’de yok
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <EarTablo
+          key={envs.join()}
+          kimlik="denetim-ocp-kapsam"
+          kolonlar={kolonlar}
+          satirlar={rows}
+          satirAnahtari={(r) => r.application}
+          onSuzuldu={setListede}
+          araEtiketi="Uygulama ara"
+        />
       </div>
-      {rows.length > 500 && (
-        <p className="text-xs text-[var(--text-muted)]">
-          İlk 500 satır gösteriliyor — daraltmak için arama kutusunu kullanın ya da CSV indirin.
-        </p>
-      )}
     </div>
+  );
+}
+
+/** Bir uygulamanın bir ortamdaki kapsamı: kaç cluster'da var; adları ipucunda. */
+function OrtamHucresi({
+  env,
+  hit,
+  kapsam: { k, n, on, all, beklenmeyen, veriYok }
+}: Readonly<{
+  env: string;
+  hit: OcpCoverageRow['envs'][string] | undefined;
+  kapsam: {
+    k: number;
+    n: number;
+    on: Set<string>;
+    all: string[];
+    beklenmeyen: string[];
+    veriYok: string[];
+  };
+}>) {
+  const partial = k > 0 && n > 0 && k < n;
+  const cls = (() => {
+    if (!k) {
+      return 'bg-red-50 text-red-600 border-red-200';
+    }
+    if (partial) {
+      return 'bg-amber-50 text-amber-700 border-amber-200';
+    }
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  })();
+  const eksik = all.filter((c) => !on.has(c));
+  return (
+    <>
+      <span
+        className={`text-[11px] px-2 py-0.5 rounded-lg border tabular-nums ${cls}`}
+        title={
+          (k
+            ? `VAR: ${[...on].sort((a, b) => a.localeCompare(b)).join(', ')}` +
+              (eksik.length
+                ? `\nYOK: ${[...eksik].sort((a, b) => a.localeCompare(b)).join(', ')}`
+                : '') +
+              `\n\n${hit?.map((h) => `${h.cluster} / ${h.namespace}`).join('\n')}`
+            : `Bu ortamda hiç yok (${n} cluster tarandı)`) +
+          (veriYok.length ? `\n\nVeri yok (ölçülemedi, n'ye katılmadı): ${veriYok.join(', ')}` : '')
+        }
+      >
+        {k ? `${k}/${n}` : 'YOK'}
+      </span>
+      {beklenmeyen.length > 0 && (
+        <span
+          className="ml-1 text-[10px] px-1 rounded border bg-amber-50 text-amber-800 border-amber-300"
+          title={`${env} ortamının resmi cluster listesinde olmayan cluster'da da var: ${beklenmeyen.join(', ')}`}
+        >
+          +{beklenmeyen.length} beklenmeyen
+        </span>
+      )}
+    </>
   );
 }
 
@@ -906,11 +892,272 @@ const SCRIPTS_AUDIT_META = {
       "Deployment script'leri (/vhosting[8]/HYSUXSCRIPTS/*.sh: was_startstop.sh, was_fulldeploy_*.sh …) — sha512 çoğunluktan sapanlar."
   }
 } as const;
-/** Arama kutusunun yer tutucusu ve erisilebilir adi, gorunume gore. */
-const ARAMA_METNI = {
-  script: { yerTutucu: 'script ara', ad: 'Script ara' },
-  host: { yerTutucu: 'sunucu ara', ad: 'Sunucu ara' }
-} as const;
+function scriptKolonlariKur(ekipVar: boolean): EarKolon<InitScriptStat>[] {
+  return [
+    {
+      anahtar: 'script',
+      baslik: 'Script',
+      aciklama: 'Dosya adı; satır açılınca sürümler ve sunucular.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (sc) => sc.label,
+      hucre: (sc) => (
+        <>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-xs text-[var(--text-primary)]">{sc.label}</span>
+            {sc.perServer && (
+              <span className="text-[10px] px-1.5 py-0.5 rounded border bg-violet-50 text-violet-700 border-violet-200">
+                sunucuya özel
+              </span>
+            )}
+          </div>
+        </>
+      )
+    },
+    {
+      anahtar: 'surum',
+      baslik: 'Farklı sürüm',
+      aciklama: 'Sunucularda kaç ayrı sürümü var.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (sc) => sc.variantCount,
+      hucre: (sc) => (
+        <>
+          <VariantBadge sc={sc} />
+        </>
+      )
+    },
+    {
+      anahtar: 'referans',
+      baslik: ekipVar ? 'Referans' : 'Çoğunluk',
+      aciklama: 'Karşılaştırmada esas alınan sürüm ve kaç sunucuda olduğu.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (sc) => refHashOf(sc) || null,
+      hucre: (sc) => (
+        <>
+          {refHashOf(sc) ? (
+            // Kirpilmis hash okunabiliyordu ama KOPYALANAMIYORDU; oysa
+            // bu degerin tek isi baska bir yerdeki hash ile karsilastirilmak.
+            // CodeChip tam degeri `title`da tutar ve tiklayinca panoya yazar.
+            <span className="inline-flex items-center gap-1 min-w-0">
+              {ekipVar && sc.referenceSource && !sc.perServer && (
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded border flex-shrink-0 ${
+                    sc.referenceSource === 'ekip'
+                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}
+                  title={
+                    sc.referenceSource === 'ekip'
+                      ? "Ekip sürümü: depodaki dosyanın (bmw_wds_scripts/initialize/files) normalleştirilmiş hash'i"
+                      : 'Ekip sürümü bilinmiyor; en yaygın sürüm referans alındı'
+                  }
+                >
+                  {sc.referenceSource === 'ekip' ? 'ekip sürümü (depo)' : 'çoğunluk'}
+                </span>
+              )}
+              <CodeChip
+                value={refHashOf(sc)}
+                label={`${refHashOf(sc).slice(0, 10)}…`}
+                wrap="truncate"
+                copyable
+              />
+              <span className="tabular-nums flex-shrink-0">
+                ·{' '}
+                {sc.referenceHash || sc.referenceNorm
+                  ? (sc.referenceCount ?? sc.majorityCount)
+                  : sc.majorityCount}
+              </span>
+            </span>
+          ) : (
+            <span className="text-[var(--text-muted)]">—</span>
+          )}
+        </>
+      )
+    },
+    {
+      anahtar: 'sapan',
+      baslik: 'Sapan',
+      aciklama: 'Referanstan farklı sunucu sayısı.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (sc) => (sc.perServer ? null : sc.deviatingCount),
+      hucre: (sc) => (
+        <>
+          {sc.perServer ? (
+            <span className="text-[var(--text-muted)]">—</span>
+          ) : sc.deviatingCount > 0 ? (
+            <span className="text-amber-700 font-semibold">{sc.deviatingCount}</span>
+          ) : (
+            <span className="text-[var(--text-muted)]">0</span>
+          )}
+          {!sc.perServer && (sc.formatOnlyCount || 0) > 0 && (
+            <span
+              className="ml-1.5 text-[var(--text-muted)]"
+              title="Yalnız boşluk/satır sonu farkı: içerik aynı, sapma sayılmaz"
+            >
+              +{sc.formatOnlyCount} biçim
+            </span>
+          )}
+          {(sc.crlfCount || 0) > 0 && (
+            <span className="ml-1.5 text-amber-700" title="Betikte CR var: çalışmayabilir">
+              {sc.crlfCount} CRLF
+            </span>
+          )}
+        </>
+      )
+    },
+    {
+      anahtar: 'yok',
+      baslik: 'Yok',
+      aciklama: 'Dosyanın bulunmadığı sunucu sayısı.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (sc) => sc.missing,
+      hucre: (sc) => (
+        <>
+          {sc.missing > 0 ? (
+            <span className="text-[var(--text-secondary)]">{sc.missing}</span>
+          ) : (
+            <span className="text-[var(--text-muted)]">0</span>
+          )}
+          {(sc.unreadable || 0) > 0 && (
+            <span
+              className="ml-1.5 text-amber-700"
+              title="Dosya var ama tarama kullanıcısı okuyamıyor (ya da hash alınamadı)"
+            >
+              +{sc.unreadable} okunamıyor
+            </span>
+          )}
+        </>
+      )
+    }
+  ];
+}
+
+type SunucuSatiri = InitScriptsResult['hostRows'][number];
+
+function sunucuKolonlariKur(referansVar: boolean, ozelVar: boolean): EarKolon<SunucuSatiri>[] {
+  return [
+    {
+      anahtar: 'sunucu',
+      baslik: 'Sunucu',
+      aciklama: 'Taranan sunucu.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (h) => h.host,
+      hucre: (h) => <span className="font-mono">{h.host}</span>
+    },
+    {
+      anahtar: 'sapan',
+      baslik: referansVar ? 'Referanstan sapan' : 'Çoğunluktan sapan',
+      aciklama: 'Referanstan farklı dosyalar.',
+      sirala: true,
+      suzgec: 'secim',
+      sar: true,
+      deger: (h) => h.deviations,
+      hucre: (h) => (
+        <>
+          <div className="flex flex-wrap gap-1">
+            {h.deviationCount === 0 && !h.crlfCount && (
+              <span className="text-[11px] px-2 py-0.5 rounded-lg border bg-emerald-50 text-emerald-700 border-emerald-200">
+                aynı
+              </span>
+            )}
+            {h.deviations.map((d) => (
+              <span
+                key={d}
+                className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200"
+              >
+                {d}
+              </span>
+            ))}
+            {(h.crlf || []).map((d) => (
+              <span
+                key={`crlf-${d}`}
+                title="Betikte CR (Windows satır sonu) var: çalışmayabilir"
+                className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-red-50 text-red-700 border-red-200"
+              >
+                {d} · CRLF
+              </span>
+            ))}
+            {(h.formatOnly || []).map((d) => (
+              <span
+                key={`fmt-${d}`}
+                title="Yalnız boşluk/satır sonu farkı: içerik referansla aynı, sapma sayılmaz"
+                className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border)]"
+              >
+                {d} · biçim
+              </span>
+            ))}
+          </div>
+        </>
+      )
+    },
+    {
+      anahtar: 'eksik',
+      baslik: 'Eksik',
+      aciklama: 'Sunucuda bulunmayan ya da okunamayan dosyalar.',
+      sirala: true,
+      suzgec: 'secim',
+      sar: true,
+      deger: (h) => [...h.missing, ...(h.unreadable || [])],
+      hucre: (h) => (
+        <>
+          {h.missingCount === 0 && !h.unreadableCount ? (
+            <span className="text-xs text-[var(--text-muted)]">—</span>
+          ) : (
+            <div className="flex flex-wrap gap-1">
+              {h.missing.map((d) => (
+                <span
+                  key={d}
+                  className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]"
+                >
+                  {d}
+                </span>
+              ))}
+              {(h.unreadable || []).map((d) => (
+                <span
+                  key={`ur-${d}`}
+                  title="Dosya var ama tarama kullanıcısı okuyamıyor"
+                  className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200"
+                >
+                  {d} · okunamıyor
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      )
+    },
+    ...(ozelVar
+      ? [
+          {
+            anahtar: 'startCustom',
+            baslik: 'startCustom.sh',
+            aciklama: 'Sunucuya özel başlatma dosyası.',
+            sirala: true,
+            deger: (h: SunucuSatiri) => (h.hasCustom ? h.customHash : null),
+            hucre: (h: SunucuSatiri) => (
+              <>
+                {h.hasCustom ? (
+                  <span
+                    className="text-[11px] font-mono text-violet-700"
+                    title={h.customHash || ''}
+                  >
+                    {(h.customHash || '').slice(0, 10)}…
+                  </span>
+                ) : (
+                  <span className="text-xs text-[var(--text-muted)]">yok</span>
+                )}
+              </>
+            )
+          }
+        ]
+      : [])
+  ];
+}
 
 function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META }>) {
   const meta = SCRIPTS_AUDIT_META[kind];
@@ -919,9 +1166,9 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [view, setView] = useState<'script' | 'host'>('script');
-  const [q, setQ] = useState('');
+  const [listedeScript, setListedeScript] = useState<InitScriptStat[]>([]);
+  const [listedeSunucu, setListedeSunucu] = useState<SunucuSatiri[]>([]);
   const [onlyDiff, setOnlyDiff] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   // "dosya yok" satirindaki SUNUCU LISTESI varsayilan GIZLI (kullanici talebi):
   // bu liste yuzlerce host icerebiliyor ve asil bilgi olan surum dagilimini
   // ekrandan itiyordu. Sayi hep gorunur; adlar istenince aciliyor.
@@ -967,7 +1214,6 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
     if (!shown) {
       return [];
     }
-    const needle = q.trim().toLowerCase();
     return shown.scripts.filter((sc) => {
       if (
         onlyDiff &&
@@ -980,18 +1226,14 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
       ) {
         return false;
       }
-      if (needle && !sc.label.toLowerCase().includes(needle)) {
-        return false;
-      }
       return true;
     });
-  }, [shown, q, onlyDiff]);
+  }, [shown, onlyDiff]);
 
   const hostRows = useMemo(() => {
     if (!shown) {
       return [];
     }
-    const needle = q.trim().toLowerCase();
     return shown.hostRows
       .filter((h) => {
         if (
@@ -1003,15 +1245,21 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
         ) {
           return false;
         }
-        if (needle && !h.host.toLowerCase().includes(needle)) {
-          return false;
-        }
         return true;
       })
       .sort((a, b) => b.deviationCount - a.deviationCount || a.host.localeCompare(b.host));
-  }, [shown, q, onlyDiff]);
+  }, [shown, onlyDiff]);
 
-  const satirSayisi = (view === 'script' ? scripts : hostRows).length;
+  const satirSayisi = (view === 'script' ? listedeScript : listedeSunucu).length;
+  const scriptKolonlari = useMemo(() => scriptKolonlariKur(ekipVar), [ekipVar]);
+  const sunucuKolonlari = useMemo(
+    () =>
+      sunucuKolonlariKur(
+        !!data?.referenceSource && data.referenceSource !== 'cogunluk',
+        hasCustomCol
+      ),
+    [data, hasCustomCol]
+  );
 
   // OKUNAMADI (2026-11-27): hata eskiden TUM ekrani tek bir kutuyla degistiriyordu; kok secimi ve
   // Yenile de kayboluyor, okunamayan bir koke gecen kullanici sayfayi yenilemeden geri donemiyordu.
@@ -1100,16 +1348,6 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           ))}
         </div>
 
-        <div className="relative">
-          <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={ARAMA_METNI[view].yerTutucu}
-            aria-label={ARAMA_METNI[view].ad}
-            className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-56"
-          />
-        </div>
         <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
           <input
             type="checkbox"
@@ -1118,10 +1356,6 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           />
           <span>Sadece farkı olanlar</span>
         </label>
-        <span className="text-xs text-[var(--text-muted)] tabular-nums">
-          {!err && `${satirSayisi} ${view === 'script' ? 'script' : 'sunucu'}`}
-        </span>
-
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() =>
@@ -1146,7 +1380,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                           ]
                         : [])
                     ],
-                    scripts.map((sc) => [
+                    listedeScript.map((sc) => [
                       sc.label,
                       sc.perServer ? 'EVET' : 'HAYIR',
                       sc.variantCount,
@@ -1176,7 +1410,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
                       'startCustom_var',
                       ...(kind === 'init' ? ['bicim_farki', 'crlf', 'okunamayan'] : [])
                     ],
-                    hostRows.map((h) => [
+                    listedeSunucu.map((h) => [
                       h.host,
                       h.deviationCount,
                       h.deviations.join(' '),
@@ -1288,269 +1522,35 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           )}
 
           {view === 'script' ? (
-            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
-              <table className="w-full text-sm pf-table-sticky">
-                <thead>
-                  <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-left">
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Script
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Farklı sürüm
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      {ekipVar ? 'Referans' : 'Çoğunluk'}
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Sapan
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Yok
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {scripts.length === 0 && <TableEmptyRow colSpan={5} />}
-                  {scripts.map((sc) => (
-                    <React.Fragment key={sc.key}>
-                      <tr
-                        className="hover:bg-[var(--bg-elevated)]/60 cursor-pointer"
-                        onClick={() => setOpen(open === sc.key ? null : sc.key)}
-                      >
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-1.5">
-                            <ChevronRightIcon
-                              className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${open === sc.key ? 'rotate-90' : ''}`}
-                            />
-                            <span className="font-mono text-xs text-[var(--text-primary)]">
-                              {sc.label}
-                            </span>
-                            {sc.perServer && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded border bg-violet-50 text-violet-700 border-violet-200">
-                                sunucuya özel
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">
-                          <VariantBadge sc={sc} />
-                        </td>
-                        <td className="px-3 py-2 text-xs text-[var(--text-secondary)] tabular-nums">
-                          {refHashOf(sc) ? (
-                            // Kirpilmis hash okunabiliyordu ama KOPYALANAMIYORDU; oysa
-                            // bu degerin tek isi baska bir yerdeki hash ile karsilastirilmak.
-                            // CodeChip tam degeri `title`da tutar ve tiklayinca panoya yazar.
-                            <span className="inline-flex items-center gap-1 min-w-0">
-                              {ekipVar && sc.referenceSource && !sc.perServer && (
-                                <span
-                                  className={`text-[10px] px-1.5 py-0.5 rounded border flex-shrink-0 ${
-                                    sc.referenceSource === 'ekip'
-                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]'
-                                  }`}
-                                  title={
-                                    sc.referenceSource === 'ekip'
-                                      ? "Ekip sürümü: depodaki dosyanın (bmw_wds_scripts/initialize/files) normalleştirilmiş hash'i"
-                                      : 'Ekip sürümü bilinmiyor; en yaygın sürüm referans alındı'
-                                  }
-                                >
-                                  {sc.referenceSource === 'ekip'
-                                    ? 'ekip sürümü (depo)'
-                                    : 'çoğunluk'}
-                                </span>
-                              )}
-                              <CodeChip
-                                value={refHashOf(sc)}
-                                label={`${refHashOf(sc).slice(0, 10)}…`}
-                                wrap="truncate"
-                                copyable
-                              />
-                              <span className="tabular-nums flex-shrink-0">
-                                ·{' '}
-                                {sc.referenceHash || sc.referenceNorm
-                                  ? (sc.referenceCount ?? sc.majorityCount)
-                                  : sc.majorityCount}
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="text-[var(--text-muted)]">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-xs tabular-nums">
-                          {sc.perServer ? (
-                            <span className="text-[var(--text-muted)]">—</span>
-                          ) : sc.deviatingCount > 0 ? (
-                            <span className="text-amber-700 font-semibold">
-                              {sc.deviatingCount}
-                            </span>
-                          ) : (
-                            <span className="text-[var(--text-muted)]">0</span>
-                          )}
-                          {!sc.perServer && (sc.formatOnlyCount || 0) > 0 && (
-                            <span
-                              className="ml-1.5 text-[var(--text-muted)]"
-                              title="Yalnız boşluk/satır sonu farkı: içerik aynı, sapma sayılmaz"
-                            >
-                              +{sc.formatOnlyCount} biçim
-                            </span>
-                          )}
-                          {(sc.crlfCount || 0) > 0 && (
-                            <span
-                              className="ml-1.5 text-amber-700"
-                              title="Betikte CR var: çalışmayabilir"
-                            >
-                              {sc.crlfCount} CRLF
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-xs tabular-nums">
-                          {sc.missing > 0 ? (
-                            <span className="text-[var(--text-secondary)]">{sc.missing}</span>
-                          ) : (
-                            <span className="text-[var(--text-muted)]">0</span>
-                          )}
-                          {(sc.unreadable || 0) > 0 && (
-                            <span
-                              className="ml-1.5 text-amber-700"
-                              title="Dosya var ama tarama kullanıcısı okuyamıyor (ya da hash alınamadı)"
-                            >
-                              +{sc.unreadable} okunamıyor
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                      {open === sc.key && (
-                        <tr className="bg-[var(--bg-elevated)]/60">
-                          <td colSpan={5} className="px-3 py-3">
-                            <InitSurumKartlari
-                              stat={sc}
-                              missingOpen={openMissing === sc.key}
-                              onToggleMissing={() =>
-                                setOpenMissing(openMissing === sc.key ? null : sc.key)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EarTablo
+              key="script"
+              kimlik={`denetim-${meta.csv}-script`}
+              kolonlar={scriptKolonlari}
+              satirlar={scripts}
+              satirAnahtari={(sc) => sc.key}
+              satirEtiketi={(sc) => sc.label}
+              onSuzuldu={setListedeScript}
+              araEtiketi="Script ara"
+              acilir={(sc) => (
+                <div className="py-3">
+                  <InitSurumKartlari
+                    stat={sc}
+                    missingOpen={openMissing === sc.key}
+                    onToggleMissing={() => setOpenMissing(openMissing === sc.key ? null : sc.key)}
+                  />
+                </div>
+              )}
+            />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
-              <table className="w-full text-sm pf-table-sticky">
-                <thead>
-                  <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-left">
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Sunucu
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      {data?.referenceSource && data.referenceSource !== 'cogunluk'
-                        ? 'Referanstan sapan'
-                        : 'Çoğunluktan sapan'}
-                    </th>
-                    <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                      Eksik
-                    </th>
-                    {hasCustomCol && (
-                      <th className="px-3 py-2 text-xs font-semibold text-[var(--text-muted)]">
-                        startCustom.sh
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {hostRows.length === 0 && <TableEmptyRow colSpan={hasCustomCol ? 4 : 3} />}
-                  {hostRows.slice(0, 500).map((h) => (
-                    <tr key={h.host} className="hover:bg-[var(--bg-elevated)]/60 align-top">
-                      <td className="px-3 py-2 font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">
-                        {h.host}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex flex-wrap gap-1">
-                          {h.deviationCount === 0 && !h.crlfCount && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-lg border bg-emerald-50 text-emerald-700 border-emerald-200">
-                              aynı
-                            </span>
-                          )}
-                          {h.deviations.map((d) => (
-                            <span
-                              key={d}
-                              className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200"
-                            >
-                              {d}
-                            </span>
-                          ))}
-                          {(h.crlf || []).map((d) => (
-                            <span
-                              key={`crlf-${d}`}
-                              title="Betikte CR (Windows satır sonu) var: çalışmayabilir"
-                              className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-red-50 text-red-700 border-red-200"
-                            >
-                              {d} · CRLF
-                            </span>
-                          ))}
-                          {(h.formatOnly || []).map((d) => (
-                            <span
-                              key={`fmt-${d}`}
-                              title="Yalnız boşluk/satır sonu farkı: içerik referansla aynı, sapma sayılmaz"
-                              className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border)]"
-                            >
-                              {d} · biçim
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        {h.missingCount === 0 && !h.unreadableCount ? (
-                          <span className="text-xs text-[var(--text-muted)]">—</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1">
-                            {h.missing.map((d) => (
-                              <span
-                                key={d}
-                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]"
-                              >
-                                {d}
-                              </span>
-                            ))}
-                            {(h.unreadable || []).map((d) => (
-                              <span
-                                key={`ur-${d}`}
-                                title="Dosya var ama tarama kullanıcısı okuyamıyor"
-                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200"
-                              >
-                                {d} · okunamıyor
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      {hasCustomCol && (
-                        <td className="px-3 py-2">
-                          {h.hasCustom ? (
-                            <span
-                              className="text-[11px] font-mono text-violet-700"
-                              title={h.customHash || ''}
-                            >
-                              {(h.customHash || '').slice(0, 10)}…
-                            </span>
-                          ) : (
-                            <span className="text-xs text-[var(--text-muted)]">yok</span>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {view === 'host' && hostRows.length > 500 && (
-            <p className="text-xs text-[var(--text-muted)]">
-              İlk 500 satır gösteriliyor — daraltmak için arama kutusunu kullanın ya da CSV indirin.
-            </p>
+            <EarTablo
+              key={`sunucu-${hasCustomCol}`}
+              kimlik={`denetim-${meta.csv}-sunucu`}
+              kolonlar={sunucuKolonlari}
+              satirlar={hostRows}
+              satirAnahtari={(x) => x.host}
+              onSuzuldu={setListedeSunucu}
+              araEtiketi="Sunucu ara"
+            />
           )}
         </>
       )}

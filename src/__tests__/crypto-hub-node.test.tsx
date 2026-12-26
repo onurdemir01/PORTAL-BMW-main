@@ -79,7 +79,9 @@ vi.mock('@/api/cryptoHubApi', () => ({
 vi.mock('@/components/opsx/useOnaySonrasiTakip', () => ({
   useOnaySonrasiTakip: (...a: unknown[]) => m.takip(...a)
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { username: 'ali', role: kimlik.rol } })
 }));

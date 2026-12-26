@@ -25,7 +25,9 @@ const m = vi.hoisted(() => ({
   gorunumKaydet: vi.fn(),
   gorunumSil: vi.fn()
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 vi.mock('@/hooks/useToast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
 }));

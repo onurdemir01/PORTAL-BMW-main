@@ -41,6 +41,9 @@ import { downloadCsv as csvIndir } from '@/utils/csv';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { ENVANTER_VERI_ISLERI } from '@/config/veriIsiEslemesi';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
+import { useAdresSekmesi } from '@/hooks/useAdresSekmesi';
 
 const ENVANTER_HELP_SECTIONS: HelpSection[] = [
   {
@@ -118,7 +121,8 @@ const EnvanterPage: React.FC = () => {
   const [tablesLoading, setTablesLoading] = useState(true);
   const [tablesHata, setTablesHata] = useState<string | null>(null);
   const [tablesTur, setTablesTur] = useState(0); // "Tekrar dene" yeni bir tur başlatır
-  const [activeTable, setActiveTable] = useState('');
+  // Tablo adreste (?tab=); listede olmayan ad ilk tabloyu acar.
+  const [activeTable, setActiveTable] = useAdresSekmesi<string>(availableTables, '');
   const [tableAliases, setTableAliases] = useState<Record<string, string>>({});
 
   // Admin varsayılan olarak KENDİ ("Admin" rolü için Admin > Envanter Görünürlüğü'nde
@@ -151,9 +155,6 @@ const EnvanterPage: React.FC = () => {
         }
         const list = tableRes.tables ?? [];
         setAvailableTables(list);
-        if (list.length > 0 && !list.includes(activeTable)) {
-          setActiveTable(list[0]);
-        }
         if (aliasRes.ok) {
           setTableAliases(aliasRes.aliases || {});
         }
@@ -164,7 +165,6 @@ const EnvanterPage: React.FC = () => {
         // Liste okunamasa da ana tablo açılabilir; listenin EKSİK olduğu ekranda yazar.
         setTablesHata(e instanceof Error ? e.message : String(e));
         setAvailableTables(['Inventory']);
-        setActiveTable('Inventory');
       } finally {
         if (alive()) {
           setTablesLoading(false);
@@ -797,10 +797,11 @@ const EnvanterPage: React.FC = () => {
             <button
               key={t}
               onClick={() => setActiveTable(t)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap
-                ${activeTable === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`relative isolate px-3 py-1.5 text-sm font-medium rounded-lg whitespace-nowrap
+                ${activeTable === t ? 'text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
               title={tableAliases[t] ? `${t}` : undefined}
             >
+              {activeTable === t && <SekmeIsareti grup="envanter" tur="hap" />}
               {tableAliases[t] || t}
             </button>
           ))}
@@ -816,20 +817,6 @@ const EnvanterPage: React.FC = () => {
             onQueriesChange={() => void yayinlariOku()}
           />
         </div>
-      )}
-
-      {/* "Ürün Envanteri" (Inventory) tablosu için: sunuculara bağlanıp runtime'daki
-          gerçek durumu çekerek envanteri güncelleyen AWX job'ını tetikleyen bar.
-          YALNIZ ADMIN gorur (kullanici, 2026-09-17); sunucu ucu da 403 ile kapali. */}
-      {activeTable === 'Inventory' && isAdmin && (
-        <button
-          onClick={() => setShowRefreshModal(true)}
-          className="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-medium rounded-xl transition-colors"
-          style={{ background: 'var(--accent)', color: 'var(--text-on-accent)' }}
-        >
-          <ArrowPathIcon className="w-4 h-4" />
-          Envanteri Yenile
-        </button>
       )}
 
       {/* Toolbar */}
@@ -897,6 +884,20 @@ const EnvanterPage: React.FC = () => {
             />
           )}
         </div>
+
+        {/* "Ürün Envanteri": sunuculara bağlanıp gerçek durumu okuyan AWX işi. YALNIZ ADMIN gorur (kullanici,
+            2026-09-17); sunucu ucu da 403 ile kapali. */}
+        {activeTable === 'Inventory' && isAdmin && (
+          <IsDugmesi
+            anahtar="Envanteri Yenile"
+            surenMetin="Yenileniyor"
+            onBaslat={() => setShowRefreshModal(true)}
+            ikon={<ArrowPathIcon className="w-4 h-4" />}
+            className="btn-primary !rounded-xl !px-3 !py-2 text-sm"
+          >
+            Envanteri Yenile
+          </IsDugmesi>
+        )}
 
         {orderBy && (
           <div className="flex items-center gap-1.5 px-3 py-2 text-xs bg-blue-50 text-[#1C69D4] border border-blue-100 rounded-xl">

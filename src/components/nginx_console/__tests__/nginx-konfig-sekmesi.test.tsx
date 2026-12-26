@@ -82,7 +82,9 @@ vi.mock('@/components/nginx_console/NginxSpaBirlesik', () => ({
     </button>
   )
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: api.addJob }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: api.addJob, jobs: [] })
+}));
 vi.mock('@/hooks/useToast', async (orig) => ({
   ...(await orig<typeof import('@/hooks/useToast')>()),
   toast: api.toast
@@ -1672,7 +1674,7 @@ describe('Nginx Hub › Konfigürasyon › sunucu › namespace › uygulama', (
         'Konfigürasyon',
         'RP Seçimi',
         'SPA Uygulamaları'
-      ].filter((ad) => screen.queryByRole('button', { name: ad })?.className.includes('shadow-sm'));
+      ].filter((ad) => screen.queryByRole('button', { name: ad, pressed: true }));
     const { unmount } = goster('?tab=boyle-sekme-yok');
     expect(acikSekme()).toEqual(['Dashboard']);
     unmount();
@@ -1799,7 +1801,7 @@ describe('Nginx Hub › Değişiklikler', () => {
     api.changes.mockResolvedValueOnce({ ok: true, changes: [satir('ORNGXP02')] });
     fireEvent.click(dugme('Sunucuda değişti'));
     expect(await screen.findByText('ORNGXP02')).toBeTruthy();
-    expect(screen.getByText('1 kayıt')).toBeTruthy();
+    expect(screen.getByText('1–1 / 1')).toBeTruthy();
     await act(async () => gec());
     expect(screen.queryByText('ORNGXP01')).toBeNull();
     expect(screen.getByText('ORNGXP02')).toBeTruthy();

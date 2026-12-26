@@ -44,6 +44,8 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import { TekrarRozeti } from '@/components/server_hub/TekrarRozeti';
 import { fmtNumber, fmtDate } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { taraIsi } from './taraIsi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useNavigate } from 'react-router-dom';
 import KurallarTab from './KurallarTab';
@@ -97,6 +99,8 @@ import {
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
+import { useAdresSekmesi } from '@/hooks/useAdresSekmesi';
 
 // Agir sekmeler sayfayla degil, ilk acilislarinda iner (sinir: SekmeKabi).
 const EarEnvanterTab = lazyWithRetry(() => import('./EarEnvanterTab'));
@@ -2076,18 +2080,20 @@ function SevPill({ s, n }: Readonly<{ s: ShSeverity; n?: number }>) {
   );
 }
 
-type SekmeId =
-  | 'hosts'
-  | 'findings'
-  | 'kopyadurumu'
-  | 'uygulama360'
-  | 'analiz'
-  | 'readiness'
-  | 'envanter'
-  | 'kurallar'
-  | 'topluautostart'
-  | 'toplurestart'
-  | 'eartemizlik';
+const SEKMELER = [
+  { id: 'hosts', label: 'Sunucular' },
+  { id: 'findings', label: 'Bulgular' },
+  { id: 'kopyadurumu', label: 'Kopya Durumu' },
+  { id: 'uygulama360', label: 'Uygulama 360' },
+  { id: 'analiz', label: 'Retirement Analizi' },
+  { id: 'readiness', label: 'Açılış Hazırlığı' },
+  { id: 'envanter', label: 'Uygulama Envanteri' },
+  { id: 'kurallar', label: 'Kurallar & Limitler' },
+  { id: 'topluautostart', label: 'Toplu Auto-Start' },
+  { id: 'toplurestart', label: 'Toplu Restart' },
+  { id: 'eartemizlik', label: 'EAR Temizliği' }
+] as const;
+type SekmeId = (typeof SEKMELER)[number]['id'];
 
 // ── Sayfa ────────────────────────────────────────────────────────────────────────────
 export default function ServerHubPage() {
@@ -2107,14 +2113,25 @@ export default function ServerHubPage() {
   // KOPYA DURUMU (2026-11-14): anahtar tab:serverhub:kopyadurumu, Bulgular gibi varsayilan ACIK (seed default_visible 1);
   // AuthProvider yoksa (birim test) Bulgular gibi gorunur.
   const kopyaDurumuGorur = typeof canSee !== 'function' || canSee('tab:serverhub:kopyadurumu');
-  const [tab, setTab] = useState<SekmeId>('hosts');
+  // Kapali sekme adresten de acilmaz (?tab=, useAdresSekmesi).
+  const sekmeler = SEKMELER.filter(
+    (t) =>
+      (t.id !== 'topluautostart' || topluAutoStartGorur) &&
+      (t.id !== 'toplurestart' || topluRestartGorur) &&
+      (t.id !== 'eartemizlik' || earTemizlikGorur) &&
+      (t.id !== 'kopyadurumu' || kopyaDurumuGorur)
+  );
+  const [tab, setTab] = useAdresSekmesi<SekmeId>(
+    sekmeler.map((t) => t.id),
+    'hosts'
+  );
   // HIZ (2026-11-05): ziyaret edilen sekme sokulmez, gizlenir (veri / suzgec / kaydirma kalir; yeniden
   // indirme yok). Gizli sekme yoklama yapmaz ve pencere acmaz (useSekmeGorunur).
-  const [acilan, setAcilan] = useState<Set<SekmeId>>(() => new Set<SekmeId>(['hosts']));
-  const sekmeAc = (id: SekmeId) => {
-    setTab(id);
-    setAcilan((s) => (s.has(id) ? s : new Set(s).add(id)));
-  };
+  const [acilan, setAcilan] = useState<Set<SekmeId>>(() => new Set<SekmeId>([tab]));
+  // Adres disaridan da degisir (Ctrl+K, geri tusu): acilanlar secili sekmeden turer.
+  if (!acilan.has(tab)) {
+    setAcilan(new Set(acilan).add(tab));
+  }
   // Karttan Bulgular'a gecis: sekme acik kaldigi icin hazir suzgec yeni bir kurulumla uygulanir.
   const [bulguNo, setBulguNo] = useState(0);
   // Kartlardan bulgu detayina gecis (kullanici, 2026-09-22): kart -> Bulgular sekmesi + hazir suzgec
@@ -2135,11 +2152,13 @@ export default function ServerHubPage() {
   // RETIREMENT ANALIZI ROZETI (2026-11-07): Uygulama 360 / sunucu paneli "Analizde ac" -> analiz sekmesi
   // o kayit secili (tek kaynak, iki giris). Context: rozet panelin icinde, prop zinciri gerekmez.
   const [analizOneri, setAnalizOneri] = useState<{ anahtar: string; no: number } | null>(null);
-  const analizAc = useCallback((anahtar: string) => {
-    setAnalizOneri((o) => ({ anahtar, no: (o ? o.no : 0) + 1 }));
-    setTab('analiz');
-    setAcilan((s) => (s.has('analiz') ? s : new Set(s).add('analiz')));
-  }, []);
+  const analizAc = useCallback(
+    (anahtar: string) => {
+      setAnalizOneri((o) => ({ anahtar, no: (o ? o.no : 0) + 1 }));
+      setTab('analiz');
+    },
+    [setTab]
+  );
   const goFindings = (f: {
     area?: string;
     code?: string;
@@ -2149,7 +2168,7 @@ export default function ServerHubPage() {
   }) => {
     setFindingsFilter(f);
     setBulguNo((n) => n + 1);
-    sekmeAc('findings');
+    setTab('findings');
   };
   return (
     <div className="space-y-4">
@@ -2197,41 +2216,19 @@ export default function ServerHubPage() {
           className="flex flex-wrap gap-1 rounded-lg p-0.5"
           style={{ background: 'var(--bg-elevated)' }}
         >
-          {(
-            [
-              { id: 'hosts', label: 'Sunucular' },
-              { id: 'findings', label: 'Bulgular' },
-              { id: 'kopyadurumu', label: 'Kopya Durumu' },
-              { id: 'uygulama360', label: 'Uygulama 360' },
-              { id: 'analiz', label: 'Retirement Analizi' },
-              { id: 'readiness', label: 'Açılış Hazırlığı' },
-              { id: 'envanter', label: 'Uygulama Envanteri' },
-              { id: 'kurallar', label: 'Kurallar & Limitler' },
-              { id: 'topluautostart', label: 'Toplu Auto-Start' },
-              { id: 'toplurestart', label: 'Toplu Restart' },
-              { id: 'eartemizlik', label: 'EAR Temizliği' }
-            ] as const
-          )
-            .filter(
-              (t) =>
-                (t.id !== 'topluautostart' || topluAutoStartGorur) &&
-                (t.id !== 'toplurestart' || topluRestartGorur) &&
-                (t.id !== 'eartemizlik' || earTemizlikGorur) &&
-                (t.id !== 'kopyadurumu' || kopyaDurumuGorur)
-            )
-            .map((t) => (
-              <button
-                key={t.id}
-                onClick={() => sekmeAc(t.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
-                style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+          {sekmeler.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className="relative isolate px-3 py-1.5 text-xs font-medium rounded-md"
+              style={{
+                color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
+              }}
+            >
+              {tab === t.id && <SekmeIsareti grup="server-hub" tur="hap" />}
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
       <AnalizAcContext.Provider value={analizAc}>
@@ -2482,16 +2479,17 @@ function sunucuKolonlari(
           >
             Ayrıntı
           </button>
-          <button
-            type="button"
+          <IsDugmesi
+            anahtar={taraIsi([h.host]).anahtar}
             disabled={mesgul}
-            onClick={() => onTara(h.host)}
+            onBaslat={() => onTara(h.host)}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
             className={SM_BTN}
             style={smBtn()}
             title="Reboot öncesi şimdi tara (geceden beri değişiklik olmuş olabilir)"
           >
-            <BoltIcon className="w-3.5 h-3.5" /> Şimdi tara
-          </button>
+            Şimdi tara
+          </IsDugmesi>
         </span>
       )
     }
@@ -2597,7 +2595,8 @@ function HostsTab({
   function trackJob(
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: (status: string, result: unknown) => void
+    onDone?: (status: string, result: unknown) => void,
+    anahtar?: string
   ) {
     if (r.jobId == null) {
       return;
@@ -2605,6 +2604,8 @@ function HostsTab({
     let done = false;
     addJob({
       title,
+      anahtar,
+      yol: `/api/server-hub/job-status/${r.awxServerId}/${r.jobId}`,
       fetchStatus: async () => {
         const s = await serverHubApi.jobStatus(r.awxServerId, r.jobId as number);
         if (!s.ok) {
@@ -2627,10 +2628,13 @@ function HostsTab({
         toast.error(r.message || 'Tarama başlatılamadı.');
         return;
       }
-      toast.success(`Tarama başladı (iş #${r.jobId}). Bitince liste yenilenir.`);
+      toast.success(
+        `Tarama ${r.mevcut ? 'zaten sürüyor' : 'başladı'} (iş #${r.jobId}). Bitince liste yenilenir.`
+      );
+      const is = taraIsi(hosts);
       const baslik = `Tarama #${r.jobId} (${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'})`;
       trackJob(
-        `Server Hub: tara ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
+        is.baslik,
         r,
         (status, result) => {
           // YUKLEYICI SONUCU GORUNUR (D1-U04/U09): dislanan sunucu "yazildi" sanilmasin;
@@ -2641,7 +2645,8 @@ function HostsTab({
             toast.warning(`${baslik}: ${oz.satirlar.join(' · ')}`);
           }
           void load(true);
-        }
+        },
+        is.anahtar
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -3387,19 +3392,21 @@ function HostsTab({
           {nf(listedekiler.length)} / {nf(cls === 'ozel' ? clsCounts.ozel : clsCounts.genel)} sunucu
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <button
+          <IsDugmesi
             disabled={
               busy != null ||
               listedekiler.length === 0 ||
               limitAsildi(taraLimiti, listedekiler.length)
             }
-            onClick={() => scanNow(listedekiler.map((h) => h.host))}
+            anahtar={taraIsi(listedekiler.map((h) => h.host)).anahtar}
+            onBaslat={() => scanNow(listedekiler.map((h) => h.host))}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
             className={SM_BTN}
             style={smBtn(true)}
             title={`Listedeki sunucuları şimdi tara (tek seferde en fazla ${taraLimiti.enCok ?? '…'}; Admin Kurallar & Limitler'den değiştirir)`}
           >
-            <BoltIcon className="w-3.5 h-3.5" /> Listedekileri tara
-          </button>
+            Listedekileri tara
+          </IsDugmesi>
           <LimitNotu limit={taraLimiti} sayi={listedekiler.length} />
         </div>
       </div>
@@ -3463,7 +3470,7 @@ function HostModal({
 }: Readonly<{
   host: string;
   onClose: () => void;
-  onScan: () => void;
+  onScan: () => Promise<void>;
   trackJob: (
     title: string,
     r: { jobId: number | null; awxServerId: number },
@@ -3704,9 +3711,15 @@ function HostModal({
       size="xl"
       footer={
         <div className="flex items-center gap-2 w-full">
-          <button onClick={onScan} className={SM_BTN} style={smBtn()}>
-            <BoltIcon className="w-3.5 h-3.5" /> Şimdi tara
-          </button>
+          <IsDugmesi
+            anahtar={taraIsi([host]).anahtar}
+            onBaslat={onScan}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
+            className={SM_BTN}
+            style={smBtn()}
+          >
+            Şimdi tara
+          </IsDugmesi>
           <span className="ml-auto" />
           <button onClick={onClose} className={SM_BTN} style={smBtn()}>
             Kapat
@@ -3768,7 +3781,7 @@ function HostModal({
               retire={retire}
               retireHata={retireHata}
               onEtiketDegisti={() => void retireYukle(true)}
-              onTara={() => onScan()}
+              onTara={onScan}
             />
           )}
           {tab === 'findings' &&

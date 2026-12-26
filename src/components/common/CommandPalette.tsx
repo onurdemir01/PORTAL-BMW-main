@@ -6,6 +6,10 @@ import { MagnifyingGlassIcon, ArrowRightIcon } from '@heroicons/react/24/outline
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { useAuth } from '@/contexts/AuthContext';
 import { PAGES as PAGE_ELEMENTS } from '@/config/elements';
+import { SAYFA_SEKMELERI } from '@/config/sekmeler';
+import { appHubApi, type AppAramaSonucu } from '@/api/appHubApi';
+import { aramaUyar } from '@/utils/aramaMetni';
+import { uygulamaLinkleri } from '@/utils/derinBaglanti';
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 interface PaletteItem {
@@ -14,6 +18,8 @@ interface PaletteItem {
   description: string;
   to: string;
   keywords?: string;
+  /** Aynı uygulamayla açılan diğer sayfalar */
+  ek?: { ad: string; to: string }[];
 }
 
 // Sayfa listesi artık merkezi elements.ts kaydından türetilir — eskiden burada AYRI bir
@@ -47,20 +53,48 @@ const PAGES: PaletteItem[] = PAGE_ELEMENTS.map((p) => ({
   keywords: META[p.id]?.keywords
 }));
 
+const PAGE_BY_ID = new Map(PAGES.map((p) => [p.id, p]));
+
+/** Uygulama aramasının son yanıtı; `q` hangi metne ait olduğunu söyler. */
+interface UygulamaYaniti {
+  q: string;
+  ogeler: PaletteItem[];
+  not?: string;
+}
+
+const TIP_AD = { jboss: 'JBoss', was: 'WebSphere', ocp: 'OpenShift' } as const;
+
+function uygulamaOgesi(s: AppAramaSonucu, canViewPage: (id: string) => boolean): PaletteItem {
+  const { opsx, logx } = uygulamaLinkleri(s.tip, s.ad, s.varyantlar);
+  return {
+    id: `app:${s.tip}:${s.ad}`,
+    label: s.ad,
+    description: `${TIP_AD[s.tip]} · ${s.ozet}`,
+    to: `/application-hub?tip=${s.tip}&ad=${encodeURIComponent(s.ad)}`,
+    ek: [
+      ...(opsx && canViewPage('OpsX') ? [{ ad: 'OpsX', to: opsx }] : []),
+      ...(logx && canViewPage('LogX') ? [{ ad: 'LogX', to: logx }] : [])
+    ]
+  };
+}
+
 export function CommandPalette() {
   const { open, setOpen } = useCommandPalette();
-  const { canViewPage } = useAuth();
+  const { canViewPage, canSee, visibilityReady } = useAuth();
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listeRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevOpen, setPrevOpen] = useState(open);
+  const [uygulama, setUygulama] = useState<UygulamaYaniti | null>(null);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
       setQuery('');
       setActiveIdx(0);
+      setUygulama(null);
     }
   }
 
@@ -71,19 +105,78 @@ export function CommandPalette() {
     }
   }, [open]);
 
-  // Kullanıcının GÖREMEDİĞİ sayfalar listelenmez: eskiden filtre yoktu ve palette
-  // kapalı bir sayfaya yönlendirip 403 aldırıyordu.
-  const filtered = PAGES.filter((p) => canViewPage(p.id)).filter((p) => {
-    const q = query.toLowerCase();
-    return (
-      p.label.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q) ||
-      (p.keywords || '').toLowerCase().includes(q)
-    );
-  });
+  const q = query.trim();
+  // Uygulamalar Application Hub'in aramasindan gelir: sayfa kapaliysa istek de atilmaz.
+  const uygulamaAranir = open && q.length >= 2 && visibilityReady && canViewPage('AppHub');
+  useEffect(() => {
+    if (!uygulamaAranir) {
+      return undefined;
+    }
+    let canli = true;
+    const t = setTimeout(async () => {
+      const yeni: UygulamaYaniti = { q, ogeler: [] };
+      try {
+        const r = await appHubApi.ara(q);
+        yeni.ogeler = (r.sonuclar || []).slice(0, 8).map((s) => uygulamaOgesi(s, canViewPage));
+        if (r.okunamayan?.length) {
+          yeni.not = `${r.okunamayan.map((o) => TIP_AD[o.tip]).join(', ')} envanteri okunamadı; uygulamalar eksik olabilir.`;
+        }
+      } catch (e: unknown) {
+        yeni.not = `Uygulamalar aranamadı: ${e instanceof Error ? e.message : String(e)}`;
+      }
+      if (canli) {
+        setUygulama(yeni);
+      }
+    }, 250);
+    return () => {
+      canli = false;
+      clearTimeout(t);
+    };
+  }, [uygulamaAranir, q, canViewPage]);
 
-  function go(item: PaletteItem) {
-    void navigate(item.to);
+  // Kullanıcının GÖREMEDİĞİ sayfa ve sekme listelenmez: eskiden filtre yoktu ve palette
+  // kapalı bir sayfaya yönlendirip 403 aldırıyordu.
+  const sayfalar = PAGES.filter(
+    (p) => canViewPage(p.id) && aramaUyar(q, p.label, p.description, p.keywords)
+  );
+  const sekmeler =
+    q.length >= 2 && visibilityReady
+      ? SAYFA_SEKMELERI.filter((s) => canViewPage(s.sayfa)).flatMap(
+          ({ sayfa, onek, sekmeler: l }) => {
+            const p = PAGE_BY_ID.get(sayfa)!;
+            return l
+              .filter(
+                ([id, ad]) =>
+                  aramaUyar(q, p.label, ad) &&
+                  // SPA Uygulamalari'ni eski 'spa' yetkisi de acar (NginxConsolePage spaGorunur).
+                  (canSee(onek + id) || (id === 'spadiscovery' && canSee(`${onek}spa`)))
+              )
+              .map(
+                ([id, ad]): PaletteItem => ({
+                  id: `${sayfa}:${id}`,
+                  label: `${p.label} › ${ad}`,
+                  description: '',
+                  to: `${p.to}?tab=${id}`
+                })
+              );
+          }
+        )
+      : [];
+  const yanit = uygulamaAranir && uygulama?.q === q ? uygulama : null;
+  const gruplar = [
+    { ad: 'Sayfalar', ogeler: sayfalar },
+    { ad: 'Sekmeler', ogeler: sekmeler.slice(0, 12) },
+    { ad: 'Uygulamalar', ogeler: yanit?.ogeler ?? [] }
+  ].filter((g) => g.ogeler.length > 0);
+  const filtered = gruplar.flatMap((g) => g.ogeler);
+  const araniyor = uygulamaAranir && !yanit;
+
+  useEffect(() => {
+    listeRef.current?.querySelector('[data-etkin="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIdx]);
+
+  function go(to: string) {
+    void navigate(to);
     setOpen(false);
   }
 
@@ -95,7 +188,7 @@ export function CommandPalette() {
       setActiveIdx((i) => Math.max(i - 1, 0));
       e.preventDefault();
     } else if (e.key === 'Enter' && filtered[activeIdx]) {
-      go(filtered[activeIdx]);
+      go(filtered[activeIdx].to);
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
@@ -134,7 +227,7 @@ export function CommandPalette() {
               setActiveIdx(0);
             }}
             onKeyDown={onKey}
-            placeholder="Sayfa ara..."
+            placeholder="Sayfa, sekme ya da uygulama ara…"
             aria-label="Sayfa ara"
             className="flex-1 text-sm text-gray-900 placeholder-gray-400 outline-none bg-transparent"
           />
@@ -144,33 +237,75 @@ export function CommandPalette() {
         </div>
 
         {/* Results */}
-        <div className="flex-1 overflow-y-auto py-2">
-          {filtered.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-gray-400">Sonuç bulunamadı.</p>
-          ) : (
-            filtered.map((item, idx) => (
-              <button
-                key={item.to}
-                onClick={() => go(item)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                  idx === activeIdx ? 'bg-blue-50' : 'hover:bg-gray-50'
-                }`}
-              >
-                <div className="flex-1 min-w-0">
-                  <p
-                    className={`text-sm font-medium ${idx === activeIdx ? 'text-[#1A56DB]' : 'text-gray-900'}`}
+        <div ref={listeRef} className="flex-1 overflow-y-auto py-2">
+          {filtered.length === 0 && !yanit?.not && (
+            <p role="status" className="px-4 py-8 text-center text-sm text-gray-500">
+              {araniyor ? 'Aranıyor…' : 'Sonuç bulunamadı.'}
+            </p>
+          )}
+          {gruplar.map((g) => (
+            <section key={g.ad} aria-label={g.ad}>
+              <h3 className="px-4 pt-2 pb-1 text-xs font-medium text-gray-500">{g.ad}</h3>
+              {g.ogeler.map((item) => {
+                const idx = filtered.indexOf(item);
+                const etkin = idx === activeIdx;
+                return (
+                  <div
+                    key={item.id}
+                    data-etkin={etkin}
+                    className={`flex items-center pr-4 ${etkin ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
                   >
-                    {item.label}
-                  </p>
-                  <p className="text-xs text-gray-400 truncate" title={item.description}>
-                    {item.description}
-                  </p>
-                </div>
-                <ArrowRightIcon
-                  className={`w-3.5 h-3.5 flex-shrink-0 ${idx === activeIdx ? 'text-[#1A56DB]' : 'text-gray-300'}`}
-                />
-              </button>
-            ))
+                    <button
+                      onClick={() => go(item.to)}
+                      className="flex-1 min-w-0 flex items-center gap-3 pl-4 py-2.5 text-left"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p
+                          className={`text-sm font-medium truncate ${etkin ? 'text-[#1A56DB]' : 'text-gray-900'}`}
+                          title={item.label}
+                        >
+                          {item.label}
+                        </p>
+                        {item.description && (
+                          <p className="text-xs text-gray-500 truncate" title={item.description}>
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+                      {!item.ek?.length && (
+                        <ArrowRightIcon
+                          className={`w-3.5 h-3.5 flex-shrink-0 ${etkin ? 'text-[#1A56DB]' : 'text-gray-300'}`}
+                        />
+                      )}
+                    </button>
+                    {item.ek?.map((x) => (
+                      <button
+                        key={x.ad}
+                        onClick={() => go(x.to)}
+                        aria-label={`${item.label}: ${x.ad} ile aç`}
+                        className="ml-2 px-2 py-1 text-xs border border-gray-200 rounded-md text-gray-700 bg-white"
+                      >
+                        {x.ad}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+          {filtered.length > 0 && araniyor && (
+            <p role="status" className="px-4 py-2 text-xs text-gray-500">
+              Uygulamalar aranıyor…
+            </p>
+          )}
+          {yanit?.not && (
+            <p
+              role="alert"
+              className="px-4 py-2 text-xs"
+              style={{ color: 'var(--status-warning-text)' }}
+            >
+              {yanit.not}
+            </p>
           )}
         </div>
 

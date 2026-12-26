@@ -7,11 +7,15 @@ import App from './App';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { sessionGuardKur } from '@/api/sessionGuard';
+import { dugmeTepkisiKur } from '@/utils/dugmeTepkisi';
+import { hareketiUygula } from '@/utils/hareket';
 import './index.css';
 
 // RENDER'DAN ONCE: ilk `/api/auth/me` bile sarmalin icinden gecmeli, yoksa
 // acilistaki oturum yoklamasi kapinin disinda kalirdi.
 sessionGuardKur();
+dugmeTepkisiKur();
+hareketiUygula();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

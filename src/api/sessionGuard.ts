@@ -27,6 +27,8 @@
 // Bu yuzden yalnizca sunucunun IMZALADIGI 401'ler sayilir
 // (`server/auth/utils.cjs` → `oturumYok`).
 
+import { istekIzle } from '@/utils/dugmeTepkisi';
+
 /** Sunucunun oturum 401'ine bastigi imza. `server/auth/utils.cjs` ile ayni. */
 export const SESSION_HEADER = 'X-Portal-Session';
 
@@ -188,6 +190,13 @@ function muafMi(url: string): boolean {
   return MUAF.some((m) => url.startsWith(m));
 }
 
+function yontemOf(input: RequestInfo | URL, init?: RequestInit): string {
+  return (
+    init?.method ??
+    (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET')
+  );
+}
+
 function apiMi(url: string): boolean {
   return url.startsWith('/api/');
 }
@@ -268,9 +277,16 @@ export function sessionGuardKur(): void {
     const istekOturumNesli = _oturumNesli;
     const istekteOturumVardi = _oturumVar;
     // Girdi tazeyse istek AYNEN gecer (ek baslik yok); bayatsa arka plan isaretlenir.
-    const res = arkaPlanMi()
-      ? await _gercekFetch!(input, arkaPlanIsaretle(input, init))
-      : await _gercekFetch!(input, init);
+    // Istegi baslatan dugme (varsa) bitene kadar mesgul: utils/dugmeTepkisi.ts.
+    const istekBitti = istekIzle(yol, yontemOf(input, init));
+    let res: Response;
+    try {
+      res = arkaPlanMi()
+        ? await _gercekFetch!(input, arkaPlanIsaretle(input, init))
+        : await _gercekFetch!(input, init);
+    } finally {
+      istekBitti();
+    }
     const guncelOturumNesli = istekOturumNesli === _oturumNesli;
     if (guncelOturumNesli) {
       basliklariYay(res);

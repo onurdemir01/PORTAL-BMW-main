@@ -415,6 +415,7 @@ function initNginxCis(app) {
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
         awxServerId: serverId,
+        ...(result?.mevcut ? { mevcut: true } : {}),
         hosts
       });
     } catch (err) {

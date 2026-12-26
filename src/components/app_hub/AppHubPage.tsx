@@ -7,7 +7,7 @@
 // parametreleri, node'lar, root adres. Buradan OpsX'e, LogX'e uygulaması girili gitsin."
 //
 // Adres: /application-hub?tip=jboss|was|ocp&ad=<ad> (Dashboard araması buraya getirir).
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, ViewTransition } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -31,11 +31,14 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtRelative, fmtDateTime } from '@/utils/datetime';
 import { OkumaSuresi, TipHap } from './ortak';
 import AramaKutusu from './AramaKutusu';
+import { uygulamaGecisAdi } from './gecisAdi';
 import JbossGorunum from './JbossGorunum';
 import WasGorunum from './WasGorunum';
 import OcpGorunum from './OcpGorunum';
 import { CreateModal as RetirementKayitPenceresi } from '@/components/server_hub/RetirementTab';
 import { retirementApi } from '@/api/retirementApi';
+import { SON_UYGULAMALAR, tercihListesineEkle } from '@/hooks/useTercihListesi';
+import { uygulamaLinkleri } from '@/utils/derinBaglanti';
 
 const TIPLER: AppTip[] = ['jboss', 'was', 'ocp'];
 
@@ -46,14 +49,8 @@ function derinLinkler(d: AppDetay, ocpHedef: number) {
       .filter(([, v]) => v)
       .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
       .join('&');
-  if (d.tip === 'jboss') {
-    return {
-      opsx: `/opsx?${q({ platform: 'jboss', app: d.varyantlar.length === 1 ? d.varyantlar[0] : d.ad })}`,
-      logx: `/logx?${q({ platform: 'legacy', app: d.varyantlar.length === 1 ? d.varyantlar[0] : d.ad })}`
-    };
-  }
-  if (d.tip === 'was') {
-    return { opsx: `/opsx?${q({ platform: 'was', app: d.ad })}`, logx: null };
+  if (d.tip !== 'ocp') {
+    return uygulamaLinkleri(d.tip, d.ad, d.tip === 'jboss' ? d.varyantlar : []);
   }
   const y = d.yerler.filter((x) => x.katalogda)[ocpHedef];
   if (!y) {
@@ -125,6 +122,8 @@ export default function AppHubPage() {
         }
         setDetay(r.uygulama);
         setOkundu(r.okundu);
+        // Ana sayfadaki "Son baktığım uygulamalar".
+        void tercihListesineEkle(SON_UYGULAMALAR, `${tip}:${r.uygulama.ad}`, 6);
         setSureler(r.sureler || null);
         setOcpHedef(0);
       } catch (e) {
@@ -149,6 +148,8 @@ export default function AppHubPage() {
   };
 
   const linkler = useMemo(() => (detay ? derinLinkler(detay, ocpHedef) : null), [detay, ocpHedef]);
+  const opsxYolu = linkler?.opsx;
+  const logxYolu = linkler?.logx;
   const ocpYerleri = detay && detay.tip === 'ocp' ? detay.yerler.filter((y) => y.katalogda) : [];
 
   if (!tip || !ad) {
@@ -226,7 +227,9 @@ export default function AppHubPage() {
                 color: 'var(--text-primary)'
               }}
             >
-              {detay?.ad || ad}
+              <ViewTransition name={uygulamaGecisAdi(tip, ad)} share="ad" default="none">
+                <span>{detay?.ad || ad}</span>
+              </ViewTransition>
             </h1>
             <TipHap tip={tip} />
             {detay && detay.tip === 'jboss' && detay.varyantlar.length > 1 && (
@@ -272,20 +275,20 @@ export default function AppHubPage() {
               </select>
             </label>
           )}
-          {linkler?.opsx && canViewPage('OpsX') && (
+          {opsxYolu && canViewPage('OpsX') && (
             <Button
               variant="primary"
               icon={<WrenchScrewdriverIcon className="w-4 h-4" />}
-              onClick={() => navigate(linkler.opsx)}
+              onClick={() => navigate(opsxYolu)}
             >
               OpsX'te işlem yap
             </Button>
           )}
-          {linkler?.logx && canViewPage('LogX') && (
+          {logxYolu && canViewPage('LogX') && (
             <Button
               variant="secondary"
               icon={<DocumentTextIcon className="w-4 h-4" />}
-              onClick={() => navigate(linkler.logx)}
+              onClick={() => navigate(logxYolu)}
             >
               LogX'te log al
             </Button>

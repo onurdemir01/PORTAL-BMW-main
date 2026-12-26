@@ -236,7 +236,7 @@ describe('NginxAudit', () => {
   it('uyum basligi: artan, azalan, kapali; verisiz sunucu her iki yonde sonda', async () => {
     goster();
     await screen.findByRole('link', { name: 'NGX01' });
-    const dugme = screen.getByRole('button', { name: 'Uyum skoruna göre sırala' });
+    const dugme = screen.getByRole('button', { name: /^Uyum(?!.*süz)/ });
     fireEvent.click(dugme);
     expect(sunucuSirasi()).toEqual(['NGX02', 'NGX03', 'NGX01', 'NGX04']);
     fireEvent.click(dugme);

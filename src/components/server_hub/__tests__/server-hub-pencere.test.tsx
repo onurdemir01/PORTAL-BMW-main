@@ -25,7 +25,7 @@ const m = vi.hoisted(() => ({
   gorunumKaydet: vi.fn(),
   gorunumSil: vi.fn()
 }));
-const izle = vi.hoisted(() => ({ addJob: vi.fn() }));
+const izle = vi.hoisted(() => ({ jobs: [] as never[], addJob: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => izle }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));

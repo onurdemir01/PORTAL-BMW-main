@@ -3,6 +3,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useBackdropDismiss } from './backdropDismiss';
+import { hareketAz } from '@/utils/hareket';
 
 interface Props {
   open: boolean;
@@ -36,6 +37,40 @@ const SIZE_MAP = {
 const acikPencereler: object[] = [];
 let kaydirmaKilidi = 0;
 
+/** Bu kadar ogeden buyuk pencerenin goruntusu kopyalanmaz (liste pencereleri): aninda kapanir. */
+const HAYALET_EN_COK = 1500;
+
+/**
+ * KAPANIS HAREKETI: pencere React icin ANINDA kapanir (odak, ESC yigini, testler beklemez); yerine etkilesimsiz bir
+ * goruntusu 140 ms solar. Boylece kapanis hicbir tiklamayi bekletmez.
+ */
+function hayaletCiz(kap: HTMLElement): void {
+  if (
+    typeof kap.animate !== 'function' ||
+    hareketAz() ||
+    kap.getElementsByTagName('*').length > HAYALET_EN_COK
+  ) {
+    return;
+  }
+  const h = kap.cloneNode(true) as HTMLElement;
+  for (const ad of ['role', 'aria-modal', 'aria-labelledby']) {
+    h.removeAttribute(ad);
+  }
+  for (const el of h.querySelectorAll('[id]')) {
+    el.removeAttribute('id');
+  }
+  h.setAttribute('aria-hidden', 'true');
+  h.inert = true;
+  h.classList.remove('animate-fade-in');
+  h.style.pointerEvents = 'none';
+  const panel = h.querySelector<HTMLElement>('.animate-scale-in');
+  panel?.classList.remove('animate-scale-in');
+  document.body.append(h);
+  const secenek = { duration: 140, easing: 'ease-out', fill: 'forwards' as const };
+  panel?.animate([{ transform: 'none' }, { transform: 'scale(0.98)' }], secenek);
+  h.animate([{ opacity: 1 }, { opacity: 0 }], secenek).finished.finally(() => h.remove());
+}
+
 // PatternFly Modal: duz beyaz kutu (3px kose), 20px Red Hat Display baslik,
 // sag ustte kapat butonu, altta SOLA hizali aksiyon barı (PF konvansiyonu).
 export function Modal({
@@ -49,7 +84,7 @@ export function Modal({
   dismissOnBackdrop = true,
   children
 }: Props) {
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const kapRef = useRef<HTMLDivElement>(null);
   const backdrop = useBackdropDismiss(onClose, dismissOnBackdrop);
   const panelRef = useRef<HTMLDivElement>(null);
   // Pencerenin erisilebilir adi basliktir (2026-11-26): role="dialog" adsizdi; ekran okuyucu her pencereyi
@@ -101,6 +136,7 @@ export function Modal({
 
     const kimlik = {};
     acikPencereler.push(kimlik);
+    const kap = kapRef.current;
 
     function onKey(e: KeyboardEvent) {
       if (acikPencereler[acikPencereler.length - 1] !== kimlik) {
@@ -143,6 +179,9 @@ export function Modal({
       if (i >= 0) {
         acikPencereler.splice(i, 1);
       }
+      if (kap) {
+        hayaletCiz(kap);
+      }
       // Odagi TETIKLEYEN ogeye geri ver. Oge bu arada DOM'dan kalktiysa (or. silme
       // onayindan sonra satir gitti) sessizce gec — hataya donusturme.
       const target = returnFocusRef.current;
@@ -172,16 +211,17 @@ export function Modal({
 
   return createPortal(
     <div
+      ref={kapRef}
       /* ACILIS HAREKETI (2026-11-08): ortu solarak, panel hafif buyuyerek gelir (animations.css,
          0.18 / 0.22 sn). Pencere eskiden aniden beliriyordu. Hareket azaltma tercihinde index.css'teki
-         genel kural sureyi sifirlar. Kapanis animasyonsuz (kapanan pencere beklemez). */
+         genel kural sureyi sifirlar. Kapanis: hayaletCiz. */
       className="fixed inset-0 z-[1000] overflow-y-auto p-4 animate-fade-in"
       style={{ background: 'rgba(3,3,3,0.62)' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? baslikId : undefined}
     >
-      <div ref={overlayRef} className="min-h-full flex items-center justify-center" {...backdrop}>
+      <div className="min-h-full flex items-center justify-center" {...backdrop}>
         <div
           ref={panelRef}
           tabIndex={-1}
