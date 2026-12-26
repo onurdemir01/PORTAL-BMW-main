@@ -30,7 +30,7 @@ vi.mock('../CryptoHubSmartModal', () => ({ default: () => null }));
 vi.mock('../PlanModal', () => ({
   PlanModal: (p: { tenantKey: string }) => <div>PLAN {p.tenantKey}</div>
 }));
-const is = vi.hoisted(() => ({ addJob: vi.fn() }));
+const is = vi.hoisted(() => ({ jobs: [] as never[], addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => is }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { username: 'ali', role: 'User' } })

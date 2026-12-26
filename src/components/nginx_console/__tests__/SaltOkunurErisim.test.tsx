@@ -8,6 +8,9 @@ import { screen, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@/test/test-utils';
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 import { InstancesTab } from '@/components/nginx_console/NimTabs';
 import type { NcHost } from '@/api/nginxConsoleApi';
 import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
@@ -38,9 +41,12 @@ describe('Nginx Hub salt okunur erisim', () => {
   it('Instances: onRefreshHosts verilmezse "Seçilileri yenile" ve "Dokumu yenile" yok', () => {
     render(<InstancesTab hosts={[HOST]} loading={false} onOpen={vi.fn()} onReload={vi.fn()} />);
     expect(screen.queryByText(/Seçilileri yenile/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'ORNGXP40 eylemler' }));
-    expect(screen.getByText('Konfigürasyonu aç')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'orngxp40' })).toBeTruthy();
     expect(screen.queryByText('Dokumu yenile')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    // Kapalı işlem kolonu kolon seçicide de yok.
+    fireEvent.click(screen.getByRole('button', { name: /Kolonlar/ }));
+    expect(screen.queryByText('İşlem')).toBeNull();
   });
 
   it('Instances: Admin icin (onRefreshHosts verilince) dugmeler durur', () => {
@@ -53,6 +59,8 @@ describe('Nginx Hub salt okunur erisim', () => {
         onReload={vi.fn()}
       />
     );
+    expect(screen.getByRole('button', { name: 'ORNGXP40 dokumunu yenile' })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('seç: ORNGXP40'));
     expect(screen.getByText(/Seçilileri yenile/)).toBeTruthy();
   });
 

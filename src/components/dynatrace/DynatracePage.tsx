@@ -38,6 +38,7 @@ import { fmtDateTime } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
+import { useAdresSekmesi } from '@/hooks/useAdresSekmesi';
 
 const PERFORMANCE_HELP_SECTIONS: HelpSection[] = [
   {
@@ -1514,11 +1515,10 @@ const DynatracePage: React.FC = () => {
   // Her sekme, page-visibility sistemindeki "Perf:<id>" anahtarıyla ayrı ayrı
   // gizlenebilir (admin panel > Sayfa Erişimi). Anahtar tanımlı değilse görünür (varsayılan).
   const visibleTabs = TABS.filter((t) => canViewPage(`Perf:${t.id}`));
-  const [activeTab, setActiveTab] = useState<TabId>('problems');
-  // Aktif sekme role gizliyse içerik de ilk görünür sekmeye düşer.
-  const effectiveTab: TabId = visibleTabs.some((t) => t.id === activeTab)
-    ? activeTab
-    : (visibleTabs[0]?.id ?? activeTab);
+  const [effectiveTab, setActiveTab] = useAdresSekmesi<TabId>(
+    visibleTabs.map((t) => t.id),
+    'problems'
+  );
   const [connected, setConnected] = useState<boolean | null>(null);
   const [healthDetail, setHealthDetail] = useState<string | null>(null);
   const [aliases, setAliases] = useState<string[]>([]);
@@ -1626,7 +1626,7 @@ const DynatracePage: React.FC = () => {
           tabs={visibleTabs.map((t) => ({ id: t.id, label: t.label }))}
           activeTab={Math.max(
             0,
-            visibleTabs.findIndex((t) => t.id === activeTab)
+            visibleTabs.findIndex((t) => t.id === effectiveTab)
           )}
           onChange={(i) => setActiveTab(visibleTabs[i].id)}
         />

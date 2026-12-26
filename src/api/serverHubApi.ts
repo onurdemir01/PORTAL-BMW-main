@@ -510,6 +510,8 @@ export interface ShFindingsResult {
 }
 export interface ShLaunch {
   ok: boolean;
+  /** Aynı iş zaten sürüyordu: yenisi açılmadı, onun numarası döndü. */
+  mevcut?: boolean;
   message?: string;
   jobId: number | null;
   status: string | null;

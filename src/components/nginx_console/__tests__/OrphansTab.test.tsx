@@ -4,14 +4,17 @@
 // rozetleri, bos bolum metinleri), sunucuya git, CSV, Admin karantina akisi (plan / uygula, secim temizlenir, hata),
 // Admin olmayana secim kutusu yok, bos sonuc metinleri.
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as ciz, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NcOrphansResult } from '@/api/nginxConsoleApi';
 
-const api = vi.hoisted(() => ({ orphans: vi.fn(), orphansCleanup: vi.fn() }));
+const api = vi.hoisted(() => ({ orphans: vi.fn(), orphansCleanup: vi.fn(), jobStatus: vi.fn() }));
 vi.mock('@/api/nginxConsoleApi', () => ({ nginxConsoleApi: api }));
 
 import { OrphansTab } from '../OrphansTab';
+import { JobTrackerProvider } from '@/contexts/JobTrackerContext';
+
+const render = (ui: React.ReactElement) => ciz(ui, { wrapper: JobTrackerProvider });
 
 const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
   ok: true,
@@ -111,6 +114,8 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
 beforeEach(() => {
   api.orphans.mockReset();
   api.orphansCleanup.mockReset();
+  api.jobStatus.mockReset();
+  sessionStorage.clear();
   api.orphans.mockResolvedValue(veri());
 });
 
@@ -196,6 +201,8 @@ describe('OrphansTab', () => {
   });
 
   it('Admin karantina: plan ve uygula, secim temizlenir, hata gosterilir', async () => {
+    let durum = 'running';
+    api.jobStatus.mockImplementation(async () => ({ ok: true, status: durum, output: '' }));
     api.orphansCleanup
       .mockResolvedValueOnce({ ok: true, job: { jobId: 901 } })
       .mockResolvedValueOnce({ ok: true, job: { jobId: 902 } })
@@ -225,6 +232,12 @@ describe('OrphansTab', () => {
     );
     expect(await screen.findByText(/2 dosya için PLAN işi başlatıldı \(job 901\)/)).toBeTruthy();
     expect(screen.getByText('2 dosya seçili'), 'plan secimi temizlememeli').toBeTruthy();
+    // Is surerken ayni dugme KAPALI; ciktisi yanindaki "Izle"den.
+    const suren = screen.getByRole('button', { name: 'Planlanıyor' }) as HTMLButtonElement;
+    expect(suren.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'İzle' })).toBeTruthy();
+    durum = 'successful';
+    await screen.findByRole('button', { name: 'Önce planla' }, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: 'Karantinaya al' }));
     expect(await screen.findByText(/karantinaya alınıyor \(job 902\)/)).toBeTruthy();
     expect(screen.getByText('Karantinaya almak için dosya seçin')).toBeTruthy();

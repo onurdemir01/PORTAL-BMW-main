@@ -418,6 +418,7 @@ function createVeriIsleri(d) {
     const r = await d.runner.relaunchJobOnServer(sablon.serverId, kosu.yenidenCalistirilacak.id, {
       kullanici,
       kaynak: `Veri İşleri › ${is.ad}`,
+      tekIs: 'ortak',
       templateId: sablon.templateId
     });
     listeBellek = null;

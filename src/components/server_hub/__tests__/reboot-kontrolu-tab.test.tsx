@@ -468,7 +468,9 @@ vi.mock('@/api/serverHubApi', () => ({
     jobStatus: vi.fn()
   }
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import RebootKontroluTab from '../RebootKontroluTab';
 import { serverHubApi } from '@/api/serverHubApi';

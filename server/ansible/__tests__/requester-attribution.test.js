@@ -321,7 +321,7 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
 test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () => {
   const src = codeOnly(read('ansible/runner.cjs'));
   // Parametre listesi yikimli (`{ detail, ... }`); bodyOf govdeyi parantez kapandiktan sonra arar.
-  const fn = bodyOf(src, 'async function performSsLaunch(');
+  const fn = bodyOf(src, 'async function ssIsiAc(');
 
   // Hatanin kendisi: dogrudan `req?.session?.user` ile withRequesterVars cagrisi.
   assert.doesNotMatch(

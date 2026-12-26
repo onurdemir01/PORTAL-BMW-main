@@ -15,7 +15,9 @@ import type { ScaleXStoppedItem } from '@/api/scalexApi';
 
 const api = vi.hoisted(() => ({ stopped: vi.fn(), discover: vi.fn(), discoverStatus: vi.fn() }));
 vi.mock('@/api/scalexApi', () => ({ scalexApi: api }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 const YOKLAMA_MS = 20_000;
 const liste = (appName: string, ek: Partial<ScaleXStoppedItem> = {}) => ({

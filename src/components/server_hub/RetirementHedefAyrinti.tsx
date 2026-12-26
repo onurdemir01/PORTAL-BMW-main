@@ -4,6 +4,7 @@
 // Eskiden akis satiri tbody'nin sonuna, sabit colSpan={7} ile basiliyordu (tablo 10 kolon). Tek acik satir:
 // tek yoklayici. In-place hedefte is sonrasi kontrol listesi Akis panelinde (yalniz yonlendirme).
 // ARIA: role="tablist" YALNIZ sekmeleri sarar (baslik metni ve kapat dugmesi disarida); ←/→ yalniz sekmelerde.
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useRef } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type { RtRecord, RtTarget } from '@/api/retirementApi';
@@ -87,13 +88,10 @@ export default function RetirementHedefAyrinti({
                 tabIndex={secili ? 0 : -1}
                 onClick={() => onSekme(s.k)}
                 onKeyDown={tus}
-                className="px-3 py-2 text-[12px] font-semibold focus-visible:outline-offset-2!"
-                style={
-                  secili
-                    ? { color: 'var(--text-primary)', boxShadow: 'inset 0 -2px 0 var(--accent)' }
-                    : { color: 'var(--text-secondary)' }
-                }
+                className="relative px-3 py-2 text-[12px] font-semibold focus-visible:outline-offset-2!"
+                style={{ color: secili ? 'var(--text-primary)' : 'var(--text-secondary)' }}
               >
+                {secili && <SekmeIsareti grup="retirement-hedef" tur="cizgi" />}
                 {s.ad}
               </button>
             );

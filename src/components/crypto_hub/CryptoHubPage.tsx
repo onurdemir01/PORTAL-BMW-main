@@ -62,6 +62,7 @@ import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { CRYPTO_VERI_ISLERI } from '@/config/veriIsiEslemesi';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const SM_BTN =
@@ -1023,7 +1024,6 @@ export default function CryptoHubPage() {
   // SEKME URL'DE (?s=node): Ankara onerisi ve baglanti paylasimi sekmeyi korusun.
   const [tab, setTab] = useState<CryptoSekme>('durum');
   const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
   const [actions, setActions] = useState<CryptoActionDef[]>([]);
   const [actionsHata, setActionsHata] = useState<string | null>(null);
   const [planFor, setPlanFor] = useState<CryptoActionDef | null>(null);
@@ -1090,7 +1090,6 @@ export default function CryptoHubPage() {
       return;
     }
     const key = scope.env.key;
-    setBusy(true);
     try {
       const r = await cryptoHubApi.rescan(key);
       if (!r.ok) {
@@ -1104,6 +1103,7 @@ export default function CryptoHubPage() {
         let done = false;
         addJob({
           title: 'Crypto Hub: tara ' + key,
+          yol: `/api/crypto-hub/job-status/${serverId}/${jobId}`,
           fetchStatus: async () => {
             const s = await cryptoHubApi.jobStatus(serverId, jobId);
             if (!s.ok) {
@@ -1119,8 +1119,6 @@ export default function CryptoHubPage() {
       }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -1267,16 +1265,16 @@ export default function CryptoHubPage() {
           </span>
         )}
         {!nodeOnly && (
-          <button
-            type="button"
+          <IsDugmesi
+            anahtar={`Crypto Hub: tara ${scope.env.key}`}
             className={SM_BTN}
             style={btnStyle()}
-            onClick={rescan}
-            disabled={busy || !!data?.notConfigured}
+            onBaslat={rescan}
+            disabled={!!data?.notConfigured}
+            ikon={<ArrowPathIcon className="h-3.5 w-3.5" />}
           >
-            <ArrowPathIcon className={'h-3.5 w-3.5 ' + (busy ? 'animate-spin' : '')} /> Taramayı
-            tazele
-          </button>
+            Taramayı tazele
+          </IsDugmesi>
         )}
         <button type="button" className={SM_BTN} style={btnStyle()} onClick={() => setParams({})}>
           Ortamı değiştir

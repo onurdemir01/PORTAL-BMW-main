@@ -254,7 +254,7 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
     expect(screen.queryByText('Değişiklik kaydı yok.')).toBeNull();
   });
 
-  it('renders InstancesTab, filters by status/search, selects rows, and opens actions menu', () => {
+  it('renders InstancesTab, filters by status/search, selects rows, and opens the host', () => {
     const onRefreshHosts = vi.fn();
     const onOpen = vi.fn();
     const onReload = vi.fn();
@@ -286,9 +286,7 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
     fireEvent.click(screen.getByText(/Seçilileri yenile/i));
     expect(onRefreshHosts).toHaveBeenCalledWith(['NGX-PROD-01']);
 
-    // Open row action menu
-    fireEvent.click(screen.getByLabelText('NGX-PROD-01 eylemler'));
-    fireEvent.click(screen.getByText('Konfigürasyonu aç'));
+    fireEvent.click(screen.getByText('ngx-prod-01'));
     expect(onOpen).toHaveBeenCalledWith('NGX-PROD-01');
   });
 

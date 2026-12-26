@@ -37,6 +37,7 @@
 // TEK HEDEF MODELI (2026-11-13): nginx olmayan sunucu hedefinde (kosu.hedefNginx ya da on kontrolun tespiti false) baslikta
 // "nginx yok" cipi, Sonuçlar'in ustunde NGINX_YOK_UYARISI; CPU-ms / kapasite "—" (ipucu: istek basina CPU olculmez), host CPU
 // (genel, /proc/stat) dolu. Eski satir (hedefNginx null) BIREBIR eskisi.
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftIcon,
@@ -680,13 +681,10 @@ export default function KosuAyrinti({
                 tabIndex={secili ? 0 : -1}
                 onClick={() => setSekme(s)}
                 onKeyDown={tus}
-                className="px-3 py-2.5 text-[12px] font-semibold focus-visible:outline-offset-2!"
-                style={
-                  secili
-                    ? { color: 'var(--text-primary)', boxShadow: 'inset 0 -2px 0 var(--accent)' }
-                    : { color: 'var(--text-secondary)' }
-                }
+                className="relative px-3 py-2.5 text-[12px] font-semibold focus-visible:outline-offset-2!"
+                style={{ color: secili ? 'var(--text-primary)' : 'var(--text-secondary)' }}
               >
+                {secili && <SekmeIsareti grup="yuk-kosu" tur="cizgi" />}
                 {SEKME_ADI[s]}
                 {s === 'cikti' && aktif ? (
                   <span

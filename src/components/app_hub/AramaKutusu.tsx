@@ -1,10 +1,11 @@
 // src/components/app_hub/AramaKutusu.tsx — Uygulama adıyla JBoss / WebSphere / OpenShift araması.
 // Application Hub sayfası ve Dashboard (ana karşılama) aynı kutuyu kullanır.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState, ViewTransition } from 'react';
 import { MagnifyingGlassIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { appHubApi, type AppAramaSonucu, type AppTip } from '@/api/appHubApi';
 import LoadError from '@/components/common/LoadError';
 import { TipHap, TIP_AD } from './ortak';
+import { uygulamaGecisAdi } from './gecisAdi';
 
 /** Son biten arama; `q` hangi metnin yanıtı olduğunu söyler. */
 interface Cevap {
@@ -83,11 +84,13 @@ export default function AramaKutusu({
   const yanit = cevap?.q === aranan ? cevap : null;
   const gorunen = aranan.length >= 2 ? (cevap?.sonuclar ?? []) : [];
   const durum = durumMetni(yanit);
-  const sec = (s: AppAramaSonucu) => {
-    setAcik(false);
-    setQ(s.ad);
-    onSec(s);
-  };
+  // Liste ile sayfa AYNI geçişte değişir: seçilen ad ayrıntı başlığına dönüşür.
+  const sec = (s: AppAramaSonucu) =>
+    startTransition(() => {
+      setAcik(false);
+      setQ(s.ad);
+      onSec(s);
+    });
 
   return (
     <div ref={kutu} className={`relative w-full ${buyuk ? 'max-w-2xl mx-auto' : 'max-w-xl'}`}>
@@ -183,7 +186,14 @@ export default function AramaKutusu({
                       title={s.ad}
                       style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}
                     >
-                      {s.ad}
+                      <ViewTransition
+                        /* Açık olan uygulamanın adı başlıkta durur: aynı ad iki kez verilmez. */
+                        name={s.ad === ilk ? 'auto' : uygulamaGecisAdi(s.tip, s.ad)}
+                        share="ad"
+                        default="none"
+                      >
+                        <span>{s.ad}</span>
+                      </ViewTransition>
                     </span>
                     {s.varyantlar && s.varyantlar.length > 1 && (
                       <span

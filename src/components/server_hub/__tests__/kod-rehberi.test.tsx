@@ -23,7 +23,9 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
   serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import { FindingsTab } from '@/components/server_hub/ServerHubPage';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';

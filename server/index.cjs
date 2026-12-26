@@ -147,6 +147,12 @@ async function main() {
 
   const modules = [
     { name: 'auth', init: () => initAuth(app), optional: false },
+    // Oturumdan SONRA, diger tum uclardan ONCE.
+    {
+      name: 'ciftIstek',
+      init: () => app.use(require('./util/cift-istek.cjs').ciftIstek()),
+      optional: true
+    },
     { name: 'nobetci', init: () => initNobetci(app), optional: true },
     {
       name: 'systemConfig',

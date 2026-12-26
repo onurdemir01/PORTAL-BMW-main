@@ -35,7 +35,6 @@ import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { useGuncelRef } from '@/hooks/useSonIstek';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
-import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Pill, Panel, Code } from '@/components/denetim/ui';
 import { downloadCsv } from '@/utils/csv';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
@@ -56,7 +55,7 @@ import { NGINX_DENETIM_HELP } from '@/components/DenetimPage';
 import { NginxApiEnvanteri } from '@/components/denetim/NginxApiEnvanteri';
 import { NginxEnvanteri } from '@/components/denetim/NginxEnvanteri';
 import { NginxAudit } from '@/components/denetim/NginxAudit';
-import HelpModal from '@/components/common/HelpModal';
+import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import {
   nginxConsoleApi,
   type NcHost,
@@ -73,6 +72,10 @@ import LoadError from '@/components/common/LoadError';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { nginxVeriIsleri } from '@/config/veriIsiEslemesi';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
+import { dokumIsi } from './dokumIsi';
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
+import { EarTablo, type EarKolon } from '@/components/server_hub/EarTablo';
+import { Kirp } from '@/components/server_hub/EarEnvanterUi';
 
 // Agir sekmeler sayfayla degil, ilk acilislarinda iner.
 const CisTab = lazyWithRetry(() => import('./CisTab').then((m) => ({ default: m.CisTab })));
@@ -277,11 +280,13 @@ export default function NginxConsolePage() {
         toast.error(r.message || 'Başlatılamadı.');
         return;
       }
-      toast.success(`Dokum başlatıldı (job ${r.jobId}).`);
+      toast.success(`Döküm ${r.mevcut ? 'zaten sürüyor' : 'başladı'} (iş #${r.jobId}).`);
       if (r.jobId != null) {
         let done = false;
         addJob({
-          title: `Nginx dokum · ${list.length} sunucu #${r.jobId}`,
+          title: `${dokumIsi(list).baslik} #${r.jobId}`,
+          anahtar: dokumIsi(list).anahtar,
+          yol: `/api/nginx-console/job-status/${r.awxServerId}/${r.jobId}`,
           fetchStatus: async () => {
             const s = await nginxConsoleApi.jobStatus(r.awxServerId, r.jobId as number);
             if (!s.ok) {
@@ -366,10 +371,7 @@ export default function NginxConsolePage() {
             </span>
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Tüm nginx sunucularının konfigürasyon ağacı, dosya içerikleri ve sertifikaları; tek
-            dosya değişikliği push (nginx -t, geri alma, reload). Veriler Ansible dokumundan gelir;
-            zamanlanmış tarama yalnız değişen sunucuları döker (parmak izi), "Yenile" tam dokum
-            alır.
+            Nginx sunucularının konfigürasyonu, dosyaları ve sertifikaları
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -381,12 +383,13 @@ export default function NginxConsolePage() {
               <button
                 key={t.id}
                 onClick={() => go(t.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
+                aria-pressed={tab === t.id}
+                className="relative isolate flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md"
                 style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
                   color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
+                {tab === t.id && <SekmeIsareti grup="nginx-hub" tur="hap" />}
                 <t.icon className="w-4 h-4" /> {t.label}
               </button>
             ))}
@@ -401,12 +404,13 @@ export default function NginxConsolePage() {
               <button
                 key={t.id}
                 onClick={() => go(t.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
+                aria-pressed={tab === t.id}
+                className="relative isolate flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md"
                 style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
                   color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
+                {tab === t.id && <SekmeIsareti grup="nginx-hub" tur="hap" />}
                 <ShieldCheckIcon className="w-4 h-4" /> {t.label}
               </button>
             ))}
@@ -502,12 +506,21 @@ export default function NginxConsolePage() {
       <HelpModal
         open={showHelp}
         onClose={() => setShowHelp(false)}
-        title="Nginx Hub — Denetim bölümleri"
-        sections={NGINX_DENETIM_HELP}
+        title="Nginx Hub — nasıl kullanılır?"
+        sections={NGINX_YARDIM}
       />
     </div>
   );
 }
+
+const NGINX_YARDIM: HelpSection[] = [
+  {
+    icon: ServerStackIcon,
+    title: 'Bu sayfa',
+    body: 'Tüm nginx sunucularının konfigürasyon ağacı, dosya içerikleri ve sertifikaları; tek dosya değişikliği push (nginx -t, geri alma, reload). Veriler Ansible dokumundan gelir; zamanlanmış tarama yalnız değişen sunucuları döker (parmak izi), "Yenile" tam dokum alır.'
+  },
+  ...NGINX_DENETIM_HELP
+];
 
 /** Dashboard ve Instances aynı listeden çizilir: okunamadıysa sebep, okunuyorsa bekleme görünür. */
 function ListeOkununca({
@@ -750,6 +763,7 @@ function ConfigTab({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
     let done = false;
     addJob({
       title,
+      yol: `/api/nginx-console/job-status/${r.awxServerId}/${r.jobId}`,
       fetchStatus: async () => {
         const s = await nginxConsoleApi.jobStatus(r.awxServerId, r.jobId as number);
         if (!s.ok) {
@@ -2176,9 +2190,89 @@ function FileHistory({
   );
 }
 
+/** Sunucunun tek seferde verdiği en çok kayıt. */
+const DEGISIKLIK_ENCOK = 500;
+
+function degisiklikKolonlari(farkAc: (c: NcChange) => void): EarKolon<NcChange>[] {
+  const kaynakAdi = (c: NcChange) => SOURCE_TR[c.source]?.label || c.source;
+  return [
+    {
+      anahtar: 'zaman',
+      baslik: 'Zaman',
+      aciklama: 'Değişikliğin görüldüğü an.',
+      sirala: true,
+      suzgec: 'tarih',
+      deger: (c) => c.dumpTime || c.seenAt,
+      hucre: fmtWhen
+    },
+    {
+      anahtar: 'sunucu',
+      baslik: 'Sunucu',
+      aciklama: 'Değişikliğin olduğu nginx sunucusu.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (c) => c.host,
+      hucre: (c) => <span className="font-mono">{c.host}</span>
+    },
+    {
+      anahtar: 'dosya',
+      baslik: 'Dosya',
+      aciklama: 'Değişen konfigürasyon dosyası.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (c) => c.path,
+      hucre: (c) => <Kirp v={c.path.replace('/usr/nginx/', '')} en="max-w-[26rem]" mono />
+    },
+    {
+      anahtar: 'kaynak',
+      baslik: 'Kaynak',
+      aciklama: 'Sunucuda elle mi, Portal üzerinden mi değişti.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: kaynakAdi,
+      hucre: (c) => <Pill tone={SOURCE_TR[c.source]?.tone || 'neutral'}>{kaynakAdi(c)}</Pill>
+    },
+    {
+      anahtar: 'kim',
+      baslik: 'Kim',
+      aciklama: 'İsteyen kişi; elle değişiklikte dosyanın sahibi.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (c) => c.requester || c.fileOwner,
+      hucre: (c) => (
+        <>
+          {c.requester || c.fileOwner || '—'}
+          {c.jobId ? <span style={{ color: 'var(--text-muted)' }}> · job {c.jobId}</span> : ''}
+        </>
+      )
+    },
+    {
+      anahtar: 'sha',
+      baslik: 'sha',
+      aciklama: 'Dosyanın önceki ve sonraki özeti.',
+      deger: (c) => `${shortSha(c.oldSha256)} → ${shortSha(c.newSha256)}`,
+      hucre: (c) => (
+        <span className="font-mono">
+          {shortSha(c.oldSha256)} → {shortSha(c.newSha256)}
+        </span>
+      )
+    },
+    {
+      anahtar: 'fark',
+      baslik: 'Fark',
+      aciklama: 'Önceki ve sonraki içeriği yan yana açar.',
+      hucre: (c) =>
+        (c.hasOld || c.hasNew) && c.source !== 'first-seen' ? (
+          <button className="underline" onClick={() => farkAc(c)}>
+            fark
+          </button>
+        ) : null
+    }
+  ];
+}
+
 function ChangesTab() {
   const [rows, setRows] = useState<NcChange[] | null>(null);
-  const [q, setQ] = useState('');
   const [src, setSrc] = useState<'all' | 'server' | 'portal-publish' | 'deleted' | 'first-seen'>(
     'all'
   );
@@ -2197,7 +2291,7 @@ function ChangesTab() {
         r = await nginxConsoleApi.changes({
           source: src === 'all' ? undefined : src,
           since: new Date(Date.now() - days * 86400000).toISOString(),
-          limit: 500
+          limit: DEGISIKLIK_ENCOK
         });
       } catch (e) {
         r = { ok: false, changes: [], message: e instanceof Error ? e.message : String(e) };
@@ -2214,21 +2308,7 @@ function ChangesTab() {
     },
     [src, days, okuma]
   );
-  const list = useMemo(() => {
-    if (!rows) {
-      return [];
-    }
-    const n = q.trim().toLowerCase();
-    return n
-      ? rows.filter((c) =>
-          [c.host, c.path, c.requester, c.fileOwner].some((x) =>
-            String(x || '')
-              .toLowerCase()
-              .includes(n)
-          )
-        )
-      : rows;
-  }, [rows, q]);
+  const kolonlar = useMemo(() => degisiklikKolonlari(setSel), []);
   return (
     <div className="space-y-3">
       <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -2237,20 +2317,6 @@ function ChangesTab() {
         <b>Portal publish</b> = kim, hangi job.
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <MagnifyingGlassIcon
-            className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2"
-            style={{ color: 'var(--text-muted)' }}
-          />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Değişiklik ara"
-            placeholder="sunucu / dosya / kim"
-            className="pl-8 pr-2 py-1.5 text-xs border rounded-lg w-72"
-            style={{ borderColor: 'var(--border)' }}
-          />
-        </div>
         <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'var(--bg-elevated)' }}>
           {(
             [
@@ -2287,11 +2353,6 @@ function ChangesTab() {
             </option>
           ))}
         </select>
-        {rows && (
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {list.length} kayıt
-          </span>
-        )}
         <button onClick={yenile} className={`${SM_BTN} ml-auto`} style={smBtn()}>
           <ArrowPathIcon className="w-3.5 h-3.5" /> Yenile
         </button>
@@ -2305,79 +2366,24 @@ function ChangesTab() {
           testId="nc-degisiklik-hata"
         />
       )}
-      <div
-        className="overflow-x-auto rounded-xl border"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <table className="w-full text-xs">
-          <thead>
-            <tr
-              className="text-left"
-              style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}
-            >
-              <th className="px-3 py-2">Zaman</th>
-              <th className="px-3 py-2">Sunucu</th>
-              <th className="px-3 py-2">Dosya</th>
-              <th className="px-3 py-2">Kaynak</th>
-              <th className="px-3 py-2">Kim</th>
-              <th className="px-3 py-2">sha</th>
-              <th className="px-3 py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((c) => (
-              <tr
-                key={c.id}
-                className="border-t hover:bg-[var(--bg-elevated)]"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <td className="px-3 py-1.5 whitespace-nowrap">{fmtWhen(c)}</td>
-                <td className="px-3 py-1.5 font-mono">{c.host}</td>
-                <td className="px-3 py-1.5 font-mono break-all">
-                  {c.path.replace('/usr/nginx/', '')}
-                </td>
-                <td className="px-3 py-1.5">
-                  <Pill tone={SOURCE_TR[c.source]?.tone || 'neutral'}>
-                    {SOURCE_TR[c.source]?.label || c.source}
-                  </Pill>
-                </td>
-                <td className="px-3 py-1.5">
-                  {c.requester || c.fileOwner || '—'}
-                  {c.jobId ? (
-                    <span style={{ color: 'var(--text-muted)' }}> · job {c.jobId}</span>
-                  ) : (
-                    ''
-                  )}
-                </td>
-                <td className="px-3 py-1.5 font-mono">
-                  {shortSha(c.oldSha256)} → {shortSha(c.newSha256)}
-                </td>
-                <td className="px-3 py-1.5">
-                  {(c.hasOld || c.hasNew) && c.source !== 'first-seen' && (
-                    <button className="underline" onClick={() => setSel(c)}>
-                      fark
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows && list.length === 0 && (
-              <TableEmptyRow
-                colSpan={7}
-                title="Kayıt yok."
-                description="Değişiklik kayıtları ilk dokumdan sonra oluşur."
-              />
-            )}
-            {rows === null && !err && (
-              <tr>
-                <td colSpan={7}>
-                  <LoadingLogo compact />
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {rows && rows.length >= DEGISIKLIK_ENCOK && (
+        <p className="text-xs" style={{ color: 'var(--status-warning-text)' }}>
+          En yeni {DEGISIKLIK_ENCOK} kayıt gösteriliyor; daha eskisi için kaynağı ya da zaman
+          aralığını daraltın.
+        </p>
+      )}
+      {rows === null && !err && <LoadingLogo compact />}
+      {rows && (
+        <EarTablo
+          kimlik="nginx-degisiklikler"
+          kolonlar={kolonlar}
+          satirlar={rows}
+          satirAnahtari={(c) => String(c.id)}
+          araEtiketi="Değişiklik ara"
+          bosMetin="Değişiklik kayıtları ilk dokumdan sonra oluşur."
+          yerelCsv="nginx_degisiklikler"
+        />
+      )}
       <Modal
         open={!!sel}
         onClose={() => setSel(null)}
@@ -2398,10 +2404,140 @@ function ChangesTab() {
 }
 
 // ── Sertifikalar ──────────────────────────────────────────────────────────────────────
+const SERTIFIKA_KOLONLARI: EarKolon<NcAggCert>[] = [
+  {
+    anahtar: 'cn',
+    baslik: 'Sertifika (CN)',
+    aciklama: 'Sertifikanın adı ve dosya yolu; tıklayınca ayrıntı açılır.',
+    sirala: true,
+    suzgec: 'metin',
+    deger: (c) => c.cn || (c.exists ? c.subject : 'DOSYA YOK'),
+    hucre: (c) => (
+      <>
+        <button type="button" className="font-semibold text-left">
+          {c.cn || (c.exists ? c.subject : 'DOSYA YOK')}
+        </button>
+        <div className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+          {c.hosts[0]?.path}
+          {c.hosts.length > 1 && new Set(c.hosts.map((h) => h.path)).size > 1
+            ? ' (+farklı yollar)'
+            : ''}
+        </div>
+      </>
+    )
+  },
+  {
+    anahtar: 'imzalayan',
+    baslik: 'İmzalayan',
+    aciklama: 'Sertifikayı veren kurum.',
+    sirala: true,
+    suzgec: 'secim',
+    deger: (c) => (c.selfSigned ? 'self-signed' : c.issuerCn || c.issuer),
+    hucre: (c) =>
+      c.selfSigned ? <Pill tone="warning">self-signed</Pill> : c.issuerCn || c.issuer || '—'
+  },
+  {
+    anahtar: 'bitis',
+    baslik: 'Bitiş',
+    aciklama: 'Geçerliliğin bittiği gün.',
+    sirala: true,
+    deger: (c) => (c.notAfter ? c.notAfter.slice(0, 10) : null),
+    hucre: (c) => (c.notAfter ? c.notAfter.slice(0, 10) : '—')
+  },
+  {
+    anahtar: 'kalan',
+    baslik: 'Kalan',
+    aciklama: 'Bitişe kalan gün.',
+    sirala: true,
+    suzgec: 'sayi',
+    deger: (c) => c.daysLeft,
+    hucre: (c) => <Pill tone={daysTone(c.daysLeft)}>{daysLabel(c.daysLeft)}</Pill>
+  },
+  {
+    anahtar: 'anahtar',
+    baslik: 'Anahtar',
+    aciklama: 'Anahtar boyu ve imza algoritması.',
+    sirala: true,
+    suzgec: 'secim',
+    deger: (c) => [c.keybits ? `${c.keybits} bit` : '', c.sigalg || ''].filter(Boolean).join(' '),
+    hucre: (c) => (
+      <>
+        {c.keybits ? `${c.keybits} bit` : ''}{' '}
+        <span style={{ color: 'var(--text-muted)' }}>{c.sigalg || ''}</span>
+      </>
+    )
+  },
+  {
+    anahtar: 'sunucu',
+    baslik: 'Sunucu',
+    aciklama: 'Sertifikanın bulunduğu sunucu sayısı.',
+    sirala: true,
+    suzgec: 'sayi',
+    deger: (c) => c.hostCount,
+    hucre: (c) => c.hostCount
+  },
+  {
+    anahtar: 'kullanim',
+    baslik: 'Kullanım',
+    aciklama: "nginx -T'nin yüklediği conf'lardaki kullanım / toplam referans.",
+    sirala: true,
+    suzgec: 'sayi',
+    deger: (c) => c.loadedUseCount ?? c.useCount,
+    hucre: (c) =>
+      (c.loadedUseCount ?? c.useCount) === 0 ? (
+        <Pill tone="warning">kullanılmıyor</Pill>
+      ) : c.loadedUseCount != null && c.loadedUseCount !== c.useCount ? (
+        <span
+          title={`${c.loadedUseCount} yüklü conf'ta; ${c.useCount - c.loadedUseCount} referans yalnız yüklenmeyen dosyada`}
+        >
+          {c.loadedUseCount}
+          <span style={{ color: 'var(--text-muted)' }}> / {c.useCount}</span>
+        </span>
+      ) : (
+        c.useCount
+      )
+  },
+  {
+    anahtar: 'san',
+    baslik: 'SAN',
+    aciklama: 'Sertifikanın kapsadığı adlar (sayısı; tamamı ayrıntıda).',
+    suzgec: 'secim',
+    deger: (c) => c.san || [],
+    hucre: (c) => <span title={(c.san || []).join(', ')}>{c.san?.length || 0}</span>
+  },
+  {
+    anahtar: 'yerler',
+    baslik: 'Sunucular',
+    aciklama: 'Sertifikanın bulunduğu sunucular.',
+    varsayilan: false,
+    suzgec: 'secim',
+    deger: (c) => c.hosts.map((h) => h.host),
+    hucre: (c) => <Kirp v={c.hosts.map((h) => h.host).join(', ')} mono />
+  },
+  {
+    anahtar: 'konfler',
+    baslik: 'Kullanıldığı yer',
+    aciklama: 'Sertifikayı kullanan server_name ve dosyalar.',
+    varsayilan: false,
+    suzgec: 'metin',
+    deger: (c) =>
+      c.hosts.flatMap((h) => [h.path, ...h.uses.map((u) => `${u.serverName} ${u.conf}`)]),
+    hucre: (c) => (
+      <Kirp
+        v={c.hosts
+          .flatMap((h) => h.uses.map((u) => `${u.serverName} ${u.conf.replace('/usr/nginx/', '')}`))
+          .join(', ')}
+        en="max-w-[26rem]"
+        mono
+      />
+    )
+  }
+];
+
 function CertsTab() {
   const [data, setData] = useState<NcCertsResult | null>(null);
   const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState('');
+  const [listede, setListede] = useState<NcAggCert[]>([]);
   const [only, setOnly] = useState<'all' | 'expiring' | 'expired' | 'missing' | 'self' | 'unused'>(
     'all'
   );
@@ -2434,7 +2570,6 @@ function CertsTab() {
     if (!data) {
       return [];
     }
-    const needle = q.trim().toLowerCase();
     return data.certs.filter((c) => {
       if (only === 'expiring' && !(c.daysLeft != null && c.daysLeft <= 90)) {
         return false;
@@ -2452,25 +2587,9 @@ function CertsTab() {
       if (only === 'unused' && (c.loadedUseCount ?? c.useCount) !== 0) {
         return false;
       }
-      if (!needle) {
-        return true;
-      }
-      return [
-        c.cn,
-        c.issuerCn,
-        c.subject,
-        c.issuer,
-        ...(c.san || []),
-        ...c.hosts.map((h) => h.host),
-        ...c.hosts.map((h) => h.path),
-        ...c.hosts.flatMap((h) => h.uses.map((u) => `${u.serverName} ${u.conf}`))
-      ].some((x) =>
-        String(x || '')
-          .toLowerCase()
-          .includes(needle)
-      );
+      return true;
     });
-  }, [data, q, only]);
+  }, [data, only]);
 
   const csv = () => {
     const head = [
@@ -2485,7 +2604,7 @@ function CertsTab() {
       'sunucular',
       'san'
     ];
-    const body = rows.map((c) => [
+    const body = listede.map((c) => [
       c.cn || '',
       c.issuerCn || c.issuer || '',
       c.notAfter ? c.notAfter.slice(0, 10) : '',
@@ -2539,20 +2658,6 @@ function CertsTab() {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <MagnifyingGlassIcon
-            className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2"
-            style={{ color: 'var(--text-muted)' }}
-          />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Sertifika ara"
-            placeholder="CN / imzalayan / sunucu / server_name / dosya"
-            className="pl-8 pr-2 py-1.5 text-xs border rounded-lg w-80"
-            style={{ borderColor: 'var(--border)' }}
-          />
-        </div>
         <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'var(--bg-elevated)' }}>
           {(
             [
@@ -2577,13 +2682,10 @@ function CertsTab() {
             </button>
           ))}
         </div>
-        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          {data && `${rows.length} sertifika`}
-        </span>
         <div className="ml-auto flex gap-2">
           <button
             onClick={csv}
-            disabled={!rows.length}
+            disabled={!listede.length}
             className="px-2.5 py-1.5 text-xs border rounded-lg disabled:opacity-40"
             style={{ borderColor: 'var(--border)' }}
           >
@@ -2615,97 +2717,25 @@ function CertsTab() {
         geçen sertifikalar + <code>ssl/</code> altındaki sertifika dosyalarıdır; "kullanılmıyor" =
         nginx'in yüklediği hiçbir conf'ta geçmiyor (ayrıntı: Kullanılmayan sekmesi).
       </div>
-      <div
-        className="overflow-x-auto rounded-xl border"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
-        <table className="w-full text-xs">
-          <thead>
-            <tr
-              className="text-left"
-              style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)' }}
-            >
-              <th className="px-3 py-2">Sertifika (CN)</th>
-              <th className="px-3 py-2">İmzalayan</th>
-              <th className="px-3 py-2">Bitiş</th>
-              <th className="px-3 py-2">Kalan</th>
-              <th className="px-3 py-2">Anahtar</th>
-              <th className="px-3 py-2 text-right">Sunucu</th>
-              <th
-                className="px-3 py-2 text-right"
-                title="nginx -T'nin yüklediği conf'lardaki kullanım / toplam referans"
-              >
-                Kullanım
-              </th>
-              <th className="px-3 py-2 text-right">SAN</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c, i) => (
-              <tr
-                key={(c.fingerprint || 'x') + i}
-                onClick={() => setSel(c)}
-                className="border-t cursor-pointer hover:bg-[var(--bg-elevated)]"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <td className="px-3 py-1.5">
-                  <div className="font-semibold">
-                    {c.cn || (c.exists ? c.subject : 'DOSYA YOK')}
-                  </div>
-                  <div className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                    {c.hosts[0]?.path}
-                    {c.hosts.length > 1 && new Set(c.hosts.map((h) => h.path)).size > 1
-                      ? ' (+farklı yollar)'
-                      : ''}
-                  </div>
-                </td>
-                <td className="px-3 py-1.5">
-                  {c.selfSigned ? (
-                    <Pill tone="warning">self-signed</Pill>
-                  ) : (
-                    c.issuerCn || c.issuer || '—'
-                  )}
-                </td>
-                <td className="px-3 py-1.5 tabular-nums">
-                  {c.notAfter ? c.notAfter.slice(0, 10) : '—'}
-                </td>
-                <td className="px-3 py-1.5">
-                  <Pill tone={daysTone(c.daysLeft)}>{daysLabel(c.daysLeft)}</Pill>
-                </td>
-                <td className="px-3 py-1.5">
-                  {c.keybits ? `${c.keybits} bit` : ''}{' '}
-                  <span style={{ color: 'var(--text-muted)' }}>{c.sigalg || ''}</span>
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{c.hostCount}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">
-                  {(c.loadedUseCount ?? c.useCount) === 0 ? (
-                    <Pill tone="warning">kullanılmıyor</Pill>
-                  ) : c.loadedUseCount != null && c.loadedUseCount !== c.useCount ? (
-                    <span
-                      title={`${c.loadedUseCount} yüklü conf'ta; ${c.useCount - c.loadedUseCount} referans yalnız yüklenmeyen dosyada`}
-                    >
-                      {c.loadedUseCount}
-                      <span style={{ color: 'var(--text-muted)' }}> / {c.useCount}</span>
-                    </span>
-                  ) : (
-                    c.useCount
-                  )}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{c.san?.length || 0}</td>
-              </tr>
-            ))}
-            {!loading && !err && rows.length === 0 && (
-              <TableEmptyRow
-                colSpan={8}
-                title={data?.hostsScanned ? 'Eşleşen sertifika yok.' : 'Henüz dokum yok.'}
-                description={
-                  data?.hostsScanned ? undefined : 'Konfigürasyon sekmesinden sunucuları yenileyin.'
-                }
-              />
-            )}
-          </tbody>
-        </table>
-      </div>
+      {loading && !data && <LoadingLogo compact />}
+      {data && (
+        <EarTablo
+          kimlik="nginx-sertifikalar"
+          kolonlar={SERTIFIKA_KOLONLARI}
+          satirlar={rows}
+          satirAnahtari={(c) =>
+            c.fingerprint || c.hosts.map((x) => `${x.host}:${x.path}`).join('|') || c.subject || ''
+          }
+          onSatir={setSel}
+          onSuzuldu={setListede}
+          araEtiketi="Sertifika ara"
+          bosMetin={
+            data.hostsScanned
+              ? 'Eşleşen sertifika yok.'
+              : 'Henüz dokum yok: Konfigürasyon sekmesinden sunucuları yenileyin.'
+          }
+        />
+      )}
       <CertModal cert={sel} onClose={() => setSel(null)} />
     </div>
   );

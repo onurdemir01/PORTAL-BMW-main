@@ -6,6 +6,7 @@
 //
 // Kurallar (durum, öncelik, tarih, toplu satır biçimi) shared/bmwHub.cjs'te: ekrandaki toplu
 // ekleme önizlemesi sunucunun kaydedeceğiyle birebir aynı ayrıştırıcıyı kullanır.
+import AkanSayi from '@/components/common/AkanSayi';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -48,9 +49,10 @@ import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
+import { EarTablo, type EarKolon } from '@/components/server_hub/EarTablo';
+import { Kirp } from '@/components/server_hub/EarEnvanterUi';
 
 type Gorunum = 'acik' | 'benim' | 'gecikmis' | 'sahipsiz' | 'kapali' | 'hepsi';
-type Duzen = 'liste' | 'pano';
 
 const DURUM_AD: Record<string, string> = Object.fromEntries(
   DURUMLAR.map((d: { key: string; label: string }) => [d.key, d.label])
@@ -201,7 +203,7 @@ function OzetKutu({
           color: ton || 'var(--text-primary)'
         }}
       >
-        {value ?? '—'}
+        {value === undefined ? '—' : <AkanSayi deger={value} />}
       </div>
     </button>
   );
@@ -998,10 +1000,11 @@ function AcikIsler() {
             return true;
         }
       })
-      .filter((i) => !sahipSuz || i.sahip === sahipSuz)
-      .filter((i) => !oncelikSuz || i.oncelik === oncelikSuz)
+      .filter((i) => duzen === 'liste' || !sahipSuz || i.sahip === sahipSuz)
+      .filter((i) => duzen === 'liste' || !oncelikSuz || i.oncelik === oncelikSuz)
       .filter(
         (i) =>
+          duzen === 'liste' ||
           !q ||
           [i.baslik, i.aciklama, i.sahip, i.acanAd, i.beklenen, i.kategori].some((x) =>
             (x || '').toLocaleLowerCase('tr').includes(q)
@@ -1031,22 +1034,194 @@ function AcikIsler() {
       });
   }, [isler, gorunum, duzen, sahipSuz, oncelikSuz, ara, bugun, benimMi]);
 
-  const hizliDurum = async (i: BmwIs, durum: BmwDurum) => {
-    if (durum === i.durum) {
-      return;
-    }
-    const eski = isler;
-    setIsler((l) => l.map((x) => (x.id === i.id ? { ...x, durum } : x)));
-    try {
-      await bmwHubApi.guncelle(i.id, { durum }, i.guncelleme);
-      toast.success(`Durum: ${DURUM_AD[durum]}`);
-      void yukle();
-    } catch (e) {
-      setIsler(eski);
-      toast.error((e as Error).message, 8000);
-      void yukle();
-    }
-  };
+  const hizliDurum = useCallback(
+    async (i: BmwIs, durum: BmwDurum) => {
+      if (durum === i.durum) {
+        return;
+      }
+      const eski = isler;
+      setIsler((l) => l.map((x) => (x.id === i.id ? { ...x, durum } : x)));
+      try {
+        await bmwHubApi.guncelle(i.id, { durum }, i.guncelleme);
+        toast.success(`Durum: ${DURUM_AD[durum]}`);
+        void yukle();
+      } catch (e) {
+        setIsler(eski);
+        toast.error((e as Error).message, 8000);
+        void yukle();
+      }
+    },
+    [isler, yukle]
+  );
+
+  const kolonlar = useMemo<EarKolon<BmwIs>[]>(
+    () => [
+      {
+        anahtar: 'is',
+        baslik: 'İş',
+        aciklama: 'Başlık; tıklayınca ayrıntı açılır.',
+        sirala: true,
+        suzgec: 'metin',
+        sar: true,
+        deger: (i) => i.baslik,
+        hucre: (i) => (
+          <>
+            <button
+              type="button"
+              className="text-left font-medium hover:underline focus-visible:outline focus-visible:outline-2"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {i.baslik}
+            </button>
+            <div
+              className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <span>{i.kategori}</span>
+              {i.beklenen && (
+                <span
+                  className="inline-flex items-center gap-1"
+                  style={{ color: 'var(--status-warning-text)' }}
+                >
+                  <ClockIcon className="w-3.5 h-3.5" /> Bekleniyor: {i.beklenen}
+                </span>
+              )}
+            </div>
+          </>
+        )
+      },
+      {
+        anahtar: 'durum',
+        baslik: 'Durum',
+        aciklama: 'İşin durumu; buradan değiştirilebilir.',
+        sirala: true,
+        suzgec: 'secim',
+        deger: (i) => DURUM_AD[i.durum] || i.durum,
+        hucre: (i) => (
+          <>
+            <span role="presentation" onClick={(e) => e.stopPropagation()}>
+              <label className="sr-only" htmlFor={`bmw-d-${i.id}`}>
+                Durum
+              </label>
+              <select
+                id={`bmw-d-${i.id}`}
+                value={i.durum}
+                onChange={(e) => hizliDurum(i, e.target.value as BmwDurum)}
+                className="rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2"
+                style={{
+                  color: (DURUM_TON[i.durum] || DURUM_TON.acik).fg,
+                  background: (DURUM_TON[i.durum] || DURUM_TON.acik).bg,
+                  border: `1px solid ${(DURUM_TON[i.durum] || DURUM_TON.acik).fg}`
+                }}
+              >
+                {DURUMLAR.map((d: { key: string; label: string }) => (
+                  <option key={d.key} value={d.key}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </>
+        )
+      },
+      {
+        anahtar: 'oncelik',
+        baslik: 'Öncelik',
+        aciklama: 'İşin önceliği.',
+        sirala: true,
+        suzgec: 'secim',
+        deger: (i) => ONCELIK_AD[i.oncelik] || i.oncelik,
+        hucre: (i) => (
+          <>
+            <OncelikIsaret oncelik={i.oncelik} />
+          </>
+        )
+      },
+      {
+        anahtar: 'sahip',
+        baslik: 'Sahip',
+        aciklama: 'İşi üstlenen kişi.',
+        sirala: true,
+        suzgec: 'secim',
+        deger: (i) => i.sahip,
+        hucre: (i) => (
+          <>
+            <span style={{ color: i.sahip ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+              {i.sahip || <em>sahipsiz</em>}
+            </span>
+          </>
+        )
+      },
+      {
+        anahtar: 'sonTarih',
+        baslik: 'Son tarih',
+        aciklama: 'Bitmesi beklenen gün.',
+        sirala: true,
+        deger: (i) => i.sonTarih,
+        hucre: (i) => (
+          <>
+            <SonTarih is={i} bugun={bugun} />
+          </>
+        )
+      },
+      {
+        anahtar: 'acan',
+        baslik: 'Açan',
+        aciklama: 'İşi açan kişi.',
+        sirala: true,
+        suzgec: 'secim',
+        deger: (i) => i.acanAd,
+        hucre: (i) => <>{i.acanAd}</>
+      },
+      {
+        anahtar: 'guncelleme',
+        baslik: 'Güncelleme',
+        aciklama: 'Son değişiklik ve yapan kişi.',
+        sirala: true,
+        suzgec: 'tarih',
+        deger: (i) => i.guncelleme,
+        hucre: (i) => (
+          <>
+            <span title={fmtDateTime(i.guncelleme)} style={{ color: 'var(--text-muted)' }}>
+              {fmtRelative(i.guncelleme)}
+              {i.guncelleyenAd && <div>{i.guncelleyenAd}</div>}
+            </span>
+          </>
+        )
+      },
+      {
+        anahtar: 'kategori',
+        baslik: 'Kategori',
+        aciklama: 'İşin kategorisi.',
+        sirala: true,
+        varsayilan: false,
+        suzgec: 'secim',
+        deger: (i) => i.kategori,
+        hucre: (i) => <Kirp v={i.kategori} />
+      },
+      {
+        anahtar: 'beklenen',
+        baslik: 'Beklenen',
+        aciklama: 'Neyin ya da kimin beklendiği.',
+        sirala: true,
+        varsayilan: false,
+        suzgec: 'metin',
+        deger: (i) => i.beklenen,
+        hucre: (i) => <Kirp v={i.beklenen} />
+      },
+      {
+        anahtar: 'aciklama',
+        baslik: 'Açıklama',
+        aciklama: 'İşin açıklaması.',
+        sirala: true,
+        varsayilan: false,
+        suzgec: 'metin',
+        deger: (i) => i.aciklama,
+        hucre: (i) => <Kirp v={i.aciklama} />
+      }
+    ],
+    [bugun, hizliDurum]
+  );
 
   const benimSayi = useMemo(
     () => isler.filter((i) => ACIK_DURUMLAR.has(i.durum) && benimMi(i)).length,
@@ -1100,7 +1275,7 @@ function AcikIsler() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="sirali grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <OzetKutu
               label="Açık"
               value={ozet?.acik}
@@ -1177,50 +1352,55 @@ function AcikIsler() {
                 </button>
               ))}
             </div>
-            <div className="relative min-w-[14rem] flex-1 max-w-sm">
-              <MagnifyingGlassIcon
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                style={{ color: 'var(--text-muted)' }}
-              />
-              <TextInput
-                sizeVariant="sm"
-                aria-label="İşlerde ara"
-                value={ara}
-                onChange={(e) => setAra(e.target.value)}
-                placeholder="Başlık, kişi, açıklamada ara"
-                className="pl-9"
-              />
-            </div>
-            <div className="w-44">
-              <Select
-                sizeVariant="sm"
-                aria-label="Sahibe göre"
-                value={sahipSuz}
-                onChange={(e) => setSahipSuz(e.target.value)}
-              >
-                <option value="">Tüm sahipler</option>
-                {sahipler.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="w-36">
-              <Select
-                sizeVariant="sm"
-                aria-label="Önceliğe göre"
-                value={oncelikSuz}
-                onChange={(e) => setOncelikSuz(e.target.value)}
-              >
-                <option value="">Tüm öncelikler</option>
-                {ONCELIKLER.map((o: { key: string; label: string }) => (
-                  <option key={o.key} value={o.key}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            {/* Liste düzeninde arama ve süzgeç tablonun kendisinde. */}
+            {duzen === 'pano' && (
+              <>
+                <div className="relative min-w-[14rem] flex-1 max-w-sm">
+                  <MagnifyingGlassIcon
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                  <TextInput
+                    sizeVariant="sm"
+                    aria-label="İşlerde ara"
+                    value={ara}
+                    onChange={(e) => setAra(e.target.value)}
+                    placeholder="Başlık, kişi, açıklamada ara"
+                    className="pl-9"
+                  />
+                </div>
+                <div className="w-44">
+                  <Select
+                    sizeVariant="sm"
+                    aria-label="Sahibe göre"
+                    value={sahipSuz}
+                    onChange={(e) => setSahipSuz(e.target.value)}
+                  >
+                    <option value="">Tüm sahipler</option>
+                    {sahipler.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="w-36">
+                  <Select
+                    sizeVariant="sm"
+                    aria-label="Önceliğe göre"
+                    value={oncelikSuz}
+                    onChange={(e) => setOncelikSuz(e.target.value)}
+                  >
+                    <option value="">Tüm öncelikler</option>
+                    {ONCELIKLER.map((o: { key: string; label: string }) => (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </>
+            )}
             <span className="flex-1" />
             <div
               role="group"
@@ -1251,133 +1431,26 @@ function AcikIsler() {
             </div>
           </div>
 
-          {duzen === 'liste' ? (
-            <div className="card overflow-x-auto p-0">
-              <table className="w-full text-[13px]">
-                <thead>
-                  <tr
-                    className="text-left"
-                    style={{
-                      color: 'var(--text-secondary)',
-                      borderBottom: '1px solid var(--border)'
-                    }}
-                  >
-                    <th className="px-4 py-2.5 font-semibold">İş</th>
-                    <th className="px-3 py-2.5 font-semibold">Durum</th>
-                    <th className="px-3 py-2.5 font-semibold">Öncelik</th>
-                    <th className="px-3 py-2.5 font-semibold">Sahip</th>
-                    <th className="px-3 py-2.5 font-semibold">Son tarih</th>
-                    <th className="px-3 py-2.5 font-semibold">Açan</th>
-                    <th className="px-3 py-2.5 font-semibold">Güncelleme</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {yukleniyor && !isler.length && (
-                    <tr>
-                      <td colSpan={7} className="p-4">
-                        <div className="h-24 skeleton rounded" />
-                      </td>
-                    </tr>
-                  )}
-                  {!yukleniyor && !suzulmus.length && (
-                    <TableEmptyRow
-                      colSpan={7}
-                      title={isler.length ? 'Bu görünümde iş yok.' : 'Henüz iş girilmemiş.'}
-                      description={
-                        isler.length
-                          ? 'Görünümü ya da süzgeçleri değiştirin.'
-                          : '"Yeni iş" ya da "Toplu ekle" ile başlayın.'
-                      }
-                    />
-                  )}
-                  {suzulmus.map((i) => (
-                    <tr
-                      key={i.id}
-                      className="align-top cursor-pointer transition-colors hover:bg-[var(--bg-inset)]"
-                      style={{ borderTop: '1px solid var(--border-subtle)' }}
-                      onClick={() => paramDegis('is', i.id)}
-                    >
-                      <td className="px-4 py-2.5 max-w-[32rem]">
-                        <button
-                          type="button"
-                          className="text-left font-medium hover:underline focus-visible:outline focus-visible:outline-2"
-                          style={{ color: 'var(--text-primary)' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            paramDegis('is', i.id);
-                          }}
-                        >
-                          {i.baslik}
-                        </button>
-                        <div
-                          className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]"
-                          style={{ color: 'var(--text-muted)' }}
-                        >
-                          <span>{i.kategori}</span>
-                          {i.beklenen && (
-                            <span
-                              className="inline-flex items-center gap-1"
-                              style={{ color: 'var(--status-warning-text)' }}
-                            >
-                              <ClockIcon className="w-3.5 h-3.5" /> Bekleniyor: {i.beklenen}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                        <label className="sr-only" htmlFor={`bmw-d-${i.id}`}>
-                          Durum
-                        </label>
-                        <select
-                          id={`bmw-d-${i.id}`}
-                          value={i.durum}
-                          onChange={(e) => hizliDurum(i, e.target.value as BmwDurum)}
-                          className="rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2"
-                          style={{
-                            color: (DURUM_TON[i.durum] || DURUM_TON.acik).fg,
-                            background: (DURUM_TON[i.durum] || DURUM_TON.acik).bg,
-                            border: `1px solid ${(DURUM_TON[i.durum] || DURUM_TON.acik).fg}`
-                          }}
-                        >
-                          {DURUMLAR.map((d: { key: string; label: string }) => (
-                            <option key={d.key} value={d.key}>
-                              {d.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <OncelikIsaret oncelik={i.oncelik} />
-                      </td>
-                      <td
-                        className="px-3 py-2.5 whitespace-nowrap"
-                        style={{ color: i.sahip ? 'var(--text-primary)' : 'var(--text-muted)' }}
-                      >
-                        {i.sahip || <em>sahipsiz</em>}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <SonTarih is={i} bugun={bugun} />
-                      </td>
-                      <td
-                        className="px-3 py-2.5 whitespace-nowrap"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        {i.acanAd}
-                      </td>
-                      <td
-                        className="px-3 py-2.5 whitespace-nowrap text-[12px]"
-                        style={{ color: 'var(--text-muted)' }}
-                        title={fmtDateTime(i.guncelleme)}
-                      >
-                        {fmtRelative(i.guncelleme)}
-                        {i.guncelleyenAd && <div>{i.guncelleyenAd}</div>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
+          {duzen === 'liste' && yukleniyor && !isler.length && (
+            <div className="h-24 skeleton rounded" />
+          )}
+          {duzen === 'liste' && (!yukleniyor || isler.length > 0) && (
+            <EarTablo
+              kimlik="bmw-hub-acik-isler"
+              kolonlar={kolonlar}
+              satirlar={suzulmus}
+              satirAnahtari={(i) => i.id}
+              onSatir={(i) => paramDegis('is', i.id)}
+              araEtiketi="İşlerde ara"
+              bosMetin={
+                isler.length
+                  ? 'Bu görünümde iş yok.'
+                  : 'Henüz iş girilmemiş. "Yeni iş" ya da "Toplu ekle" ile başlayın.'
+              }
+              yerelCsv="acik_isler"
+            />
+          )}
+          {duzen !== 'liste' && (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
               {panoKolonlari.map((k) => {
                 const kart = suzulmus.filter((i) => i.durum === k.key);
@@ -1459,7 +1532,7 @@ export default function BmwHubPage() {
   return (
     <div className="space-y-5">
       <SectionHeader
-        title="BMW Hub"
+        title="Açık İşler"
         subtitle="Ekibin açık işleri ve otomasyon talepleri: kim açtı, kim üstlendi, ne zamana, ne bekleniyor."
       />
       <AcikIsler />

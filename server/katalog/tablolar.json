@@ -142,14 +142,16 @@
         "ad": "OpsX (WAS/JBoss/OCP işlemleri, dump)",
         "dosya": "server/opsx/index.cjs:1186",
         "nasil": "per-run INSERT; was.cjs:386 UPDATE durum",
-        "ne_zaman": "Kullanıcı işlemi"
+        "ne_zaman": "Kullanıcı işlemi",
+        "uzerinden": "server/ansible/is-kaydi.cjs"
       },
       {
         "tur": "portal",
         "ad": "Telnet",
         "dosya": "server/telnet/index.cjs:639",
         "nasil": "per-run INSERT",
-        "ne_zaman": "Kullanıcı işlemi"
+        "ne_zaman": "Kullanıcı işlemi",
+        "uzerinden": "server/ansible/is-kaydi.cjs"
       },
       {
         "tur": "portal",
@@ -163,7 +165,8 @@
         "ad": "Crypto Hub (uygulama/node)",
         "dosya": "server/crypto-hub/index.cjs:1634",
         "nasil": "per-run INSERT (ayrıca node.cjs:1583)",
-        "ne_zaman": "Kullanıcı işlemi"
+        "ne_zaman": "Kullanıcı işlemi",
+        "uzerinden": "server/ansible/is-kaydi.cjs"
       },
       {
         "tur": "portal",
@@ -194,7 +197,8 @@
         "ad": "App Hub (OCP canlı, JVM parametresi), FileX, Envanter yenile",
         "dosya": "server/app-hub/index.cjs:197",
         "nasil": "per-run INSERT (app-hub/jvm-param.cjs:174, filex/index.cjs:287, inventory/index.cjs:1911)",
-        "ne_zaman": "Kullanıcı işlemi"
+        "ne_zaman": "Kullanıcı işlemi",
+        "uzerinden": "server/ansible/is-kaydi.cjs"
       }
     ],
     "okuyanlar": [
@@ -204,7 +208,7 @@
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
-        "dosya": "server/opsx/index.cjs:793"
+        "dosya": "server/ansible/is-sahipligi.cjs:33"
       },
       {
         "ad": "Retirement iş çıktısı",

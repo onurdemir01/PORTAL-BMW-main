@@ -101,10 +101,10 @@ test('sekme tipi (union) cubuktaki TUM id-leri iceriyor', () => {
   // Tip listesi eksik kalirsa tsc hata verir; burada da kilitlenir ki hata mesaji
   // "neden" sorusunu dogrudan yanitlasin.
   // 2026-09-14: sekme id'leri DenetimTab tipi + DENETIM_TABS listesinde (ikisi de
-  // ?tab= dogrulamasi icin); useState<DenetimTab>(initialTab) o listeden beslenir.
+  // ?tab= dogrulamasi icin); useAdresSekmesi gorunur listeyle beslenir.
   assert.ok(
-    /useState<DenetimTab>\(initialTab\)/.test(SRC),
-    'sekme durumu useState<DenetimTab>(initialTab) olmali'
+    /useAdresSekmesi<DenetimTab>\(visibleTabs, 'ocp'\)/.test(SRC),
+    'sekme adresten, yalniz gorunur listeden okunmali'
   );
   // Windows checkout'ta (autocrlf) satir sonu \r\n olabilir; kural bicime bagli degil.
   const t = SRC.match(/type DenetimTab =\r?\n([\s\S]*?);\r?\n/);

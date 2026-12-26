@@ -1044,7 +1044,7 @@ async function resolveByKey(keyName) {
   return { templateId: templateId || null, serverId, keyName };
 }
 
-async function launch(req, keyName, templateName, extraVars, platformDetail) {
+async function launch(req, keyName, templateName, extraVars, platformDetail, tekIs) {
   const { templateId, serverId } = await resolveByKey(keyName);
   if (!templateId) {
     throw Object.assign(
@@ -1064,6 +1064,7 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
   const user = req.session?.user || {};
   const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
     kaynak: `Nginx Hub › ${templateName}`,
+    tekIs,
     sablonAdi: templateName
   });
   await isKaydiYaz(req, user, {
@@ -1079,7 +1080,12 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
     denetimTuru: 'nginx_console',
     detay: platformDetail
   });
-  return { jobId: result?.jobId ?? null, status: result?.status ?? null, awxServerId: serverId };
+  return {
+    jobId: result?.jobId ?? null,
+    status: result?.status ?? null,
+    awxServerId: serverId,
+    ...(result?.mevcut ? { mevcut: true } : {})
+  };
 }
 
 // ── GERCEK SPA KESFI: hesap (router disinda; ana uc ve ayrinti ucu ayni hesabi kullanir) ──
@@ -2263,7 +2269,8 @@ function initNginxConsole(app) {
         REGISTRY_KEYS.fetch,
         all ? 'Nginx Hub: TUM filo dokumu' : 'Nginx Hub: dokum yenile',
         extraVars,
-        { op: 'fetch', hosts: all ? 'ALL' : hosts }
+        { op: 'fetch', hosts: all ? 'ALL' : hosts },
+        'ortak'
       );
       res.json({ ok: true, ...r, hosts: all ? [] : hosts, all });
     } catch (err) {
@@ -2388,7 +2395,8 @@ function initNginxConsole(app) {
           mode,
           count: v.paths.length,
           paths: v.paths.slice(0, 50)
-        }
+        },
+        'kullanici'
       );
       res.json({ ok: true, job, host, mode, paths: v.paths });
     } catch (err) {
@@ -2514,18 +2522,21 @@ function initNginxConsole(app) {
         REGISTRY_KEYS.push,
         `Nginx Hub: ${mode} ${path.basename(filePath)} → ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
         extraVars,
-        { op: 'publish', hosts, filePath, mode, newSha256: newSha, force }
+        { op: 'publish', hosts, filePath, mode, newSha256: newSha, force },
+        'kullanici'
       );
       // Gecmis: yeni icerik blob olarak simdiden saklanir + beklemede publish satiri (dokum baglar)
       history.putBlob(newSha, body);
-      await history.recordPublishIntent({
-        hosts,
-        filePath,
-        newSha,
-        expected,
-        requester: req.session?.user?.username || '',
-        jobId: r.jobId
-      });
+      if (!r.mevcut) {
+        await history.recordPublishIntent({
+          hosts,
+          filePath,
+          newSha,
+          expected,
+          requester: req.session?.user?.username || '',
+          jobId: r.jobId
+        });
+      }
       res.json({ ok: true, ...r, hosts, path: filePath, mode, newSha256: newSha });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });

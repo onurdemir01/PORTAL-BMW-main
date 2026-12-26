@@ -16,6 +16,8 @@ import {
   ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { Pill } from '@/components/denetim/ui';
@@ -93,6 +95,8 @@ function countOf(h: NcOrphanHost, kind: Kind): number {
   return h.unloaded.length + h.backups.length + h.certs.length + h.ssl.length + (h.known ? 0 : 1);
 }
 
+const temizlikAnahtari = (host: string, mode: 'plan' | 'apply') => `nginx-temizlik:${host}:${mode}`;
+
 export function OrphansTab({
   onOpen,
   isAdmin
@@ -104,7 +108,7 @@ export function OrphansTab({
   // kosar, cunku karantina ve nginx -t o sunucunun kendi gercegidir. Filoyu tek
   // dugmeyle temizlemek, bir sunucudaki yanlisi on sunucuya birden yayardi.
   const [sel, setSel] = useState<Record<string, string[]>>({});
-  const [busy, setBusy] = useState('');
+  const { addJob } = useJobTracker();
   const [sonuc, setSonuc] = useState<{
     host: string;
     mode: string;
@@ -128,10 +132,25 @@ export function OrphansTab({
     if (!paths.length) {
       return;
     }
-    setBusy(host + mode);
     try {
       const r = await nginxConsoleApi.orphansCleanup({ host, paths, mode });
       if (r.ok) {
+        const is = r.job;
+        const awx = Number(is?.awxServerId ?? 0);
+        if (is?.jobId != null) {
+          addJob({
+            title: `Nginx temizliği: ${host} (${mode === 'plan' ? 'plan' : 'karantina'}) #${is.jobId}`,
+            anahtar: temizlikAnahtari(host, mode),
+            yol: `/api/nginx-console/job-status/${awx}/${is.jobId}`,
+            fetchStatus: async () => {
+              const s = await nginxConsoleApi.jobStatus(awx, is.jobId as number);
+              if (!s.ok) {
+                throw new Error(s.message || 'Durum okunamadı.');
+              }
+              return { status: s.status, output: s.output || '', result: s.result };
+            }
+          });
+        }
         setSonuc({
           host,
           mode,
@@ -149,8 +168,6 @@ export function OrphansTab({
       }
     } catch (e: unknown) {
       setSonuc({ host, mode, tone: 'bad', text: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setBusy('');
     }
   }
 
@@ -573,24 +590,28 @@ export function OrphansTab({
                               ? `${secili(h.host).length} dosya seçili`
                               : 'Karantinaya almak için dosya seçin'}
                           </span>
-                          <button
-                            onClick={() => temizle(h.host, 'plan')}
-                            disabled={!secili(h.host).length || busy === h.host + 'plan'}
+                          <IsDugmesi
+                            anahtar={temizlikAnahtari(h.host, 'plan')}
+                            surenMetin="Planlanıyor"
+                            onBaslat={() => temizle(h.host, 'plan')}
+                            disabled={!secili(h.host).length}
                             className="px-2.5 py-1.5 text-[11px] border rounded-lg disabled:opacity-40"
                             style={{ borderColor: 'var(--border)' }}
                             title="Hiçbir şeye dokunmaz: sunucuda taze nginx -T koşup hangi dosyanın gerçekten kullanılmadığını raporlar."
                           >
-                            {busy === h.host + 'plan' ? 'Başlatılıyor…' : 'Önce planla'}
-                          </button>
-                          <button
-                            onClick={() => temizle(h.host, 'apply')}
-                            disabled={!secili(h.host).length || busy === h.host + 'apply'}
+                            Önce planla
+                          </IsDugmesi>
+                          <IsDugmesi
+                            anahtar={temizlikAnahtari(h.host, 'apply')}
+                            surenMetin="Taşınıyor"
+                            onBaslat={() => temizle(h.host, 'apply')}
+                            disabled={!secili(h.host).length}
                             className="px-2.5 py-1.5 text-[11px] rounded-lg text-white disabled:opacity-40"
                             style={{ background: 'var(--status-danger)' }}
                             title="Seçilen dosyaları /usr/nginx/.portal_karantina/<damga>/ altına taşır. Silmez — geri almak tek mv. Kullanılan bir yol seçildiyse iş onu reddeder; taşıma sonrası nginx -t düşerse hepsi geri alınır."
                           >
-                            {busy === h.host + 'apply' ? 'Başlatılıyor…' : 'Karantinaya al'}
-                          </button>
+                            Karantinaya al
+                          </IsDugmesi>
                           {secili(h.host).length > 0 && (
                             <button
                               onClick={() => setSel((s) => ({ ...s, [h.host]: [] }))}

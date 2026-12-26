@@ -216,7 +216,7 @@ async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kul
       lines: String(safeLines)
     },
     hedef.host,
-    { kaynak: 'AI Analist › Log çekme', kullanici }
+    { kaynak: 'AI Analist › Log çekme', kullanici, tekIs: 'kullanici' }
   );
 
   const jobStatus = await waitForJob(runnerMod, launch.jobId, {
@@ -251,7 +251,8 @@ async function runReadOnlyAwxTemplate({ templateId, extraVars, limit, kaynak, ku
 
   const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
     kaynak,
-    kullanici
+    kullanici,
+    tekIs: 'kullanici'
   });
 
   const jobStatus = await waitForJob(runnerMod, launch.jobId, {
@@ -520,6 +521,7 @@ function makeAnsibleRunTemplateTool(user) {
         }
         const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
           kaynak: 'AI Analist › Ansible şablonu',
+          tekIs: 'kullanici',
           kullanici: user
         });
         audit

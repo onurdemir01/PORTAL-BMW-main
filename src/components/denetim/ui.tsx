@@ -9,6 +9,7 @@
 //
 // Buradaki parçalar TASARIM kararıdır, davranış taşımaz — mevcut mantığa dokunmadan
 // sekmelerin aynı ritmi paylaşmasını sağlar.
+import AkanSayi from '@/components/common/AkanSayi';
 import React from 'react';
 
 /** Bölüm kartı: başlık + (isteğe bağlı) açıklama + sağ üstte aksiyon alanı. */
@@ -93,7 +94,7 @@ export function StatTile({
         </span>
       </div>
       <p className="mt-1 text-2xl font-bold leading-none tabular-nums" style={{ color: t.fg }}>
-        {value}
+        {typeof value === 'number' ? <AkanSayi deger={value} /> : value}
       </p>
     </div>
   );

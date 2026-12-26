@@ -25,6 +25,7 @@
 // Toplu rapor (2026-11-04): "Toplu rapor" alt gorunumu (herkese okunur); `yt=rapor` + kuyruk= ya da kosular= ile URL'de.
 // Duzenleme (2026-11-04): `duzenlenen` taslak ya da bekleyen kuyruk ogesini "Yeni koşu" formunda acar; kaydetme / iptal Gece
 // kuyrugu gorunumune doner (kuyruk ogesinde `acikKuyruk` ile ayni ayrintiya). Alt sekmeye tiklamak duzenlemeyi birakir.
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -208,17 +209,10 @@ export function YukTestiTab({
                 role="tab"
                 aria-selected={secili}
                 onClick={() => git(x.id)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${secili ? 'shadow-sm' : ''}`}
-                style={
-                  secili
-                    ? {
-                        background: 'var(--bg-surface)',
-                        color: 'var(--text-primary)',
-                        boxShadow: 'inset 0 0 0 1px var(--border)'
-                      }
-                    : { color: 'var(--text-muted)' }
-                }
+                className="relative isolate flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
+                style={{ color: secili ? 'var(--text-primary)' : 'var(--text-muted)' }}
               >
+                {secili && <SekmeIsareti grup="yuk-testi" tur="hap" />}
                 <x.ikon className="h-4 w-4" aria-hidden /> {x.ad}
               </button>
             );

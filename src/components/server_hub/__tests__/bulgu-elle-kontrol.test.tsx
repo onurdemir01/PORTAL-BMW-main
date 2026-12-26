@@ -24,7 +24,9 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
   serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import { FindingsTab } from '@/components/server_hub/ServerHubPage';
 import { elleSuzgec } from '@/components/server_hub/BulguElleKontrol';

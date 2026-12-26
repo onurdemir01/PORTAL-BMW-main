@@ -18,14 +18,14 @@ import { fmtDateTime, fmtDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 // Ham tarih bicimlendirme YOK: bicim tek yerden gelir (bekci G19).
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDownTrayIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
   denetimApi,
   type NginxAuditHost,
   type NginxAuditResult,
   type NginxAuditAllowedValue
 } from '@/api/denetimApi';
-import { Panel, StatTile, Pill, TableShell, Th, Td, Code, Note } from './ui';
+import { Panel, StatTile, Pill, Code, Note } from './ui';
 import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/useToast';
@@ -33,6 +33,7 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import LoadError from '@/components/common/LoadError';
 import { AuditGlossary, ReferenceValuesPanel, termHint } from './nginxAuditGlossary';
 import { downloadCsv as csvDownload } from '@/utils/csv';
+import { EarTablo, type EarKolon } from '@/components/server_hub/EarTablo';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 
@@ -57,7 +58,8 @@ export function NginxAudit() {
   const [data, setData] = useState<NginxAuditResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [q, setQ] = useState('');
+  const [listede, setListede] = useState<NginxAuditHost[]>([]);
+  const navigate = useNavigate();
   const [env, setEnv] = useState('');
   const [onlyProblem, setOnlyProblem] = useState(false);
   // HIZLI SORUN SUZGECI (kullanici, 2026-09-22): "hangi sunucular sorunlu, hizli goremiyorum" -
@@ -277,21 +279,12 @@ export function NginxAudit() {
     [data]
   );
 
-  // Uyum skoruna gore siralama (kullanici, 2026-09-24). Baslik tikladikca: kotuden iyiye ->
-  // iyiden kotuye -> kapali. VERISI OLMAYAN sunucu (compliance == null) HER IKI yonde de
-  // SONA yazilir: "—" bir skor degildir, listenin basinda durursa gercek en kotuyu gizler.
-  const [sortCompliance, setSortCompliance] = useState<'none' | 'asc' | 'desc'>('none');
-
   const rows = useMemo(() => {
     if (!data) {
       return [];
     }
-    const needle = q.trim().toLowerCase();
     const list = data.hosts.filter((h) => {
       if (env && h.env !== env) {
-        return false;
-      }
-      if (needle && !h.host.toLowerCase().includes(needle)) {
         return false;
       }
       if (onlyProblem && h.issues === 0) {
@@ -308,15 +301,7 @@ export function NginxAudit() {
       }
       return true;
     });
-    // Kullanicinin actigi siralama, suzgecin ortuk siralamasini EZER.
-    if (sortCompliance !== 'none') {
-      const yok = sortCompliance === 'asc' ? Infinity : -Infinity;
-      list.sort((a, b) => {
-        const x = a.compliance ?? yok;
-        const y = b.compliance ?? yok;
-        return (sortCompliance === 'asc' ? x - y : y - x) || a.host.localeCompare(b.host);
-      });
-    } else if (issue === 'compliance') {
+    if (issue === 'compliance') {
       list.sort(
         (a, b) => (a.compliance ?? 101) - (b.compliance ?? 101) || a.host.localeCompare(b.host)
       );
@@ -324,7 +309,19 @@ export function NginxAudit() {
       list.sort((a, b) => Number(b[issue]) - Number(a[issue]) || a.host.localeCompare(b.host));
     }
     return list;
-  }, [data, q, env, onlyProblem, issue, sortCompliance]);
+  }, [data, env, onlyProblem, issue]);
+  const filesReady = !!data?.filesReady;
+  const kolonlar = useMemo(
+    () =>
+      auditKolonlari(
+        filesReady,
+        isAdmin
+          ? (h) =>
+              setExcEdit({ host: h.host, note: h.exception?.note || '', existing: !!h.exception })
+          : undefined
+      ),
+    [filesReady, isAdmin]
+  );
   const issueCounts = useMemo(() => {
     const hs = data?.hosts || [];
     return {
@@ -646,7 +643,7 @@ export function NginxAudit() {
         title="Sunucular"
         description={
           <>
-            {nf(rows.length)} sunucu gösteriliyor ·{' '}
+            {nf(listede.length)} sunucu gösteriliyor ·{' '}
             <GuncellemeRozeti
               etiket="tarama"
               tarih={data.scannedAt ? fmtDateTime(data.scannedAt) : data.scanDate}
@@ -680,15 +677,6 @@ export function NginxAudit() {
                 </option>
               ))}
             </select>
-            <div className="relative">
-              <MagnifyingGlassIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="sunucu ara"
-                className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-44"
-              />
-            </div>
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer whitespace-nowrap">
               <input
                 type="checkbox"
@@ -722,7 +710,7 @@ export function NginxAudit() {
                     'referanstan_farkli_dosya',
                     'sunucuda_olmayan_dosya'
                   ],
-                  rows.map((h) => [
+                  listede.map((h) => [
                     h.host,
                     h.env,
                     h.envSource,
@@ -759,72 +747,15 @@ export function NginxAudit() {
         }
         dense
       >
-        <TableShell maxHeight="40rem">
-          <thead>
-            <tr>
-              <Th>Sunucu</Th>
-              <Th>Ortam</Th>
-              <Th align="right">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSortCompliance((s) => (s === 'none' ? 'asc' : s === 'asc' ? 'desc' : 'none'))
-                  }
-                  className="inline-flex items-center gap-1 font-semibold hover:underline"
-                  style={{ color: sortCompliance === 'none' ? 'inherit' : 'var(--accent)' }}
-                  title="Uyum oranı: denetlenen kontrollerin kaçı geçti — upstream resolve/keepalive/zone/kullanım, proxy hedefi, global ayarlar, kurulum dosyaları. nginx -T düşen sunucu %0; veri yoksa —. Tıklayınca sırala: önce en düşük, sonra en yüksek, sonra kapalı."
-                  aria-label="Uyum skoruna göre sırala"
-                >
-                  <span>Uyum</span>
-                  <span aria-hidden="true">
-                    {sortCompliance === 'asc' ? '↑' : sortCompliance === 'desc' ? '↓' : '↕'}
-                  </span>
-                </button>
-              </Th>
-              <Th>nginx -T</Th>
-              <Th align="right">Server</Th>
-              <Th align="right">Location</Th>
-              <Th align="right">Upstream</Th>
-              <Th align="right">
-                <span title={termHint('resolve yok')}>resolve yok</span>
-              </Th>
-              <Th align="right">
-                <span title={termHint('Atlayan')}>Atlayan</span>
-              </Th>
-              <Th align="right">
-                <span title={termHint('Tanımsız')}>Tanımsız</span>
-              </Th>
-              <Th align="right">
-                <span title={termHint('Ayar sapması')}>Ayar sapması</span>
-              </Th>
-              <Th align="right">
-                <span title={termHint('Dosya uyumu')}>Dosya farkı</span>
-              </Th>
-              <Th>
-                <span title="İstisna: bu sunucuda denetim metrikleri gösterilmez ve toplamlara girmez; not zorunlu">
-                  İstisna
-                </span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((h) => (
-              <HostRow
-                key={h.host}
-                h={h}
-                filesReady={data.filesReady}
-                canEdit={isAdmin}
-                onEditException={() =>
-                  setExcEdit({
-                    host: h.host,
-                    note: h.exception?.note || '',
-                    existing: !!h.exception
-                  })
-                }
-              />
-            ))}
-          </tbody>
-        </TableShell>
+        <EarTablo
+          kimlik="denetim-nginx-audit"
+          kolonlar={kolonlar}
+          satirlar={rows}
+          satirAnahtari={(h) => h.host}
+          onSatir={(h) => void navigate(hostPagePath(h.host))}
+          onSuzuldu={setListede}
+          araEtiketi="sunucu ara"
+        />
       </Panel>
 
       <Modal
@@ -907,205 +838,292 @@ function envSourceHint(src: string): string {
   return 'Ne ad kalıbı ne envanter ortamı biliyor';
 }
 
-function HostRow({
-  h,
-  filesReady,
-  canEdit,
-  onEditException
-}: Readonly<{
-  h: NginxAuditHost;
-  filesReady: boolean;
-  canEdit: boolean;
-  onEditException: () => void;
-}>) {
-  const navigate = useNavigate();
-  const dash = <span className="text-[var(--text-muted)]">—</span>;
-  // Istisnali sunucuda YALNIZ atlayan/tanimsiz hucreleri gri (upstream katmani bilerek yok);
-  // ayar sapmasi ve dosya farki normal gosterilir (kullanici karari, 2026-09-15).
-  const exc = !!h.exception;
-  const muted = (
+const TIRE = <span className="text-[var(--text-muted)]">—</span>;
+const sayiHucresi = (n: number, kotu?: boolean) =>
+  n ? <span className={kotu ? 'text-red-600 font-semibold' : ''}>{nf(n)}</span> : TIRE;
+// Istisnali sunucuda YALNIZ atlayan/tanimsiz hucreleri gri (upstream katmani bilerek yok);
+// ayar sapmasi ve dosya farki normal gosterilir (kullanici karari, 2026-09-15).
+const proxyHucresi = (h: NginxAuditHost, n: number, kotu?: boolean) =>
+  h.exception ? (
     <span className="text-[var(--text-muted)] opacity-50" title="istisna: bu metrik sayılmıyor">
       —
     </span>
+  ) : (
+    sayiHucresi(n, kotu)
   );
-  const numCell = (n: number, bad?: boolean) =>
-    n ? <span className={bad ? 'text-red-600 font-semibold' : ''}>{nf(n)}</span> : dash;
-  const proxyCell = (n: number, bad?: boolean) => (exc ? muted : numCell(n, bad));
-  const to = hostPagePath(h.host);
-  // Satirin tamami tiklanabilir; sunucu adi gercek bir <Link> - orta tik / ctrl+tik
-  // yeni sekmede acar (kullanici bircok sunucuyu yan yana bakmak isteyebilir).
-  return (
-    <tr
-      className="hover:bg-[var(--bg-elevated)]/60 cursor-pointer"
-      onClick={(e) => {
-        if (e.ctrlKey || e.metaKey || e.button !== 0) {
-          return;
-        }
-        void navigate(to);
-      }}
-      title="Sunucu sayfasını aç"
-    >
-      <Td className="whitespace-nowrap font-mono font-medium">
-        <Link
-          to={to}
-          className="underline decoration-dotted underline-offset-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {h.host}
-        </Link>
-      </Td>
-      <Td className="whitespace-nowrap">
-        <span
-          title={envSourceHint(h.envSource)}
-          className={h.env === 'BILINMIYOR' ? 'text-amber-700' : ''}
-        >
-          {h.env}
-        </span>
-        {h.site && <span className="text-[var(--text-muted)]"> · {h.site}</span>}
-        {h.tier === 'intranet' && <span className="text-[var(--text-muted)]"> · intranet</span>}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {h.compliance == null ? (
-          dash
-        ) : (
-          <span
-            title={
-              (h.complianceParts || [])
-                .map((p) => `${p.label}: ${p.ok}/${p.total}${p.pct == null ? '' : ` (%${p.pct})`}`)
-                .join('\n') || undefined
-            }
+
+/** onEditException yalnız Admin'de verilir. */
+function auditKolonlari(
+  filesReady: boolean,
+  onEditException?: (h: NginxAuditHost) => void
+): EarKolon<NginxAuditHost>[] {
+  return [
+    {
+      anahtar: 'sunucu',
+      baslik: 'Sunucu',
+      aciklama: 'nginx sunucusu; tıklayınca kendi sayfası açılır.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (h) => h.host,
+      hucre: (h) => (
+        <>
+          <Link
+            to={hostPagePath(h.host)}
+            className="underline decoration-dotted underline-offset-2"
+            onClick={(e) => e.stopPropagation()}
           >
+            {h.host}
+          </Link>
+        </>
+      )
+    },
+    {
+      anahtar: 'ortam',
+      baslik: 'Ortam',
+      aciklama: 'Ortam ve lokasyon.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (h) => h.env,
+      hucre: (h) => (
+        <>
+          <span
+            title={envSourceHint(h.envSource)}
+            className={h.env === 'BILINMIYOR' ? 'text-amber-700' : ''}
+          >
+            {h.env}
+          </span>
+          {h.site && <span className="text-[var(--text-muted)]"> · {h.site}</span>}
+          {h.tier === 'intranet' && <span className="text-[var(--text-muted)]"> · intranet</span>}
+        </>
+      )
+    },
+    {
+      anahtar: 'uyum',
+      baslik: 'Uyum',
+      aciklama:
+        'Uyum oranı: denetlenen kontrollerin kaçı geçti — upstream resolve/keepalive/zone/kullanım, proxy hedefi, global ayarlar, kurulum dosyaları. nginx -T düşen sunucu %0; veri yoksa —.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.compliance,
+      hucre: (h) => (
+        <>
+          {h.compliance == null ? (
+            TIRE
+          ) : (
             <span
-              className="font-semibold"
-              style={{
-                color:
-                  h.compliance >= 95
-                    ? 'var(--status-success)'
-                    : h.compliance >= 80
-                      ? 'var(--status-warning)'
-                      : 'var(--status-danger)'
-              }}
-            >
-              %{h.compliance}
-            </span>
-            <span
-              className="inline-block align-middle ml-1.5 w-12 h-1.5 rounded-full"
-              style={{ background: 'var(--bg-elevated)' }}
+              title={
+                (h.complianceParts || [])
+                  .map(
+                    (p) => `${p.label}: ${p.ok}/${p.total}${p.pct == null ? '' : ` (%${p.pct})`}`
+                  )
+                  .join('\n') || undefined
+              }
             >
               <span
-                className="block h-full rounded-full"
+                className="font-semibold"
                 style={{
-                  width: `${h.compliance}%`,
-                  background:
+                  color:
                     h.compliance >= 95
                       ? 'var(--status-success)'
                       : h.compliance >= 80
                         ? 'var(--status-warning)'
                         : 'var(--status-danger)'
                 }}
-              />
-            </span>
-          </span>
-        )}
-      </Td>
-      <Td>
-        {h.status === 'ok' ? (
-          <Pill tone="success">geçerli</Pill>
-        ) : (
-          <Pill tone="danger" title={h.statusMsg}>
-            HATA
-          </Pill>
-        )}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {nf(h.serverBlocks)}
-      </Td>
-      <Td
-        align="right"
-        className="tabular-nums"
-        title={`${nf(h.locationsProxy)} tanesi proxy_pass taşıyor`}
-      >
-        {nf(h.locations)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {nf(h.upstreams)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {numCell(h.upsNoResolve)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {proxyCell(h.proxyFqdn)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {proxyCell(h.proxyUndefined, true)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {numCell(h.settingsMismatch, true)}
-      </Td>
-      <Td align="right" className="tabular-nums">
-        {filesReady ? (
-          h.refFilesMissing ? (
-            <span
-              className="text-red-600 font-semibold"
-              title={`${nf(h.refFilesMissing)} dosya sunucuda yok`}
-            >
-              {nf(h.refFilesDiff)}
-            </span>
-          ) : h.refFilesDiff ? (
-            <span className="text-amber-700 font-semibold">{nf(h.refFilesDiff)}</span>
-          ) : (
-            dash
-          )
-        ) : (
-          dash
-        )}
-      </Td>
-      <Td className="whitespace-nowrap">
-        {h.exception ? (
-          // Istisna hucresindeki tiklamalar (rozet, not, duzenle dugmesi) satiri acmaz. Sarmalayici
-          // yalniz kabaran olayi durdurur, kendisi etkilesimli degil (role="presentation").
-          <span
-            role="presentation"
-            className="inline-flex items-center gap-1"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Pill
-              tone="warning"
-              title={`${h.exception.note}${h.exception.by ? `\n— ${h.exception.by}` : ''}${h.exception.at ? ` · ${fmtDate(h.exception.at)}` : ''}`}
-            >
-              istisna
-            </Pill>
-            <span
-              className="text-[10px] text-[var(--text-muted)] max-w-[14rem] truncate"
-              title={h.exception.note}
-            >
-              {h.exception.note}
-            </span>
-            {canEdit && (
-              <button
-                onClick={onEditException}
-                className="text-[10px] underline decoration-dotted text-[var(--text-muted)]"
-                title="istisnayı düzenle / kaldır"
               >
-                ✎
-              </button>
-            )}
-          </span>
-        ) : canEdit ? (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onEditException();
-            }}
-            className="text-[10px] text-[var(--text-muted)] underline decoration-dotted"
-            title="bu sunucuyu istisna yap"
-          >
-            istisna ekle
-          </button>
-        ) : (
-          dash
-        )}
-      </Td>
-    </tr>
-  );
+                %{h.compliance}
+              </span>
+              <span
+                className="inline-block align-middle ml-1.5 w-12 h-1.5 rounded-full"
+                style={{ background: 'var(--bg-elevated)' }}
+              >
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${h.compliance}%`,
+                    background:
+                      h.compliance >= 95
+                        ? 'var(--status-success)'
+                        : h.compliance >= 80
+                          ? 'var(--status-warning)'
+                          : 'var(--status-danger)'
+                  }}
+                />
+              </span>
+            </span>
+          )}
+        </>
+      )
+    },
+    {
+      anahtar: 'nginxT',
+      baslik: 'nginx -T',
+      aciklama: 'Konfigürasyon nginx tarafından okunabiliyor mu.',
+      sirala: true,
+      suzgec: 'secim',
+      deger: (h) => (h.status === 'ok' ? 'geçerli' : 'HATA'),
+      hucre: (h) => (
+        <>
+          {h.status === 'ok' ? (
+            <Pill tone="success">geçerli</Pill>
+          ) : (
+            <Pill tone="danger" title={h.statusMsg}>
+              HATA
+            </Pill>
+          )}
+        </>
+      )
+    },
+    {
+      anahtar: 'server',
+      baslik: 'Server',
+      aciklama: 'Server bloğu sayısı.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.serverBlocks,
+      hucre: (h) => <>{nf(h.serverBlocks)}</>
+    },
+    {
+      anahtar: 'location',
+      baslik: 'Location',
+      aciklama: 'Location sayısı.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.locations,
+      hucre: (h) => (
+        <>
+          <span title={`${nf(h.locationsProxy)} tanesi proxy_pass taşıyor`}>{nf(h.locations)}</span>
+        </>
+      )
+    },
+    {
+      anahtar: 'upstream',
+      baslik: 'Upstream',
+      aciklama: 'Upstream sayısı.',
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.upstreams,
+      hucre: (h) => <>{nf(h.upstreams)}</>
+    },
+    {
+      anahtar: 'resolve',
+      baslik: 'resolve yok',
+      aciklama: termHint('resolve yok'),
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.upsNoResolve,
+      hucre: (h) => <>{sayiHucresi(h.upsNoResolve)}</>
+    },
+    {
+      anahtar: 'atlayan',
+      baslik: 'Atlayan',
+      aciklama: termHint('Atlayan'),
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => (h.exception ? null : h.proxyFqdn),
+      hucre: (h) => <>{proxyHucresi(h, h.proxyFqdn)}</>
+    },
+    {
+      anahtar: 'tanimsiz',
+      baslik: 'Tanımsız',
+      aciklama: termHint('Tanımsız'),
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => (h.exception ? null : h.proxyUndefined),
+      hucre: (h) => <>{proxyHucresi(h, h.proxyUndefined, true)}</>
+    },
+    {
+      anahtar: 'ayar',
+      baslik: 'Ayar sapması',
+      aciklama: termHint('Ayar sapması'),
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => h.settingsMismatch,
+      hucre: (h) => <>{sayiHucresi(h.settingsMismatch, true)}</>
+    },
+    {
+      anahtar: 'dosya',
+      baslik: 'Dosya farkı',
+      aciklama: termHint('Dosya uyumu'),
+      sirala: true,
+      suzgec: 'sayi',
+      deger: (h) => (filesReady ? h.refFilesDiff : null),
+      hucre: (h) => (
+        <>
+          {filesReady ? (
+            h.refFilesMissing ? (
+              <span
+                className="text-red-600 font-semibold"
+                title={`${nf(h.refFilesMissing)} dosya sunucuda yok`}
+              >
+                {nf(h.refFilesDiff)}
+              </span>
+            ) : h.refFilesDiff ? (
+              <span className="text-amber-700 font-semibold">{nf(h.refFilesDiff)}</span>
+            ) : (
+              TIRE
+            )
+          ) : (
+            TIRE
+          )}
+        </>
+      )
+    },
+    {
+      anahtar: 'istisna',
+      baslik: 'İstisna',
+      aciklama:
+        'İstisna: bu sunucuda Atlayan ve Tanımsız sayılmaz ve toplamlara girmez; not zorunlu.',
+      sirala: true,
+      suzgec: 'metin',
+      deger: (h) => h.exception?.note,
+      hucre: (h) => (
+        <>
+          {h.exception ? (
+            // Istisna hucresindeki tiklamalar (rozet, not, duzenle dugmesi) satiri acmaz. Sarmalayici
+            // yalniz kabaran olayi durdurur, kendisi etkilesimli degil (role="presentation").
+            <span
+              role="presentation"
+              className="inline-flex items-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Pill
+                tone="warning"
+                title={`${h.exception.note}${h.exception.by ? `\n— ${h.exception.by}` : ''}${h.exception.at ? ` · ${fmtDate(h.exception.at)}` : ''}`}
+              >
+                istisna
+              </Pill>
+              <span
+                className="text-[10px] text-[var(--text-muted)] max-w-[14rem] truncate"
+                title={h.exception.note}
+              >
+                {h.exception.note}
+              </span>
+              {onEditException && (
+                <button
+                  onClick={() => onEditException(h)}
+                  className="text-[10px] underline decoration-dotted text-[var(--text-muted)]"
+                  title="istisnayı düzenle / kaldır"
+                >
+                  ✎
+                </button>
+              )}
+            </span>
+          ) : onEditException ? (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditException(h);
+              }}
+              className="text-[10px] text-[var(--text-muted)] underline decoration-dotted"
+              title="bu sunucuyu istisna yap"
+            >
+              istisna ekle
+            </button>
+          ) : (
+            TIRE
+          )}
+        </>
+      )
+    }
+  ];
 }

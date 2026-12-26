@@ -426,8 +426,12 @@ export const ansibleApi = {
     message?: string;
   }> => fetch(`${BASE}/ss/smart-ticket/${ticketId}/detail`).then(safeJson),
 
-  history: (days = 30): Promise<{ ok: boolean; history: JobHistoryRecord[]; message?: string }> =>
-    fetch(`${BASE}/history?days=${days}`).then(safeJson),
+  /** kendi: Admin'de de yalnız kendi başlattığı işler. */
+  history: (
+    days = 30,
+    kendi = false
+  ): Promise<{ ok: boolean; history: JobHistoryRecord[]; message?: string }> =>
+    fetch(`${BASE}/history?days=${days}${kendi ? '&kendi=1' : ''}`).then(safeJson),
 
   // Seçenek kaynakları (Admin, Survey ayarları ekranı).
   choiceSources: (): Promise<{ ok: boolean; sources: ChoiceSourceInfo[]; message?: string }> =>

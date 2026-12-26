@@ -7,7 +7,7 @@
 // istek; gec gelen ESKI yanit yeni tablonun verisini ezmez.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@/test/test-utils';
 import { ertelenen } from '@/test/ertelenen';
 
 type Res = {

@@ -40,6 +40,19 @@ import HostSelectStep from './steps/HostSelectStep';
 import OcpTargetStep from './steps/OcpTargetStep';
 import OcpClusterPickStep from './steps/OcpClusterPickStep';
 import TelnetInputStep from './steps/TelnetInputStep';
+import { useAdimSinifi } from '@/components/common/sihirbaz/useAdimSinifi';
+
+/** Adımların akış sırası: geçişin yönü bundan bulunur. */
+const ADIM_SIRASI = [
+  'platform',
+  'legacy_app',
+  'legacy_jboss_version',
+  'legacy_hosts',
+  'ocp_target',
+  'ocp_cluster',
+  'telnet_input',
+  'done'
+];
 
 type Step =
   | 'platform'
@@ -72,6 +85,7 @@ function fmtElapsed(ms: number): string {
 
 const TelnetWizardPage: React.FC = () => {
   const [step, setStep] = useState<Step>('platform');
+  const adimSinifi = useAdimSinifi(step, ADIM_SIRASI);
   const [platform, setPlatform] = useState<TelnetPlatform | null>(null);
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);
@@ -148,6 +162,7 @@ const TelnetWizardPage: React.FC = () => {
     }
     const id = addJob({
       title: `Telnet #${r.jobId}`,
+      yol: `/api/telnet/job-status/${r.awxServerId}/${r.jobId}`,
       fetchStatus: () => telnetApi.jobStatus(r.awxServerId, r.jobId as number),
       filterable: true
     });
@@ -341,7 +356,7 @@ const TelnetWizardPage: React.FC = () => {
         </div>
       )}
 
-      <div key={step} className="card p-5 animate-slide-up">
+      <div key={step} className={`card p-5 ${adimSinifi}`}>
         {step === 'platform' && (
           <PlatformStep
             busy={busy}

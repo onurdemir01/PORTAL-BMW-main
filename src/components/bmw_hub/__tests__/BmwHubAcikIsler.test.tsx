@@ -162,11 +162,19 @@ describe('BMW Hub Açık İşler: liste', () => {
     fireEvent.change(screen.getByLabelText('İşlerde ara'), { target: { value: 'dba' } });
     expect(satirBasliklari()).toEqual(['Geciken benim']);
     fireEvent.change(screen.getByLabelText('İşlerde ara'), { target: { value: '' } });
+    // Liste düzeninde sahip ve öncelik süzgeci tablonun kolonlarında; panoda ayrı kutular.
+    expect(screen.queryByLabelText('Sahibe göre')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pano' }));
     fireEvent.change(screen.getByLabelText('Sahibe göre'), { target: { value: 'Ayse' } });
-    expect(satirBasliklari()).toEqual(['Ayse devam']);
+    expect(screen.queryByText('Geciken benim')).toBeNull();
+    expect(screen.getByText('Ayse devam')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Sahibe göre'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Önceliğe göre'), { target: { value: 'yuksek' } });
-    expect(satirBasliklari()).toEqual(['Geciken benim', 'Sahipsiz bekleyen']);
+    expect(screen.queryByText('Ayse devam')).toBeNull();
+    expect(screen.getByText('Sahipsiz bekleyen')).toBeTruthy();
+    // Pano süzgeci listeye gizlice taşınmaz.
+    fireEvent.click(screen.getByRole('button', { name: 'Liste' }));
+    expect(satirBasliklari()).toHaveLength(5);
     fireEvent.change(screen.getByLabelText('İşlerde ara'), { target: { value: 'yok-boyle-is' } });
     expect(screen.getByText('Bu görünümde iş yok.')).toBeTruthy();
   });
@@ -272,7 +280,7 @@ describe('BMW Hub Açık İşler: liste', () => {
   it('hiç iş yoksa boş liste metni', async () => {
     api.liste.mockResolvedValue({ ...LISTE, isler: [] });
     ciz();
-    expect(await screen.findByText('Henüz iş girilmemiş.')).toBeTruthy();
+    expect(await screen.findByText(/^Henüz iş girilmemiş\./)).toBeTruthy();
   });
 });
 

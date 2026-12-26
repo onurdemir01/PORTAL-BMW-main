@@ -28,6 +28,7 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv } from '@/utils/csv';
+import { aramaMetni } from '@/utils/aramaMetni';
 import LoadError from '@/components/common/LoadError';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { BTN, btnStil, GIRDI, girdiStil, TABLO, TH, TD, thStil } from './EarEnvanterUi';
@@ -49,6 +50,8 @@ export interface EarKolon<T> {
   sirala?: boolean;
   /** Varsayılan görünür mü (kolon seçici). */
   varsayilan?: boolean;
+  /** Etiket listesi gibi uzun hücre alt satıra insin (varsayılan tek satır). */
+  sar?: boolean;
   hucre: (r: T) => React.ReactNode;
   /**
    * CSV / yerel süzgeç / yerel sıralama için ham değer. Dizi dönerse kolon ÇOK DEĞERLİDİR (yerel kip):
@@ -237,12 +240,17 @@ export function yerelUyar(deger: unknown, s: Suzgec, simdi = Date.now()): boolea
   }
 }
 
-function karsilastir(a: unknown, b: unknown): number {
+/** Boş değer her iki yönde de SONA yazılır: "—" bir değer değildir, başta durursa gerçek ilk satırı gizler. */
+function karsilastir(a: unknown, b: unknown, yon: 1 | -1): number {
   const ab = a == null || a === '';
   const bb = b == null || b === '';
   if (ab || bb) {
     return ab === bb ? 0 : ab ? 1 : -1;
   }
+  return yon * doluKarsilastir(a, b);
+}
+
+function doluKarsilastir(a: unknown, b: unknown): number {
   const na = Number(a);
   const nb = Number(b);
   if (
@@ -533,6 +541,8 @@ export function EarTablo<T>({
   ustSag,
   gorunumler,
   yerelCsv,
+  hataBasligi = 'Liste okunamadı',
+  hataKimligi,
   satirEtiketi,
   onSuzuldu,
   ortak
@@ -551,7 +561,10 @@ export function EarTablo<T>({
   indirBag?: (p: { f: Suzgec[]; s: string; q: string }) => string;
   araEtiketi?: string;
   bosMetin?: string;
-  tazele?: number;
+  tazele?: number | string;
+  /** Sunucu kipinde okuma düşünce yazılacak başlık ve kutunun data-testid'i. */
+  hataBasligi?: string;
+  hataKimligi?: string;
   ustSag?: React.ReactNode;
   /** Hazır görünümler; verilirse "Görünümler" menüsü (hazır + kişisel) çıkar. */
   gorunumler?: EarGorunum[];
@@ -619,6 +632,11 @@ export function EarTablo<T>({
       }
       try {
         const sayfa = await getir({ f, s, q, limit: sayfaBoyu, offset });
+        // Dış süzgeç kümeyi daraltınca bu sayfa artık yoksa ilk sayfaya dönülür (boş sayfa "kayıt yok" değildir).
+        if (alive() && offset > 0 && !sayfa.satirlar.length && sayfa.toplam > 0) {
+          setOffset(0);
+          return;
+        }
         if (alive()) {
           setVeri({ anahtar: istekAnahtari, sayfa });
           setHata('');
@@ -644,22 +662,17 @@ export function EarTablo<T>({
     }
     const kOf = (a: string) => kolonlar.find((k) => k.anahtar === a);
     const ham = (k: EarKolon<T> | undefined, r: T) => (k?.deger ? k.deger(r) : undefined);
-    const qn = q.trim().toLowerCase();
+    const qn = aramaMetni(q);
     let l = yerelSatirlar.filter(
       (r) =>
         f.every((x) => yerelUyar(ham(kOf(x.k), r), x)) &&
-        (!qn ||
-          kolonlar.some((k) =>
-            String(duzDeger(ham(k, r)) ?? '')
-              .toLowerCase()
-              .includes(qn)
-          ))
+        (!qn || kolonlar.some((k) => aramaMetni(String(duzDeger(ham(k, r)) ?? '')).includes(qn)))
     );
     if (s) {
       const [a, yon] = s.split(':');
       const k = kOf(a);
-      l = [...l].sort(
-        (x, y) => karsilastir(duzDeger(ham(k, x)), duzDeger(ham(k, y))) * (yon === 'desc' ? -1 : 1)
+      l = [...l].sort((x, y) =>
+        karsilastir(duzDeger(ham(k, x)), duzDeger(ham(k, y)), yon === 'desc' ? -1 : 1)
       );
     }
     return l;
@@ -716,6 +729,8 @@ export function EarTablo<T>({
     };
 
   const gorunenKolonlar = kolonlar.filter((k) => gorunur.includes(k.anahtar));
+  // Ham değeri olmayan kolon (işlem düğmeleri) CSV'ye yazılmaz.
+  const csvKolonlar = gorunenKolonlar.filter((k) => k.deger);
   const secimVar = !!secimEylemleri;
   const kolonSayisi = gorunenKolonlar.length + (secimVar ? 1 : 0) + (acilir ? 1 : 0);
   // Açılır satır, tablo yatay kayarken kapsayıcının GÖRÜNEN genişliğinde ve solda sabit kalır: dar ekranda
@@ -744,8 +759,8 @@ export function EarTablo<T>({
     const l = [...secili.values()];
     downloadCsv(
       csvAdi || kimlik,
-      gorunenKolonlar.map((k) => k.baslik),
-      l.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r))))
+      csvKolonlar.map((k) => k.baslik),
+      l.map((r) => csvKolonlar.map((k) => formulGuvenli(duz(k, r))))
     );
   };
 
@@ -755,8 +770,8 @@ export function EarTablo<T>({
     }
     downloadCsv(
       yerelCsv || kimlik,
-      gorunenKolonlar.map((k) => k.baslik),
-      yerel.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r))))
+      csvKolonlar.map((k) => k.baslik),
+      yerel.map((r) => csvKolonlar.map((k) => formulGuvenli(duz(k, r))))
     );
   };
 
@@ -934,7 +949,8 @@ export function EarTablo<T>({
       )}
       {hata ? (
         <LoadError
-          title="Liste okunamadı"
+          title={hataBasligi}
+          testId={hataKimligi}
           message={hata}
           onRetry={() => setYeniden((n) => n + 1)}
           compact
@@ -1087,7 +1103,7 @@ export function EarTablo<T>({
                           )}
                           {gorunenKolonlar.map((k) => (
                             // Tek satır: uzun metin Kirp ile kırpılır (tamamı title'da); tablo yatay kayar.
-                            <td key={k.anahtar} className={`${TD} whitespace-nowrap`}>
+                            <td key={k.anahtar} className={k.sar ? TD : `${TD} whitespace-nowrap`}>
                               {k.hucre(r)}
                             </td>
                           ))}

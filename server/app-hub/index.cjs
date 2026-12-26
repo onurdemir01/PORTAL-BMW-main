@@ -352,25 +352,23 @@ function createRouter() {
       );
       const runner = require('../ansible/runner.cjs');
       const job = await runner.launchJobOnServer(serverId, templateId, kur.extraVars, '', u, {
-        kaynak: 'Application Hub › OCP canlı okuma'
+        kaynak: 'Application Hub › OCP canlı okuma',
+        tekIs: 'kullanici'
       });
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            u.username || 'unknown',
-            serverId,
-            templateId,
-            C.TEMPLATE_NAME,
-            job?.jobId,
-            job?.status || 'pending',
-            JSON.stringify({
-              platform: 'app-hub-ocp',
-              app_hub_app: ad,
-              app_hub_targets: kur.extraVars.app_hub_targets
-            })
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(job, [
+          u.username || 'unknown',
+          serverId,
+          templateId,
+          C.TEMPLATE_NAME,
+          job?.jobId,
+          job?.status || 'pending',
+          JSON.stringify({
+            platform: 'app-hub-ocp',
+            app_hub_app: ad,
+            app_hub_targets: kur.extraVars.app_hub_targets
+          })
+        ]);
       } catch (e) {
         console.warn('[AppHub] is gecmisi yazilamadi:', e.message);
       }

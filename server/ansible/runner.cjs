@@ -17,6 +17,7 @@ const ssErisim = require('./ss-erisim.cjs');
 // ansible_awx_servers kimlik bilgileri: sifreli token, durum, uclar.
 const awxToken = require('./awx-sunucu-token.cjs');
 const { baslataniHatirla } = require('./is-sahipligi.cjs');
+const { tekIsBaslat } = require('./ayni-is.cjs');
 
 // parseSimpleYaml ve Smart metadata isleyicisi: server/smart/metadata.cjs (OpsX ile ORTAK).
 const { parseSimpleYaml, buildSmartMetadata } = require('../smart/metadata.cjs');
@@ -1421,7 +1422,23 @@ function isTetiklemeDenetimi({
 // ── Launch job ────────────────────────────────────────────────────────────────
 
 // opts.kaynak: tetikleyen ekran / modul (denetim kaydi); opts.kullanici: tetikleyen ({ username, role }).
-async function launchJob(templateId, extraVars = {}, limit = '', { kaynak, kullanici } = {}) {
+// opts.tekIs: ayni is suruyorsa yenisi acilmaz (ayni-is.cjs).
+async function launchJob(templateId, extraVars = {}, limit = '', opts = {}) {
+  return tekIsBaslat(
+    {
+      kapsam: opts.tekIs,
+      kullanici: opts.kullanici?.username,
+      serverId: 'varsayilan',
+      templateId,
+      degiskenler: extraVars,
+      limit
+    },
+    () => launchJobAc(templateId, extraVars, limit, opts),
+    async (jobId) => (await getJobStatus(jobId)).status
+  );
+}
+
+async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici }) {
   const { allowedIds } = getConfig();
   const id = Number(templateId);
 
@@ -2024,16 +2041,44 @@ async function fillRequiredSurveyDefaults(
   }
 }
 
+// opts.tekIs: ayni is suruyorsa yenisi acilmaz, suren is `mevcut: true` ile doner (ayni-is.cjs).
 async function launchJobOnServer(
   serverId,
   templateId,
   extraVars = {},
   limit = '',
   requester = null,
+  opts = {}
+) {
+  return tekIsBaslat(
+    {
+      kapsam: opts.tekIs,
+      kullanici: (opts.kullanici?.username ? opts.kullanici : requester)?.username,
+      serverId,
+      templateId,
+      degiskenler: extraVars,
+      limit
+    },
+    () => launchJobOnServerAc(serverId, templateId, extraVars, limit, requester, opts),
+    (jobId) => isDurumuKisa(serverId, jobId)
+  );
+}
+
+/** Yalniz durum alani (artifacts tasinmaz). */
+async function isDurumuKisa(serverId, jobId) {
+  return (await getJobStatusOnServer(serverId, jobId)).status;
+}
+
+async function launchJobOnServerAc(
+  serverId,
+  templateId,
+  extraVars,
+  limit,
+  requester,
   // `anketBellegi`: anket tanimi kisa sure hatirlansin (bkz. fillRequiredSurveyDefaults). Varsayilan kapali.
   // `kaynak` / `sablonAdi`: denetim kaydi (isTetiklemeDenetimi). `kullanici`: requester AWX'e gitmeyen
   // (bos {}) arka plan cagrilarinda denetime yazilacak kisi; verilmezse requester.
-  { anketBellegi = false, kaynak, sablonAdi, kullanici } = {}
+  { anketBellegi = false, kaynak, sablonAdi, kullanici }
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -3122,6 +3167,7 @@ function initAnsibleRunner(app) {
     try {
       const result = await launchJob(templateId, extraVars, limit, {
         kaynak: 'Ansible › Doğrudan çalıştırma',
+        tekIs: 'kullanici',
         kullanici: req.session?.user
       });
       console.log(
@@ -3948,7 +3994,24 @@ function initAnsibleRunner(app) {
   // gerekmeyen) yolundan, hem de server/smart/poller.cjs'in "talep onaylandi" callback'inden
   // cagirilir. `req` poller'dan cagrildiginda null'dur (canli bir HTTP istegi yok) —
   // auditPortal ve username bunu tolere eder (bkz. server/audit/index.cjs).
-  async function performSsLaunch(
+  // secenek.tekIs: ayni is suruyorsa yenisi acilmaz (ayni-is.cjs). Yalniz dogrudan baslatmada verilir; onaylanmis
+  // talep / zamanlanmis baslatma her zaman kendi isini acar.
+  async function performSsLaunch(server, templateId, secenek) {
+    return tekIsBaslat(
+      {
+        kapsam: secenek.tekIs,
+        kullanici: secenek.username,
+        serverId: server.id,
+        templateId,
+        degiskenler: secenek.extraVars,
+        ek: secenek.resolvedLaunchOptions
+      },
+      () => ssIsiAc(server, templateId, secenek),
+      (jobId) => isDurumuKisa(server.id, jobId)
+    );
+  }
+
+  async function ssIsiAc(
     server,
     templateId,
     {
@@ -5486,7 +5549,8 @@ function initAnsibleRunner(app) {
         overrides,
         username,
         templateName,
-        req
+        req,
+        tekIs: 'kullanici'
       });
       res.json({ ok: true, jobId: result.jobId, status: result.status });
     } catch (err) {
@@ -5620,6 +5684,7 @@ function initAnsibleRunner(app) {
         username,
         templateName,
         req,
+        tekIs: 'kullanici',
         kaynak: 'Self Servis Otomasyon › Test senaryosu'
       });
       return { status: 200, body: { ok: true, jobId: result.jobId, status: result.status } };
@@ -6895,14 +6960,16 @@ function initAnsibleRunner(app) {
   app.get('/api/ansible/history', requireAuth, async (req, res) => {
     const username = req.session?.user?.username || '';
     const role = req.session?.user?.role || 'User';
+    // ?kendi=1 (ana sayfa): Admin de yalniz kendi baslattigi isleri gorur.
+    const herkes = role === 'Admin' && req.query.kendi !== '1';
     const days = Math.min(Number(req.query.days) || 30, 90);
     try {
       const db = require('../db/index.cjs');
       const sql =
-        role === 'Admin'
+        herkes
           ? `SELECT TOP 100 ${HISTORY_COLUMNS} FROM ansible_job_history WHERE started_at >= DATEADD(day, -${days}, GETUTCDATE()) ORDER BY started_at DESC`
           : `SELECT TOP 100 ${HISTORY_COLUMNS} FROM ansible_job_history WHERE username = $1 AND started_at >= DATEADD(day, -${days}, GETUTCDATE()) ORDER BY started_at DESC`;
-      const params = role === 'Admin' ? [] : [username];
+      const params = herkes ? [] : [username];
       const r = await db.query(sql, params);
       // K-3 (2026-10-02): Crypto Hub'in ESKI satirlarinda values dosyasinin tamami duruyor
       // olabilir (values_put); cevaba icerik degil sha256 + boyut gider.
@@ -7436,7 +7503,21 @@ async function listTemplateRunsOnServer(
  * kaydi diger baslatma yollariyla ayni (isTetiklemeDenetimi). Hata FIRLATIR.
  * @returns {Promise<{ jobId: number, status: string }>}
  */
-async function relaunchJobOnServer(serverId, jobId, { kaynak, kullanici, templateId } = {}) {
+async function relaunchJobOnServer(serverId, jobId, opts = {}) {
+  return tekIsBaslat(
+    {
+      kapsam: opts.tekIs,
+      kullanici: opts.kullanici?.username,
+      serverId,
+      templateId: opts.templateId,
+      degiskenler: { yeniden: Number(jobId) }
+    },
+    () => relaunchAc(serverId, jobId, opts),
+    (id) => isDurumuKisa(serverId, id)
+  );
+}
+
+async function relaunchAc(serverId, jobId, { kaynak, kullanici, templateId }) {
   const server = getServerById(serverId);
   if (!server) {
     throw sunucuYokHatasi(serverId);

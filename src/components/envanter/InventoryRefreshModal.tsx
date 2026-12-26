@@ -104,6 +104,7 @@ export default function InventoryRefreshModal({ onClose }: { onClose: () => void
       if (r.jobId != null) {
         const id = addJob({
           title: 'Envanteri Yenile',
+          yol: `/api/inventory/refresh/job-status/${r.jobId}`,
           fetchStatus: () => inventoryApi.refreshJobStatus(r.jobId as number)
         });
         setTrackedJobId(id);

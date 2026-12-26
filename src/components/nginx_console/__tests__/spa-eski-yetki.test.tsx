@@ -18,7 +18,9 @@ vi.mock('@/contexts/AuthContext', () => ({
     canSee: (k: string) => k === 'NginxConsole' || izin.anahtarlar.has(k)
   })
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 // Bölümlerin kendi testleri ayrı (spa-ozet-genel / NginxSpaDiscovery / spa-veri-tazeligi);
 // burada yalnız kapı.
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({

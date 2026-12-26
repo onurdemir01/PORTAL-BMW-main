@@ -60,6 +60,28 @@ import WasJvmSelectStep, { type WasDiscoveryRef } from './steps/WasJvmSelectStep
 import WasConfirmStep from './steps/WasConfirmStep';
 import WasResultPanel from './steps/WasResultPanel';
 import { opsxOnSecimOku, derinBaglantiTemizle, type OcpHedef } from '@/utils/derinBaglanti';
+import { useAdimSinifi } from '@/components/common/sihirbaz/useAdimSinifi';
+
+/** Adımların akış sırası: geçişin yönü bundan bulunur. */
+const ADIM_SIRASI = [
+  'platform',
+  'legacy_product',
+  'was_app',
+  'was_jvm',
+  'was_confirm',
+  'was_done',
+  'legacy_app',
+  'legacy_jboss_version',
+  'legacy_hosts',
+  'ocp_target',
+  'operation',
+  'legacy_jvm',
+  'legacy_serverconfig',
+  'ocp_operation',
+  'ocp_cluster',
+  'ocp_pods',
+  'done'
+];
 
 // WAS (WebSphere) akışı JBoss'tan AYRI adımlardan geçer (2026-10-02):
 //   legacy_product → was_app (uygulama + keşif sunucuları) → was_jvm (canlı keşif, TEK JVM,
@@ -160,6 +182,7 @@ const OpsXWizardPage: React.FC = () => {
   const admin = user?.role === 'Admin';
   const [smartConfigOpen, setSmartConfigOpen] = useState(false);
   const [step, setStep] = useState<Step>(() => ilkAdim(ilkOnSecim.onSecim));
+  const adimSinifi = useAdimSinifi(step, ADIM_SIRASI);
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);
   const [hosts, setHosts] = useState<string[]>([]);
@@ -326,6 +349,7 @@ const OpsXWizardPage: React.FC = () => {
     }
     const id = addJob({
       title: `OpsX #${jobId}`,
+      yol: `/api/opsx/job-status/${awxServerId}/${jobId}`,
       fetchStatus: () => opsxApi.jobStatus(awxServerId, jobId)
     });
     setTrackedJobId(id);
@@ -337,6 +361,7 @@ const OpsXWizardPage: React.FC = () => {
     }
     const id = addJob({
       title: `OpsX #${r.jobId}`,
+      yol: `/api/opsx/job-status/${r.awxServerId}/${r.jobId}`,
       fetchStatus: () => opsxApi.jobStatus(r.awxServerId, r.jobId as number)
     });
     setTrackedJobId(id);
@@ -524,6 +549,7 @@ const OpsXWizardPage: React.FC = () => {
   function trackWasJob(awxServerId: number, jobId: number, label: string) {
     const id = addJob({
       title: `OpsX WAS ${label} #${jobId}`,
+      yol: `/api/opsx/was/run/${awxServerId}/${jobId}/status`,
       fetchStatus: async () => {
         const s = await opsxWasApi.runStatus(awxServerId, jobId);
         if (!s.ok) {
@@ -801,7 +827,7 @@ const OpsXWizardPage: React.FC = () => {
         </div>
       )}
 
-      <div key={step} className="card p-5 animate-slide-up">
+      <div key={step} className={`card p-5 ${adimSinifi}`}>
         {step === 'platform' && (
           <PlatformStep
             busy={busy}

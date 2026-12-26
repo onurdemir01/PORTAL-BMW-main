@@ -48,7 +48,7 @@ test('NA3 hareket azaltma tercihi gecisi kapatir', () => {
   const css = oku('index.css');
   assert.match(
     css,
-    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{[\s\S]*?transition-duration: 0\.001ms !important;/
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after(?:, details::details-content)? \{[\s\S]*?transition-duration: 0\.001ms !important;/
   );
 });
 
@@ -64,12 +64,13 @@ test('NA4 modal acilis hareketi hafif ve hareket azaltmaya bagli', () => {
   assert.match(M, /\$\{SIZE_MAP\[size\]\}[^`]*\banimate-scale-in\b/, 'panel animasyonsuz');
   const A = oku('styles/animations.css');
   for (const ad of ['fade-in', 'scale-in']) {
-    const m = new RegExp(`\\.animate-${ad}\\s*\\{ animation: \\w+ (\\d*\\.?\\d+)s`).exec(A);
+    const m = new RegExp(`\\.animate-${ad}\\b[^{]*\\{ animation: \\w+ var\\((--h-\\w+)\\)`).exec(A);
     assert.ok(m, `.animate-${ad} tanimsiz`);
-    assert.ok(Number(m[1]) < 0.3, `.animate-${ad} cok uzun: ${m[1]}s`);
+    const ms = Number(new RegExp(`${m[1]}: (\\d+)ms`).exec(A)?.[1]);
+    assert.ok(ms > 0 && ms < 300, `.animate-${ad} cok uzun: ${ms}ms`);
   }
   assert.match(
     oku('index.css'),
-    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*animation-duration: 0\.001ms !important;/
+    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after(?:, details::details-content)? \{\s*animation-duration: 0\.001ms !important;/
   );
 });

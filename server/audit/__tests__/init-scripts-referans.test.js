@@ -1173,7 +1173,7 @@ test('IR14 istemci: eski veri/Deployment gorunumu korunur, yaniltici "sapma sayi
   const tek = page.replace(/\s+/g, ' ');
   const var_ = (s, m) => assert.ok(iceriyor(tek, s), m || s);
   var_("const ekipVar = shown?.referenceSource === 'ekip' || shown?.referenceSource === 'karma';");
-  var_("{ekipVar ? 'Referans' : 'Çoğunluk'}", 'eski veride baslik Cogunluk kalmali');
+  var_("baslik: ekipVar ? 'Referans' : 'Çoğunluk',", 'eski veride baslik Cogunluk kalmali');
   var_(
     '{ekipVar && sc.referenceSource && !sc.perServer && (',
     'cogunluk cipi eski veride cizilmemeli'

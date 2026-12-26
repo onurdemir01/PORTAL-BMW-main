@@ -22,7 +22,7 @@ vi.mock('@/api/nginxCisApi', async (asil) => ({
   ...(await asil<typeof import('@/api/nginxCisApi')>()),
   nginxCisApi: api
 }));
-const is = vi.hoisted(() => ({ addJob: vi.fn() }));
+const is = vi.hoisted(() => ({ jobs: [] as never[], addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => is }));
 const tost = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/useToast', () => tost);

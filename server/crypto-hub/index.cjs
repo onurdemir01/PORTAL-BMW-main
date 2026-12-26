@@ -1667,18 +1667,15 @@ function initCryptoHub(app) {
       // K-3: params'a dosya/patch ICERIGI GITMEZ - yalniz sha256 + boyut; uzun her deger de
       // ozetlenir. Ardindan runner'in survey redaksiyonu (gizli / parola alanlari) uygulanir.
       try {
-        await db.query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            user.username || 'unknown',
-            serverId,
-            templateId,
-            `Crypto Hub: ${params.action} @ ${tenant.key}`,
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          user.username || 'unknown',
+          serverId,
+          templateId,
+          `Crypto Hub: ${params.action} @ ${tenant.key}`,
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
+        ]);
       } catch (e) {
         console.warn('[CryptoHub] islem gecmisi yazilamadi:', e.message);
       }
@@ -1983,7 +1980,7 @@ function initCryptoHub(app) {
         extraVars,
         '',
         user,
-        { kaynak: 'Crypto Hub › Yeniden tarama' }
+        { kaynak: 'Crypto Hub › Yeniden tarama', tekIs: 'ortak-409' }
       );
       // IS SAHIPLIGI: /job-status bu kayitla acilir (K-4).
       RES.isKaydet(serverId, result?.jobId, {
@@ -1992,18 +1989,15 @@ function initCryptoHub(app) {
         action: 'rescan'
       });
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            user.username || 'unknown',
-            serverId,
-            templateId,
-            `Crypto Hub: ${tenant.key}`,
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          user.username || 'unknown',
+          serverId,
+          templateId,
+          `Crypto Hub: ${tenant.key}`,
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
+        ]);
       } catch (e) {
         console.warn('[CryptoHub] job gecmisi yazilamadi:', e.message);
       }

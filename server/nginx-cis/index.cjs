@@ -395,21 +395,18 @@ function initNginxCis(app) {
         extraVars,
         '',
         user,
-        { kaynak: 'Nginx CIS › Yeniden tarama' }
+        { kaynak: 'Nginx CIS › Yeniden tarama', tekIs: 'ortak' }
       );
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            user.username || 'unknown',
-            serverId,
-            templateId,
-            `Nginx CIS: ${hosts.length ? hosts.join(',') : 'tüm filo'}`,
-            result?.jobId,
-            result?.status || 'pending',
-            JSON.stringify(extraVars)
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          user.username || 'unknown',
+          serverId,
+          templateId,
+          `Nginx CIS: ${hosts.length ? hosts.join(',') : 'tüm filo'}`,
+          result?.jobId,
+          result?.status || 'pending',
+          JSON.stringify(extraVars)
+        ]);
       } catch (e) {
         console.warn('[NginxCIS] job gecmisi yazilamadi:', e.message);
       }
@@ -418,6 +415,7 @@ function initNginxCis(app) {
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
         awxServerId: serverId,
+        ...(result?.mevcut ? { mevcut: true } : {}),
         hosts
       });
     } catch (err) {

@@ -46,6 +46,19 @@ export type OpsxOnSecim =
 export type LogxOnSecim =
   { platform: 'legacy'; app: string } | ({ platform: 'openshift' } & OcpHedef);
 
+/** Yalnız ad bilinirken kurulabilen bağlantılar (OpenShift hedef de ister: ayrıntı sayfasından gidilir). */
+export function uygulamaLinkleri(
+  tip: 'jboss' | 'was' | 'ocp',
+  ad: string,
+  varyantlar: readonly string[] = []
+): { opsx: string | null; logx: string | null } {
+  const app = encodeURIComponent(tip === 'jboss' && varyantlar.length === 1 ? varyantlar[0] : ad);
+  return {
+    opsx: tip === 'ocp' ? null : `/opsx?platform=${tip}&app=${app}`,
+    logx: tip === 'jboss' ? `/logx?platform=legacy&app=${app}` : null
+  };
+}
+
 export interface OnSecimOkuma<T> {
   onSecim: T | null;
   /** Bağlantı vardı ama uygulanamadı: kullanıcıya gösterilecek kısa açıklama. */

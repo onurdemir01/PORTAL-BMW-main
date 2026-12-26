@@ -11,7 +11,9 @@ const auth = { role: 'Admin' };
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { username: 'u', role: auth.role }, canSee: () => true })
 }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
 import { _eskiGizliSifirla, eskiGizliBirlesik, eskiGizliKaydet } from '@/api/nginxEskiSunucuApi';

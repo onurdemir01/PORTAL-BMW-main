@@ -63,7 +63,9 @@ vi.mock('@/api/retirementApi', async (orig) => ({
   retirementApi: rt
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 
 import RetireEtiketleriGorunum, { KontrolFormu } from '@/components/server_hub/RetireEtiketleri';
 import SunucuPaneli from '@/components/server_hub/SunucuPaneli';

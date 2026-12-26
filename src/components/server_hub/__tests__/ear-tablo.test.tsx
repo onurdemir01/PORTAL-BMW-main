@@ -18,6 +18,8 @@
 //   ET14 açılır satır düğmesi: adlı, aria-expanded; düğme ve satır tıklaması aynı işi yapar
 //   ET15 ortak görünümler: menü yalnız ortakla da açılır; uygula; "Ortak kaydet" o anki süzgeç + sıralama +
 //        kolonlarla; sil hatası menüde; okunamadı metni ("yok" demez), kaydet yoksa düğme yok
+//   ET16 boş değer iki yönde de sonda; değersiz kolon (düğmeler) CSV'de yok; arama Türkçe harf farkı gözetmez
+//   ET17 sunucu kipi: sayfa boşaldıysa ilk sayfaya döner; `tazele` değişince yeniden okur
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const csvM = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/csv', async (orig) => ({
@@ -582,6 +584,81 @@ describe('EarTablo', () => {
     rerender(ciz({ gorunumler: [], okunamadi: true }));
     expect(screen.getByText('Ortak görünümler okunamadı.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ortak kaydet' })).toBeNull();
+  });
+
+  it('ET16 boş sonda; düğme kolonu CSV dışında; Türkçe arama', () => {
+    const satirlar = [
+      { id: 1, ad: null, sayi: null, durum: 'TAM', tarih: null, bayrak: true },
+      { id: 2, ad: 'Işık', sayi: 1, durum: 'TAM', tarih: null, bayrak: true },
+      { id: 3, ad: 'Zeki', sayi: 9, durum: 'TAM', tarih: null, bayrak: true }
+    ];
+    const islem: EarKolon<Satir> = {
+      anahtar: 'islem',
+      baslik: 'İşlem',
+      aciklama: 'Düğmeler.',
+      hucre: () => <button type="button">Düzenle</button>
+    };
+    render(
+      <EarTablo
+        kimlik="et16"
+        yerelCsv="et16"
+        kolonlar={[...KOLONLAR, islem]}
+        satirlar={satirlar}
+        satirAnahtari={(r) => String(r.id)}
+      />
+    );
+    const adlar = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.querySelector('td')?.textContent)
+        .filter((t) => ['—', 'Işık', 'Zeki'].includes(t ?? ''));
+    const sirala = () =>
+      fireEvent.click(
+        within(screen.getByRole('columnheader', { name: /^Sayı/ })).getAllByRole('button')[0]
+      );
+    sirala();
+    expect(adlar()).toEqual(['Işık', 'Zeki', '—']);
+    sirala();
+    expect(adlar()).toEqual(['Zeki', 'Işık', '—']);
+    csvM.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
+    expect(JSON.stringify(csvM.mock.calls[0])).toContain('Durum');
+    expect(JSON.stringify(csvM.mock.calls[0])).not.toContain('İşlem');
+    fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'isik' } });
+    expect(adlar()).toEqual(['Işık']);
+  });
+
+  it('ET17 sunucu kipi: boşalan sayfadan ilk sayfaya döner; tazele yeniden okur', async () => {
+    let toplam = 60;
+    const getir = vi.fn(async ({ limit, offset }: GetirParam) => ({
+      toplam,
+      satirlar: Array.from({ length: Math.max(0, Math.min(limit, toplam - offset)) }, (_, i) => ({
+        id: offset + i,
+        ad: `s${offset + i}`,
+        sayi: 1,
+        durum: 'TAM',
+        tarih: null,
+        bayrak: true
+      }))
+    }));
+    const tablo = (tazele: number) => (
+      <EarTablo<Satir>
+        kimlik="et17"
+        kolonlar={KOLONLAR}
+        getir={getir}
+        satirAnahtari={(r) => String(r.id)}
+        tazele={tazele}
+      />
+    );
+    const { rerender } = render(tablo(0));
+    await screen.findByText('s0');
+    fireEvent.click(screen.getByRole('button', { name: /onraki/ }));
+    await screen.findByText('s50');
+    toplam = 50;
+    rerender(tablo(1));
+    expect(await screen.findByText('s0')).toBeTruthy();
+    expect(getir.mock.calls.at(-1)?.[0].offset).toBe(0);
   });
 
   it('ET9 okunamadı ve tekrar dene', async () => {

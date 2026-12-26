@@ -36,6 +36,27 @@ import { isProdEnv } from '@/utils/env';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { logxOnSecimOku, derinBaglantiTemizle, type LogxOnSecim } from '@/utils/derinBaglanti';
+import { useAdimSinifi } from '@/components/common/sihirbaz/useAdimSinifi';
+
+/** İleri / geri yönü bu sıradan bulunur. */
+const ADIM_SIRASI = [
+  'platform',
+  'legacy_app',
+  'legacy_hosts',
+  'legacy_discovering',
+  'legacy_file_select',
+  'legacy_transferring',
+  'ocp_cluster_select',
+  'ocp_namespace_resolving',
+  'ocp_namespace_discovering',
+  'ocp_namespace_picker',
+  'ocp_app_name',
+  'ocp_app_discovering',
+  'ocp_transferring',
+  'ready',
+  'expired',
+  'failed'
+];
 
 function setUrlParam(id: string | null) {
   const url = new URL(globalThis.location.href);
@@ -662,6 +683,7 @@ const LogXWizardPage: React.FC = () => {
   if (step === 'ocp_namespace_picker' && !namespaceList) {
     step = 'ocp_namespace_resolving';
   }
+  const adimSinifi = useAdimSinifi(step, ADIM_SIRASI);
 
   // LEGACY: playbook'un yayinladigi SUNUCU / DOSYA SEBEPLERI. Eskiden yalnizca kismi
   // kesifte gorunuyordu; kesif ya da aktarim tumuyle dustugunde ekran "basarisiz oldu"
@@ -839,7 +861,7 @@ const LogXWizardPage: React.FC = () => {
         />
       )}
 
-      <div key={step} className="card p-5 animate-slide-up">
+      <div key={step} className={`card p-5 ${adimSinifi}`}>
         {step === 'platform' && <PlatformStep busy={busy} onSelect={startPlatform} />}
 
         {step === 'legacy_app' && requestId && (

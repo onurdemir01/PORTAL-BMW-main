@@ -7,6 +7,7 @@
 // Hücreler ve veri yüklemesi iki görünümde ortak (SpaEnvanterOrtak). Tutarlılık'tan taşınan Servisler ve Paketler
 // görünümleri 2026-12-04'te kalktı (P7). Verinin tazeliği (Nginx Hub dökümü) sayfa üstündeki veri tazeliği
 // satırında yazar; bölüm içinde ayrıca kaynak notu yok.
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
 import React, { useState } from 'react';
 import SpaInternetEnvanter from './SpaInternetEnvanter';
 import SpaIntranetEnvanter from './SpaIntranetEnvanter';
@@ -35,12 +36,12 @@ export default function SpaEnvanter() {
             role="tab"
             aria-selected={gorunum === id}
             onClick={() => setGorunum(id)}
-            className={`px-3 py-1 text-xs font-medium rounded-md ${gorunum === id ? 'shadow-sm' : ''}`}
+            className="relative isolate px-3 py-1 text-xs font-medium rounded-md"
             style={{
-              background: gorunum === id ? 'var(--bg-surface)' : 'transparent',
               color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
+            {gorunum === id && <SekmeIsareti grup="spa-envanter" tur="hap" />}
             {ad}
           </button>
         ))}

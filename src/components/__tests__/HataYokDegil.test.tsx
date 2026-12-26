@@ -433,7 +433,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'nc-certs-hata',
     yokMetni: /^0 sertifika$|Henüz dokum yok/,
     bosYanit: { ok: true, hostsScanned: 0, certs: [], summary: { total: 0 } },
-    bosMetni: /^0 sertifika$/
+    bosMetni: /^0 kayıt$/
   },
   {
     ad: 'Nginx Hub > Kullanılmayan',
@@ -556,7 +556,7 @@ const SENARYOLAR: Senaryo[] = [
     adres: '/denetim?tab=init',
     uc: '/api/denetim/init-scripts',
     kutu: 'script-sapma-hata',
-    yokMetni: /^0 script$/,
+    yokMetni: /Kayıt bulunamadı|^0 kayıt$/,
     bosYanit: {
       ok: true,
       hosts: 0,
@@ -565,7 +565,7 @@ const SENARYOLAR: Senaryo[] = [
       missingColumns: [],
       roots: ['vhosting']
     },
-    bosMetni: /^0 script$/
+    bosMetni: /Kayıt bulunamadı|^0 kayıt$/
   },
   {
     ad: 'Admin > Denetim Kaydı',
@@ -1240,6 +1240,7 @@ describe('Dashboard', () => {
   const oturum = {
     user: { username: 'u', role: 'Admin', displayName: 'Deneme' },
     canViewPage: () => true,
+    canSee: () => true,
     visibilityReady: true
   };
   const ac = (kapali: string[] = []) =>

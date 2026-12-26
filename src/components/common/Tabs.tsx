@@ -1,5 +1,6 @@
 // src/components/common/Tabs.tsx — sekme bileseni
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { SekmeIsareti } from './SekmeIsareti';
 
 interface Tab {
   label: string;
@@ -28,6 +29,7 @@ const Tabs: React.FC<TabsProps> = ({
   onChange,
   size = 'md'
 }) => {
+  const grup = useId();
   const [uncontrolledActive, setUncontrolledActive] = useState(0);
   const rawActive = controlledActive ?? uncontrolledActive;
   const activeTab = controlledActive === undefined && rawActive >= tabs.length ? 0 : rawActive;
@@ -42,6 +44,7 @@ const Tabs: React.FC<TabsProps> = ({
         aria-selected={activeTab === index}
         role="tab"
       >
+        {activeTab === index && <SekmeIsareti grup={grup} tur="cizgi" />}
         {tab.label}
         {tab.count !== undefined && (
           <span

@@ -4,7 +4,10 @@
 // Nginx Hub gibi ama RAPOR gibi gozuksun: once genel durum bar ve yuvarlak grafiklerle".
 // Veri: gunluk server_hub_scan (dbo.Server_Hub_*), degerlendirme sunucuda (server/server-hub/assess.cjs).
 // Sunucu satiri -> "Simdi tara" (reboot oncesi tek sunucu) ve "Duzelt" (once PLAN, sonra onay).
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import HelpModal from '@/components/common/HelpModal';
+import YardimDugmesi from '@/components/common/YardimDugmesi';
+import AkanSayi from '@/components/common/AkanSayi';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ServerStackIcon,
   ArrowPathIcon,
@@ -44,6 +47,8 @@ import { TableEmptyRow } from '@/components/common/EmptyState';
 import { TekrarRozeti } from '@/components/server_hub/TekrarRozeti';
 import { fmtNumber, fmtDate } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
+import { IsDugmesi } from '@/components/common/IsDugmesi';
+import { taraIsi } from './taraIsi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useNavigate } from 'react-router-dom';
 import KurallarTab from './KurallarTab';
@@ -97,6 +102,8 @@ import {
 import { ArkaPlan } from '@/components/common/ArkaPlan';
 import VeriKaynagi from '@/components/common/VeriKaynagi';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
+import { SekmeIsareti } from '@/components/common/SekmeIsareti';
+import { useAdresSekmesi } from '@/hooks/useAdresSekmesi';
 
 // Agir sekmeler sayfayla degil, ilk acilislarinda iner (sinir: SekmeKabi).
 const EarEnvanterTab = lazyWithRetry(() => import('./EarEnvanterTab'));
@@ -2076,21 +2083,64 @@ function SevPill({ s, n }: Readonly<{ s: ShSeverity; n?: number }>) {
   );
 }
 
-type SekmeId =
-  | 'hosts'
-  | 'findings'
-  | 'kopyadurumu'
-  | 'uygulama360'
-  | 'analiz'
-  | 'readiness'
-  | 'envanter'
-  | 'kurallar'
-  | 'topluautostart'
-  | 'toplurestart'
-  | 'eartemizlik';
+const SEKMELER = [
+  { id: 'hosts', label: 'Sunucular' },
+  { id: 'findings', label: 'Bulgular' },
+  { id: 'kopyadurumu', label: 'Kopya Durumu' },
+  { id: 'uygulama360', label: 'Uygulama 360' },
+  { id: 'analiz', label: 'Retirement Analizi' },
+  { id: 'readiness', label: 'Açılış Hazırlığı' },
+  { id: 'envanter', label: 'Uygulama Envanteri' },
+  { id: 'kurallar', label: 'Kurallar & Limitler' },
+  { id: 'topluautostart', label: 'Toplu Auto-Start' },
+  { id: 'toplurestart', label: 'Toplu Restart' },
+  { id: 'eartemizlik', label: 'EAR Temizliği' }
+] as const;
+type SekmeId = (typeof SEKMELER)[number]['id'];
 
 // ── Sayfa ────────────────────────────────────────────────────────────────────────────
+const SEKME_KISA: Record<SekmeId, string> = {
+  hosts: 'Reboot hazırlığı ve atıl kaynaklar',
+  findings: 'Son taramanın bulguları',
+  kopyadurumu: 'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor',
+  uygulama360: 'Bir uygulamanın bütün ortam ve sunuculardaki kopyaları',
+  analiz: 'App, web ve IP birlikte: ne yapılabilir, kanıtı ne',
+  readiness: 'Sunucu yeniden başlatılırsa sorunsuz geri gelir mi',
+  envanter: 'EAR/WAR uygulamaları; tarama salt okunur',
+  kurallar: 'Neyin tarandığı ve bulguların seviyesi',
+  topluautostart: 'Auto-start’ı uyumsuz JVM’leri tek işlemde düzeltir',
+  toplurestart: 'Parametresi değişmiş JVM’leri sırayla restart eder; prod OpsX’ten',
+  eartemizlik: 'İçinde WAR olmayan EAR’ları yedekleyip siler'
+};
+
+/** Yardım penceresi: sekmenin tam açıklaması. */
+const SEKME_ACIKLAMA: Record<SekmeId, string> = {
+  hosts:
+    'Reboot sonrası her şey doğru açılacak mı, sunucularda atıl bir şey var mı? Günlük tarama: init script referans uyumu, JBoss 7/8 JVM’leri (auto-start, kapalı, restart-required), RHA/IHS/Nginx syntax ve vhost yükü (hc.html/hc.jsp hariç), boşta IP, sshd sınırları.',
+  findings:
+    'Son taramada kritik, uyarı ve bilgi seviyesine giren her şey; sunucu, alan ve seviyeye göre süzülür. Seviyeler Kurallar & Limitler sekmesinden değişir.',
+  kopyadurumu:
+    'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor: aynı ortam + JBoss nesli + JVM adı başına “çalışan x / y”, kapalı sunucular ve auto-start farkı. Varsayılan yalnız tutarsız gruplar; prod önce.',
+  uygulama360:
+    'Uygulama bazında bakış: bir uygulamanın bütün ortam ve sunuculardaki kopyaları, auto-start uyumu, OpenShift karşılığı, Retirement kaydı ve etiketleri tek satırda.',
+  analiz:
+    'Bir uygulama, sunucu, vhost ya da IP yazın: app + web + IP katmanları birlikte okunur, ne yapılabileceği ve şüphe sade bir kartta; neden ve kanıt ayrıntıda. Retirement etiketleri (R1–R13) listesi ve elle kontrol de burada. Ekran hiçbir şey çalıştırmaz.',
+  readiness:
+    'Sunucu listesi verin: yeniden başlatılırsa sorunsuz geri gelir mi, son taramadan özetlenir (taranmamış sunucu “hazır” sayılmaz). Reboot Kontrolü ve Retirement operasyonları BMW Hub’da.',
+  envanter:
+    '/vhosting (JBoss 7) ve /vhosting8 (JBoss 8) altındaki EAR/WAR uygulamaları: Spring / log4j sürümleri, JSP / TLD sayıları, tanımlayıcılar, eşlenik sunucu farkları ve dosya ağacı. Tarama salt okunurdur; otomatik planla (haftada / ayda bir) ya da elle.',
+  kurallar:
+    'Hangi maddeler taranıyor, hangi çıktı kritik / uyarı / bilgi / sorun yok sayılıyor; seviyeleri ve tek seferde girilebilecek sunucu sayısını buradan değiştirin.',
+  topluautostart:
+    'Taze taramada auto-start’ı uyumsuz JVM’ler (çalışıyor ama kapalı → AÇ, durmuş ama açık → KAPAT). Tek düğme önce canlı değeri salt okunur bir planla okur, onaydan sonra sunucu başına tek iş açar ve sunucuları sırayla işler.',
+  toplurestart:
+    'Taze taramada yapılandırılan JVM parametreleri çalışan süreçtekinden farklı olan çalışan JVM’ler. Tek düğme önce sunucuları salt okunur yeniden tarar, onaydan sonra JVM’leri tek tek restart eder ve her restart sonrası farkın kapandığını tarar. Prod sunucular OpsX’ten tek tek.',
+  eartemizlik:
+    'Uygulama Envanteri’nde “EAR içinde WAR yok” uyarısı olan EAR’lar. Ön kontrol dizine salt okunur bakar (ls -ltr); çıktıyı görüp teyit ettikten sonra EAR yedeklenip silinir. Uyarı, ardından başlatılan Uygulama Envanteri taraması bitince kalkar.'
+};
+
 export default function ServerHubPage() {
+  const [yardim, setYardim] = useState(false);
   // Sekmeler: Server Hub envanter + goruntuleme. OPERASYON AKISLARI (Reboot Kontrolu, Retirement)
   // 2026-11-11'de BMW Hub'a tasindi (kullanici: "Server Hub'i sadece envanterleme ve goruntuleme
   // amacli kullaniyoruz"); 2026-11-13'ten beri BMW Hub menusunde ayri sayfa (/retirement), gecis oraya.
@@ -2107,14 +2157,25 @@ export default function ServerHubPage() {
   // KOPYA DURUMU (2026-11-14): anahtar tab:serverhub:kopyadurumu, Bulgular gibi varsayilan ACIK (seed default_visible 1);
   // AuthProvider yoksa (birim test) Bulgular gibi gorunur.
   const kopyaDurumuGorur = typeof canSee !== 'function' || canSee('tab:serverhub:kopyadurumu');
-  const [tab, setTab] = useState<SekmeId>('hosts');
+  // Kapali sekme adresten de acilmaz (?tab=, useAdresSekmesi).
+  const sekmeler = SEKMELER.filter(
+    (t) =>
+      (t.id !== 'topluautostart' || topluAutoStartGorur) &&
+      (t.id !== 'toplurestart' || topluRestartGorur) &&
+      (t.id !== 'eartemizlik' || earTemizlikGorur) &&
+      (t.id !== 'kopyadurumu' || kopyaDurumuGorur)
+  );
+  const [tab, setTab] = useAdresSekmesi<SekmeId>(
+    sekmeler.map((t) => t.id),
+    'hosts'
+  );
   // HIZ (2026-11-05): ziyaret edilen sekme sokulmez, gizlenir (veri / suzgec / kaydirma kalir; yeniden
   // indirme yok). Gizli sekme yoklama yapmaz ve pencere acmaz (useSekmeGorunur).
-  const [acilan, setAcilan] = useState<Set<SekmeId>>(() => new Set<SekmeId>(['hosts']));
-  const sekmeAc = (id: SekmeId) => {
-    setTab(id);
-    setAcilan((s) => (s.has(id) ? s : new Set(s).add(id)));
-  };
+  const [acilan, setAcilan] = useState<Set<SekmeId>>(() => new Set<SekmeId>([tab]));
+  // Adres disaridan da degisir (Ctrl+K, geri tusu): acilanlar secili sekmeden turer.
+  if (!acilan.has(tab)) {
+    setAcilan(new Set(acilan).add(tab));
+  }
   // Karttan Bulgular'a gecis: sekme acik kaldigi icin hazir suzgec yeni bir kurulumla uygulanir.
   const [bulguNo, setBulguNo] = useState(0);
   // Kartlardan bulgu detayina gecis (kullanici, 2026-09-22): kart -> Bulgular sekmesi + hazir suzgec
@@ -2135,11 +2196,13 @@ export default function ServerHubPage() {
   // RETIREMENT ANALIZI ROZETI (2026-11-07): Uygulama 360 / sunucu paneli "Analizde ac" -> analiz sekmesi
   // o kayit secili (tek kaynak, iki giris). Context: rozet panelin icinde, prop zinciri gerekmez.
   const [analizOneri, setAnalizOneri] = useState<{ anahtar: string; no: number } | null>(null);
-  const analizAc = useCallback((anahtar: string) => {
-    setAnalizOneri((o) => ({ anahtar, no: (o ? o.no : 0) + 1 }));
-    setTab('analiz');
-    setAcilan((s) => (s.has('analiz') ? s : new Set(s).add('analiz')));
-  }, []);
+  const analizAc = useCallback(
+    (anahtar: string) => {
+      setAnalizOneri((o) => ({ anahtar, no: (o ? o.no : 0) + 1 }));
+      setTab('analiz');
+    },
+    [setTab]
+  );
   const goFindings = (f: {
     area?: string;
     code?: string;
@@ -2149,7 +2212,7 @@ export default function ServerHubPage() {
   }) => {
     setFindingsFilter(f);
     setBulguNo((n) => n + 1);
-    sekmeAc('findings');
+    setTab('findings');
   };
   return (
     <div className="space-y-4">
@@ -2166,27 +2229,10 @@ export default function ServerHubPage() {
                 Hub
               </span>
             </span>
+            <YardimDugmesi onClick={() => setYardim(true)} />
           </h1>
           <p className="text-sm mt-0.5 max-w-4xl" style={{ color: 'var(--text-muted)' }}>
-            {tab === 'hosts'
-              ? 'Reboot sonrası her şey doğru açılacak mı, sunucularda atıl bir şey var mı? Günlük tarama: init script referans uyumu, JBoss 7/8 JVM’leri (auto-start, kapalı, restart-required), RHA/IHS/Nginx syntax ve vhost yükü (hc.html/hc.jsp hariç), boşta IP, sshd sınırları.'
-              : tab === 'envanter'
-                ? '/vhosting (JBoss 7) ve /vhosting8 (JBoss 8) altındaki EAR/WAR uygulamaları: Spring / log4j sürümleri, JSP / TLD sayıları, tanımlayıcılar, eşlenik sunucu farkları ve dosya ağacı. Tarama salt okunurdur; otomatik planla (haftada / ayda bir) ya da elle.'
-                : tab === 'topluautostart'
-                  ? 'Taze taramada auto-start’ı uyumsuz JVM’ler (çalışıyor ama kapalı → AÇ, durmuş ama açık → KAPAT). Tek düğme önce canlı değeri salt okunur bir planla okur, onaydan sonra sunucu başına tek iş açar ve sunucuları sırayla işler.'
-                  : tab === 'toplurestart'
-                    ? 'Taze taramada yapılandırılan JVM parametreleri çalışan süreçtekinden farklı olan çalışan JVM’ler. Tek düğme önce sunucuları salt okunur yeniden tarar, onaydan sonra JVM’leri tek tek restart eder ve her restart sonrası farkın kapandığını tarar. Prod sunucular OpsX’ten tek tek.'
-                    : tab === 'eartemizlik'
-                      ? 'Uygulama Envanteri’nde “EAR içinde WAR yok” uyarısı olan EAR’lar. Ön kontrol dizine salt okunur bakar (ls -ltr); çıktıyı görüp teyit ettikten sonra EAR yedeklenip silinir. Uyarı, ardından başlatılan Uygulama Envanteri taraması bitince kalkar.'
-                      : tab === 'kopyadurumu'
-                        ? 'Aynı uygulamanın kopyaları kaç sunucuda çalışıyor: aynı ortam + JBoss nesli + JVM adı başına “çalışan x / y”, kapalı sunucular ve auto-start farkı. Varsayılan yalnız tutarsız gruplar; prod önce.'
-                        : tab === 'kurallar'
-                          ? 'Hangi maddeler taranıyor, hangi çıktı kritik / uyarı / bilgi / sorun yok sayılıyor; seviyeleri ve tek seferde girilebilecek sunucu sayısını buradan değiştirin.'
-                          : tab === 'uygulama360'
-                            ? 'Uygulama bazında bakış: bir uygulamanın bütün ortam ve sunuculardaki kopyaları, auto-start uyumu, OpenShift karşılığı, Retirement kaydı ve etiketleri tek satırda.'
-                            : tab === 'analiz'
-                              ? 'Bir uygulama, sunucu, vhost ya da IP yazın: app + web + IP katmanları birlikte okunur, ne yapılabileceği ve şüphe sade bir kartta; neden ve kanıt ayrıntıda. Retirement etiketleri (R1–R13) listesi ve elle kontrol de burada. Ekran hiçbir şey çalıştırmaz.'
-                              : 'Sunucu listesi verin: yeniden başlatılırsa sorunsuz geri gelir mi, son taramadan özetlenir (taranmamış sunucu “hazır” sayılmaz). Reboot Kontrolü ve Retirement operasyonları BMW Hub’da.'}
+            {SEKME_KISA[tab]}
           </p>
           <VeriKaynagi
             className="mt-1.5 max-w-4xl"
@@ -2197,43 +2243,33 @@ export default function ServerHubPage() {
           className="flex flex-wrap gap-1 rounded-lg p-0.5"
           style={{ background: 'var(--bg-elevated)' }}
         >
-          {(
-            [
-              { id: 'hosts', label: 'Sunucular' },
-              { id: 'findings', label: 'Bulgular' },
-              { id: 'kopyadurumu', label: 'Kopya Durumu' },
-              { id: 'uygulama360', label: 'Uygulama 360' },
-              { id: 'analiz', label: 'Retirement Analizi' },
-              { id: 'readiness', label: 'Açılış Hazırlığı' },
-              { id: 'envanter', label: 'Uygulama Envanteri' },
-              { id: 'kurallar', label: 'Kurallar & Limitler' },
-              { id: 'topluautostart', label: 'Toplu Auto-Start' },
-              { id: 'toplurestart', label: 'Toplu Restart' },
-              { id: 'eartemizlik', label: 'EAR Temizliği' }
-            ] as const
-          )
-            .filter(
-              (t) =>
-                (t.id !== 'topluautostart' || topluAutoStartGorur) &&
-                (t.id !== 'toplurestart' || topluRestartGorur) &&
-                (t.id !== 'eartemizlik' || earTemizlikGorur) &&
-                (t.id !== 'kopyadurumu' || kopyaDurumuGorur)
-            )
-            .map((t) => (
-              <button
-                key={t.id}
-                onClick={() => sekmeAc(t.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
-                style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+          {sekmeler.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
+              className="relative isolate px-3 py-1.5 text-xs font-medium rounded-md"
+              style={{
+                color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
+              }}
+            >
+              {tab === t.id && <SekmeIsareti grup="server-hub" tur="hap" />}
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
+      <HelpModal
+        open={yardim}
+        onClose={() => setYardim(false)}
+        title="Server Hub — nasıl kullanılır?"
+        sections={sekmeler.map((t) => ({
+          icon: ServerStackIcon,
+          title: t.label,
+          body: SEKME_ACIKLAMA[t.id]
+        }))}
+      />
       <AnalizAcContext.Provider value={analizAc}>
         {acilan.has('hosts') && (
           <SekmeKabi id="hosts" etkin={tab}>
@@ -2302,8 +2338,7 @@ export default function ServerHubPage() {
 const sevSirasi: Record<ShSeverity, number> = { danger: 3, warning: 2, info: 1, ok: 0 };
 function sunucuKolonlari(
   olcumMetni: string,
-  mesgul: boolean,
-  onTara: (host: string) => void,
+  onTara: (host: string) => Promise<void>,
   onAyrinti: (host: string) => void
 ): EarKolon<ShHostRowV3>[] {
   const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
@@ -2482,16 +2517,16 @@ function sunucuKolonlari(
           >
             Ayrıntı
           </button>
-          <button
-            type="button"
-            disabled={mesgul}
-            onClick={() => onTara(h.host)}
+          <IsDugmesi
+            anahtar={taraIsi([h.host]).anahtar}
+            onBaslat={() => onTara(h.host)}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
             className={SM_BTN}
             style={smBtn()}
             title="Reboot öncesi şimdi tara (geceden beri değişiklik olmuş olabilir)"
           >
-            <BoltIcon className="w-3.5 h-3.5" /> Şimdi tara
-          </button>
+            Şimdi tara
+          </IsDugmesi>
         </span>
       )
     }
@@ -2566,7 +2601,6 @@ function HostsTab({
   // GENEL envanteri gosterir, bu sunucular kendi sekmelerinde listelenir.
   const [cls, setCls] = useState<'genel' | 'ozel'>('genel');
   const [openHost, setOpenHost] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   // Tablonun suzgec + aramasindan sonra EKRANDA kalan sunucular: "Listedekileri tara" bunlari alir.
   const [listedekiler, setListedekiler] = useState<ShHostRowV3[]>([]);
   // Satir acilinca sunucu paneli: etiket verisi yalniz bir panel acilinca iner (Bulgular ile ayni).
@@ -2597,7 +2631,8 @@ function HostsTab({
   function trackJob(
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: (status: string, result: unknown) => void
+    onDone?: (status: string, result: unknown) => void,
+    anahtar?: string
   ) {
     if (r.jobId == null) {
       return;
@@ -2605,6 +2640,8 @@ function HostsTab({
     let done = false;
     addJob({
       title,
+      anahtar,
+      yol: `/api/server-hub/job-status/${r.awxServerId}/${r.jobId}`,
       fetchStatus: async () => {
         const s = await serverHubApi.jobStatus(r.awxServerId, r.jobId as number);
         if (!s.ok) {
@@ -2620,17 +2657,19 @@ function HostsTab({
   }
 
   const scanNow = async (hosts: string[]) => {
-    setBusy('scan');
     try {
       const r = await serverHubApi.scan(hosts);
       if (!r.ok) {
         toast.error(r.message || 'Tarama başlatılamadı.');
         return;
       }
-      toast.success(`Tarama başladı (iş #${r.jobId}). Bitince liste yenilenir.`);
+      toast.success(
+        `Tarama ${r.mevcut ? 'zaten sürüyor' : 'başladı'} (iş #${r.jobId}). Bitince liste yenilenir.`
+      );
+      const is = taraIsi(hosts);
       const baslik = `Tarama #${r.jobId} (${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'})`;
       trackJob(
-        `Server Hub: tara ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
+        is.baslik,
         r,
         (status, result) => {
           // YUKLEYICI SONUCU GORUNUR (D1-U04/U09): dislanan sunucu "yazildi" sanilmasin;
@@ -2641,12 +2680,11 @@ function HostsTab({
             toast.warning(`${baslik}: ${oz.satirlar.join(' · ')}`);
           }
           void load(true);
-        }
+        },
+        is.anahtar
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
     }
   };
 
@@ -2671,23 +2709,19 @@ function HostsTab({
         (!needle || h.host.includes(needle) || (h.topFinding || '').toUpperCase().includes(needle))
     );
   }, [data, qErtelenmis, sev, product, cls]);
-  // Satirdaki "Simdi tara" KARARLI bir setter'la istek birakir (kolonlar her cizimde yeniden kurulmasin:
-  // EarTablo suzulen kumeyi bildirir, kararsiz kolonlar dongu yapardi); taramayi effect baslatir.
-  const [taraIstegi, setTaraIstegi] = useState<string | null>(null);
-  useAsyncEffect(async () => {
-    if (!taraIstegi) {
-      return;
-    }
-    setTaraIstegi(null);
-    await scanNow([taraIstegi]);
-  }, [taraIstegi]);
+  // Satirdaki "Simdi tara" KARARLI bir islev alir (kolonlar her cizimde yeniden kurulmasin: EarTablo suzulen
+  // kumeyi bildirir, kararsiz kolonlar dongu yapardi). Sozu doner: basilan dugme istek bitene dek "Baslatiliyor" der.
+  const scanRef = useRef(scanNow);
+  useEffect(() => {
+    scanRef.current = scanNow;
+  });
+  const satirTara = useCallback((host: string) => scanRef.current([host]), []);
   // C3: sema okunamadiysa olculemeyen sayaclarin sebebi hidepid DEGIL sema (kart basliklari, liste).
   // Kolonlar erken donuslerden once kurulur; bayrak da burada (tek tanim).
   const sema = data?.schemaUnknown === true;
-  const mesgul = busy != null;
   const kolonlar = useMemo(
-    () => sunucuKolonlari(olcumSebebi(sema), mesgul, setTaraIstegi, setOpenHost),
-    [sema, mesgul]
+    () => sunucuKolonlari(olcumSebebi(sema), satirTara, setOpenHost),
+    [sema, satirTara]
   );
   const clsCounts = useMemo(() => {
     const all = data?.hosts || [];
@@ -2976,7 +3010,7 @@ function HostsTab({
                 onClick={() => onGoFindings({ area: 'init' })}
               >
                 <div className="text-2xl font-bold tabular-nums">
-                  {s.init.compliant}{' '}
+                  <AkanSayi deger={s.init.compliant} />{' '}
                   <span className="text-sm font-normal" style={{ color: 'var(--text-muted)' }}>
                     / {s.init.hosts} sunucu filo çoğunluğuyla aynı
                   </span>
@@ -3387,19 +3421,17 @@ function HostsTab({
           {nf(listedekiler.length)} / {nf(cls === 'ozel' ? clsCounts.ozel : clsCounts.genel)} sunucu
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <button
-            disabled={
-              busy != null ||
-              listedekiler.length === 0 ||
-              limitAsildi(taraLimiti, listedekiler.length)
-            }
-            onClick={() => scanNow(listedekiler.map((h) => h.host))}
+          <IsDugmesi
+            disabled={listedekiler.length === 0 || limitAsildi(taraLimiti, listedekiler.length)}
+            anahtar={taraIsi(listedekiler.map((h) => h.host)).anahtar}
+            onBaslat={() => scanNow(listedekiler.map((h) => h.host))}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
             className={SM_BTN}
             style={smBtn(true)}
             title={`Listedeki sunucuları şimdi tara (tek seferde en fazla ${taraLimiti.enCok ?? '…'}; Admin Kurallar & Limitler'den değiştirir)`}
           >
-            <BoltIcon className="w-3.5 h-3.5" /> Listedekileri tara
-          </button>
+            Listedekileri tara
+          </IsDugmesi>
           <LimitNotu limit={taraLimiti} sayi={listedekiler.length} />
         </div>
       </div>
@@ -3433,7 +3465,7 @@ function HostsTab({
                   retire={retire}
                   retireHata={retireHata}
                   onEtiketDegisti={() => retireYukle(false)}
-                  onTara={setTaraIstegi}
+                  onTara={satirTara}
                 />
               </div>
             </PanelAcildi>
@@ -3463,7 +3495,7 @@ function HostModal({
 }: Readonly<{
   host: string;
   onClose: () => void;
-  onScan: () => void;
+  onScan: () => Promise<void>;
   trackJob: (
     title: string,
     r: { jobId: number | null; awxServerId: number },
@@ -3704,9 +3736,15 @@ function HostModal({
       size="xl"
       footer={
         <div className="flex items-center gap-2 w-full">
-          <button onClick={onScan} className={SM_BTN} style={smBtn()}>
-            <BoltIcon className="w-3.5 h-3.5" /> Şimdi tara
-          </button>
+          <IsDugmesi
+            anahtar={taraIsi([host]).anahtar}
+            onBaslat={onScan}
+            ikon={<BoltIcon className="w-3.5 h-3.5" />}
+            className={SM_BTN}
+            style={smBtn()}
+          >
+            Şimdi tara
+          </IsDugmesi>
           <span className="ml-auto" />
           <button onClick={onClose} className={SM_BTN} style={smBtn()}>
             Kapat
@@ -3750,12 +3788,11 @@ function HostModal({
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md"
-                style={{
-                  background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
-                }}
+                aria-pressed={tab === t.id}
+                className="relative isolate px-3 py-1.5 text-xs font-medium rounded-md"
+                style={{ color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)' }}
               >
+                {tab === t.id && <SekmeIsareti grup="server-hub-sunucu" tur="hap" />}
                 {t.label}
               </button>
             ))}
@@ -3768,7 +3805,7 @@ function HostModal({
               retire={retire}
               retireHata={retireHata}
               onEtiketDegisti={() => void retireYukle(true)}
-              onTara={() => onScan()}
+              onTara={onScan}
             />
           )}
           {tab === 'findings' &&

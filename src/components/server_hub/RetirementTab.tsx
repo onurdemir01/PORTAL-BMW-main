@@ -2519,6 +2519,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
         let bitti3 = false;
         addJob({
           title: `Retirement: vhost planı ${v.serverName} @ ${v.host}`,
+          yol: `/api/retirement/${id}/targets/${t.id}/job-status/${v.awxServerId}/${v.jobId}`,
           fetchStatus: async () => {
             const s = await retirementApi.jobStatus(
               id,
@@ -2611,6 +2612,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
         let bitti2 = false;
         addJob({
           title: `Retirement: trafik ölçümü ${ts[0].appName} (${tt.hosts.join(', ')})`,
+          yol: `/api/retirement/${id}/targets/${ts[0].id}/job-status/${tt.awxServerId}/${tt.jobId}`,
           fetchStatus: async () => {
             const s = await retirementApi.jobStatus(
               id,
@@ -2656,6 +2658,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       let done = false;
       addJob({
         title: `Retirement: ${confirmed ? 'STOP' : 'ön kontrol'} ${etiket}`,
+        yol: `/api/retirement/${id}/targets/${ts[0].id}/job-status/${r.awxServerId}/${r.jobId}`,
         fetchStatus: async () => {
           const s = await retirementApi.jobStatus(id, ts[0].id, r.awxServerId, r.jobId as number);
           if (!s.ok) {
@@ -2733,6 +2736,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       let done = false;
       addJob({
         title: `Retirement: ${confirmed ? 'GERİ AL' : 'geri alma ön kontrolü'} ${t.appName} @ ${t.host}`,
+        yol: `/api/retirement/${id}/targets/${t.id}/job-status/${r.awxServerId}/${r.jobId}`,
         fetchStatus: async () => {
           const st = await retirementApi.jobStatus(id, t.id, r.awxServerId, r.jobId as number);
           if (!st.ok) {
@@ -2845,6 +2849,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
         let bitti = false;
         addJob({
           title: `Retirement: web adımı ${w.serverName} @ ${w.host}`,
+          yol: `/api/retirement/${id}/targets/${t.id}/job-status/${Number(w.awxServerId ?? 0)}/${w.jobId}`,
           fetchStatus: async () => {
             const s = await retirementApi.jobStatus(
               id,
@@ -3036,6 +3041,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       let done = false;
       addJob({
         title: `Retirement: silme ön kontrolü ${t.appName} @ ${t.host}`,
+        yol: `/api/retirement/${id}/targets/${t.id}/job-status/${r.awxServerId}/${r.jobId}`,
         fetchStatus: async () => {
           const st = await retirementApi.jobStatus(id, t.id, r.awxServerId, r.jobId as number);
           if (!st.ok) {

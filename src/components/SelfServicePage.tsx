@@ -402,6 +402,7 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
     (id: number) => {
       const trackerId = addJob({
         title: item.title,
+        yol: `/api/ansible/ss/job-status/${item.awxServerId}/${id}`,
         fetchStatus: async () => {
           const r = await ansibleApi.ssJobStatus(item.awxServerId, id);
           // Parse/erken hatada AWX stdout'u BOŞ döner; hata result_traceback/job_explanation'dadır.
@@ -2341,7 +2342,7 @@ export default function SelfServicePage() {
   }
 
   return (
-    <div className="space-y-5 animate-spring-in">
+    <div className="space-y-5 animate-slide-up">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="page-title">Otomasyon</h1>

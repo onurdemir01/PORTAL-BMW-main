@@ -5,8 +5,8 @@
 // `<VeriKaynagi isler={['server_hub_scan']} />`. Bilgi Veri İşleri kataloğundan (server/katalog/veri-isleri.json)
 // ve AWX'in son koşularından gelir; ekran kendi kaynak / tazelik metnini yazmaz.
 //
-// Satır başına bir iş: kaynak ve zamanlama · son başarılı koşu (bayatsa uyarı) · çalışıyor · nasıl tazelenir ·
-// ayrıntı (tablolar, playbook, ekranlar). Admin'e "Şimdi çalıştır" (onaylı; son tam koşuyu yeniden başlatır).
+// Satır başına bir iş: kaynak · son başarılı koşu (bayatsa uyarı) · çalışıyor · ayrıntı (zamanlama, nasıl tazelenir,
+// tablolar, playbook, ekranlar). Admin'e "Şimdi çalıştır" (onaylı; son tam koşuyu yeniden başlatır).
 // Ölçülemeyen "okunamadı" yazar, "yok" demez.
 import React, { useState } from 'react';
 import {
@@ -98,7 +98,7 @@ export function Calistir({ is }: Readonly<{ is: VeriIsi }>) {
           aria-hidden="true"
           className={`w-3.5 h-3.5${mesgul ? ' animate-spin' : ''}`}
         />
-        Şimdi çalıştır
+        {mesgul ? 'Çalışıyor' : 'Şimdi çalıştır'}
       </button>
       <TetikNotu d={durum} />
       {onayPenceresi}
@@ -113,15 +113,10 @@ function IsSatiri({ is, admin }: Readonly<{ is: VeriIsi; admin: boolean }>) {
     <div data-testid={`veri-kaynagi-${is.id}`}>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <CircleStackIcon aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" />
-        <b style={{ color: 'var(--text-secondary)' }}>Kaynak:</b>
-        <span>
-          {is.ad} ({is.zamanlama})
-        </span>
+        <b style={{ color: 'var(--text-secondary)' }}>{is.ad}</b>
         <span aria-hidden="true">·</span>
         <SonKosu is={is} />
         {calisan && <span>· çalışıyor (AWX #{calisan.id})</span>}
-        <span aria-hidden="true">·</span>
-        <span>Tazelemek için: {tazelemeMetni(is, admin)}</span>
         <button
           type="button"
           className="underline"
@@ -134,6 +129,10 @@ function IsSatiri({ is, admin }: Readonly<{ is: VeriIsi; admin: boolean }>) {
       </div>
       {acik && (
         <dl className="mt-1 ml-5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+          <dt>Zamanlama</dt>
+          <dd>{is.zamanlama}</dd>
+          <dt>Tazelemek için</dt>
+          <dd>{tazelemeMetni(is, admin)}</dd>
           <dt>Tablolar</dt>
           <dd className="font-mono break-all">{is.tablolar.join(', ')}</dd>
           <dt>Playbook</dt>
@@ -151,12 +150,8 @@ export default function VeriKaynagi({
   className = ''
 }: Readonly<{ isler: readonly string[]; className?: string }>) {
   const { s } = useVeriIsleri();
-  const kutu = `rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1 ${className}`;
-  const stil = {
-    borderColor: 'var(--border-subtle)',
-    background: 'var(--bg-elevated)',
-    color: SOLUK
-  };
+  const kutu = `flex flex-wrap gap-x-6 gap-y-1 text-[11px] ${className}`;
+  const stil = { color: SOLUK };
   if (s.durum === 'yukleniyor') {
     return (
       <div className={kutu} style={stil}>

@@ -7,8 +7,10 @@
 //
 // Küçültme YALNIZCA kullanıcı "küçült" butonuna basınca olur; yeni bir iş başlayınca
 // pencere her zaman ekranın ORTASINDA açılır (önceki job'ın konumundan bağımsız).
-import React, { useEffect, useRef, useState } from 'react';
-import { useJobTracker } from '@/contexts/JobTrackerContext';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useJobTracker, type TrackedJob } from '@/contexts/JobTrackerContext';
+import { sonTiklananKonum } from '@/utils/dugmeTepkisi';
+import { canlandir } from '@/utils/hareket';
 import { useFloatingWindow, ResizeHandle } from '@/hooks/useFloatingWindow';
 import AnsibleLogTerminal from './AnsibleLogTerminal';
 
@@ -37,6 +39,110 @@ const STATUS_LABEL: Record<string, string> = {
 
 const DEFAULT_SIZE = { w: 760, h: 560 };
 
+/** `2:14` ya da `1:02:14`. */
+function sureMetni(ms: number): string {
+  const sn = Math.max(0, Math.floor(ms / 1000));
+  const parca = [Math.floor(sn / 60) % 60, sn % 60].map((n) => String(n).padStart(2, '0'));
+  return sn >= 3600 ? [Math.floor(sn / 3600), ...parca].join(':') : parca.join(':');
+}
+
+/** Yeni iş: son basılan düğmeden çubuktaki yerine süzülen nokta. Yalnız süs; tıklamayı almaz. */
+function akit(hedef: HTMLElement): void {
+  const bas = sonTiklananKonum();
+  const r = hedef.getBoundingClientRect();
+  if (!bas || r.width === 0 || typeof hedef.animate !== 'function') {
+    return;
+  }
+  const nokta = document.createElement('span');
+  nokta.setAttribute('aria-hidden', 'true');
+  Object.assign(nokta.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '10px',
+    height: '10px',
+    borderRadius: '50%',
+    background: 'var(--accent)',
+    pointerEvents: 'none',
+    zIndex: '70'
+  });
+  const son = { x: r.left + 14, y: r.top + r.height / 2 };
+  document.body.append(nokta);
+  const a = canlandir(
+    nokta,
+    [
+      { transform: `translate(${bas.x - 5}px, ${bas.y - 5}px) scale(1)`, opacity: 0.9 },
+      { transform: `translate(${son.x - 5}px, ${son.y - 5}px) scale(0.6)`, opacity: 0.5 }
+    ],
+    420,
+    'cubic-bezier(0.4, 0, 0.2, 1)'
+  );
+  if (a) {
+    a.finished.catch(() => {}).finally(() => nokta.remove());
+  } else {
+    nokta.remove();
+  }
+}
+
+function DurumIsareti({ j }: Readonly<{ j: TrackedJob }>) {
+  if (!j.done || !j.status) {
+    return (
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${j.done ? '' : 'animate-status-pulse'}`}
+        style={{ background: STATUS_DOT[j.status] || 'var(--term-muted)' }}
+      />
+    );
+  }
+  const tamam = j.status === 'successful';
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="w-3.5 h-3.5 flex-shrink-0"
+      fill="none"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ stroke: tamam ? 'var(--status-success)' : 'var(--status-danger)' }}
+    >
+      <path className="is-ciz" d={tamam ? 'M3 8.5l3.2 3.2L13 5' : 'M4 4l8 8M12 4l-8 8'} />
+    </svg>
+  );
+}
+
+function IsCipi({ j, simdi, onAc }: Readonly<{ j: TrackedJob; simdi: number; onAc: () => void }>) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const yeni = useRef(simdi - j.startedAt < 1500);
+  useLayoutEffect(() => {
+    if (yeni.current && ref.current) {
+      yeni.current = false;
+      akit(ref.current);
+    }
+  }, []);
+  // Bitiş anı saklanmaz: çubuk bittiğini gördüğü andaki süreyi dondurur.
+  const [bitisMs, setBitisMs] = useState<number | null>(null);
+  if (j.done && bitisMs === null) {
+    setBitisMs(simdi - j.startedAt);
+  }
+  return (
+    <button
+      ref={ref}
+      onClick={onAc}
+      className="relative overflow-hidden flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] flex-shrink-0 animate-slide-up"
+      title="Büyütmek için tıklayın"
+    >
+      <DurumIsareti j={j} />
+      <span className="truncate max-w-[180px] font-mono" title={j.title}>
+        {j.title}
+      </span>
+      <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
+        {sureMetni(bitisMs ?? simdi - j.startedAt)}
+      </span>
+      {!j.done && <span className="is-akis" aria-hidden="true" />}
+    </button>
+  );
+}
+
 export default function JobTrackerBar() {
   const { jobs, expand, minimize, remove } = useJobTracker();
   // Satır filtresi salt-UI durumu.
@@ -45,6 +151,16 @@ export default function JobTrackerBar() {
   const { ref, style, startMove, startResize, recenter } = useFloatingWindow(DEFAULT_SIZE);
   const expanded = jobs.find((j) => !j.minimized);
   const prevExpandedIdRef = useRef<string | null>(null);
+  // Geçen süre: yalnız süren iş varken saniyede bir.
+  const surenVar = jobs.some((j) => !j.done);
+  const [simdi, setSimdi] = useState(() => Date.now());
+  useEffect(() => {
+    if (!surenVar) {
+      return undefined;
+    }
+    const t = setInterval(() => setSimdi(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [surenVar]);
 
   // ── EKRAN OKUYUCU DUYURUSU (2026-08-28) ──────────────────────────────────────
   // Repoda `aria-live` HIC kullanilmiyordu. Bir isin bitmesi TAMAMEN gorsel bir
@@ -167,20 +283,12 @@ export default function JobTrackerBar() {
       {minimized.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-2 px-3 py-2 bg-[var(--bg-surface)] border-t border-[var(--border)] overflow-x-auto">
           {minimized.map((j) => (
-            <button
+            <IsCipi
               key={j.id}
-              onClick={() => expand(j.id)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] transition-colors flex-shrink-0"
-              title="Büyütmek için tıklayın"
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${j.done ? '' : 'animate-status-pulse'}`}
-                style={{ background: STATUS_DOT[j.status] || 'var(--term-muted)' }}
-              />
-              <span className="truncate max-w-[180px] font-mono" title={j.title}>
-                {j.title}
-              </span>
-            </button>
+              j={j}
+              simdi={Math.max(simdi, j.startedAt)}
+              onAc={() => expand(j.id)}
+            />
           ))}
         </div>
       )}

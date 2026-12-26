@@ -66,6 +66,7 @@ export default function OpenshiftCheckSection() {
       <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3 shadow-[var(--shadow-md)]">
         <Field
           label="Namespace / Uygulama Listesi"
+          required
           hint="Örn: authentication-prod, dozu-turol-app-v0 veya her satıra bir tane"
         >
           <Textarea

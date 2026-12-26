@@ -295,21 +295,18 @@ function mount(router, { resolveByKey }) {
         extraVars,
         '',
         u,
-        { kaynak: 'Application Hub › JBoss JVM parametresi' }
+        { kaynak: 'Application Hub › JBoss JVM parametresi', tekIs: 'kullanici' }
       );
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            u.username || 'unknown',
-            serverId,
-            templateId,
-            islem.slice(0, 250),
-            job?.jobId,
-            job?.status || 'pending',
-            JSON.stringify(maskeli)
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(job, [
+          u.username || 'unknown',
+          serverId,
+          templateId,
+          islem.slice(0, 250),
+          job?.jobId,
+          job?.status || 'pending',
+          JSON.stringify(maskeli)
+        ]);
       } catch (e) {
         console.warn('[AppHub] jvm-param is gecmisi yazilamadi:', e.message);
       }

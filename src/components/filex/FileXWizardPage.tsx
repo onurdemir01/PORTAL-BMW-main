@@ -13,6 +13,10 @@ import AppSearchStep from './steps/AppSearchStep';
 import JbossVersionStep from './steps/JbossVersionStep';
 import HostSelectStep from './steps/HostSelectStep';
 import FileListResultStep from './steps/FileListResultStep';
+import { useAdimSinifi } from '@/components/common/sihirbaz/useAdimSinifi';
+
+/** Adımların akış sırası: geçişin yönü bundan bulunur. */
+const ADIM_SIRASI = ['app', 'jboss_version', 'hosts', 'running', 'result'];
 
 type Step = 'app' | 'jboss_version' | 'hosts' | 'running' | 'result';
 
@@ -32,6 +36,7 @@ const GECICI_HATA_TAVANI = 12;
 
 const FileXWizardPage: React.FC = () => {
   const [step, setStep] = useState<Step>('app');
+  const adimSinifi = useAdimSinifi(step, ADIM_SIRASI);
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);
   const [hosts, setHosts] = useState<string[]>([]);
@@ -258,7 +263,7 @@ const FileXWizardPage: React.FC = () => {
         </div>
       )}
 
-      <div key={step} className={`card p-5 animate-slide-up ${isFullWidth ? 'w-full' : ''}`}>
+      <div key={step} className={`card p-5 ${adimSinifi} ${isFullWidth ? 'w-full' : ''}`}>
         {step === 'app' && (
           <AppSearchStep
             busy={busy}

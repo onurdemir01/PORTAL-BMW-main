@@ -101,13 +101,14 @@ describe('VeriKaynagi', () => {
     yanitlar = liste(false, [{ ...IS, sablon: { durum: 'hazir' } }]);
     render(<VeriKaynagi isler={['server_hub_scan']} />);
     const satir = await screen.findByTestId('veri-kaynagi-server_hub_scan');
-    expect(satir.textContent).toContain('Server Hub taraması (Günde bir, gece)');
+    expect(satir.textContent).toContain('Server Hub taraması');
     expect(satir.textContent).toContain('son başarılı koşu');
     expect(satir.textContent).toContain('bayat (36 saatten eski)');
-    expect(satir.textContent).toContain('Tamamını Admin istediği an yeniden çalıştırabilir');
     expect(screen.queryByRole('button', { name: /Şimdi çalıştır/ })).toBeNull();
     fireEvent.click(within(satir).getByRole('button', { name: 'ayrıntı' }));
     expect(satir.textContent).toContain('TBMWANS.Server_Hub_Hosts');
+    expect(satir.textContent).toContain('Günde bir, gece');
+    expect(satir.textContent).toContain('Tamamını Admin istediği an yeniden çalıştırabilir');
   });
 
   it('VK2 Admin: onay yeniden başlatılacak koşuyu söyler, onayla POST, iş izlenir', async () => {

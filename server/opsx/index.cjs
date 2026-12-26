@@ -626,22 +626,18 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
     extraVars,
     limit,
     req.session?.user,
-    { kaynak: `OpsX › Keşif (${keyName})` }
+    { kaynak: `OpsX › Keşif (${keyName})`, tekIs: 'kullanici' }
   );
   try {
-    const db = require('../db/index.cjs');
-    await db.query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        req.session?.user?.username || 'unknown',
-        serverId,
-        templateId,
-        gecmis.ad,
-        result?.jobId,
-        result?.status || 'pending',
-        JSON.stringify(gecmis.params)
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+      req.session?.user?.username || 'unknown',
+      serverId,
+      templateId,
+      gecmis.ad,
+      result?.jobId,
+      result?.status || 'pending',
+      JSON.stringify(gecmis.params)
+    ]);
   } catch (e) {
     console.warn(`[OpsX] ${gecmis.uyari} gecmisi kaydedilemedi:`, e.message);
   }
@@ -765,7 +761,9 @@ async function opsxIsiBaslat({
   extraVars,
   limitValue,
   logSummary,
-  denetimEk = null
+  denetimEk = null,
+  // Yalniz ekrandan dogrudan baslatmada 'kullanici'; toplu yurutucu her zaman kendi isini acar.
+  tekIs
 }) {
   const runner = require('../ansible/runner.cjs');
   // AWX'te "Prompt on launch" kapaliysa gonderilen extra_vars SESSIZCE yutulur ve
@@ -790,7 +788,7 @@ async function opsxIsiBaslat({
       extraVars,
       limitValue,
       req.session?.user,
-      { kaynak: 'OpsX' }
+      { kaynak: 'OpsX', tekIs }
     );
   } catch (e) {
     const st = Number(e?.status);
@@ -807,23 +805,19 @@ async function opsxIsiBaslat({
   // yazariz — Self Service'teki gibi maskeleme YOK, cunku OpsX parametreleri
   // (uygulama adi, sunucu listesi, islem) hassas veri tasimiyor.
   try {
-    const db = require('../db/index.cjs');
-    await db.query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        req.session?.user?.username || 'unknown',
-        serverId,
-        templateId,
-        `OpsX: ${plat}`,
-        result?.jobId,
-        result?.status || 'pending',
-        JSON.stringify({
-          platform: plat,
-          ...(limitValue ? { limit: limitValue } : {}),
-          ...extraVars
-        })
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+      req.session?.user?.username || 'unknown',
+      serverId,
+      templateId,
+      `OpsX: ${plat}`,
+      result?.jobId,
+      result?.status || 'pending',
+      JSON.stringify({
+        platform: plat,
+        ...(limitValue ? { limit: limitValue } : {}),
+        ...extraVars
+      })
+    ]);
   } catch (e) {
     console.warn('[OpsX] Gecmis kaydedilemedi:', e.message);
   }
@@ -1554,7 +1548,8 @@ function initOpsX(app) {
         keyName,
         extraVars,
         limitValue,
-        logSummary
+        logSummary,
+        tekIs: 'kullanici'
       });
       res.json({
         ok: true,

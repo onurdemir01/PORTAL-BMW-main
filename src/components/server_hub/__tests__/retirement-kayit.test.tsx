@@ -37,7 +37,9 @@ const api = vi.hoisted(() => ({
   refreshStatus: vi.fn()
 }));
 vi.mock('@/api/retirementApi', () => ({ retirementApi: api }));
-vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
+vi.mock('@/contexts/JobTrackerContext', () => ({
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
+}));
 import RetirementTab from '@/components/server_hub/RetirementTab';
 
 const hedef = (id: number, o: Partial<RtTarget> = {}): RtTarget => ({

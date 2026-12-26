@@ -1089,7 +1089,7 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
     '',
     req.session?.user,
     // Anket tanimi kisa sure hatirlansin (her baslatmada bir AWX cagrisi daha).
-    { anketBellegi: true, kaynak: `ScaleX › ${label || keyName}` }
+    { anketBellegi: true, tekIs: 'kullanici', kaynak: `ScaleX › ${label || keyName}` }
   );
   // EMNIYET AGI: AWX degiskenleri YOK SAYDIYSA is yanlis girdiyle kosuyor demektir.
   const yutulan = (job.ignoredFields || []).filter((ad) => String(ad).startsWith('extra_vars'));
