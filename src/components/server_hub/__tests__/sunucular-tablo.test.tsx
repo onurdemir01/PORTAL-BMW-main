@@ -9,7 +9,7 @@
 //   ST6 Ayrıntı penceresi "Özet" sekmesiyle açılır: sunucu paneli okunmuş ayrıntıyla (ikinci istek yok),
 //       "Yeniden tara" pencerenin taramasını kullanır, etiket verisi Özet açıkken iner
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 
 const m = vi.hoisted(() => ({
@@ -140,9 +140,18 @@ describe('Sunucular listesi (EarTablo)', () => {
     const satir = screen.getByRole('button', { name: 'ORCJAT01 ayrıntısı' }).closest('tr')!;
     const ac = () => screen.getByRole('button', { name: 'ORCJAT01 ayrıntısı' });
     // Her düğme ayrı ölçülür: ikisi art arda satırı açıp kapatsa sonuç yine "kapalı" görünürdü.
+    let bitir: (r: unknown) => void = () => {};
+    m.scan.mockReturnValueOnce(new Promise((r) => (bitir = r)));
     fireEvent.click(within(satir).getByRole('button', { name: /Şimdi tara/ }));
     expect(ac()).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => expect(m.scan).toHaveBeenCalledWith(['ORCJAT01']));
+    // İstek sürerken yalnız basılan satırın düğmesi kapalı ve "Başlatılıyor".
+    expect(within(satir).getByRole('button', { name: 'Başlatılıyor' })).toBeDisabled();
+    const digerleri = screen.getAllByRole('button', { name: 'Şimdi tara' });
+    expect(digerleri.length).toBeGreaterThan(0);
+    expect(digerleri.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    await act(async () => bitir({ ok: true, jobId: 10 }));
+    expect(within(satir).getByRole('button', { name: 'Şimdi tara' })).toBeEnabled();
     fireEvent.click(within(satir).getByRole('button', { name: 'Ayrıntı' }));
     expect(ac()).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => expect(m.host.mock.calls.map((c) => c[0])).toContain('ORCJAT01'));

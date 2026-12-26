@@ -9,6 +9,7 @@ import { useJobTracker } from '@/contexts/JobTrackerContext';
 interface Props extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   /** addJob'a verilen `anahtar` (verilmediyse başlık) ile aynı. */
   anahtar: string;
+  /** Söz DÖNMELİ: düğme istek bitene dek "Başlatılıyor" kalır. Yalnız pencere açan düğme bir şey dönmez. */
   onBaslat: () => Promise<unknown> | void;
   surenMetin?: string;
   ikon?: React.ReactNode;

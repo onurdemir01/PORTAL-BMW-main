@@ -7,7 +7,7 @@
 import HelpModal from '@/components/common/HelpModal';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import AkanSayi from '@/components/common/AkanSayi';
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ServerStackIcon,
   ArrowPathIcon,
@@ -2338,8 +2338,7 @@ export default function ServerHubPage() {
 const sevSirasi: Record<ShSeverity, number> = { danger: 3, warning: 2, info: 1, ok: 0 };
 function sunucuKolonlari(
   olcumMetni: string,
-  mesgul: boolean,
-  onTara: (host: string) => void,
+  onTara: (host: string) => Promise<void>,
   onAyrinti: (host: string) => void
 ): EarKolon<ShHostRowV3>[] {
   const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
@@ -2520,7 +2519,6 @@ function sunucuKolonlari(
           </button>
           <IsDugmesi
             anahtar={taraIsi([h.host]).anahtar}
-            disabled={mesgul}
             onBaslat={() => onTara(h.host)}
             ikon={<BoltIcon className="w-3.5 h-3.5" />}
             className={SM_BTN}
@@ -2603,7 +2601,6 @@ function HostsTab({
   // GENEL envanteri gosterir, bu sunucular kendi sekmelerinde listelenir.
   const [cls, setCls] = useState<'genel' | 'ozel'>('genel');
   const [openHost, setOpenHost] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   // Tablonun suzgec + aramasindan sonra EKRANDA kalan sunucular: "Listedekileri tara" bunlari alir.
   const [listedekiler, setListedekiler] = useState<ShHostRowV3[]>([]);
   // Satir acilinca sunucu paneli: etiket verisi yalniz bir panel acilinca iner (Bulgular ile ayni).
@@ -2660,7 +2657,6 @@ function HostsTab({
   }
 
   const scanNow = async (hosts: string[]) => {
-    setBusy('scan');
     try {
       const r = await serverHubApi.scan(hosts);
       if (!r.ok) {
@@ -2689,8 +2685,6 @@ function HostsTab({
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
     }
   };
 
@@ -2715,23 +2709,19 @@ function HostsTab({
         (!needle || h.host.includes(needle) || (h.topFinding || '').toUpperCase().includes(needle))
     );
   }, [data, qErtelenmis, sev, product, cls]);
-  // Satirdaki "Simdi tara" KARARLI bir setter'la istek birakir (kolonlar her cizimde yeniden kurulmasin:
-  // EarTablo suzulen kumeyi bildirir, kararsiz kolonlar dongu yapardi); taramayi effect baslatir.
-  const [taraIstegi, setTaraIstegi] = useState<string | null>(null);
-  useAsyncEffect(async () => {
-    if (!taraIstegi) {
-      return;
-    }
-    setTaraIstegi(null);
-    await scanNow([taraIstegi]);
-  }, [taraIstegi]);
+  // Satirdaki "Simdi tara" KARARLI bir islev alir (kolonlar her cizimde yeniden kurulmasin: EarTablo suzulen
+  // kumeyi bildirir, kararsiz kolonlar dongu yapardi). Sozu doner: basilan dugme istek bitene dek "Baslatiliyor" der.
+  const scanRef = useRef(scanNow);
+  useEffect(() => {
+    scanRef.current = scanNow;
+  });
+  const satirTara = useCallback((host: string) => scanRef.current([host]), []);
   // C3: sema okunamadiysa olculemeyen sayaclarin sebebi hidepid DEGIL sema (kart basliklari, liste).
   // Kolonlar erken donuslerden once kurulur; bayrak da burada (tek tanim).
   const sema = data?.schemaUnknown === true;
-  const mesgul = busy != null;
   const kolonlar = useMemo(
-    () => sunucuKolonlari(olcumSebebi(sema), mesgul, setTaraIstegi, setOpenHost),
-    [sema, mesgul]
+    () => sunucuKolonlari(olcumSebebi(sema), satirTara, setOpenHost),
+    [sema, satirTara]
   );
   const clsCounts = useMemo(() => {
     const all = data?.hosts || [];
@@ -3432,11 +3422,7 @@ function HostsTab({
         </span>
         <div className="ml-auto flex items-center gap-2">
           <IsDugmesi
-            disabled={
-              busy != null ||
-              listedekiler.length === 0 ||
-              limitAsildi(taraLimiti, listedekiler.length)
-            }
+            disabled={listedekiler.length === 0 || limitAsildi(taraLimiti, listedekiler.length)}
             anahtar={taraIsi(listedekiler.map((h) => h.host)).anahtar}
             onBaslat={() => scanNow(listedekiler.map((h) => h.host))}
             ikon={<BoltIcon className="w-3.5 h-3.5" />}
@@ -3479,7 +3465,7 @@ function HostsTab({
                   retire={retire}
                   retireHata={retireHata}
                   onEtiketDegisti={() => retireYukle(false)}
-                  onTara={setTaraIstegi}
+                  onTara={satirTara}
                 />
               </div>
             </PanelAcildi>

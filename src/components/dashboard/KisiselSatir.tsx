@@ -84,7 +84,7 @@ function Kart({
   }
   return (
     <section className="card px-5 py-4 min-w-0" aria-label={baslik}>
-      <div className="flex items-baseline justify-between gap-2 mb-2">
+      <div className="flex min-h-7 items-center justify-between gap-2 mb-2">
         <h2 className="text-[0.875rem] font-medium" style={{ color: 'var(--text-primary)' }}>
           {to ? (
             <Link to={to} className="hover:underline">
