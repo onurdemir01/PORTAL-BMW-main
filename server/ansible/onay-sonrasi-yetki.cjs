@@ -8,8 +8,8 @@
 /**
  * Pakete yazilacak talep eden bilgisi.
  * @param {object} user oturumdaki kullanici
- * @param {{ssServis?: boolean, sayfa?: string, uygulama?: string, ocp?: object}} kaynak Self Servis kaydi mi, hangi
- *   sayfa; ekip kisidi sorulacak Legacy / WAS uygulamasi ya da OpenShift { env, tenant, clusters, namespaces }
+ * @param {{ssServis?: boolean, sayfa?: string | string[], uygulama?: string, ocp?: object}} kaynak Self Servis kaydi mi, hangi
+ *   sayfa; ekip kisidi sorulacak Legacy / WAS uygulamasi ya da OpenShift { env, tenant, clusters, namespaces, apps? }
  */
 function talepEdenOzeti(user, kaynak = {}) {
   if (!user?.username) {
@@ -54,12 +54,12 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
     }
   }
   const sayfa = talepEden.ssServis ? 'Self Service' : talepEden.sayfa;
-  if (
-    kisi.role !== 'Admin' &&
-    sayfa &&
-    !(await require('../auth/visibility.cjs').canSee(kisi, sayfa))
-  ) {
-    throw ret(`${kisi.username} kullanıcısının bu sayfaya erişimi kaldırılmış.`);
+  if (kisi.role !== 'Admin') {
+    for (const oge of [].concat(sayfa || [])) {
+      if (!(await require('../auth/visibility.cjs').canSee(kisi, oge))) {
+        throw ret(`${kisi.username} kullanıcısının bu sayfaya ya da işleme erişimi kaldırılmış.`);
+      }
+    }
   }
   const katalog = require('../opsx/katalog-uclari.cjs');
   try {
@@ -68,6 +68,16 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
     }
     if (talepEden.ocp) {
       await katalog.namespaceKapisi(talepEden.ocp, kisi);
+      const { apps, namespaces, ...yer } = talepEden.ocp;
+      if (apps) {
+        // Uygulama kisidi yalniz ScaleX'te; istek tek namespace tasir.
+        await require('../scalex/catalog.cjs').assertAppsAllowed({
+          ...yer,
+          namespace: namespaces[0],
+          apps,
+          user: kisi
+        });
+      }
     }
   } catch (e) {
     throw ret(e.message);

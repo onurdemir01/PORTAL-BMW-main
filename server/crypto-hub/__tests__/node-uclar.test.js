@@ -276,6 +276,7 @@ test('N8 openSmartTicket argumanlari birebir; preflight + prefill bilet ONCESI',
     assert.deepEqual(a.detail, { ask_limit_on_launch: false });
     assert.deepEqual(a.resolvedLaunchOptions, {});
     assert.deepEqual(a.specFields, [{ variable: 'crypto_hub_node_yeni_b64', type: 'password' }]);
+    assert.deepEqual(a.yetkiKaynagi, { sayfa: ['CryptoHub', 'cryptohub:node:degistir'] });
     assert.deepEqual(a.pendingLaunchExtras, {
       onayZamanAsimiDk: 1440,
       yutmaKorumasi: true,
