@@ -147,7 +147,7 @@ test('IK2 OCO ortam alanina ve hedefin envanterdeki ortamina bakar', async () =>
   for (const [ad, no, v, ek] of [
     ['prod', 10, { env: 'prod', hostlar: 'yeni2' }],
     ['form test, sunucu prod', 10, { env: 'test', hostlar: 'ORAPPP01' }],
-    ['karisik liste', 10, { env: 'test', hostlar: 'orappt01; orappp02.ornek.invalid' }],
+    ['karisik liste', 10, { env: 'test', hostlar: 'orappt01; orappp01.ornek.invalid' }],
     ['IP ile', 10, { env: 'test', hostlar: '10.0.0.1' }],
     ['kalip', 10, { env: 'test', hostlar: 'ORAPPP*' }],
     ['aralik', 10, { env: 'test', hostlar: 'ORAPPP[01:02]' }],
