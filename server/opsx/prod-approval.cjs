@@ -412,6 +412,7 @@ async function opsxProductionKapisi({
       },
       auditAction: 'opsx_prod_smart_ticket_open',
       req,
+      yetkiKaynagi: { sayfa: 'OpsX' },
       pendingLaunchExtras: { onayZamanAsimiDk: ONAY_ZAMAN_ASIMI_DK }
     });
   } catch (smartErr) {

@@ -175,6 +175,7 @@ function initAuth(app) {
 
       // Manuel role override kontrolu (admin panel uzerinden atanmis)
       user.role = await etkinRol(user);
+      require('./dizin-tazeleme.cjs').unut(user.username);
 
       // Kullanici profili: portal_users'a MERGE (last_login/login_count) — best-effort,
       // login'i bloklamaz (bkz. server/auth/users.cjs).
@@ -254,7 +255,7 @@ function initAuth(app) {
         require('../audit/index.cjs').auditPortal(req, 'login_failed', {
           username: girdi.username,
           result: 'fail',
-          detail: `code=${code} ${err.message}`
+          detail: `code=${code} ${err.denetim || err.message}`
         });
       } catch {
         /* yoksay */
@@ -452,7 +453,7 @@ function initAuth(app) {
   initRolesRoutes(app, { requireAdmin });
 }
 
-// trustedHeaderUser/getRequestUser/getRequestRole artik server/auth/utils.cjs'de tanimli —
+// getRequestUser/getRequestRole artik server/auth/utils.cjs'de tanimli —
 // bu, server/auth/visibility.cjs'in bunlari dongusel bagimlilik OLUSTURMADAN import edebilmesi
 // icindir (eskiden visibility.cjs bu dosyayi lazy-require ediyordu, bu dosya da visibility.cjs'i
 // require ediyordu — yapisal dongu). Geriye donuk uyumluluk icin ayni isimlerle re-export edilir
@@ -465,7 +466,7 @@ function requireAuth(req, res, next) {
 }
 
 // Tek, paylasilan admin guard'i — moduller kendi `role==='Admin'` kontrollerini yeniden
-// yazmak yerine bunu kullanir (tutarli + secret-kapili header ile guvenli).
+// yazmak yerine bunu kullanir.
 function requireAdmin(req, res, next) {
   const u = getRequestUser(req);
   if (!u) {

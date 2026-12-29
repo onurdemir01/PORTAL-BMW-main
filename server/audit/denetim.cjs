@@ -322,7 +322,7 @@ function initDenetim(app) {
             .status(400)
             .json({ ok: false, message: 'Değer zorunlu (en çok 256 karakter).' });
         }
-        const by = req.user?.username || req.user?.email || null;
+        const by = req.session?.user?.username || null;
         const ex = await db.query(
           `SELECT 1 FROM nginx_audit_allowed_values WHERE directive = $1 AND value = $2`,
           [directive, value]

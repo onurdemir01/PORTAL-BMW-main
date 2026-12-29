@@ -3,14 +3,6 @@ import { safeJson, okJson as katiJson } from './http';
 
 const BASE_LOGX = '/api/logx';
 
-function headers(role = 'Admin'): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    'x-portal-user': 'admin',
-    'x-portal-role': role
-  };
-}
-
 // Sunucu modulleri hata metnini `message` ya da `error` alaninda yolluyor; eski hali yalniz
 // `error`a bakiyor, `message` gelen hatada ekranda "HTTP 500" kaliyordu (bkz. okJson).
 const json = <T>(res: Response): Promise<T> => katiJson<T>(res);
@@ -377,7 +369,7 @@ export const auditApi = {
     }
 
     const url = `${BASE_LOGX}/admin/audit${q.toString() ? '?' + q : ''}`;
-    const res = await fetch(url, { headers: headers() });
+    const res = await fetch(url);
     const d: { ok: boolean; logs?: AuditLog[] } = await json(res);
     return d.logs ?? [];
   }

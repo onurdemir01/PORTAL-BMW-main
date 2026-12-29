@@ -1,0 +1,65 @@
+// server/ansible/onay-sonrasi-yetki.cjs — onay ya da kesinti saati geldiginde yetki YENIDEN sorulur (2026-12-29).
+//
+// Talep ile baslatma arasinda gunler gecebilir: servis kapatilmis, talep eden ekipten cikmis ya da hesabi kapanmis
+// olabilir. Talep aninda `talepEden` pakete yazilir; baslatmadan hemen once dizindeki GUNCEL hali sorulur. Dizine
+// ulasilamazsa talep anindaki yetki gecerlidir. `talepEden` tasimayan (eski) kayitlarda bu denetim yapilmaz.
+'use strict';
+
+/**
+ * Pakete yazilacak talep eden bilgisi.
+ * @param {object} user oturumdaki kullanici
+ * @param {{ssServis?: boolean, sayfa?: string}} kaynak Self Servis kaydi mi, hangi sayfadan istendi
+ */
+function talepEdenOzeti(user, kaynak = {}) {
+  if (!user?.username) {
+    return undefined;
+  }
+  const { username, role, groups = [], mail = '', authSource } = user;
+  return { username, role, groups, mail, authSource, ...kaynak };
+}
+
+const ret = (sebep) =>
+  Object.assign(new Error(`Onay geldi ama iş başlatılmadı: ${sebep}`), {
+    status: 403,
+    code: 'onay_sonrasi_yetki'
+  });
+
+/** Yetki kalktiysa FIRLATIR (cagiran sebebi talebe yazar). */
+async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) {
+  if (!talepEden) {
+    return;
+  }
+  const kisi = { ...talepEden };
+  if (kisi.authSource === 'ldap') {
+    const d = await require('../auth/dizin-tazeleme.cjs').guncelDurum(kisi.username);
+    if (d.durum === 'kapali') {
+      throw ret(`talep eden ${kisi.username} artık portala giremiyor (${d.sebep}).`);
+    }
+    if (d.durum === 'var') {
+      kisi.groups = d.gruplar;
+      kisi.role = d.rol || kisi.role;
+    }
+  }
+  if (talepEden.ssServis) {
+    const servis = servisler.find(
+      (i) =>
+        Number(i.awxServerId) === Number(serverId) && Number(i.awxTemplateId) === Number(templateId)
+    );
+    if (!servis) {
+      throw ret('servis Self Servis listesinden kaldırılmış.');
+    }
+    if (!require('./ss-erisim.cjs').ssErisimVar(servis, kisi)) {
+      throw ret(`servis kapatılmış ya da ${kisi.username} için artık açık değil.`);
+    }
+  }
+  const sayfa = talepEden.ssServis ? 'Self Service' : talepEden.sayfa;
+  if (
+    kisi.role !== 'Admin' &&
+    sayfa &&
+    !(await require('../auth/visibility.cjs').canSee(kisi, sayfa))
+  ) {
+    throw ret(`${kisi.username} kullanıcısının bu sayfaya erişimi kaldırılmış.`);
+  }
+}
+
+module.exports = { talepEdenOzeti, onaySonrasiYetki };

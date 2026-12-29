@@ -364,8 +364,7 @@ function initNobetci(app) {
   });
 
   // K-08: Admin cache-clear endpoints — eskiden manuel req.session?.user?.role kontrolu
-  // yapiyordu; artik paylasilan requireAdmin middleware'i kullanir (secret-kapili
-  // trusted-header auth yolunu da destekler, diger moduller ile tutarli).
+  // yapiyordu; artik paylasilan requireAdmin middleware'i kullanir.
   app.post('/api/admin/cache/nobetci', requireAdmin, (req, res) => {
     NOBETCI_TODAY_CACHE.data = null;
     NOBETCI_TODAY_CACHE.ts = 0;

@@ -4,7 +4,7 @@
 //   GY1 resolveTrustProxy handles defaults, booleans, integer hops, and proxy IP lists
 //   GY2 formatGlobalError returns correlationId and omits err.message in production
 //   GY3 server/index.cjs removes hardcoded internal proxy IP & delegates error middleware
-//   GY4 sessionOrIpKey ignores spoofed x-portal-user unless trusted header auth verifies it
+//   GY4 istek siniri kimligi basliktan okumaz
 //   GY5 /api/nobetci/today/avatar returns Cache-Control: private, max-age=300
 'use strict';
 const { esnek, iceriyor, konum } = require('../../__tests__/fixtures/kod-deseni.cjs');
@@ -15,9 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
-const { sahteSir, sirAyari, adDeger } = require('../../__tests__/fixtures/sahte-sir.cjs');
-const BASLIK_AYARI = sirAyari('PORTAL_TRUSTED_HEADER_SECRET');
-const [BASLIK_SIRRI] = Object.values(BASLIK_AYARI);
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const {
@@ -94,40 +92,10 @@ test('GY3 server/index.cjs sabit proxy IP icermez ve yardimci modulu kullanir', 
   assert.match(src, /globalErrorMiddleware\(/);
 });
 
-test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
+test('GY4 istek siniri kimligi basliktan okumaz', () => {
   const { sessionOrIpKey } = require('../../service.cjs');
-  const prevSecret = process.env.PORTAL_TRUSTED_HEADER_SECRET;
-  const prevUsers = process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
-  try {
-    delete process.env.PORTAL_TRUSTED_HEADER_SECRET;
-    delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
-    const keySpoof = sessionOrIpKey({
-      headers: { 'x-portal-user': 'victim-admin' },
-      ip: '127.0.0.10'
-    });
-    assert.equal(keySpoof, '127.0.0.10');
-
-    Object.assign(process.env, BASLIK_AYARI, { PORTAL_TRUSTED_HEADER_ALLOWED_USERS: 'svc-bot' });
-    const keyTrusted = sessionOrIpKey({
-      headers: {
-        'x-portal-auth-secret': BASLIK_SIRRI,
-        'x-portal-user': 'svc-bot'
-      },
-      ip: '127.0.0.11'
-    });
-    assert.equal(keyTrusted, 'usr:svc-bot');
-  } finally {
-    if (prevSecret === undefined) {
-      delete process.env.PORTAL_TRUSTED_HEADER_SECRET;
-    } else {
-      Object.assign(process.env, adDeger('PORTAL_TRUSTED_HEADER_SECRET', prevSecret));
-    }
-    if (prevUsers === undefined) {
-      delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
-    } else {
-      process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = prevUsers;
-    }
-  }
+  const headers = { 'x-portal-user': 'sahte', 'x-portal-role': 'Admin' };
+  assert.equal(sessionOrIpKey({ headers, ip: '127.0.0.10' }), '127.0.0.10');
 });
 
 test('GY8 esitSabitZaman: yalniz birebir ayni dolu metin eslesir', () => {
@@ -150,42 +118,10 @@ test('GY8 esitSabitZaman: yalniz birebir ayni dolu metin eslesir', () => {
   }
 });
 
-test('GY9 gizli deger karsilastirmalari sabit zamanli (yerel giris + guvenilir baslik)', () => {
-  const { trustedHeaderUser } = require('../../auth/utils.cjs');
-  const onceki = {
-    s: process.env.PORTAL_TRUSTED_HEADER_SECRET,
-    u: process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS
-  };
-  try {
-    Object.assign(process.env, BASLIK_AYARI, { PORTAL_TRUSTED_HEADER_ALLOWED_USERS: 'svc-bot' });
-    const istek = (gizli) => ({
-      headers: { 'x-portal-auth-secret': gizli, 'x-portal-user': 'svc-bot' }
-    });
-    assert.ok(trustedHeaderUser(istek(BASLIK_SIRRI)), 'dogru gizli');
-    for (const yanlis of [`${BASLIK_SIRRI}x`, BASLIK_SIRRI.slice(1), '', undefined]) {
-      assert.equal(trustedHeaderUser(istek(yanlis)), null, String(yanlis && yanlis.length));
-    }
-  } finally {
-    for (const [k, v] of [
-      ['PORTAL_TRUSTED_HEADER_SECRET', onceki.s],
-      ['PORTAL_TRUSTED_HEADER_ALLOWED_USERS', onceki.u]
-    ]) {
-      if (v === undefined) {
-        delete process.env[k];
-      } else {
-        process.env[k] = v;
-      }
-    }
-  }
-  // Kaynak: gizli degerler `===` / `!==` ile karsilastirilmaz.
-  for (const [dosya, desen] of [
-    ['server/auth/ldap.cjs', /password\s*[!=]==|[!=]==\s*local(?:Admin|User)Pass/],
-    ['server/auth/utils.cjs', /\['x-portal-auth-secret'\]\s*[!=]==|[!=]==\s*secret\b/]
-  ]) {
-    const src = fs.readFileSync(path.join(ROOT, dosya), 'utf8');
-    assert.doesNotMatch(src, desen, dosya);
-    assert.match(src, /esitSabitZaman\(/, dosya);
-  }
+test('GY9 yerel giris parolasi sabit zamanli karsilastirilir', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'server/auth/ldap.cjs'), 'utf8');
+  assert.doesNotMatch(src, /password\s*[!=]==|[!=]==\s*local(?:Admin|User)Pass/);
+  assert.match(src, /esitSabitZaman\(/);
 });
 
 test('GY5 /api/nobetci/today/avatar Cache-Control private olarak doner', () => {

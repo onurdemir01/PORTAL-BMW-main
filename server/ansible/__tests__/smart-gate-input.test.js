@@ -36,7 +36,7 @@ test('fallback dalindaki client anahtarlari GUVENILMEZ olarak isaretlenir', () =
   // Dogrulamadan gecmeyen tek dal bu; oradan gelen her anahtar untrustedKeys'e girmeli.
   assert.match(
     SRC,
-    /if \(val !== ""\) \{ extraVars\[k\] = val; untrustedKeys\.add\(k\); \}/,
+    /if \(val !== "" && !PORTAL_ALANI\.test\(k\.trim\(\)\)\) \{ extraVars\[k\] = val; untrustedKeys\.add\(k\); \}/,
     'fallback dali client anahtarlarini isaretlemiyor — kapi yine ham girdiyi okur'
   );
 });

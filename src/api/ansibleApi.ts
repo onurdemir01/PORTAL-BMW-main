@@ -330,6 +330,8 @@ export const ansibleApi = {
     ticketId?: number;
     externalTicketId?: string;
     message?: string;
+    /** İş başladı / talep açıldı ama dikkat gerekiyor (ör. envanterde olmayan sunucu). */
+    uyari?: string;
     field?: string;
     ocoRequired?: boolean;
     ocoDecisionRequired?: boolean;

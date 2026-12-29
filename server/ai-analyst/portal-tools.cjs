@@ -8,6 +8,7 @@
 const { maskLines, maskBlock } = require('../logx/masker.cjs');
 const { degerAcik } = require('../server-hub/mask.cjs');
 const hedefKurali = require('./hedef-kurali.cjs');
+const { yazilmayanDeger } = require('./niyet-kurali.cjs');
 
 const LOG_RESULT_MAX = 8_000;
 // Tek satirdan ya da olay alanindan giden en cok karakter: maske desenleri uzun tek satirda karesel surer.
@@ -482,13 +483,14 @@ function makeAnalyzeLogTool(user) {
 //     getPortalTools) — User rolu bu araci hic gormez, LLM "dener de 403 alir"
 //     yerine bastan oneri moduna yonlendirilir (bkz. orchestrator sistem promptu).
 //   - Her cagri audit'lenir (server/logx/audit.cjs, action: ai_ansible_launch).
-function makeAnsibleRunTemplateTool(user) {
+function makeAnsibleRunTemplateTool(user, sonMesaj) {
   return {
     name: 'portal_ansible_run_template',
     description:
       "İzin verilen (allowlist'teki) bir Ansible/AWX job template'ini başlatır. Yalnızca " +
       "zaten onaylı/salt-okunur sınıflandırılmış template ID'leri kabul edilir — allowlist dışı bir ID " +
-      'reddedilir (kullanıcıyı Self Service sayfasına yönlendirmeyi öner). Job hemen tamamlanmayabilir; ' +
+      'reddedilir (kullanıcıyı Self Service sayfasına yönlendirmeyi öner). Template ID, limit ve değişken değerleri ' +
+      'kullanıcının SON mesajında yazılı olmalıdır; değilse hepsini tek mesajda yazmasını iste. Job hemen tamamlanmayabilir; ' +
       'sonucu job ID + kısa süre sonraki durumdur, tam çıktı için portal_ansible_job_status kullan.',
     inputSchema: {
       type: 'object',
@@ -518,6 +520,16 @@ function makeAnsibleRunTemplateTool(user) {
           throw Object.assign(new Error(`Template ${templateId} izin listesinde değil.`), {
             status: 403
           });
+        }
+        const eksik = yazilmayanDeger(sonMesaj, { templateId, extraVars, limit });
+        if (eksik !== null) {
+          throw Object.assign(
+            new Error(
+              `İş başlatılmadı: "${eksik.slice(0, 80)}" değeri kullanıcının son mesajında yazmıyor. ` +
+                'Şablon numarasını, limiti ve değerleri tek mesajda yazması gerekir.'
+            ),
+            { status: 403 }
+          );
         }
         const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
           kaynak: 'AI Analist › Ansible şablonu',
@@ -897,7 +909,7 @@ async function buildRegistryTools(user) {
 // Orchestrator'in bekledigi bicimde: { name, description, inputSchema, exec }
 // user: { username, role } — rate limit/audit baglami ve (Ansible araci icin)
 // rol-bazli erisim kisiti icin araclara baglanir.
-async function getPortalTools(user = {}) {
+async function getPortalTools(user = {}, sonMesaj = '') {
   const username = user.username || 'anonymous';
   // Arac, verisini gosteren sayfanin (Splunk'ta sekmenin de) yetkisine baglidir: kapaliysa ayni veri buradan da alinmaz.
   const [logx, envanter, performans, splunk] = await Promise.all(
@@ -921,7 +933,7 @@ async function getPortalTools(user = {}) {
     require('../ansible/runner.cjs').izinliSablonIdleri().length > 0 &&
     (await canUseTool(user, 'feature:ai_infra_launch'))
   ) {
-    tools.push(makeAnsibleRunTemplateTool(user), makeAnsibleJobStatusTool());
+    tools.push(makeAnsibleRunTemplateTool(user, sonMesaj), makeAnsibleJobStatusTool());
   }
   return tools;
 }

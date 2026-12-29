@@ -5,6 +5,7 @@
 const express = require('express');
 const roleStore = require('./role-store.cjs');
 const sessionPolicy = require('./session-policy.cjs');
+const dizinTazeleme = require('./dizin-tazeleme.cjs');
 
 // Faz D: rol nedeniyle kapanan oturumlar denetime sebebiyle yazilir.
 function oturumIptaliDenetimi(req, target, count, sebep) {
@@ -70,6 +71,7 @@ function initRolesRoutes(app, { requireAdmin }) {
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Rol kaydedilemedi: ' + err.message });
     }
+    dizinTazeleme.unut(target);
     // YUKSELTME (Admin) oturumu DUSURMEZ, yerinde yansir (2026-10-02): eskiden her rol
     // degisikligi kullaniciyi atiyordu — "sik atiyor" sikayetinin bir kaynagi. Hem acik
     // oturum satirlari yeniden yazilir hem bellege kayit duser (o an suren bir istegin
@@ -100,6 +102,7 @@ function initRolesRoutes(app, { requireAdmin }) {
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Rol ataması silinemedi: ' + err.message });
     }
+    dizinTazeleme.unut(target);
     // Override kaldirilinca rol LDAP'a doner — yukari mi asagi mi bilinemez: guvenli
     // yon, oturumlari sonlandirmak.
     const kapanan = await oturumlariKapat(req, target, 'role_removed');

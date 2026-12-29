@@ -5,8 +5,7 @@
 // tarayicilar Lax'i uygulamaz. OWASP'in ikinci katman onerisi: durum degistiren istekte
 // `Origin` (yoksa `Referer`) basligi portalin kendi kokeni mi?
 //
-//   * Origin/Referer HIC YOKSA gecer: tarayici disi istemciler (betik, servis-servis
-//     guvenilir baslik cagrilari) bu basliklari gondermez; tarayicilar durum degistiren
+//   * Origin/Referer HIC YOKSA gecer: tarayici disi istemciler (betik) bu basliklari gondermez; tarayicilar durum degistiren
 //     isteklerde Origin'i her zaman gonderir.
 //   * Kendi koken: istegin Host'u (nginx `proxy_set_header Host $host` iletir), ayrica
 //     CORS_ORIGIN (gelistirme) ve PORTAL_ALLOWED_ORIGINS (virgullu liste).

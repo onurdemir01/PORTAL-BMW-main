@@ -311,7 +311,8 @@ test('LS5 proceed: launch ve gecmis; AWX eksik alan reddi anlasilir mesaj', asyn
   let r = await baslat(41, { extraVars: { hedef: 'ORNAPP01' }, templateName: 'Saglik' });
   assert.equal(r.status, 200);
   assert.equal(DB.gecmis.length, 1);
-  assert.deepEqual(DB.gecmis[0].slice(0, 5), ['ornekkisi', 1, 41, 'Saglik', 950]);
+  // Servis adi kayittan gelir, istekten degil.
+  assert.deepEqual(DB.gecmis[0].slice(0, 5), ['ornekkisi', 1, 41, 'Oge 41', 950]);
   assert.ok(denetim.includes('selfservice_ansible_launch'));
   // Kim hangi isi tetikledi (2026-12-08): tek bicim denetim kaydi, kaynak Self Servis.
   assert.equal(tetikleme.length, 1);

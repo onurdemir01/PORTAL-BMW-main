@@ -90,6 +90,8 @@ kiracıları, varsayılan hedefler. Repo public olduğu için bu adlar koda yaz�
 - Üretimde dosya repo dışındadır; yolu ortam dosyasındaki `KURUM_AYAR_DOSYASI` verir.
 - Admin › Kurum Ayarı ekranından düzenlenir; değişiklik yeniden başlatma istemez.
 - Dosya yoksa ya da bozuksa uygulama düşmez; ekranlar "kurum ayarı yok" der.
+- `giris.servisHesaplari` portala giremeyecek servis hesaplarını tanımlar: `ou`, `gruplar`, `adKaliplari` (`svc_*`
+  gibi). Bilgisayar ve yönetilen servis hesapları listede olmasa da giremez.
 
 ## AWX playbook'ları
 

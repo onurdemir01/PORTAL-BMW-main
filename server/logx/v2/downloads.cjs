@@ -180,8 +180,8 @@ async function handleDownloadRoute(req, res) {
   }
 
   const sessionUser = req.session?.user;
-  const currentUsername = sessionUser?.username || req.user?.username;
-  const currentRole = sessionUser?.role || req.user?.role;
+  const currentUsername = sessionUser?.username;
+  const currentRole = sessionUser?.role;
   if (row.username !== currentUsername && currentRole !== 'Admin') {
     return res.status(403).json({ ok: false, message: 'Bu indirmeye erişim yetkiniz yok.' });
   }

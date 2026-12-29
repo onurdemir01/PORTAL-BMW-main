@@ -24,6 +24,9 @@ export function sebepMetni(sebep: OturumBitisSebebi): string {
   if (sebep === 'absolute') {
     return 'Oturumunuzun en uzun açık kalabileceği süre doldu.';
   }
+  if (sebep === 'account') {
+    return 'Hesabınız kapatıldığı ya da portal erişiminiz kaldırıldığı için oturumunuz kapandı.';
+  }
   return 'Oturumunuz sona erdi.';
 }
 

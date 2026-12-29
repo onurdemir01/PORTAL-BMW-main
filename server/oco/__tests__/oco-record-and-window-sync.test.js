@@ -188,7 +188,7 @@ async function kapiIle({ phase }, fn) {
   const windowEnd = new Date('2026-10-06T16:00:00Z');
   const cagrilar = [];
   const mocklar = {
-    prodDetect: { isProductionRequest: () => true, readEnvLabel: () => 'prod' },
+    prodDetect: { isProductionRequest: () => true, envLabels: () => ['prod'] },
     ocoClient: {
       getChangeOrder: async () => ({ payload: {}, result: { Subject: 'Test' } }),
       httpStatus: () => 400

@@ -3046,6 +3046,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
         cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar),
       auditAction: 'crypto_hub_node_change_ticket_open',
       req,
+      yetkiKaynagi: { sayfa: 'CryptoHub' },
       // launchOncesi: runner poller geri cagrisindaki TEK kanca (launchOncesiDegerEkle).
       // overrides: {} bekleyen paketteki smartApproval'i ezer: cozulmus token pending_launch_json'a
       // (duz metin) yazilmaz. Token yalniz createTicket'e gider; poller overrides.smartApproval okumaz.

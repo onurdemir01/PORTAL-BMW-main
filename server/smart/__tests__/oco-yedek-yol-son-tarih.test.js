@@ -234,12 +234,12 @@ test('OY3 guncellenmis kayit: bilet KAYDIN guncel penceresini ve numarasini tasi
   // Geri cagri yardimciyi kullanir (paket oldugu gibi oynatilmaz).
   const bas = RUNNER_SRC.indexOf("require('../oco/poller.cjs').startPoller(");
   assert.ok(bas > 0, 'OCO poller geri cagrisi bulunamadi');
-  const geriCagri = RUNNER_SRC.slice(bas, RUNNER_SRC.indexOf('});', bas));
+  const geriCagri = RUNNER_SRC.slice(bas, RUNNER_SRC.indexOf('\n    });', bas));
   assert.match(
     geriCagri,
     esnek(
       /launchOrRequestApproval\(server, rec\.awxTemplateId, require\('\.\.\/oco\/kayit-plani\.cjs'\)\.ocoKaydiPlani\(rec\),/
     )
   );
-  assert.doesNotMatch(geriCagri, /rec\.pendingLaunch/);
+  assert.doesNotMatch(geriCagri, /rec\.pendingLaunch(?!\?\.talepEden)/);
 });
