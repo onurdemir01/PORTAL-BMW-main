@@ -2,7 +2,7 @@
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
     "toplam": 234535,
-    "kapsanan": 214494,
+    "kapsanan": 214496,
     "oran": 91.5
   },
   "dosyalar": {
