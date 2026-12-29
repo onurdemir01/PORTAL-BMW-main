@@ -56,7 +56,7 @@ function uygunluk(ticket) {
       ok: false,
       status: 409,
       message:
-        'Bu talep türü (Crypto Hub node) yeniden tetiklenemez; kendi ekranından yeni talep açılmalı.'
+        'Bu talep türü (Crypto Hub node, OpsX WAS) yeniden tetiklenemez; kendi ekranından yeni talep açılmalı.'
     };
   }
   return { ok: true };

@@ -4255,12 +4255,17 @@ function initAnsibleRunner(app) {
         yutmaKorumasi,
         talepEden
       } = ticket.pendingLaunch;
-      await onaySonrasiYetki({
+      const kisi = await onaySonrasiYetki({
         talepEden,
         serverId: ticket.awxServerId,
         templateId: ticket.awxTemplateId,
         servisler: readSsItems()
       });
+
+      // OPSX WAS (2026-12-29): kilit, bayat kesif denetimi ve islem kaydi WAS modulunun baslatmasindadir.
+      if (ticket.pendingLaunch.launchOncesi === 'opsx_was') {
+        return require('../opsx/was.cjs').onaySonrasiBaslat(ticket.pendingLaunch, kisi);
+      }
 
       // CRYPTO HUB NODE DEGERI (2026-11-03): node talebinin yeni degeri bekleyen pakette YOK
       // (pending_launch_json duz metin; yer tutucu ''). Yalniz bu bilet turunde, launch'tan hemen

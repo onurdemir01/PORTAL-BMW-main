@@ -295,12 +295,11 @@ async function resolveLegacyTargets(application, hosts, hostMajors, user) {
   // Legacy'de "bu istek production mu" sorusu ancak SECILEN host'larin envanterdeki
   // env degerinden cevaplanir. Yalniz /api/opsx/run kullanir; kesif/dump cagiranlari
   // bu alani yok sayar.
-  const seciliEnvler = appHosts
-    .filter((h) => requested.includes(String(h.host || '').toUpperCase()))
-    .map((h) => h.env);
+  const secili = appHosts.filter((h) => requested.includes(String(h.host || '').toUpperCase()));
   return {
     requested,
-    seciliEnvler,
+    seciliEnvler: secili.map((h) => h.env),
+    ortamsizlar: secili.filter((h) => !String(h.env || '').trim()).map((h) => h.host),
     jbossVersion: deriveJbossVersion(appHosts, requested, hostMajors)
   };
 }
@@ -391,16 +390,14 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
   }
   // YETKI KONTROLU: restart/dump tetikleyen bir modulde bunu atlamak LogX'ten (salt log
   // indirme) bile daha riskli olurdu.
-  await katalog.namespaceKapisi(
-    {
-      env: envKey,
-      tenant: tenantKey,
-      clusters: clusterNames,
-      namespaces: [...new Set(cleanPairs.map((p) => p.namespace))]
-    },
-    user
-  );
-  return { envKey, tenantKey, cleanPairs, clusterNames };
+  const kisitKapsami = {
+    env: envKey,
+    tenant: tenantKey,
+    clusters: clusterNames,
+    namespaces: [...new Set(cleanPairs.map((p) => p.namespace))]
+  };
+  await katalog.namespaceKapisi(kisitKapsami, user);
+  return { envKey, tenantKey, cleanPairs, clusterNames, kisitKapsami };
 }
 
 // Bir tenant'a BIRDEN FAZLA gercek OCP cluster'i bagli olabilir (getClusterTree()) — pod
@@ -549,13 +546,8 @@ function hataVer(status, message, code) {
  * enCok: tek istekte en cok pod (pod silme 50); asilirsa 400. Hata { status, message } ile firlatilir.
  */
 async function ocpPodHedefleri(user, { env, tenant, pairs, pods }, enCok) {
-  const { envKey, tenantKey, cleanPairs, clusterNames } = await resolveOpenshiftTargets(
-    env,
-    tenant,
-    pairs,
-    user,
-    { tumPodlarIzinli: true }
-  );
+  const { envKey, tenantKey, cleanPairs, clusterNames, kisitKapsami } =
+    await resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzinli: true });
   const allowedNamespaces = new Set(cleanPairs.map((p) => p.namespace));
   if (!Array.isArray(pods) || pods.length === 0) {
     throw hataVer(400, 'En az bir pod seçilmeli.');
@@ -592,7 +584,7 @@ async function ocpPodHedefleri(user, { env, tenant, pairs, pods }, enCok) {
   }
   const neededClusters = [...new Set(cleanPodTargets.map((t) => t.cluster))];
   const fanout = await resolveOcpClusterFanout(envKey, tenantKey, neededClusters);
-  return { envKey, tenantKey, cleanPodTargets, neededClusters, fanout };
+  return { envKey, tenantKey, cleanPodTargets, neededClusters, fanout, kisitKapsami };
 }
 
 /** AWX sablonu tanimsiz: 501 ve Admin > Playbook Kayitlari yonlendirmesi (OpsX'in her is acan ucu). */
@@ -654,7 +646,7 @@ async function legacyIstegiHazirla(
   }
   // ANTI-TOCTOU + jboss_version turetme: resolveLegacyTargets() (bkz. dosya basi) —
   // dump endpoint'iyle PAYLASILAN, tek yerde tanimli dogrulama.
-  const { requested, seciliEnvler, jbossVersion } = await resolveLegacyTargets(
+  const { requested, seciliEnvler, ortamsizlar, jbossVersion } = await resolveLegacyTargets(
     application,
     hosts,
     hostMajors,
@@ -743,7 +735,7 @@ async function legacyIstegiHazirla(
   };
 
   const logSummary = `app=${String(application).trim()} limit=${limitValue} op=${operation}${jbossVersion ? ' jboss_version=' + jbossVersion : ''}`;
-  return { requested, seciliEnvler, limitValue, extraVars, logSummary };
+  return { requested, seciliEnvler, ortamsizlar, limitValue, extraVars, logSummary };
 }
 
 /**
@@ -1376,21 +1368,24 @@ function initOpsX(app) {
     // (geri alinan AWX limit-kisitlama ozelliginin adlari; AWX o limiti sessizce
     // yutuyordu). Bu dizi bir LIMIT degil, uretim tespiti icin olculecek cluster adlari.
     let ocKapiHedefleri = [];
+    let kisitKapsami;
     // Legacy dalinin COZULMUS hedefleri: onay kapisi iki dal icin ORTAK noktada
     // cagrildigi icin dal icinde kalamazlar.
     let requested = [],
-      seciliEnvler = [];
+      seciliEnvler = [],
+      ortamsizlar = [];
     let logSummary;
 
     if (plat === 'legacy') {
       // Dogrulama + extra_vars / limit kurulumu legacyIstegiHazirla()'da (2026-11-14): Server Hub > Toplu Restart
       // AYNI fonksiyonu kullanir (kapilar birebir ayni kalsin diye tek yerde).
       try {
-        ({ requested, seciliEnvler, limitValue, extraVars, logSummary } = await legacyIstegiHazirla(
-          { application, hosts, hostMajors, operation, serverConfigMap, user: req.session?.user },
-          cfg,
-          staticVars
-        ));
+        ({ requested, seciliEnvler, ortamsizlar, limitValue, extraVars, logSummary } =
+          await legacyIstegiHazirla(
+            { application, hosts, hostMajors, operation, serverConfigMap, user: req.session?.user },
+            cfg,
+            staticVars
+          ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
@@ -1413,12 +1408,8 @@ function initOpsX(app) {
       let envKey, tenantKey, cleanPairs, clusterNames;
       try {
         const user = req.session?.user || {};
-        ({ envKey, tenantKey, cleanPairs, clusterNames } = await resolveOpenshiftTargets(
-          env,
-          tenant,
-          pairs,
-          user
-        ));
+        ({ envKey, tenantKey, cleanPairs, clusterNames, kisitKapsami } =
+          await resolveOpenshiftTargets(env, tenant, pairs, user));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
@@ -1521,6 +1512,7 @@ function initOpsX(app) {
                 { alan: 'cluster grubu', deger: ocTenantForGate },
                 { alan: 'cluster', deger: ocKapiHedefleri }
               ],
+        ortamsizlar,
         req,
         islemAdi: plat === 'legacy' ? `Legacy ${operation}` : 'Openshift rollout (restart)',
         ozet:
@@ -1530,7 +1522,11 @@ function initOpsX(app) {
                 sunucular: requested.join(', '),
                 islem: operation
               }
-            : { ortam: ocEnvForGate, cluster: ocTenantForGate, hedefler: ocInputForGate }
+            : { ortam: ocEnvForGate, cluster: ocTenantForGate, hedefler: ocInputForGate },
+        yetkiKaynagi:
+          plat === 'legacy'
+            ? { sayfa: 'OpsX', uygulama: String(application || '').trim() }
+            : { sayfa: 'OpsX', ocp: kisitKapsami }
       });
       if (!kapi.proceed) {
         return kapi.status ? res.status(kapi.status).json(kapi.body) : res.json(kapi.body);
@@ -2143,13 +2139,10 @@ function initOpsX(app) {
         return sablonTanimsiz(res, `Openshift pod silme işlemi`, keyName);
       }
 
-      let envKey, tenantKey, cleanPodTargets, neededClusters, fanout;
+      let envKey, tenantKey, cleanPodTargets, neededClusters, fanout, kisitKapsami;
       try {
-        ({ envKey, tenantKey, cleanPodTargets, neededClusters, fanout } = await ocpPodHedefleri(
-          req.session?.user || {},
-          { env, tenant, pairs, pods },
-          50
-        ));
+        ({ envKey, tenantKey, cleanPodTargets, neededClusters, fanout, kisitKapsami } =
+          await ocpPodHedefleri(req.session?.user || {}, { env, tenant, pairs, pods }, 50));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
       }
@@ -2194,7 +2187,8 @@ function initOpsX(app) {
             cluster: tenantKey,
             podSayisi: cleanPodTargets.length,
             podlar: cleanPodTargets.map((t) => `${t.cluster}/${t.namespace}/${t.pod}`).join(', ')
-          }
+          },
+          yetkiKaynagi: { sayfa: 'OpsX', ocp: kisitKapsami }
         });
         if (!kapi.proceed) {
           if (kapi.body?.pendingApproval) {

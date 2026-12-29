@@ -13,6 +13,7 @@
 //   UK9 OpenShift: namespace gruptaki TEK cluster'da bile kisitliysa istek reddedilir, kim izinli soylenir
 //   UK10 OpenShift: kural okunamazsa 503; liste "bos" gorunmez
 //   UK11 namespace listesi kisitliyi gostermez, namespace sayisindan bagimsiz tek sorgu
+//   UK13 onay sonrasi yeniden sorulacak kisit kapsami talepte
 //   UK12 envanter okunamazsa (havuz yok / sorgu dustu) liste bos degil 503
 'use strict';
 
@@ -438,6 +439,32 @@ test('UK8 FileX sonucu: kapali uygulamanin klasoru yok; saklanan cevap degismez'
   const r = await istek(veli, yol);
   assert.equal(r.status, 503);
   assert.ok(!r.metin.includes('.ear'));
+});
+
+test('UK13 onay beklenirken yeniden sorulacak kisit kapsami talebe yazilir (grubun butun clusterlari)', async (t) => {
+  const onay = require('../prod-approval.cjs');
+  const kaynaklar = [];
+  t.mock.method(onay, 'opsxProductionKapisi', async (p) => {
+    kaynaklar.push(p.yetkiKaynagi);
+    return { proceed: true };
+  });
+  await istek(ekipten, '/api/opsx/run', restart('KARTONLINE'));
+  for (const [ad, yol, govde] of OCP_UCLARI('kart-test')) {
+    if (ad === 'restart' || ad === 'pod silme') {
+      await istek(ekipten, yol, govde);
+    }
+  }
+  const ocp = {
+    env: 'TEST',
+    tenant: 'ark',
+    clusters: ['orocptest1', 'orocptest2'],
+    namespaces: ['kart-test']
+  };
+  assert.deepEqual(kaynaklar, [
+    { sayfa: 'OpsX', uygulama: 'KARTONLINE' },
+    { sayfa: 'OpsX', ocp },
+    { sayfa: 'OpsX', ocp }
+  ]);
 });
 
 // ── OpenShift ───────────────────────────────────────────────────────────────

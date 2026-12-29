@@ -333,6 +333,10 @@ const OpsXWizardPage: React.FC = () => {
     sonDurum: talepDurumu,
     sonDurumAlindiMs: talepDurumuAlindiMs
   } = useOnaySonrasiTakip(bekleyenTalep, ({ jobId, awxServerId }) => {
+    if (wasTarget) {
+      wasBasladi({ ok: true, jobId, awxServerId, status: 'pending' });
+      return;
+    }
     setResult((onceki) =>
       onceki
         ? {
@@ -561,6 +565,13 @@ const OpsXWizardPage: React.FC = () => {
     setTrackedJobId(id);
   }
 
+  // Doğrudan başlayan ve Smart onayından sonra başlayan iş aynı sonuç ekranına gider.
+  function wasBasladi(r: WasRunResult & { jobId: number; awxServerId: number }) {
+    setWasRun(r);
+    setStep('was_done');
+    trackWasJob(r.awxServerId, r.jobId, `${wasOperation} ${wasTarget?.server}@${wasTarget?.host}`);
+  }
+
   // WAS: TEK sunucu + TEK JVM. Sunucu; onayı, JVM adını, keşfin sahibini/yaşını (≤15 dk),
   // ölçülen durumu ve kilidi YENİDEN doğrular — bu fonksiyon yalnız gövdeyi kurar.
   async function runWas(v: { confirmed: boolean; confirmText: string; ackWarnings: boolean }) {
@@ -588,13 +599,16 @@ const OpsXWizardPage: React.FC = () => {
         discoverServerId: wasDiscovery.awxServerId,
         ackWarnings: v.ackWarnings
       });
+      if (r.ok && r.pendingApproval) {
+        setResult({ ...r, jobId: null } as OpsxRunResult);
+        setStep('done');
+        return;
+      }
       if (!r.ok || r.jobId == null || r.awxServerId == null) {
         setError(r.message || 'İşlem başlatılamadı.');
         return;
       }
-      setWasRun(r);
-      setStep('was_done');
-      trackWasJob(r.awxServerId, r.jobId, `${wasOperation} ${wasTarget.server}@${wasTarget.host}`);
+      wasBasladi({ ...r, jobId: r.jobId, awxServerId: r.awxServerId });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
