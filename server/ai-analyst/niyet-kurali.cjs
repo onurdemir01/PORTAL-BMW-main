@@ -25,9 +25,11 @@ function* degerler(v) {
 /** Kullanicinin mesajinda GECMEYEN ilk deger; hepsi geciyorsa null. */
 function yazilmayanDeger(mesaj, { templateId, extraVars, limit }) {
   const yazilan = new Set(kelimeler(mesaj));
-  for (const v of degerler([templateId, limit, extraVars])) {
-    if (!kelimeler(v).every((k) => yazilan.has(k))) {
-      return String(v);
+  // Bos limit "limit yok" demektir; bos ya da yalniz ayractan olusan DEGISKEN degeri ise yazilmamis sayilir.
+  for (const v of degerler([templateId, limit || null, extraVars])) {
+    const parcalar = kelimeler(v);
+    if (!parcalar.length || !parcalar.every((k) => yazilan.has(k))) {
+      return String(v) || '(boş değer)';
     }
   }
   return null;
