@@ -122,12 +122,19 @@ before(async () => {
         default_visible: 1,
         metadata: o.metadata ? JSON.stringify(o.metadata) : null
       })),
-      kurallar: _ELEMENT_SEED.map((o) => ({
-        element_key: o.element_key,
-        principal_type: 'user',
-        principal_id: 'sayfasiz',
-        allow: 0
-      }))
+      kurallar: _ELEMENT_SEED
+        .map((o) => ({
+          element_key: o.element_key,
+          principal_type: 'user',
+          principal_id: 'sayfasiz',
+          allow: 0
+        }))
+        .concat({
+          element_key: 'cryptohub:node:degistir',
+          principal_type: 'user',
+          principal_id: 'ali',
+          allow: 0
+        })
     }
   });
 });
@@ -223,14 +230,18 @@ test('IK4 onay geldiginde yetki yeniden sorulur', async () => {
   await erisim({ mode: 'ekipler', groups: [EKIP] });
 });
 
-test('IK9 onay beklerken uygulama ya da namespace baska ekibe ayrildiysa is baslamaz', async () => {
+test('IK9 onay beklerken uygulama, namespace ya da islem yetkisi kalktiysa is baslamaz', async () => {
   const kisit = (anahtar) => ({ id: 1, anahtar, username: 'baskasi', group_dn: null });
   const ocp = { env: 'prod', tenant: 'kume', clusters: ['k1'], namespaces: ['ns-a'] };
   const durumlar = [
     [{ uygulama: 'ornek' }, null, 1],
     [{ uygulama: 'ornek' }, kisit('ornek'), 0],
     [{ ocp }, null, 1],
-    [{ ocp }, kisit('kume/prod/k1/ns-a'), 0]
+    [{ ocp }, kisit('kume/prod/k1/ns-a'), 0],
+    [{ ocp: { ...ocp, apps: ['a1', 'a2'] } }, kisit('kume/prod/k1/ns-a/a3'), 1],
+    [{ ocp: { ...ocp, apps: ['a1', 'a2'] } }, kisit('kume/prod/k1/ns-a/a2'), 0],
+    [{ ssServis: false, sayfa: ['CryptoHub'] }, null, 1],
+    [{ ssServis: false, sayfa: ['CryptoHub', 'cryptohub:node:degistir'] }, null, 0]
   ];
   let sira = 0;
   for (const [kaynak, kural, beklenen] of durumlar) {

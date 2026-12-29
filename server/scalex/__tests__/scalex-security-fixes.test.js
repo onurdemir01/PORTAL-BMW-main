@@ -151,6 +151,15 @@ test("S2a: bos ayarin smart-gate'te GERCEKTEN onay gerektirmedigi (fail-closed s
   assert.equal(smartGate.isSmartRequired(undefined, {}), false);
 });
 
+test('S2c: onay / kesinti saati geldiginde kisidi yeniden sorulacak hedef pakete yazilir', () => {
+  assert.match(
+    norm(INDEX),
+    esnek(
+      /yetkiKaynagi: \{ sayfa: 'ScaleX', ocp: \{ env, tenant, clusters, namespaces: \[namespace\], apps \} \}/
+    )
+  );
+});
+
 test('S2b: SMART bileti GERCEK sunucu/template kimligiyle acilir (0 degil)', () => {
   // `server: {id: 0}` yazilsaydi onay geldiginde `getServerById(0)` bulunamaz ve
   // ONAYLANMIS bir prod islemi sessizce hic calismazdi.
