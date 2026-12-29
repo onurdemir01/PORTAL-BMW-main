@@ -61,7 +61,7 @@ const OPSX_ORNEK: Record<OpsxSmartPlatform, Record<string, string>> = {
     sunucular: 'ORJBOP18, ORJBOAP18'
   },
   was: {
-    islem: 'WAS restart',
+    islem: 'restart',
     platform: 'was',
     uretimSebebi: 'ortam: Production',
     talepEden: 'ornek.kullanici',

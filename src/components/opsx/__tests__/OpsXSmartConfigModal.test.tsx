@@ -223,6 +223,19 @@ describe('OpsXSmartConfigModal', () => {
     expect(screen.getByText('legacy onizlemesi')).toBeTruthy();
     fireEvent.click(sekme(/WAS/));
     expect(screen.queryByText('legacy onizlemesi')).toBeNull();
+    // Ornek degerler, sunucunun gercek talepte gonderdigi bicimdedir (server/opsx/was.cjs `ozet`).
+    fireEvent.change(screen.getByLabelText('Metadata Eşlemesi'), {
+      target: { value: 'ISLEM: {{opsx.islem}}' }
+    });
+    ans.smartMetadataPreview.mockResolvedValueOnce({ ok: true, metadata: {} });
+    fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));
+    await waitFor(() =>
+      expect(ans.smartMetadataPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          opsx: expect.objectContaining({ platform: 'was', islem: 'restart' })
+        })
+      )
+    );
   });
 
   it('onizleme: alan ayristirma, bos deger, hic alan, hata', async () => {
