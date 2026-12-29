@@ -2,7 +2,7 @@
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
     "toplam": 234535,
-    "kapsanan": 214493,
+    "kapsanan": 214494,
     "oran": 91.5
   },
   "dosyalar": {
@@ -760,7 +760,7 @@
     "src/components/oco/ocoNumara.ts": "52690cb4359341bb",
     "src/components/oco/takvimIzgara.ts": "a53a172dbedfda76",
     "src/components/oco/takvimVurgu.ts": "6575dc696c386ed4",
-    "src/components/opsx/OpsXSmartConfigModal.tsx": "7f27b01ba65b7ff6",
+    "src/components/opsx/OpsXSmartConfigModal.tsx": "dd9a0bf909d4e075",
     "src/components/opsx/OpsXWizardPage.tsx": "8879df04f2501530",
     "src/components/opsx/kesifSonucu.ts": "82715c898405df01",
     "src/components/opsx/steps/AppSearchStep.tsx": "e022994700f8432a",
