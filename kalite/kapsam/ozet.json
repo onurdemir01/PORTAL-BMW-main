@@ -1,8 +1,8 @@
 {
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
-    "toplam": 234522,
-    "kapsanan": 214499,
+    "toplam": 234535,
+    "kapsanan": 214493,
     "oran": 91.5
   },
   "dosyalar": {
@@ -64,7 +64,7 @@
     "server/ansible/long-job-cancel-token.cjs": "d720bf594644caaf",
     "server/ansible/long-job-cancel.cjs": "1a8dc703f0c9d851",
     "server/ansible/long-job-watcher.cjs": "1e3b02665bcaade1",
-    "server/ansible/onay-sonrasi-yetki.cjs": "445be89cedabdb5a",
+    "server/ansible/onay-sonrasi-yetki.cjs": "c5a1d642dbd9c1a6",
     "server/ansible/paths.cjs": "2ef269eda6b17051",
     "server/ansible/playbook-kayit-rotalari.cjs": "8d8517a180ee1d0f",
     "server/ansible/playbook-kullanim.cjs": "8b517b91ac09c87c",
@@ -154,7 +154,7 @@
     "server/crypto-hub/__tests__/_ortak_harness.cjs": "2dfb7f0562e25d0d",
     "server/crypto-hub/index.cjs": "313c1e9682375898",
     "server/crypto-hub/kiracilar.cjs": "803bc0d0b10ba4f6",
-    "server/crypto-hub/node.cjs": "ea502c32f9db5f41",
+    "server/crypto-hub/node.cjs": "c058bbfd674adc20",
     "server/crypto-hub/resources.cjs": "03813128265bd938",
     "server/crypto-hub/smart-ayar.cjs": "1ee2a93f5f67ced9",
     "server/crypto-hub/values-compare.cjs": "d3e814319ec275f0",
@@ -312,7 +312,7 @@
     "server/scalex/config.cjs": "72c255bfab1beea7",
     "server/scalex/discovery-timing.cjs": "03a7ed7b9dab3695",
     "server/scalex/durum-tarama.cjs": "c658dac2c6713e65",
-    "server/scalex/index.cjs": "97e26204e0f841c4",
+    "server/scalex/index.cjs": "d72aa431713b532b",
     "server/scalex/kesin-durum.cjs": "59bf922fb461eb7d",
     "server/scalex/launch.cjs": "4c0fc1a7a43ed0cd",
     "server/scalex/rbac-findings.cjs": "697311762d22f816",
