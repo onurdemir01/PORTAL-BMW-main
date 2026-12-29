@@ -689,7 +689,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
                 <>
                   <b>Bu serviste {ocoHint.scope} seçilirse OCO sorulur.</b> Form gönderilince iş
                   hemen başlamaz; bir sonraki adımda OCO numarası istenir ve kesinti penceresine
-                  göre planlanır. Diğer ortamlar için OCO gerekmez, iş doğrudan başlar.
+                  göre planlanır. Başka ortam seçseniz de yazdığınız sunucu envanterde bu ortamdaysa
+                  OCO yine sorulur; değilse iş doğrudan başlar.
                 </>
               )}
               {gates?.smart && (

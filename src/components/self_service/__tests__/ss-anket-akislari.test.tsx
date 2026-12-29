@@ -4,7 +4,7 @@
 //   SA2 cift tik ayni anda iki is acmaz; calisma zamani secenekleri gonderilir
 //   SA3 Smart onayi: bekleyen talep yoklanir (gecici hata, sayac, LAUNCHED -> is izleme); sonuc durumlari
 //   SA4 OCO: numara sorulur, pencere secimi (otomatik / kendim), zamanlama turleri, kacirilmis OCO
-//   SA5 OCO on uyarisi: ortam secimine gore ton, admin ortam listesi, Smart notu
+//   SA5 OCO on uyarisi: ortam secimine gore ton, admin ortam listesi, Smart notu; sunucudan gelen uyari
 //   SA6 yerel okuma (nginx read), parametresiz sablon, survey okunamadi; satir ici form temizleme
 //   SA7 katalogdan acilan pencere: Iptal / Kapat / X
 //   SA8 gecmis penceresi: servise suzulur, log ayrintisi; okunamayan gecmis "is yok" demez
@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { ertelenen } from '@/test/ertelenen';
+import { toast } from '@/hooks/useToast';
 import { render } from '@/test/test-utils';
 import SelfServicePage from '@/components/SelfServicePage';
 import type { AnsibleSsItem, LaunchOptions, OcoWindowInfo, SurveyField } from '@/api/ansibleApi';
@@ -697,6 +698,18 @@ describe('Self Servis survey formu', () => {
     expect(screen.getByTestId('oco-prewarn').textContent).toContain('Bu seçim için OCO gerekecek');
     ortamSec('test');
     expect(screen.getByTestId('oco-prewarn').getAttribute('data-tone')).toBe('info');
+  });
+
+  it('SA5c sunucudan gelen uyarı bildirim olarak görünür, iş izlenir', async () => {
+    const goster = vi.spyOn(toast, 'warning').mockImplementation(() => {});
+    api.launchSs.mockResolvedValueOnce({ ok: true, jobId: 77, uyari: 'Ortamı doğrulanamadı.' });
+    await formAc({ gates: { oco: true, ocoEnvironments: null, smart: false } });
+    expect(screen.getByTestId('oco-prewarn').textContent).toContain('OCO yine sorulur');
+    ortamSec('test');
+    fireEvent.click(baslat());
+    await waitFor(() => expect(goster).toHaveBeenCalledWith('Ortamı doğrulanamadı.', 12_000));
+    expect(api.addJob).toHaveBeenCalled();
+    goster.mockRestore();
   });
 
   it('SA5b admin ortam listesi verdiyse uyarı o listeye göre; OCO kapalıysa uyarı yok', async () => {
