@@ -137,7 +137,7 @@ test('requireVisiblePrefix: exempt olmayan yol, session/secret yoksa 401 (auth z
   const mw = requireVisiblePrefix('Envanter', { exempt: ['/health'] });
   let nexted = false;
   const res = mockRes();
-  // getRequestUser: session yok + PORTAL_TRUSTED_HEADER_SECRET yok → null → 401
+  // getRequestUser: session yok → null → 401
   mw({ path: '/tables', headers: {}, session: undefined }, res, () => {
     nexted = true;
   });

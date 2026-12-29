@@ -66,10 +66,10 @@ let _oturumNesli = 0;
 
 /**
  * Oturumun NEDEN bittigi (sunucu `X-Portal-Session-Reason`): `idle` = bosta kalma,
- * `absolute` = mutlak sure. Baslik yoksa (sunucu yeniden basladi, iptal edildi...)
+ * `absolute` = mutlak sure, `account` = hesap kapandi ya da portal erisimi kalkti. Baslik yoksa (sunucu yeniden basladi, iptal edildi...)
  * `undefined` — istemci genel bir mesaj gosterir.
  */
-export type OturumBitisSebebi = 'idle' | 'absolute' | undefined;
+export type OturumBitisSebebi = 'idle' | 'absolute' | 'account' | undefined;
 
 /** Sunucunun her yanita bastigi oturum bitis zamanlari (epoch ms, sunucu saati). */
 export const BASLIK_SEBEP = 'X-Portal-Session-Reason';
@@ -299,7 +299,7 @@ export function sessionGuardKur(): void {
       res.headers.get(SESSION_HEADER) === 'expired'
     ) {
       const ham = res.headers.get(BASLIK_SEBEP);
-      kapiyiKapat(ham === 'idle' || ham === 'absolute' ? ham : undefined);
+      kapiyiKapat(ham === 'idle' || ham === 'absolute' || ham === 'account' ? ham : undefined);
     }
     return res;
   };

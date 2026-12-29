@@ -30,6 +30,8 @@
 // kilitler. Degistirmeden once o testi oku.
 'use strict';
 
+const { talepEdenOzeti } = require('./onay-sonrasi-yetki.cjs');
+
 // Kapinin uretebilecegi TUM sonuc turleri. Cagiran taraf da bu listeyi okur.
 const OUTCOMES = Object.freeze(['proceed', 'error', 'respond']);
 
@@ -109,7 +111,9 @@ async function openSmartTicket({
   pendingLaunchExtras = {},
   buildSmartMetadata,
   auditAction = null,
-  req = null
+  req = null,
+  // Talebin geldigi yer: { ssServis: true } ya da { sayfa } (onay-sonrasi-yetki.cjs)
+  yetkiKaynagi = {}
 }) {
   const smartClient = require('../smart/client.cjs');
   const smartStore = require('../smart/store.cjs');
@@ -163,6 +167,7 @@ async function openSmartTicket({
         overrides,
         username,
         templateName,
+        talepEden: talepEdenOzeti(req?.session?.user, yetkiKaynagi),
         ...pendingLaunchExtras
       }
     });
@@ -248,18 +253,38 @@ function isOcoGateApplicable(overrides, extraVars, gateVars) {
   if (!overrides.ocoCheck?.enabled) {
     return false;
   }
-  const { isProductionRequest, readEnvLabel } = require('../oco/prod-detect.cjs');
+  const { isProductionRequest, envLabels } = require('../oco/prod-detect.cjs');
 
   const envs = normalizeOcoEnvironments(overrides.ocoCheck.environments);
   if (envs) {
     // Etiket IKI KAYNAKTAN da okunur — asagidaki BIRLESIM gerekcesinin aynisi:
     // ScaleX ortami `target_environment` adiyla gonderdigi icin `env` YALNIZCA
     // `gateVars`ta bulunur.
-    const a = readEnvLabel(extraVars);
-    const b = readEnvLabel(gateVars);
-    return Boolean(a && envs.has(a)) || Boolean(b && envs.has(b));
+    return [...envLabels(extraVars), ...envLabels(gateVars)].some((e) => envs.has(e));
   }
   return Boolean(isProductionRequest(extraVars) || isProductionRequest(gateVars));
+}
+
+/**
+ * FORMDA YAZAN SUNUCULARIN ENVANTERDEKI ORTAMI (2026-12-29): form "test" dese de hedeflerden biri OCO istenen
+ * ortamdaysa kapi acilir. Yalniz cagiran `hedefKontrol` isterse (Self Servis); envanter okunamazsa is baslamaz.
+ * @returns {Promise<{gerekli: string[], uyari?: string}>} OCO gerektiren sunucular
+ */
+async function hedefKarari({ overrides, extraVars, resolvedLaunchOptions, detail }) {
+  const envs = normalizeOcoEnvironments(overrides.ocoCheck.environments) || new Set(['prod']);
+  if (envs.has('production')) {
+    envs.add('prod');
+  }
+  const { hedefler, bilinmeyen } = await require('./hedef-ortami.cjs').hedefOrtamlari(
+    extraVars,
+    resolvedLaunchOptions?.limit || detail?.limit || ''
+  );
+  return {
+    gerekli: hedefler.filter((h) => envs.has(h.ortam)).map((h) => h.host),
+    ...(bilinmeyen.length && {
+      uyari: `Envanterde bulunamayan sunucu: ${bilinmeyen.slice(0, 5).join(', ')}. Ortamı doğrulanamadı.`
+    })
+  };
 }
 
 async function evaluateOcoGate({
@@ -285,7 +310,9 @@ async function evaluateOcoGate({
   // Admin KENDI isteginde Smart onayini atladi (runChangeGates karar verdi).
   adminAtladi = false,
   // Ertelenen baslatmada AWX degisken yutarsa is iptal edilsin (bkz. runChangeGates).
-  yutmaKorumasi = false
+  yutmaKorumasi = false,
+  talepEden,
+  ocoSebebi = 'Bu PRODUCTION talebi için OCO numarası gerekli.'
 }) {
   assertHooks({ createOcoAwxSchedule, friendlyAwxError }, [
     'createOcoAwxSchedule',
@@ -304,7 +331,7 @@ async function evaluateOcoGate({
       body: {
         ok: false,
         ocoRequired: true,
-        message: 'Bu PRODUCTION talebi için OCO numarası gerekli.'
+        message: ocoSebebi
       }
     };
   }
@@ -388,7 +415,8 @@ async function evaluateOcoGate({
       specFields,
       overrides,
       username,
-      templateName
+      templateName,
+      talepEden
     };
     // Admin Smart onayini atladiysa zamanlanan plan bunu tasir: pencere saatindeki oynatma
     // (runner.launchOrRequestApproval) ikinci kez onay istemez.
@@ -658,7 +686,10 @@ async function runChangeGates(ctx) {
     // girdiyle calisir. Bayrak pakete yazilir; baslatma aninda AWX'in yanitindaki
     // `ignored_fields` doluysa is IPTAL edilir ve hata yukari cikar. ScaleX acar;
     // Self Service'in davranisi degismez (ankete dayali sablonlarda yutma beklenen olabilir).
-    yutmaKorumasi = false
+    yutmaKorumasi = false,
+    // Formdaki sunucularin envanterdeki ortami da sorulsun (Self Servis).
+    hedefKontrol = false,
+    yetkiKaynagi = {}
   } = ctx;
 
   // OCO kapisindan Smart biletine tasinacak alanlar (pencere acikken dolar).
@@ -677,7 +708,24 @@ async function runChangeGates(ctx) {
     });
   }
 
-  if (isOcoGateApplicable(overrides, extraVars, gateVars)) {
+  let hedef = { gerekli: [] };
+  if (hedefKontrol && overrides.ocoCheck?.enabled) {
+    try {
+      hedef = await hedefKarari({ overrides, extraVars, resolvedLaunchOptions, detail });
+    } catch (e) {
+      return {
+        outcome: 'error',
+        status: 503,
+        body: {
+          ok: false,
+          message: `Sunucuların ortamı envanterden okunamadı, iş başlatılmadı: ${e.message}`
+        }
+      };
+    }
+  }
+  const uyari = hedef.uyari ? { uyari: hedef.uyari } : {};
+  const formdanGerekli = isOcoGateApplicable(overrides, extraVars, gateVars);
+  if (formdanGerekli || hedef.gerekli.length > 0) {
     const ocoDecision = await evaluateOcoGate({
       server,
       templateId,
@@ -698,7 +746,11 @@ async function runChangeGates(ctx) {
       ownerGroups,
       buildSmartMetadata,
       adminAtladi,
-      yutmaKorumasi
+      yutmaKorumasi,
+      talepEden: talepEdenOzeti(req?.session?.user, yetkiKaynagi),
+      ...(!formdanGerekli && {
+        ocoSebebi: `Seçilen sunucular envanterde PRODUCTION (${hedef.gerekli.slice(0, 5).join(', ')}). OCO numarası gerekli.`
+      })
     });
     if (ocoDecision.outcome !== 'proceed') {
       return ocoDecision;
@@ -712,7 +764,7 @@ async function runChangeGates(ctx) {
   }
 
   if (!smartGerekli || adminAtladi) {
-    return { outcome: 'proceed' };
+    return { outcome: 'proceed', ...uyari };
   }
 
   let opened;
@@ -733,7 +785,8 @@ async function runChangeGates(ctx) {
         : smartPendingExtras,
       buildSmartMetadata,
       auditAction: smartAuditAction,
-      req
+      req,
+      yetkiKaynagi
     });
   } catch (smartErr) {
     if (smartErr.code === 'smart_flow_key_missing') {
@@ -765,7 +818,8 @@ async function runChangeGates(ctx) {
       ok: true,
       pendingApproval: true,
       ticketId: opened.ticketId,
-      externalTicketId: opened.externalTicketId
+      externalTicketId: opened.externalTicketId,
+      ...uyari
     }
   };
 }

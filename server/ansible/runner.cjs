@@ -3151,57 +3151,6 @@ function initAnsibleRunner(app) {
     res.json({ ok: true, summary, total });
   });
 
-  // POST /api/ansible/run — launch a job (admin only)
-  app.post('/api/ansible/run', requireAuth, requireAdmin, async (req, res) => {
-    if (!isConfigured()) {
-      return res
-        .status(503)
-        .json({ ok: false, message: 'AWX yapılandırılmamış (Admin > Ansible ayarlarında AWX sunucusu ya da AWX_URL tanımlı değil).' });
-    }
-
-    const { templateId, extraVars = {}, limit = '' } = req.body || {};
-    if (!templateId) {
-      return res.status(400).json({ ok: false, message: 'templateId gerekli.' });
-    }
-
-    try {
-      const result = await launchJob(templateId, extraVars, limit, {
-        kaynak: 'Ansible › Doğrudan çalıştırma',
-        tekIs: 'kullanici',
-        kullanici: req.session?.user
-      });
-      console.log(
-        `[Ansible] Job baslatildi: templateId=${templateId} jobId=${result.jobId} user=${req.session?.user?.username || 'unknown'}`
-      );
-      res.json({ ok: true, ...result });
-    } catch (err) {
-      const status = err.status || 500;
-      res.status(status).json({ ok: false, message: err.message });
-    }
-  });
-
-  // GET /api/ansible/job/:id/status
-  app.get('/api/ansible/job/:id/status', requireAuth, requireAdmin, async (req, res) => {
-    const { id } = req.params;
-    try {
-      const status = await getJobStatus(id);
-      res.json({ ok: true, ...status });
-    } catch (err) {
-      res.status(502).json({ ok: false, message: err.message });
-    }
-  });
-
-  // GET /api/ansible/job/:id/output
-  app.get('/api/ansible/job/:id/output', requireAuth, requireAdmin, async (req, res) => {
-    const { id } = req.params;
-    try {
-      const { output, changedWarning } = await getJobOutput(id);
-      res.json({ ok: true, output, changedWarning });
-    } catch (err) {
-      res.status(502).json({ ok: false, message: err.message });
-    }
-  });
-
   // ── Self-Service Ansible (kullanici erisimli) ─────────────────────────────
 
   // SS items + survey override'lari artik DB'de (ansible_ss_items /
@@ -4279,6 +4228,8 @@ function initAnsibleRunner(app) {
     return { scheduleId: created.id, scheduleName: created.name, rrule };
   }
 
+  const { onaySonrasiYetki } = require('./onay-sonrasi-yetki.cjs');
+
   // Smart poller'i BIR KEZ baslat — onay bekleyen bir talep onaylandiginda cagrilacak
   // callback, o talebin acilis anindaki TAM launch baglamini (pendingLaunch) kullanir.
   // isConfigured() false ise (SMART_API_URL vb. henuz girilmemis) poller yine de kurulur
@@ -4301,8 +4252,15 @@ function initAnsibleRunner(app) {
         ocoWindowEndIso,
         ocoRecordId,
         ocoNumber,
-        yutmaKorumasi
+        yutmaKorumasi,
+        talepEden
       } = ticket.pendingLaunch;
+      await onaySonrasiYetki({
+        talepEden,
+        serverId: ticket.awxServerId,
+        templateId: ticket.awxTemplateId,
+        servisler: readSsItems()
+      });
 
       // CRYPTO HUB NODE DEGERI (2026-11-03): node talebinin yeni degeri bekleyen pakette YOK
       // (pending_launch_json duz metin; yer tutucu ''). Yalniz bu bilet turunde, launch'tan hemen
@@ -4462,6 +4420,7 @@ function initAnsibleRunner(app) {
         // server/smart/__tests__/oco-yedek-yol-son-tarih.test.js.
         pendingLaunchExtras: {
           gateVars,
+          talepEden: plan.talepEden,
           ...(opts.ocoRecordId ? { ocoRecordId: opts.ocoRecordId } : {}),
           ...(plan.yutmaKorumasi === true ? { yutmaKorumasi: true } : {}),
           ...(plan.ocoWindowStartIso ? { ocoWindowStartIso: plan.ocoWindowStartIso } : {}),
@@ -4498,6 +4457,12 @@ function initAnsibleRunner(app) {
       if (!server) {
         throw new Error(`AWX sunucusu bulunamadı: ${rec.awxServerId}`);
       }
+      await onaySonrasiYetki({
+        talepEden: rec.pendingLaunch?.talepEden,
+        serverId: rec.awxServerId,
+        templateId: rec.awxTemplateId,
+        servisler: readSsItems()
+      });
       // Pencere ve OCO numarasi KAYDIN kolonlarindan (ScaleX guncellemesi pakete dokunmaz).
       return launchOrRequestApproval(
         server,
@@ -5268,6 +5233,7 @@ function initAnsibleRunner(app) {
       readCustom(server.id, templateId)
     );
 
+    const PORTAL_ALANI = /^(?:oco_(?:number|window_start|window_end)|requester_\w+)$/i;
     let extraVars = {};
     let specFields = null;
     // Sunucu-tarafi dogrulamadan GECMEMIS (yalnizca client'in gonderdigi) anahtarlar.
@@ -5322,7 +5288,8 @@ function initAnsibleRunner(app) {
         // uretilen anahtarlar GUVENILMEZ olarak isaretlenir ve `gateVars`'a girmez.
         for (const [k, v] of Object.entries(submittedExtraVars || {})) {
           const val = v === undefined || v === null ? '' : String(v).trim();
-          if (val !== '') {
+          // Portalin kendi yazdigi alanlar (OCO penceresi, talep eden) istekten alinmaz.
+          if (val !== '' && !PORTAL_ALANI.test(k.trim())) {
             extraVars[k] = val;
             untrustedKeys.add(k);
           }
@@ -5456,9 +5423,10 @@ function initAnsibleRunner(app) {
     }
 
     const username = req.session?.user?.username || 'anonymous';
+    // Onaycinin ve gecmisin gordugu ad kayitli addir; istekteki ad kullanilmaz.
+    const templateName = ssItem.title;
     const {
       extraVars: submittedExtraVars = {},
-      templateName = '',
       limit = '',
       forks,
       jobTags,
@@ -5516,7 +5484,9 @@ function initAnsibleRunner(app) {
         ocoAction: req.body?.ocoAction,
         createOcoAwxSchedule,
         friendlyAwxError,
-        buildSmartMetadata
+        buildSmartMetadata,
+        hedefKontrol: true,
+        yetkiKaynagi: { ssServis: true }
       });
       // FAIL-CLOSED. `proceed` disindaki HER sey burada tuketilir. Onceki hali
       // `error`/`respond` disinda kalan her seyi akisa birakiyordu — yani `outcome`
@@ -5552,7 +5522,12 @@ function initAnsibleRunner(app) {
         req,
         tekIs: 'kullanici'
       });
-      res.json({ ok: true, jobId: result.jobId, status: result.status });
+      res.json({
+        ok: true,
+        jobId: result.jobId,
+        status: result.status,
+        ...(gateDecision.uyari && { uyari: gateDecision.uyari })
+      });
     } catch (err) {
       if (err.field) {
         return res
@@ -5635,7 +5610,8 @@ function initAnsibleRunner(app) {
             detail,
             resolvedLaunchOptions,
             specFields,
-            buildSmartMetadata
+            buildSmartMetadata,
+            req
           });
         } catch (smartErr) {
           if (smartErr.code === 'smart_flow_key_missing') {
@@ -6782,7 +6758,7 @@ function initAnsibleRunner(app) {
     const erisim = await require('./is-sahipligi.cjs').isErisimi(dbx, {
       serverId: req.params.serverId,
       jobId: req.params.jobId,
-      user: req.session?.user || req.user
+      user: req.session?.user
     });
     if (!erisim.ok) {
       return res.status(erisim.status).json({ ok: false, message: erisim.message });

@@ -4,7 +4,6 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const compression = require('compression');
 
 const { oturumHizAnahtari } = require('./auth/oturum-cerezi.cjs');
-const { trustedHeaderUser } = require('./auth/utils.cjs');
 const { originKontrolu } = require('./auth/origin-kontrolu.cjs');
 const { guvenlikBasliklari } = require('./auth/guvenlik-basliklari.cjs');
 const { brotliGovdeReddi } = require('./auth/brotli-govde-reddi.cjs');
@@ -12,17 +11,11 @@ const { govdeDenetle } = require('./util/json-govde.cjs');
 const { nginxRedCevirici } = require('./util/nginx-red.cjs');
 const { kimlikMaskele } = require('./log.cjs');
 
-// Rate-limit anahtari: IP yerine SESSION (kullanici) bazli. Cookie yoksa yalnizca
-// kriptografik olarak dogrulanmis ic-servis basligi varsa kullanici anahtari uretir;
-// aksi halde sahtelenebilir x-portal-user basligini yoksayip IPv6-guvenli IP anahtari doner.
+// Rate-limit anahtari: IP yerine SESSION (kullanici) bazli. Cookie yoksa IPv6-guvenli IP anahtari.
 function sessionOrIpKey(req) {
   const oturum = oturumHizAnahtari(req);
   if (oturum) {
     return oturum;
-  }
-  const hdrUser = trustedHeaderUser(req);
-  if (hdrUser?.username) {
-    return `usr:${String(hdrUser.username).slice(0, 64)}`;
   }
   return ipKeyGenerator(req.ip || req.socket?.remoteAddress || 'unknown');
 }
@@ -139,10 +132,7 @@ function createApp() {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-      res.setHeader(
-        'Access-Control-Allow-Headers',
-        'Content-Type,Authorization,x-portal-user,x-portal-role,x-portal-activity'
-      );
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-portal-activity');
       // Oturum-bitti imzasi CAPRAZ KOKENDE de okunabilmeli. Expose edilmezse
       // tarayici `X-Portal-Session`i istemci koduna HIC vermez ve kapi yalnizca
       // ayni-kokende calisir — yani uretimde calisip gelistirmede sessizce olur.

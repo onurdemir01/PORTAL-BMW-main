@@ -28,8 +28,8 @@ const { tabloYokMu } = require('../util/tablo-yok.cjs');
 
 const OPS_KEY = 'crypto_hub_ops';
 
-/** Istegi yapan kullanici (oturum ya da guvenilir baslik). */
-const kullanici = (req) => req.session?.user || req.user || {};
+/** Istegi yapan kullanici (oturum). */
+const kullanici = (req) => req.session?.user || {};
 
 // Hangi islem OKUR, hangisi YAZAR. Bu ayrim tek yerde durur: ekran da, sunucu kapisi da
 // buradan okur (ikinci bir liste tutmak, bir gun yazan bir islemi "okur" sanmaya yol acardi).

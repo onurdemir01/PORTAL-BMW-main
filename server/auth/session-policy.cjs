@@ -260,13 +260,22 @@ function oturumYaptirimi() {
       return oturumuBitir(req, res, 'idle', next);
     }
 
-    rolYukseltmesiUygula(sess, now);
-    if (etkinlikMi(req) && now - sess.meta.lastSeenAt >= YAZMA_ARALIGI_MS) {
-      sess.meta.lastSeenAt = now;
+    const devam = () => {
+      rolYukseltmesiUygula(sess, now);
+      if (etkinlikMi(req) && now - sess.meta.lastSeenAt >= YAZMA_ARALIGI_MS) {
+        sess.meta.lastSeenAt = now;
+      }
+      cerezAyarla(sess, p, now);
+      basliklariYaz(res, sess.meta, p);
+      next();
+    };
+    // Yetki yalniz /api'de kullanilir: sayfa ve statik dosya istekleri dizini beklemez.
+    if (sess.user.authSource !== 'ldap' || !String(req.path).startsWith('/api/')) {
+      return devam();
     }
-    cerezAyarla(sess, p, now);
-    basliklariYaz(res, sess.meta, p);
-    next();
+    return require('./dizin-tazeleme.cjs')
+      .oturumuTazele(sess.user, now)
+      .then((acik) => (acik ? devam() : oturumuBitir(req, res, 'account', next)));
   };
 }
 

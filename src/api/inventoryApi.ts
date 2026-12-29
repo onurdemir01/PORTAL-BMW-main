@@ -384,8 +384,7 @@ export const inventoryApi = {
     fetch(`${BASE}/query`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'x-portal-role': 'Admin'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({ sqlText, ...opts })
     }).then(safeJson),
@@ -395,8 +394,7 @@ export const inventoryApi = {
 
   deleteSavedQuery: (name: string) =>
     fetch(`${BASE}/saved-queries/${encodeURIComponent(name)}`, {
-      method: 'DELETE',
-      headers: { 'x-portal-role': 'Admin' }
+      method: 'DELETE'
     }).then(safeJson),
 
   publishQuery: (name: string) =>

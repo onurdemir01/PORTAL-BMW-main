@@ -607,7 +607,11 @@ async function baslatVeBekle(t, a, girdi) {
 
 test('AT12 AWX baslatma: listede olmayan sablon baslamaz; basari ve hata denetime yazilir, durum yedegi', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const a = await arac(t, 'portal_ansible_run_template', ADMIN);
+  kur(t);
+  const mesaj = `12 ve 98, 99 numaralı şablon; a=1 limit h1 h9 v="${'y'.repeat(900)}"`;
+  const a = (await pt.getPortalTools(ADMIN, mesaj)).find(
+    (x) => x.name === 'portal_ansible_run_template'
+  );
   const kayitla = t.mock.method(denetim, 'log', async () => {});
   const launch = t.mock.method(runner, 'launchJob', async () => ({
     jobId: 900,

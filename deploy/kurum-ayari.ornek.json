@@ -833,6 +833,14 @@
   "smart": {
     "domain": "KURUM"
   },
+  "giris": {
+    "aciklama": "Portala giremeyecek servis hesaplari (server/auth/hesap-kurali.cjs). ou: ust dizin (tek parca ya da tam DN); gruplar: ad ya da tam DN; adKaliplari: * ve ? kullanilir. Bilgisayar ve yonetilen servis hesaplari listeye yazilmasa da giremez.",
+    "servisHesaplari": {
+      "ou": ["OU=Ornek Servis Hesaplari"],
+      "gruplar": ["Ornek-Servis-Hesaplari"],
+      "adKaliplari": ["ornksvc_*"]
+    }
+  },
   "awx": {
     "aciklama": "AWX sunucu ADLARININ onekleri (Admin > Ansible'daki sunucu adi; bosluk, tire ve alt cizgi yok sayilir, buyuk / kucuk harf duyarsiz). Kuruma ozgu: koda yazilmaz.",
     "kuyrukSunucuOneki": "ornekawx",

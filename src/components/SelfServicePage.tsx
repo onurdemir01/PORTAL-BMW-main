@@ -553,6 +553,9 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
         { ocoNumber: ocoNumber.trim() || undefined, ocoAction }
       );
 
+      if (r.ok && r.uyari) {
+        toast.warning(r.uyari, 12_000);
+      }
       // OCO dallari EN BASTA: bunlarin hicbirinde is baslatilmis DEGILDIR.
       if (r.ocoRequired) {
         setOcoState({ phase: 'ask', message: r.message });

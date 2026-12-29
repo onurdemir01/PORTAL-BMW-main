@@ -27,7 +27,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { sirAyari } = require('./fixtures/sahte-sir.cjs');
 const { _ELEMENT_SEED } = require('../db/mssql-setup.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
@@ -53,7 +52,18 @@ const ANONIM_IZINLI = new Map([
 // girer; gerekce islevin KODUNDAN ve ucu cagiran ekrandan dogrulanir.
 const SAGLIK = 'yapilandirma durumu; adres ve sir yok';
 const KENDI = 'yalniz kendi kaydi; "Taleplerim" paneli her ekranda acik';
+const OTURUM = 'yalniz kendi oturumu';
 const YETKISIZ_IZINLI = new Map([
+  ['GET /api/auth/me', OTURUM],
+  ['GET /api/auth/session', OTURUM],
+  ['POST /api/auth/session/extend', OTURUM],
+  ['GET /api/auth/sessions', OTURUM],
+  ['DELETE /api/auth/sessions', OTURUM],
+  ['DELETE /api/auth/sessions/:id', OTURUM],
+  ['GET /api/auth/prefs', 'yalniz kendi tercihleri'],
+  ['PUT /api/auth/prefs', "yalniz kendi tercihleri; 'guvenlik.' onekli anahtar yazilmaz"],
+  ['GET /api/users/online', 'ust cubuktaki cevrimici listesi; her ekranda'],
+  ['GET /api/users/avatar/:username', 'ust cubuktaki fotograf; her ekranda'],
   ['GET /api/ai-analyst/health', SAGLIK],
   ['GET /api/dynatrace/health', SAGLIK],
   ['GET /api/instana/health', SAGLIK],
@@ -136,10 +146,6 @@ function gorunurlukVerisi() {
   return { ogeler, kurallar };
 }
 
-// Guvenilir baslik kapisinin (auth/utils.cjs trustedHeaderUser) kosuya ozel anahtari.
-const BASLIK_AYARI = sirAyari('PORTAL_TRUSTED_HEADER_SECRET');
-const [BASLIK_ANAHTARI] = Object.values(BASLIK_AYARI);
-
 // Kor kalma korumasi (boyut kapisi degil): yigin gezintisi bozulursa test bos gecmesin.
 const EN_AZ_UC = 500;
 // Farkli baglama bicimleri: dogrudan app, modul yonlendiricisi, ic ice alt yonlendirici.
@@ -160,16 +166,17 @@ test.before(async () => {
     API_RATE_LIMIT_PER_MIN: '100000',
     KURUM_AYAR_DOSYASI: path.join(KOK, 'deploy', 'kurum-ayari.ornek.json'),
     UC_LISTESI_DOSYA: listeDosyasi,
-    GORUNURLUK_DOSYA: gorunurlukDosyasi,
-    ...BASLIK_AYARI
+    GORUNURLUK_DOSYA: gorunurlukDosyasi
   };
   for (const ad of GECEN.filter((a) => process.env[a] !== undefined)) {
     ortam[ad] = process.env[ad];
   }
-  const onYukler = ['acilis-on.cjs', 'gorunurluk-on.cjs', 'uc-listesi-on.cjs'].flatMap((f) => [
-    '-r',
-    path.join(__dirname, 'fixtures', f)
-  ]);
+  const onYukler = [
+    'acilis-on.cjs',
+    'oturum-on.cjs',
+    'gorunurluk-on.cjs',
+    'uc-listesi-on.cjs'
+  ].flatMap((f) => ['-r', path.join(__dirname, 'fixtures', f)]);
   durum.cocuk = spawn(process.execPath, [...onYukler, path.join(KOK, 'server', 'index.cjs')], {
     cwd: KOK,
     env: ortam,
@@ -239,9 +246,7 @@ async function cagir(u, basliklar = {}) {
 const oturumsuzCagir = (u) => cagir(u);
 const kisiCagir = (kim, u) =>
   cagir(u, {
-    'x-portal-auth-secret': BASLIK_ANAHTARI,
-    'x-portal-user': kim,
-    'x-portal-role': 'User'
+    'x-sinama-oturum': Buffer.from(JSON.stringify({ username: kim })).toString('base64url')
   });
 
 /** Bu kullaniciya yanit veren uclar. Motor okunamazsa kapali SAYILMAZ, test duser (kapi sinanmamis olur). */

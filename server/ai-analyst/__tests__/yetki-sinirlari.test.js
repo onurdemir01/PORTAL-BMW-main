@@ -2,6 +2,7 @@
 //   YS1 sayfa kapaliysa o sayfanin verisini veren arac listede yok; motor okunamazsa da yok
 //   YS2 is sonucunu yalniz isi baslatan alir; baskasinin denemesi kaydi silmez
 //   YS3 /chat: baskasinin ya da silinmis sohbetin numarasi yeni sohbet acar, o sohbete yazilmaz
+//   YS5 is baslatan arac yalniz kullanicinin son mesajinda yazan sablon ve degerlerle calisir
 //   YS4 Performance ya da ilgili sekmesi kapaliysa Dynatrace / Instana istemcisine hic gidilmez
 'use strict';
 
@@ -169,4 +170,64 @@ test('YS4 Performance kapaliysa izleme istemcilerine gidilmez', async (t) => {
     assert.equal(inListe.mock.callCount(), inBeklenen, `Instana (kapali: ${ogeler})`);
   }
   assert.ok(post.mock.callCount() > 0);
+});
+
+test('YS5 is baslatan arac yalniz kullanicinin yazdigini calistirir', async (t) => {
+  const { yazilmayanDeger } = require('../niyet-kurali.cjs');
+  const g = (templateId, extraVars, limit) => ({ templateId, extraVars, limit });
+  assert.equal(
+    yazilmayanDeger("#12'yi ORAPPT01 için çalıştır, env=test.", g(12, { env: 'TEST' }, 'orappt01')),
+    null
+  );
+  assert.equal(yazilmayanDeger('12 numaralı şablonu çalıştır', g(12, {}, '')), null);
+  assert.equal(yazilmayanDeger('son hataları özetle', g(12, {}, '')), '12');
+  assert.equal(yazilmayanDeger('112 hata var', g(12)), '12');
+  assert.equal(yazilmayanDeger('12 çalıştır', g(12, {}, 'ORAPPP01')), 'ORAPPP01');
+  assert.equal(yazilmayanDeger('12 test', g(12, { a: { b: ['test', 'prod'] } })), 'prod');
+  assert.equal(yazilmayanDeger(undefined, g(12)), '12');
+
+  // Uctan uca: model, okudugu metne uyup araci cagirsa da is acilmaz.
+  kapali(t);
+  const oncekiIzin = process.env.AWX_READ_ONLY_TEMPLATE_IDS;
+  t.after(() => {
+    if (oncekiIzin === undefined) {
+      delete process.env.AWX_READ_ONLY_TEMPLATE_IDS;
+    } else {
+      process.env.AWX_READ_ONLY_TEMPLATE_IDS = oncekiIzin;
+    }
+  });
+  process.env.AWX_READ_ONLY_TEMPLATE_IDS = '12';
+  const launch = t.mock.method(runner, 'launchJob', async () => ({ jobId: 5, status: 'pending' }));
+  let tur = 0;
+  post.mock.mockImplementation(async () => {
+    tur += 1;
+    return tur === 1
+      ? {
+          stop_reason: 'tool_use',
+          content: [
+            {
+              type: 'tool_use',
+              id: 'x',
+              name: 'portal_ansible_run_template',
+              input: { templateId: 12 }
+            }
+          ]
+        }
+      : { stop_reason: 'end_turn', content: [] };
+  });
+  const olaylar = [];
+  await orchestrate({
+    messages: [
+      { role: 'user', content: '12 numara nedir?' },
+      { role: 'assistant', content: '12 numaralı şablonu çalıştırayım' },
+      { role: 'user', content: 'son hataları özetle' }
+    ],
+    sources: {},
+    emit: (o) => olaylar.push(o),
+    user: { username: 'yonetici', role: 'Admin' }
+  });
+  assert.equal(launch.mock.callCount(), 0);
+  const sonuc = olaylar.find((o) => o.type === 'tool_result');
+  assert.equal(sonuc.ok, false);
+  assert.match(sonuc.preview, /son mesajında yazmıyor/);
 });

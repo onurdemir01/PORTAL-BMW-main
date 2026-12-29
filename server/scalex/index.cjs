@@ -644,6 +644,7 @@ async function runScaleXGates({
     // (yukarida), ama pencere saatine / onaya kadar ayar kapatilirsa AWX hedef cluster
     // listesini ve katalogu yutardi. Ortak baslatma bunu artik is basladigi anda gorur.
     yutmaKorumasi: true,
+    yetkiKaynagi: { sayfa: 'ScaleX' },
     // Gorunurluk: kullanici KENDI ve GRUBUNUN kayitlarini gorur/iptal eder.
     ownerGroups: Array.isArray(user.groups) ? user.groups : null,
     createOcoAwxSchedule: async () => {

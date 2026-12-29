@@ -466,7 +466,8 @@ function registerWebApp(router) {
 
   router.get('/web-app', async (req, res) => {
     try {
-      const key = SOURCES[String(req.query.source || 'mw')] ? String(req.query.source) : 'mw';
+      const istenen = String(req.query.source);
+      const key = Object.hasOwn(SOURCES, istenen) ? istenen : 'mw';
       const src = SOURCES[key];
       const q = String(req.query.q || '')
         .trim()

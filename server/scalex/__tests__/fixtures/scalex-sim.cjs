@@ -539,6 +539,7 @@ sahte('auth/index.cjs', {
 // Gorunurluk motoru bu duzenegin konusu degil (kendi testleri var): gecirgen.
 sahte('auth/visibility.cjs', {
   requireVisiblePrefix: () => (_req, _res, next) => next(),
+  canSee: async () => true,
   bumpVersion: () => {}
 });
 sahte('auth/users.cjs', {

@@ -22,7 +22,7 @@ function hashSessionId(sid) {
 }
 
 function portalGirdisi(req, action, opts = {}) {
-  const user = (req && (req.session?.user || req.user)) || {};
+  const user = req?.session?.user || {};
   return {
     sessionId: hashSessionId(req?.sessionID),
     username: opts.username || user.username || 'system',

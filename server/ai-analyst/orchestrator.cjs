@@ -34,14 +34,15 @@ async function buildToolset({
   dynatrace = true,
   instana: useInstana = false,
   instanaEnv = 'nonprod',
-  user = {}
+  user = {},
+  sonMesaj = ''
 } = {}) {
   const tools = [];
 
   // Portal-yerli araclar (LogX envanter + Ansible log cekme/analiz) — her zaman
   // dahil; LLM "hosta git, logu oku/analiz et, MCP ile capraz dogrula" zincirini
   // kendisi kurar. user (username/role) rate-limit + (ileride) yetki baglami icin.
-  tools.push(...(await getPortalTools(user)));
+  tools.push(...(await getPortalTools(user, sonMesaj)));
 
   // Uzak (MCP) arac portal aracinin adini alamaz: istem ve yetki o ada gore yazilir. Yinelenen ad da sunulmaz;
   // saglayici ayni adi iki kez gorunce istegin TAMAMINI reddeder.
@@ -373,7 +374,8 @@ async function orchestrate({ messages, sources, instanaEnv, emit, user = {} }) {
   if (!(await izinli('Performance', 'Perf:instana'))) {
     kaynaklar.instana = false;
   }
-  const tools = await buildToolset({ ...kaynaklar, instanaEnv, user });
+  const sonMesaj = messages.findLast((m) => m.role === 'user')?.content;
+  const tools = await buildToolset({ ...kaynaklar, instanaEnv, user, sonMesaj });
   if (tools.length === 0) {
     throw new Error('Kullanılabilir MCP aracı yok (kaynak seçimini/bağlantıları kontrol edin).');
   }

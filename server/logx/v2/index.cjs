@@ -35,18 +35,6 @@ function currentUser(req) {
       sessionToken: req.sessionID
     };
   }
-  // requireAuth'un header-fallback yolu (bkz. server/auth/index.cjs requireAuth) —
-  // yalnizca session hic yoksa devreye girer, normal login akisinda kullanilmaz.
-  const h = req.user;
-  if (h) {
-    return {
-      username: h.username,
-      role: h.role || 'User',
-      authSource: h.authSource || 'header',
-      groups: Array.isArray(h.groups) ? h.groups : [],
-      sessionToken: req.sessionID || 'header'
-    };
-  }
   return {
     username: 'anonymous',
     role: 'User',

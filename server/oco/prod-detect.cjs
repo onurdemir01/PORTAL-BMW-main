@@ -17,49 +17,30 @@ const PROD_VALUES = ['prod', 'production'];
 // "PROD"/"Production" gonderebiliyor; buyuk harfli bir deger yuzunden OCO kontrolunun
 // atlanmasi, kontrolu hic koymamakla ayni sey olurdu.
 function isProductionRequest(extraVars) {
-  if (!extraVars || typeof extraVars !== 'object') {
-    return false;
-  }
-  for (const [k, v] of Object.entries(extraVars)) {
-    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) {
-      continue;
-    }
-    if (
-      PROD_VALUES.includes(
-        String(v ?? '')
-          .trim()
-          .toLowerCase()
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return envLabels(extraVars).some((e) => PROD_VALUES.includes(e));
 }
 
-// Talepteki ORTAM ETIKETINI dondurur (kucuk harfe indirgenmis), yoksa ''.
+// Talepteki ORTAM ETIKETLERINI dondurur (kucuk harfe indirgenmis). Coklu secim alani dizi ya da
+// "test,prod" metni gonderir: her deger ayri etikettir.
 //
 // Bu fonksiyon "prod nedir" sorusunu DEGISTIRMEZ — yalnizca etiketi OKUR.
 // Yukaridaki "yapilandirilabilir degil" karari `isProductionRequest` icindir:
 // prod tespiti kodda sabit kalir. Buna karsilik "prod'a EK OLARAK hangi
 // ortamlarda OCO istensin" sorusu bir IS KURALIDIR ve admin tarafindan
 // yonetilir; o kural bu okuyucuyu kullanir.
-function readEnvLabel(vars) {
+function envLabels(vars) {
   if (!vars || typeof vars !== 'object') {
-    return '';
+    return [];
   }
-  for (const [k, v] of Object.entries(vars)) {
-    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) {
-      continue;
-    }
-    const label = String(v ?? '')
-      .trim()
-      .toLowerCase();
-    if (label) {
-      return label;
-    }
-  }
-  return '';
+  return Object.entries(vars)
+    .filter(([k]) => ENV_KEYS.includes(String(k).trim().toLowerCase()))
+    .flatMap(([, v]) => [v ?? ''].flat())
+    .flatMap((v) =>
+      String(v)
+        .toLowerCase()
+        .split(/[\s,;]+/)
+    )
+    .filter(Boolean);
 }
 
-module.exports = { isProductionRequest, readEnvLabel, ENV_KEYS, PROD_VALUES };
+module.exports = { isProductionRequest, envLabels, ENV_KEYS, PROD_VALUES };

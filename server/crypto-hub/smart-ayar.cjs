@@ -370,7 +370,7 @@ function initCryptoHubSmartAyar(router, { requireAdmin }) {
         .status(400)
         .json({ ok: false, blocked: 'crypto_smart_gecersiz', message: METIN.sablonUzun });
     }
-    const ben = req.session?.user || req.user || {};
+    const ben = req.session?.user || {};
     try {
       const metadata = await require('./node.cjs').taslakOnizle(raw, ben);
       res.json({ ok: true, metadata });

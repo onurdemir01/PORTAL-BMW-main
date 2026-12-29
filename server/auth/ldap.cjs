@@ -5,6 +5,7 @@ const { esitSabitZaman } = require('../util/guvenlik-yardimci.cjs');
 const fs = require('node:fs');
 const { Client } = require('ldapts');
 const { normalizeUsername } = require('./utils.cjs');
+const { servisHesabiSebebi, devreDisi } = require('./hesap-kurali.cjs');
 
 function isConfigured() {
   return !!(process.env.LDAP_URL && process.env.LDAP_BASE_DN && process.env.LDAP_BIND_DN);
@@ -140,8 +141,31 @@ const USER_ATTRS = [
   // ortaminda ayni gercek e-posta ile ayni format (sAMAccountName@sirket-domaini).
   // Bos oldugunda Teams @mention lookup'i (runner.cjs withRequesterVars) sabit bir
   // varsayilan kullaniciya duser - bu SESSIZCE yanlis kisiyi etiketletir.
-  'userPrincipalName'
+  'userPrincipalName',
+  // Hesap turu ve durumu (hesap-kurali.cjs)
+  'objectClass',
+  'userAccountControl'
 ];
+
+// OTURUM BOYUTU: `memberOf` bazi kullanicilarda cok uzun olabilir; tekillestirilip bu sinira kirpilir.
+const MAX_GROUPS = 200;
+function gruplariOku(kayit) {
+  const hepsi = [
+    ...new Set(
+      [kayit.memberOf ?? []]
+        .flat()
+        .map((g) => String(g || '').trim())
+        .filter(Boolean)
+    )
+  ];
+  if (hepsi.length > MAX_GROUPS) {
+    console.warn(
+      `[LDAP] ${kayit.sAMAccountName} icin ${hepsi.length} grup bulundu, ilk ${MAX_GROUPS} tanesi kullaniliyor — ` +
+        `grup bazli yetkilendirme eksik calisabilir.`
+    );
+  }
+  return hepsi.slice(0, MAX_GROUPS);
+}
 
 // ── Giris hatalari (Faz C, 2026-10-02) ─────────────────────────────────────────
 // Eskiden kullanici bind'indeki HER hata "Kullanici adi veya sifre hatali" idi: kilitli,
@@ -247,6 +271,15 @@ async function authenticateLdap(username, password, lookup) {
     throw new Error('ldap_user_not_found');
   }
 
+  // Kisi hesabi olmayan, parolasi DENENMEDEN reddedilir. Disariya sebep soylenmez (hesap adi yoklanamasin);
+  // sebep denetim kaydindadir.
+  const servis = servisHesabiSebebi(userEntry);
+  if (servis) {
+    throw Object.assign(new GirisHatasi('kimlik', KIMLIK_MESAJI), {
+      denetim: `servis hesabi reddedildi (${servis})`
+    });
+  }
+
   // ── Adim 3: Kullanici bind (sifre dogrulama) ────────────────────────────────
   const userClient = createClient();
   try {
@@ -301,29 +334,7 @@ async function authenticateLdap(username, password, lookup) {
   // server/logx/v2/restrictions.cjs) artik bir kisitlamayi bir GRUBA verebiliyor:
   // uyelik AD'de yonetilir, portalda ikinci bir kopya tutulmaz ve kisi ekipten
   // cikinca erisimi kendiliginden biter.
-  //
-  // OTURUM BOYUTU: `memberOf` bazi kullanicilarda cok uzun olabilir. Deger normalize
-  // edilip TEKILLESTIRILIYOR ve makul bir ust sinira kirpiliyor; asilirsa uyari
-  // loglaniyor — sessizce eksik grup listesiyle calisip "neden erisemiyorum"
-  // sorusuna yol acmasin.
-  const MAX_GROUPS = 200;
-  const rawGroups = (() => {
-    if (Array.isArray(userEntry.memberOf)) {
-      return userEntry.memberOf;
-    }
-    if (userEntry.memberOf) {
-      return [userEntry.memberOf];
-    }
-    return [];
-  })();
-  const allGroups = [...new Set(rawGroups.map((g) => String(g || '').trim()).filter(Boolean))];
-  if (allGroups.length > MAX_GROUPS) {
-    console.warn(
-      `[LDAP] ${username} icin ${allGroups.length} grup bulundu, ilk ${MAX_GROUPS} tanesi oturuma yazildi — ` +
-        `grup bazli yetkilendirme eksik calisabilir.`
-    );
-  }
-  const groups = allGroups.slice(0, MAX_GROUPS);
+  const groups = gruplariOku(userEntry);
 
   // UPN ile girildiyse oturum adi AD'deki hesap adidir (yerel kisim farkli olabilir).
   const kanonik =
@@ -619,21 +630,47 @@ async function findLdapUserByUsername(username) {
       // ederken gruplari BOS varsayiyor ve grup kuraliyla yetkilendirilmis birine
       // "goremez" diyordu — yani yetki sorununu tesbit etmek icin kullanilan arac, tam
       // da o durumda YANLIS cevap veriyordu. authenticateLdap ile ayni bicim.
-      groups: (() => {
-        if (Array.isArray(user.memberOf)) {
-          return user.memberOf;
-        }
-        if (user.memberOf) {
-          return [user.memberOf];
-        }
-        return [];
-      })()
-        .map((g) => String(g || '').trim())
-        .filter(Boolean)
+      groups: gruplariOku(user)
     };
   } catch (err) {
     console.warn('[LDAP] findLdapUserByUsername hatasi:', err.message);
     return null;
+  } finally {
+    await client.unbind().catch(() => {});
+  }
+}
+
+/**
+ * Acik oturumdaki kisinin dizindeki BUGUNKU hali (dizin-tazeleme.cjs). "Yok" ile "okunamadi" ayridir:
+ *   { durum: 'var', rol, gruplar } | { durum: 'kapali', sebep } | { durum: 'okunamadi' }
+ */
+async function dizinDurumu(username) {
+  if (!isConfigured()) {
+    return { durum: 'okunamadi' };
+  }
+  const client = createClient();
+  try {
+    await client.bind(process.env.LDAP_BIND_DN, process.env.LDAP_BIND_PASSWORD || '');
+    const ad = escapeFilter(username);
+    const girisAlani = process.env.AUTH_LDAP_SEARCH_ATTR || 'sAMAccountName';
+    const kayitlar = await kayitAra(client, process.env.LDAP_BASE_DN, {
+      filter: `(|(sAMAccountName=${ad})(${girisAlani}=${ad}))`,
+      attributes: ['sAMAccountName', 'memberOf', 'objectClass', 'userAccountControl']
+    });
+    const kayit = kayitlar.find((k) => ayniAd(k.sAMAccountName, username)) || kayitlar[0];
+    if (!kayit) {
+      return { durum: 'kapali', sebep: 'hesap dizinde yok' };
+    }
+    const servis = servisHesabiSebebi(kayit);
+    const rol = determineRole(kayit.memberOf);
+    if (devreDisi(kayit) || servis || !rol) {
+      const sebep = servis || (rol ? 'hesap devre disi' : 'portal erisim grubunda degil');
+      return { durum: 'kapali', sebep };
+    }
+    return { durum: 'var', rol, gruplar: gruplariOku(kayit) };
+  } catch (err) {
+    console.warn('[LDAP] hesap durumu okunamadi:', err.message);
+    return { durum: 'okunamadi' };
   } finally {
     await client.unbind().catch(() => {});
   }
@@ -783,6 +820,7 @@ module.exports = {
   isConfigured,
   findLdapUserByEmail,
   findLdapUserByUsername,
+  dizinDurumu,
   // test-only (ayrica authenticate() ic-cagrisi da bunun uzerinden gecer — bkz. yukarida):
   // gercek LDAP baglantisi kurmadan authenticate()'in fallback mantigini dogrulamak icin.
   authenticateLdap,

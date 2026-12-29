@@ -128,5 +128,6 @@ test('AS5 diger kapilar da ayni karari kullanir: OpsX production, admin test ara
     /const smartAlsoRequired = isSmartRequired\(overrides\.smartApproval, gateVars\) && !adminAtladi;/
   );
   // OCO kapisi atlanmaz: isOcoGateApplicable cagrisi admin kararindan bagimsiz
-  assert.match(cg, /if \(isOcoGateApplicable\(overrides, extraVars, gateVars\)\) \{/);
+  assert.match(cg, /const formdanGerekli = isOcoGateApplicable\(overrides, extraVars, gateVars\);/);
+  assert.match(cg, /if \(formdanGerekli \|\| hedef\.gerekli\.length > 0\) \{/);
 });
