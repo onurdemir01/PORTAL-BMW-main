@@ -6,8 +6,7 @@
 //   3) Uyarı varsa (ASKIDA, son çalışan örnek)    → ackWarnings === true
 // Playbook da aynı adı (`confirm_text == was_server`) ve onayı (`consent`) assert eder.
 //
-// Ortam rozeti her ortamda gösterilir; Production için ek kapı YOK (K4-a) ama
-// onay ekranı Production'ı ayrıca belirgin yazar.
+// Production'da (ve envanterde ortamı boş sunucuda) iş Smart onayından sonra başlar; ekran bunu önceden söyler.
 import React, { useState } from 'react';
 import { ExclamationTriangleIcon, ShieldExclamationIcon } from '@heroicons/react/24/outline';
 import type { WasTarget, WasOperation } from '@/api/opsxApi';
@@ -31,11 +30,20 @@ const WasConfirmStep: React.FC<{
 
   return (
     <div className="space-y-4">
-      {env === 'Production' && (
+      {(env === 'Production' || !env) && (
         <div className="flex items-start gap-2 bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">
           <ShieldExclamationIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>
-            <strong>PRODUCTION</strong> ortamındaki bir JVM üzerinde işlem yapmak üzeresiniz.
+            {env ? (
+              <>
+                <strong>PRODUCTION</strong> ortamındaki bir JVM üzerinde işlem yapmak üzeresiniz.
+              </>
+            ) : (
+              <>
+                Bu sunucunun ortamı envanterde boş; <strong>PRODUCTION</strong> sayılır.
+              </>
+            )}{' '}
+            Önce Smart talebi açılır; iş, onay 15 dakika içinde gelirse başlar.
           </span>
         </div>
       )}

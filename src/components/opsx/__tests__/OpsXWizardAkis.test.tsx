@@ -516,6 +516,23 @@ describe('OpsXWizardPage akislar', () => {
     expect(screen.getByText(/Onaylayan reddetti/)).toBeTruthy();
   });
 
+  it('WAS production: onay beklenir, onaydan sonra WAS sonuc ekrani acilir', async () => {
+    wasApi.run.mockResolvedValueOnce({ ok: true, pendingApproval: true, ticketId: 91 });
+    render(<OpsXWizardPage />);
+    tikla('legacy sec');
+    tikla('was sec');
+    tikla('was uygulama');
+    tikla('was jvm');
+    tikla('was onayla PROD');
+    expect(await screen.findByText('Onay bekleniyor — iş henüz başlamadı.')).toBeTruthy();
+    expect(takip.addJob).not.toHaveBeenCalled();
+    act(() => onay.cb!({ jobId: 901, awxServerId: 2 }));
+    expect(await screen.findByText(/was sonucu #901/)).toBeTruthy();
+    expect(takip.addJob).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'OpsX WAS restart srv1@WAS01 #901' })
+    );
+  });
+
   it('pod silme Smart onayindan sonra baslarsa sonuc yoklamasi baslar', async () => {
     api.podDeleteOpenshift.mockResolvedValueOnce({
       ok: true,

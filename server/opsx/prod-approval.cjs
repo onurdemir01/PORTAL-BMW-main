@@ -243,6 +243,9 @@ function flowKeyEksikYaniti(platform) {
  * @param {object} p.req
  * @param {string} p.islemAdi    denetim/metadata icin kisa ad (or. "OpsX Legacy restart")
  * @param {object} [p.ozet]      Smart metadata'sina girecek ek bilgi
+ * @param {string[]} [p.ortamsizlar] envanterde ortami BOS sunucular: production sayilir (2026-12-29)
+ * @param {object} [p.yetkiKaynagi] onay geldiginde yeniden sorulacak sayfa ve uygulama
+ * @param {object} [p.paketEk]   onay sonrasi baslatmanin okuyacagi ek alanlar
  * @returns {Promise<{proceed:true}|{proceed:false, status?:number, body:object}>}
  */
 async function opsxProductionKapisi({
@@ -254,9 +257,16 @@ async function opsxProductionKapisi({
   etiketler,
   req,
   islemAdi,
-  ozet = {}
+  ozet = {},
+  ortamsizlar = [],
+  paketEk = {},
+  yetkiKaynagi = { sayfa: 'OpsX', uygulama: ozet.uygulama }
 }) {
-  const { uretim, sebep } = uretimIstegi(etiketler);
+  let { uretim, sebep } = uretimIstegi(etiketler);
+  if (!uretim && ortamsizlar.length) {
+    uretim = true;
+    sebep = `envanterde ortamı boş: ${ortamsizlar.join(', ')}`;
+  }
   if (!uretim) {
     return { proceed: true };
   }
@@ -412,8 +422,8 @@ async function opsxProductionKapisi({
       },
       auditAction: 'opsx_prod_smart_ticket_open',
       req,
-      yetkiKaynagi: { sayfa: 'OpsX' },
-      pendingLaunchExtras: { onayZamanAsimiDk: ONAY_ZAMAN_ASIMI_DK }
+      yetkiKaynagi,
+      pendingLaunchExtras: { onayZamanAsimiDk: ONAY_ZAMAN_ASIMI_DK, ...paketEk }
     });
   } catch (smartErr) {
     const kod = smartErr.code === 'smart_ticket_store_failed' ? 500 : smartErr.status || 502;

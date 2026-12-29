@@ -153,6 +153,26 @@ describe('OpsXSmartConfigModal', () => {
     expect(screen.queryByText(/production işlem REDDEDİLİR/)).toBeNull();
   });
 
+  it('WAS sekmesi JBoss akisini kopyalar; Kaydet ile gider, entegrasyon anahtari kopyalanmaz', async () => {
+    opsx.getSmartConfig.mockResolvedValue(yapilandirma());
+    opsx.saveSmartConfig.mockResolvedValue({ ok: true });
+    render(<OpsXSmartConfigModal open onClose={vi.fn()} />);
+    await screen.findByDisplayValue('OPSX_JBOSS');
+    expect(screen.queryByRole('button', { name: /JBoss ayarını kopyala/ })).toBeNull();
+    fireEvent.click(sekme(/WAS/));
+    fireEvent.click(screen.getByRole('button', { name: /JBoss ayarını kopyala/ }));
+    expect(screen.getByDisplayValue('OPSX_JBOSS')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /JBoss ayarını kopyala/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(opsx.saveSmartConfig).toHaveBeenCalled());
+    expect(opsx.saveSmartConfig.mock.calls[0][0].was).toEqual({
+      enabled: false,
+      flowKey: 'OPSX_JBOSS',
+      metadataFields: 'KONU: {{templateName}}',
+      integrationKey: ''
+    });
+  });
+
   it('Smart alanlari: hata, tablo ve otomatik doldur', async () => {
     opsx.getSmartConfig.mockResolvedValue(yapilandirma());
     ans.smartFlowMetadata

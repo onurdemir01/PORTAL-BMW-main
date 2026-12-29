@@ -8,7 +8,8 @@
 /**
  * Pakete yazilacak talep eden bilgisi.
  * @param {object} user oturumdaki kullanici
- * @param {{ssServis?: boolean, sayfa?: string}} kaynak Self Servis kaydi mi, hangi sayfadan istendi
+ * @param {{ssServis?: boolean, sayfa?: string, uygulama?: string, ocp?: object}} kaynak Self Servis kaydi mi, hangi
+ *   sayfa; ekip kisidi sorulacak Legacy / WAS uygulamasi ya da OpenShift { env, tenant, clusters, namespaces }
  */
 function talepEdenOzeti(user, kaynak = {}) {
   if (!user?.username) {
@@ -24,10 +25,10 @@ const ret = (sebep) =>
     code: 'onay_sonrasi_yetki'
   });
 
-/** Yetki kalktiysa FIRLATIR (cagiran sebebi talebe yazar). */
+/** Yetki kalktiysa FIRLATIR (cagiran sebebi talebe yazar); degilse talep edenin GUNCEL halini dondurur. */
 async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) {
   if (!talepEden) {
-    return;
+    return null;
   }
   const kisi = { ...talepEden };
   if (kisi.authSource === 'ldap') {
@@ -60,6 +61,18 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
   ) {
     throw ret(`${kisi.username} kullanıcısının bu sayfaya erişimi kaldırılmış.`);
   }
+  const katalog = require('../opsx/katalog-uclari.cjs');
+  try {
+    if (talepEden.uygulama) {
+      await katalog.uygulamaKapisi(talepEden.uygulama, kisi);
+    }
+    if (talepEden.ocp) {
+      await katalog.namespaceKapisi(talepEden.ocp, kisi);
+    }
+  } catch (e) {
+    throw ret(e.message);
+  }
+  return kisi;
 }
 
 module.exports = { talepEdenOzeti, onaySonrasiYetki };

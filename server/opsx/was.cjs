@@ -11,6 +11,7 @@
 //                        icin "Prompt on launch" kapaliyken limit'i SESSIZCE yutar ve
 //                        playbook tum envantere yayilir (uretimde yasandi, bkz. MEMORY).
 //                        Hedef target_host(s) extra_var'i + playbook icinde add_host.
+//   PROD = SMART ONAYI   production ya da ortami bilinmeyen sunucuda is, onay gelince baslar.
 //   SIR YOK              extra_vars'ta parola yok; WAS kimligi hostun soap.client.props
 //                        dosyasinda (K2-a), TBMWANS parolasi AWX credential'inda.
 //
@@ -575,6 +576,156 @@ function lockBusyError(lock) {
   );
 }
 
+/**
+ * ISI BASLATIR: kilit -> bayat kesif denetimi -> AWX -> kilidi ise bagla -> gecmis + denetim. Dogrudan baslatma da
+ * Smart onayi sonrasi da (onaySonrasiBaslat) buradan gecer: onay beklerken ayni uygulamada baska bir islem
+ * yapildiysa eski kesifle ikinci sunucu INDIRILMEZ.
+ * @param {object} is duz JSON (onay beklerken talep kaydinda durur)
+ */
+async function isiBaslat(req, is, kaynak) {
+  const { appName, host, profile, cell, node, server, operation, env, tpl, extraVars } = is;
+  const { requestId, discoverJobId, discoveryStarted, uyarilar } = is;
+  const user = currentUser(req);
+  // 8) Kilit (uygulama + hedef). DB hatasi = RET.
+  const db = require('../db/index.cjs');
+  const runner = require('../ansible/runner.cjs');
+  const keys = ws.lockKeys({ app: appName, host, cell, node, server });
+  let lock;
+  try {
+    lock = await ws.acquireLocks(db, keys, {
+      lockId: requestId,
+      holder: user.username || 'unknown',
+      desc: `${operation} ${host}/${server}`,
+      ttlMin: ws.lockTtlMinutes(),
+      isJobTerminal: async (sid, jid) => {
+        const s = await runner.getJobStatusOnServer(sid, jid);
+        return { terminal: TERMINAL.has(s.status), finished: s.finished || null };
+      }
+    });
+  } catch (e) {
+    console.warn('[OpsX WAS] kilit alinamadi (DB) - islem reddedildi:', e.message);
+    throw httpError(503, 'İşlem kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.');
+  }
+  if (!lock.ok) {
+    throw lockBusyError(lock);
+  }
+
+  // 8b) BAYAT KESIF (LB cifti): kesif bu uygulamadaki SON islem bitmeden baslamissa
+  // kardeslerin durumu (SON_CALISAN) o islemden onceki olcumdur - RED. Kilit ALINDIKTAN
+  // sonra okunur: bayat kilit yolunda (acquireLocks) biten isin zamani o an yazilir.
+  let bayat = '';
+  try {
+    const appRow = await ws.readLock(db, keys.app);
+    bayat = ws.staleDiscovery(discoveryStarted, appRow?.last_op_finished_at);
+  } catch (e) {
+    await ws.releaseLocks(db, keys, requestId).catch(() => {});
+    console.warn('[OpsX WAS] son islem zamani okunamadi - islem reddedildi:', e.message);
+    throw httpError(
+      503,
+      'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
+    );
+  }
+  if (bayat) {
+    await ws.releaseLocks(db, keys, requestId).catch(() => {});
+    throw httpError(
+      409,
+      `Keşif sonucu bu uygulamadaki son WAS işlemine göre bayat (${bayat}). Diğer sunuculardaki ` +
+        'durum değişmiş olabilir — keşfi yenileyin.',
+      { code: 'kesif_eski' }
+    );
+  }
+
+  // 9) Launch - limit BILEREK ''.
+  let result;
+  try {
+    result = await runner.launchJobOnServer(tpl.serverId, tpl.templateId, extraVars, '', user, {
+      kaynak
+    });
+    if (result?.jobId == null) {
+      throw httpError(502, 'AWX iş numarası döndürmedi.');
+    }
+  } catch (e) {
+    try {
+      await ws.releaseLocks(db, keys, requestId);
+    } catch (re) {
+      console.warn('[OpsX WAS] launch hatasi sonrasi kilit birakilamadi:', re.message);
+    }
+    throw e;
+  }
+  try {
+    await ws.bindLocks(db, keys, requestId, {
+      awxServerId: tpl.serverId,
+      awxJobId: result.jobId
+    });
+  } catch (e) {
+    // Kilit tam TTL ile alindi; baglanamamasi yalniz erken birakmayi geciktirir.
+    console.warn('[OpsX WAS] kilit isle baglanamadi (TTL ile dusecek):', e.message);
+  }
+
+  // 10) Gecmis + denetim (BASLATMA). Sonuc ayri kayit olarak durum ucunda yazilir.
+  const params = {
+    platform: PLATFORM.operation,
+    app: appName,
+    host,
+    profile,
+    cell,
+    node,
+    server,
+    operation,
+    env,
+    discover_job_id: discoverJobId,
+    request_id: requestId
+  };
+  // Is ZATEN baslatildi: kayit hatasi istegi geri cevirmez ama SESSIZCE YUTULMAZ. Iki
+  // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri bir kez yeniden denenir;
+  // biri yazilirsa durum ucu sahibi bulur. Ikisi de yazilamazsa yanit ve denetim bunu soyler.
+  const historyOk = await birKezTekrarla('islem gecmisi', () =>
+    insertHistory(req, {
+      serverId: tpl.serverId,
+      templateId: tpl.templateId,
+      templateName: 'OpsX: WAS işlem',
+      jobId: result.jobId,
+      status: result.status,
+      params
+    })
+  );
+  const opsOk = await birKezTekrarla('islem kaydi', () =>
+    ws.insertOpRecord(db, {
+      serverId: tpl.serverId,
+      jobId: result.jobId,
+      requestId,
+      username: user.username || 'unknown',
+      params
+    })
+  );
+  const kayitVar = historyOk || opsOk;
+  audit(req, 'opsx_was_operation', {
+    targetHost: host,
+    detail: JSON.stringify({
+      ...params,
+      stage: 'baslatildi',
+      jobId: result.jobId,
+      warnings: uyarilar,
+      ...(historyOk ? {} : { historyMissing: true }),
+      ...(opsOk ? {} : { opsRecordMissing: true })
+    })
+  });
+  console.log(
+    `[OpsX WAS] ${user.username} -> ${operation} app=${appName} host=${host} cell=${cell} node=${node} server=${server} template=${tpl.templateId} server=${tpl.serverId} job=${result.jobId}`
+  );
+  return { result, kayitVar };
+}
+
+/** Smart onayi geldi (runner.cjs poller'i). `kisi`: yetkisi yeniden sorulmus talep eden. */
+async function onaySonrasiBaslat(pendingLaunch, kisi) {
+  const { result } = await isiBaslat(
+    { session: { user: kisi } },
+    pendingLaunch.wasIsi,
+    'Smart onayı sonrası › OpsX WAS'
+  );
+  return { jobId: result.jobId, status: result.status ?? null };
+}
+
 function initOpsXWas(app, deps = {}) {
   const express = require('express');
   let requireAuth = deps.requireAuth;
@@ -923,86 +1074,8 @@ function initOpsXWas(app, deps = {}) {
         { label: tpl.keyName }
       );
 
-      // 8) Kilit (uygulama + hedef). DB hatasi = RET.
-      const db = require('../db/index.cjs');
-      const runner = require('../ansible/runner.cjs');
-      const keys = ws.lockKeys({ app: appName, host, cell, node, server });
-      let lock;
-      try {
-        lock = await ws.acquireLocks(db, keys, {
-          lockId: requestId,
-          holder: user.username || 'unknown',
-          desc: `${operation} ${host}/${server}`,
-          ttlMin: ws.lockTtlMinutes(),
-          isJobTerminal: async (sid, jid) => {
-            const s = await runner.getJobStatusOnServer(sid, jid);
-            return { terminal: TERMINAL.has(s.status), finished: s.finished || null };
-          }
-        });
-      } catch (e) {
-        console.warn('[OpsX WAS] kilit alinamadi (DB) - islem reddedildi:', e.message);
-        throw httpError(503, 'İşlem kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.');
-      }
-      if (!lock.ok) {
-        throw lockBusyError(lock);
-      }
-
-      // 8b) BAYAT KESIF (LB cifti): kesif bu uygulamadaki SON islem bitmeden baslamissa
-      // kardeslerin durumu (SON_CALISAN) o islemden onceki olcumdur - RED. Kilit ALINDIKTAN
-      // sonra okunur: bayat kilit yolunda (acquireLocks) biten isin zamani o an yazilir.
-      let bayat = '';
-      try {
-        const appRow = await ws.readLock(db, keys.app);
-        bayat = ws.staleDiscovery(discoveryStarted, appRow?.last_op_finished_at);
-      } catch (e) {
-        await ws.releaseLocks(db, keys, requestId).catch(() => {});
-        console.warn('[OpsX WAS] son islem zamani okunamadi - islem reddedildi:', e.message);
-        throw httpError(
-          503,
-          'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
-        );
-      }
-      if (bayat) {
-        await ws.releaseLocks(db, keys, requestId).catch(() => {});
-        throw httpError(
-          409,
-          `Keşif sonucu bu uygulamadaki son WAS işlemine göre bayat (${bayat}). Diğer sunuculardaki ` +
-            'durum değişmiş olabilir — keşfi yenileyin.',
-          { code: 'kesif_eski' }
-        );
-      }
-
-      // 9) Launch - limit BILEREK ''.
-      let result;
-      try {
-        result = await runner.launchJobOnServer(tpl.serverId, tpl.templateId, extraVars, '', user, {
-          kaynak: 'OpsX › WAS'
-        });
-        if (result?.jobId == null) {
-          throw httpError(502, 'AWX iş numarası döndürmedi.');
-        }
-      } catch (e) {
-        try {
-          await ws.releaseLocks(db, keys, requestId);
-        } catch (re) {
-          console.warn('[OpsX WAS] launch hatasi sonrasi kilit birakilamadi:', re.message);
-        }
-        throw e;
-      }
-      try {
-        await ws.bindLocks(db, keys, requestId, {
-          awxServerId: tpl.serverId,
-          awxJobId: result.jobId
-        });
-      } catch (e) {
-        // Kilit tam TTL ile alindi; baglanamamasi yalniz erken birakmayi geciktirir.
-        console.warn('[OpsX WAS] kilit isle baglanamadi (TTL ile dusecek):', e.message);
-      }
-
-      // 10) Gecmis + denetim (BASLATMA). Sonuc ayri kayit olarak durum ucunda yazilir.
-      const params = {
-        platform: PLATFORM.operation,
-        app: appName,
+      const is = {
+        appName,
         host,
         profile,
         cell,
@@ -1010,46 +1083,42 @@ function initOpsXWas(app, deps = {}) {
         server,
         operation,
         env: invHost.env,
-        discover_job_id: discoverJobId,
-        request_id: requestId
+        tpl: { serverId: tpl.serverId, templateId: tpl.templateId },
+        extraVars,
+        requestId,
+        discoverJobId,
+        discoveryStarted,
+        uyarilar: warnings.map((w) => w.code)
       };
-      // Is ZATEN baslatildi: kayit hatasi istegi geri cevirmez ama SESSIZCE YUTULMAZ. Iki
-      // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri bir kez yeniden denenir;
-      // biri yazilirsa durum ucu sahibi bulur. Ikisi de yazilamazsa yanit ve denetim bunu soyler.
-      const historyOk = await birKezTekrarla('islem gecmisi', () =>
-        insertHistory(req, {
-          serverId: tpl.serverId,
-          templateId: tpl.templateId,
-          templateName: 'OpsX: WAS işlem',
-          jobId: result.jobId,
-          status: result.status,
-          params
-        })
-      );
-      const opsOk = await birKezTekrarla('islem kaydi', () =>
-        ws.insertOpRecord(db, {
-          serverId: tpl.serverId,
-          jobId: result.jobId,
-          requestId,
-          username: user.username || 'unknown',
-          params
-        })
-      );
-      const kayitVar = historyOk || opsOk;
-      audit(req, 'opsx_was_operation', {
-        targetHost: host,
-        detail: JSON.stringify({
-          ...params,
-          stage: 'baslatildi',
-          jobId: result.jobId,
-          warnings: warnings.map((w) => w.code),
-          ...(historyOk ? {} : { historyMissing: true }),
-          ...(opsOk ? {} : { opsRecordMissing: true })
-        })
+
+      // 8) PRODUCTION: Smart onayi (kullanici karari 2026-12-29). Is, onaydan sonra onaySonrasiBaslat ile baslar.
+      const kapi = await require('./prod-approval.cjs').opsxProductionKapisi({
+        platform: 'was',
+        serverId: tpl.serverId,
+        templateId: tpl.templateId,
+        extraVars,
+        etiketler: [
+          { alan: 'ortam', deger: invHost.env },
+          { alan: 'sunucu', deger: host }
+        ],
+        ortamsizlar: invHost.env ? [] : [host],
+        req,
+        islemAdi: `WAS ${operation}`,
+        ozet: {
+          uygulama: appName,
+          sunucular: host,
+          jvm: server,
+          islem: operation,
+          uyarilar: warnings.map((w) => w.message).join(' ')
+        },
+        paketEk: { launchOncesi: 'opsx_was', wasIsi: is }
       });
-      console.log(
-        `[OpsX WAS] ${user.username} -> ${operation} app=${appName} host=${host} cell=${cell} node=${node} server=${server} template=${tpl.templateId} server=${tpl.serverId} job=${result.jobId}`
-      );
+      if (!kapi.proceed) {
+        return kapi.status ? res.status(kapi.status).json(kapi.body) : res.json(kapi.body);
+      }
+
+      // 9) Kilit, baslatma, kayitlar.
+      const { result, kayitVar } = await isiBaslat(req, is, 'OpsX › WAS');
       res.json({
         ok: true,
         jobId: result.jobId,
@@ -1141,6 +1210,7 @@ function isWasPlatform(params) {
 module.exports = {
   initOpsXWas,
   reconcileTick,
+  onaySonrasiBaslat,
   isWasPlaybook,
   isWasPlatform,
   WAS_KEYS,

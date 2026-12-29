@@ -185,6 +185,9 @@ test('YS5 is baslatan arac yalniz kullanicinin yazdigini calistirir', async (t) 
   assert.equal(yazilmayanDeger('12 çalıştır', g(12, {}, 'ORAPPP01')), 'ORAPPP01');
   assert.equal(yazilmayanDeger('12 test', g(12, { a: { b: ['test', 'prod'] } })), 'prod');
   assert.equal(yazilmayanDeger(undefined, g(12)), '12');
+  assert.equal(yazilmayanDeger('12 çalıştır', g(12, { a: '=;|' }, '')), '=;|');
+  assert.equal(yazilmayanDeger('12 çalıştır', g(12, { env: '' }, '')), '(boş değer)');
+  assert.equal(yazilmayanDeger('12 çalıştır', g(12, {}, '()')), '()');
 
   // Uctan uca: model, okudugu metne uyup araci cagirsa da is acilmaz.
   kapali(t);

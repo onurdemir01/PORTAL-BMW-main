@@ -210,6 +210,17 @@ describe('WasJvmSelectStep', () => {
 });
 
 describe('WasConfirmStep', () => {
+  it.each([
+    ['Production', /Önce Smart talebi açılır/, true],
+    ['', /ortamı envanterde boş/, true],
+    ['Test', /Smart talebi/, false]
+  ])('ortam "%s": Smart onayi onceden soylenir', (env, metin, var_) => {
+    render(
+      <WasConfirmStep app="APPX" target={target()} operation="stop" env={env} onConfirm={vi.fn()} />
+    );
+    expect(Boolean(screen.queryByText(metin))).toBe(var_);
+  });
+
   it('V4 JVM adi birebir + onay kutusu; yapistirma engellenir', () => {
     const onConfirm = vi.fn();
     render(

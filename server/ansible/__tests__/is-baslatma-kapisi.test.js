@@ -8,6 +8,8 @@
 //   IK4 Onay geldiginde servis ve talep edenin yetkisi yeniden sorulur
 //   IK5 Okunamayan bagimlilikta is baslamaz; ayni istek tek is acar
 //   IK6 Giris: kisi hesabi girer, servis hesabi girmez; acik oturum dizinle guncel kalir
+//   IK8 OpsX: ortami bos sunucu production sayilir; WAS talebi WAS adimlarindan gecer
+//   IK9 Onay beklerken ekibe ayrilan uygulama / namespace
 //   IK7 Hicbir uc sayfa yetkisi olmayan ya da oturumsuz istekle is acmaz
 'use strict';
 
@@ -65,6 +67,17 @@ const OCO = { enabled: true };
 const ali = { username: 'ali', groups: [EKIP] };
 const veli = { username: 'veli', groups: [], authSource: 'yok' };
 const yonetici = { username: 'yonetici', role: 'Admin', authSource: 'local' };
+const WAS_ISI = {
+  appName: 'ornek',
+  host: 'ORWASP01',
+  cell: 'c',
+  node: 'n',
+  server: 'ornek',
+  operation: 'stop',
+  tpl: { serverId: 1, templateId: 30 },
+  extraVars: {},
+  requestId: 'x'
+};
 let t;
 
 before(async () => {
@@ -96,7 +109,10 @@ before(async () => {
       { host: 'orappp02.ornek.invalid', env: 'PROD' },
       { host: 'ORAPPT01', env: 'Test', ip: '10.0.0.9' }
     ],
-    uygulamalar: [{ app: 'ornek', host: 'ORAPPP01', env: 'Production', jboss_version: '7.4' }],
+    uygulamalar: [
+      { app: 'ornek', host: 'ORAPPP01', env: 'Production', jboss_version: '7.4' },
+      { app: 'ornek', host: 'ORAPPP09', env: '', jboss_version: '7.4' }
+    ],
     herPlaybook: 30,
     dizin: DIZIN,
     gorunurluk: {
@@ -205,6 +221,66 @@ test('IK4 onay geldiginde yetki yeniden sorulur', async () => {
   assert.match(talep.errorMessage, /başlatılmadı/);
   await onayla(() => erisim({ mode: 'kapali' }), 0, 'servis kapandi');
   await erisim({ mode: 'ekipler', groups: [EKIP] });
+});
+
+test('IK9 onay beklerken uygulama ya da namespace baska ekibe ayrildiysa is baslamaz', async () => {
+  const kisit = (anahtar) => ({ id: 1, anahtar, username: 'baskasi', group_dn: null });
+  const ocp = { env: 'prod', tenant: 'kume', clusters: ['k1'], namespaces: ['ns-a'] };
+  const durumlar = [
+    [{ uygulama: 'ornek' }, null, 1],
+    [{ uygulama: 'ornek' }, kisit('ornek'), 0],
+    [{ ocp }, null, 1],
+    [{ ocp }, kisit('kume/prod/k1/ns-a'), 0]
+  ];
+  let sira = 0;
+  for (const [kaynak, kural, beklenen] of durumlar) {
+    t.smart.durum = '50';
+    sira += 1;
+    const { json } = await dene(ali, 11, { hostlar: `kisit${sira}` });
+    const { pendingLaunch } = (await t.ayarla()).talepler.find((x) => x.id === json.ticketId);
+    pendingLaunch.talepEden = { ...pendingLaunch.talepEden, ...kaynak };
+    await t.ayarla({
+      ayar: { kisitlar: kural ? [kural] : [] },
+      talep: json.ticketId,
+      alanlar: { pendingLaunch }
+    });
+    t.smart.durum = '1000';
+    const talep = await t.talepBekle(json.ticketId);
+    const acilan = t.isler.filter((i) => String(i.govde.extra_vars).includes(`"kisit${sira}"`));
+    assert.equal(acilan.length, beklenen, `${sira}: ${talep.status} ${talep.errorMessage}`);
+    if (!beklenen) {
+      assert.match(talep.errorMessage, /Onay geldi ama iş başlatılmadı/);
+    }
+  }
+  await t.ayarla({ ayar: { kisitlar: [] } });
+});
+
+test('IK8 OpsX: ortami bos sunucu onaya duser; WAS talebi kendi baslatma adimlarindan gecer', async () => {
+  const once = t.isler.length;
+  const r = await t.istek(ali, 'POST', '/api/opsx/run', {
+    platform: 'legacy',
+    operation: 'restart',
+    application: 'ornek',
+    hosts: ['ORAPPP09'],
+    serverConfigMap: { ORAPPP09: [{ name: 'ornek-1', jbossMajor: '7' }] }
+  });
+  assert.match(r.json.reason || '', /ortamı boş/, r.metin);
+  assert.equal(t.isler.length, once);
+
+  // Kilit tablosu bu tezgahta yok: WAS yolu kilitsiz is BASLATMAMALI (genel yol baslatirdi).
+  t.smart.durum = '50';
+  const { json } = await dene(ali, 11, { hostlar: 'wasyolu' });
+  const talep = (await t.ayarla()).talepler.find((x) => x.id === json.ticketId);
+  await t.ayarla({
+    talep: json.ticketId,
+    alanlar: {
+      pendingLaunch: { ...talep.pendingLaunch, launchOncesi: 'opsx_was', wasIsi: WAS_ISI }
+    }
+  });
+  t.smart.durum = '1000';
+  const son = await t.talepBekle(json.ticketId);
+  assert.match(son.errorMessage, /kilidi alınamadı/);
+  assert.equal(t.isler.length, once);
 });
 
 test('IK5 okunamayan bagimlilikta is baslamaz; ayni istek tek is acar', async () => {

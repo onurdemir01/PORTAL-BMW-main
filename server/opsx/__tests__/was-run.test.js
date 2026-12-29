@@ -16,12 +16,13 @@
 //   W23 kilit is BITMEDEN birakilmaz   W24 sonradan kisitlanan uygulama   W25 kesif baglama
 //   W26 bayat kesif (LB cifti) 409 kesif_eski   W27 sonuc denetimi genel uctan bagimsiz
 //   W28 uzlastirici (sekme kapali)   W29 gecmis yazilamazsa sahiplik yedegi + acik uyari
+//   W32-W35 production / ortami bos sunucu: Smart talebi, onay sonrasi baslatma, bayat kesif, ayar yok
 //   W30 baska istegin sonucu OLCULEMEDI   W31 ackWarnings yalniz boolean true
 'use strict';
 
 const { esnek, iceriyor, konum } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
-const { test, before, after, beforeEach } = require('node:test');
+const { test, before, after, beforeEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
@@ -102,6 +103,8 @@ function reset() {
   S.audits = [];
   S.failDb = null;
   S.poolDown = false;
+  S.smart = { was: { enabled: false } };
+  S.talepler = [];
   S.restricted = new Set(['KISITLI']);
   S.nextJobId = 5000;
   S.templates = [
@@ -469,6 +472,18 @@ after(() => {
   auditMod.auditPortal = orig.audit;
   server && server.close();
 });
+
+const { onaySonrasiBaslat } = require('../was.cjs');
+// Smart onayi bu dosyada varsayilan KAPALI (WAS'in kendi kapilari olculur); W32-W35 acar.
+const opsxConfig = require('../config.cjs');
+const gates = require('../../ansible/change-gates.cjs');
+mock.method(opsxConfig, 'getConfig', async () => ({ smart: S.smart }));
+mock.method(gates, 'openSmartTicket', async (istenen) => {
+  S.talepler.push(JSON.parse(JSON.stringify({ ...istenen, req: undefined })));
+  return { ticketId: S.talepler.length, externalTicketId: `W-${S.talepler.length}` };
+});
+mock.method(runner, 'getTemplateVariableDefaultsOnServer', async () => ({}));
+mock.method(runner, 'prefillSurveyDefaultsOnServer', async (_s, _t, v) => v);
 
 beforeEach(() => reset());
 
@@ -1633,6 +1648,78 @@ test('WS2 registry anahtarlari, seed satirlari ve paths ayni sozlesmeyi soyluyor
   assert.doesNotMatch(setup.slice(j, setup.indexOf('}', j)), /JBoss\/WAS/);
 });
 
+test('W32 production islem Smart talebi acar: is de kilit de yok; onaydan sonra ayni kapilardan gecerek baslar', async () => {
+  S.smart = { was: { enabled: true, flowKey: 'AKIS-WAS' } };
+  const k = await kesifYap(ALI);
+  const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  assert.equal(r.status, 200, r.raw);
+  assert.equal(r.body.pendingApproval, true);
+  assert.equal(r.body.jobId, undefined);
+  assert.equal(islemLaunchlari().length, 0);
+  assert.notEqual(S.locks.get('A|APPX')?.held, 1, 'onay beklerken kilit tutulmaz');
+  const talep = S.talepler[0];
+  assert.equal(talep.overrides.smartApproval.flowKey, 'AKIS-WAS');
+  assert.deepEqual(talep.yetkiKaynagi, { sayfa: 'OpsX', uygulama: 'APPX' });
+  assert.equal(talep.pendingLaunchExtras.launchOncesi, 'opsx_was');
+
+  const sonuc = await onaySonrasiBaslat(talep.pendingLaunchExtras, ALI);
+  const l = islemLaunchlari();
+  assert.equal(l.length, 1);
+  assert.equal(l[0].extraVars.target_host, 'ORWASP01');
+  assert.equal(l[0].requester.username, 'ali');
+  assert.equal(S.locks.get('A|APPX').awx_job_id, sonuc.jobId, 'kilit ise baglanmadi');
+  const h = S.history.find((x) => x.job_id === sonuc.jobId);
+  assert.equal(h.username, 'ali');
+  assert.equal(JSON.parse(h.params).platform, 'was-operation');
+});
+
+test('W33 onay beklerken ayni uygulamada islem yapildiysa ya da suruyorsa onaylanan is BASLAMAZ', async () => {
+  const kVeli = await kesifYap(VELI);
+  S.smart = { was: { enabled: true, flowKey: 'AKIS-WAS' } };
+  const kAli = await kesifYap(ALI);
+  await istek('POST', '/api/opsx/was/run', ALI, govde(kAli, { operation: 'stop' }));
+  const paket = S.talepler[0].pendingLaunchExtras;
+  S.smart = { was: { enabled: false } };
+  const diger = await istek(
+    'POST',
+    '/api/opsx/was/run',
+    VELI,
+    govde(kVeli, { operation: 'stop', host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' })
+  );
+  assert.equal(diger.status, 200, diger.raw);
+  await assert.rejects(onaySonrasiBaslat(paket, ALI), { code: 'kilit_dolu' });
+  bitir(diger, stopOk(diger, 'ORWASP02', 'CELL02', 'NODE02'));
+  await assert.rejects(onaySonrasiBaslat(paket, ALI), { code: 'kesif_eski' });
+  assert.equal(islemLaunchlari().length, 1, 'iki sunucu birden indirildi');
+});
+
+test('W34 ortami bos sunucu production sayilir; test sunucusu onaysiz baslar', async () => {
+  S.smart = { was: { enabled: true, flowKey: 'AKIS-WAS' } };
+  const satir = INV.find((x) => x.app === 'APPX' && x.host === 'orwasp01');
+  const eski = satir.env;
+  try {
+    satir.env = null;
+    let r = await istek('POST', '/api/opsx/was/run', ALI, govde(await kesifYap(ALI)));
+    assert.equal(r.body.pendingApproval, true, r.raw);
+    assert.match(r.body.reason, /ortamı boş: ORWASP01/);
+    satir.env = 'TEST';
+    r = await istek('POST', '/api/opsx/was/run', ALI, govde(await kesifYap(ALI)));
+    assert.ok(r.body.jobId, r.raw);
+    assert.equal(S.talepler.length, 1);
+  } finally {
+    satir.env = eski;
+  }
+});
+
+test('W35 WAS akisi tanimsizsa production islem baslamaz ve ne yapilacagi soylenir', async () => {
+  S.smart = { was: { enabled: true, flowKey: '' } };
+  const r = await istek('POST', '/api/opsx/was/run', ALI, govde(await kesifYap(ALI)));
+  assert.equal(r.status, 503);
+  assert.equal(r.body.blocked, 'opsx_prod_approval_unconfigured');
+  assert.match(r.body.message, /WAS platformu/);
+  assert.equal(islemLaunchlari().length, 0);
+});
+
 test('WS3 WAS kodunda DELETE yok; her launch limit olarak bos metin verir', () => {
   for (const rel of ['opsx/was.cjs', 'opsx/was-state.cjs']) {
     const kod = read(rel)
@@ -1648,7 +1735,7 @@ test('WS3 WAS kodunda DELETE yok; her launch limit olarak bos metin verir', () =
     // 6. arguman (2026-12-08): denetim kaynagi; limit (4. arguman) yine bos metin olmali.
     assert.match(
       c,
-      esnek(/extraVars, '', user, \{ kaynak: 'OpsX › WAS' \},?\s*$/),
+      esnek(/extraVars, '', user, \{ kaynak(?:: 'OpsX › WAS')? \},?\s*$/),
       `limit bos degil ya da kaynak eksik: ${c}`
     );
   }

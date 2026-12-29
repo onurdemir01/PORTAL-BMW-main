@@ -393,6 +393,10 @@ export interface WasRunResult {
   warning?: string;
   sentBody?: { extra_vars: Record<string, unknown> };
   message?: string;
+  /** Production: iş başlamadı, Smart talebi açıldı (OpsxRunResult ile aynı alanlar). */
+  pendingApproval?: boolean;
+  ticketId?: number;
+  externalTicketId?: string;
   code?: string;
   warnings?: WasWarning[];
   lock?: {

@@ -268,6 +268,7 @@ function mount(router, { resolveByKey }) {
           limitValue: '',
           etiketler: uretimEtiketleri(h),
           req,
+          yetkiKaynagi: { sayfa: 'AppHub' },
           islemAdi: 'Application Hub JVM parametresi',
           // Uygulama adi istemciden ALINMAZ: onaylayana yanlis ad gosterilebilirdi; JVM adinin tabanindan.
           ozet: {

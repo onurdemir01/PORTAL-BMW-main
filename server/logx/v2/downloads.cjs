@@ -1,5 +1,5 @@
 // server/logx/v2/downloads.cjs — Guvenli indirme token'i uretimi + akis (streaming) indirme.
-// IDOR'a direncli: token crypto.randomBytes(32) (256-bit), username+session'a bagli, TTL'li,
+// IDOR'a direncli: token crypto.randomBytes(32) (256-bit), kullaniciya bagli, TTL'li,
 // yalnizca istegi acan kullanici (veya Admin) tuketebilir. Frontend gercek dosya sistemi
 // yolunu ASLA gormez — yalnizca opak token'i.
 'use strict';

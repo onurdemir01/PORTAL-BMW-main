@@ -64,7 +64,11 @@ const OPSX_ORNEK: Record<OpsxSmartPlatform, Record<string, string>> = {
     islem: 'WAS restart',
     platform: 'was',
     uretimSebebi: 'ortam: Production',
-    talepEden: 'ornek.kullanici'
+    talepEden: 'ornek.kullanici',
+    uygulama: 'ORNEKUYGULAMA',
+    sunucular: 'ORWASP01',
+    jvm: 'ORNEKUYGULAMA',
+    uyarilar: ''
   },
   openshift: {
     islem: 'Openshift rollout (restart)',
@@ -462,6 +466,26 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
                 </p>
               )}
             </div>
+
+            {/* WAS onaya 2026-12-29'da baglandi: akisi Legacy ile ayniysa elle yeniden yazilmasin. */}
+            {aktif === 'was' && !guncel.flowKey.trim() && taslak.legacy.flowKey.trim() && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { flowKey, metadataFields } = taslak.legacy;
+                    yaz({ flowKey, metadataFields });
+                  }}
+                  className="text-xs px-2 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Aynı akış: JBoss ayarını kopyala
+                </button>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Flow Key ve metadata eşlemesi gelir; Integration Key gelmez. Kaydet'e basınca
+                  geçerli olur.
+                </span>
+              </div>
+            )}
 
             {/* ── Integration Key ─────────────────────────────────────────────────── */}
             <div>
