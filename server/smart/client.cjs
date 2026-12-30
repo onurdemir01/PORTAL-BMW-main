@@ -25,6 +25,7 @@ const { getConfig, isConfigured } = require('./config.cjs');
 // HTTPS_PROXY MCP/Splunk/AI gibi diger TUM entegrasyonlari da etkiler.
 const { buildCombinedCa } = require('../ai/ca.cjs');
 const { readBodyLimited } = require('../util/bounded-read.cjs');
+const { retSebebi } = require('./ret-sebebi.cjs');
 
 /** Smart API yanit tavani. Bir bilet yaniti birkac KB`dir. */
 const SMART_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
@@ -115,10 +116,17 @@ async function post(path, body, extraHeaders) {
     parsed = { raw: text };
   }
   if (statusCode < 200 || statusCode >= 300) {
-    throw Object.assign(
-      new Error(`Smart API hata verdi (HTTP ${statusCode}): ${text.slice(0, 300)}`),
-      { status: 502 }
-    );
+    const sebep = retSebebi(text);
+    // Gonderilen metadata degerleri loga yazilmaz (createTicket'taki kural); Smart onlari yanitta yineleyebilir.
+    const logSebebi = (body.metadataData?.metadatas || [])
+      .map((m) => m.value)
+      .filter((v) => v.length > 2)
+      .sort((x, y) => y.length - x.length)
+      .reduce((m, v) => m.replaceAll(v, '<gizli>'), sebep);
+    console.error(`[Smart] Istek reddedildi (HTTP ${statusCode}, ${path}): ${logSebebi}`);
+    throw Object.assign(new Error(`Smart API hata verdi (HTTP ${statusCode}): ${sebep}`), {
+      status: 502
+    });
   }
   return parsed;
 }

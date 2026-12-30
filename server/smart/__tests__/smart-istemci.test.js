@@ -14,6 +14,7 @@
 //   SI9 checkTicketStatus: 1000 tamamlandi, 2000 reddedildi, digerleri bekliyor; ret 502; 503.
 //   SI10 getFlowMetadata: sonuc dizisi (yoksa bos); ret 502; 503.
 //   SI11 yanit tavani: 4 MB'i asan govde reddedilir.
+//   SI12 SOAP yanitli ret: asil sebep hatada okunur, logda gonderilen degerler gizli.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
@@ -385,4 +386,38 @@ test('SI11 4 MB yanit tavani asilirsa govde reddedilir', async (t) => {
   const s = kur(t, [{ govde: [parca, parca, parca, parca, 'y'] }]);
   await assert.rejects(checkTicketStatus(1), /Smart API/);
   assert.equal(s.d.kapanan, 1);
+});
+
+// Uretimde gorulen bicim: JSON bozuk (virgul yok), SOAP zarfi metnin icinde, sebep sonda.
+const soap = (ic) =>
+  '{ "result":{ "returnCode":"400", "messageText":"Invalid Request" "message": "<s:Envelope xmlns:s=\\"http://schemas.xmlsoap.org/soap/envelope/\\"><s:Body>' +
+  '<CreateOperationalRequestFlowResponse xmlns=\\"http://tempuri.org/\\"><CreateOperationalRequestFlowResult xmlns:a=\\"http://schemas.ornek.invalid/' +
+  `${'y'.repeat(300)}\\">${ic}</CreateOperationalRequestFlowResult></CreateOperationalRequestFlowResponse></s:Body></s:Envelope>"}}`;
+
+test('SI12 SOAP yanitli ret: sebep hatada okunur, gonderilen degerler loga dusmez', async (t) => {
+  const s = kur(t, [
+    {
+      statusCode: 400,
+      govde: soap(
+        `<a:ResultCode>9000</a:ResultCode>\\r\\n<a:ResultMessage>KONU &amp; \\u0130\u015eLEM zorunlu: ${METADATA_PAROLA}</a:ResultMessage><a:Bos i:nil=\\"true\\"/><a:WfInstanceId>0</a:WfInstanceId>`
+      )
+    },
+    { statusCode: 400, govde: soap('<a:Durum>kapali</a:Durum>ara metin<a:Sira>2</a:Sira>') },
+    { statusCode: 400, govde: soap(`<a:Message>${'z'.repeat(900)}</a:Message>`) },
+    { statusCode: 400, govde: soap('') }
+  ]);
+  const ac = () =>
+    createTicket({ flowKey: 'A', username: 'ali', metadata: { P: METADATA_PAROLA } });
+  await assert.rejects(ac(), {
+    status: 502,
+    message: `Smart API hata verdi (HTTP 400): ResultCode: 9000 · ResultMessage: KONU & İŞLEM zorunlu: ${METADATA_PAROLA}`
+  });
+  const satir = s.hata.mock.calls[0].arguments.join(' ');
+  assert.match(satir, /HTTP 400, \/smart\/.*ResultMessage: KONU & İŞLEM zorunlu: <gizli>$/);
+  // Aciklama adli oge yoksa dolu ogelerin hepsi; cok uzun sebep kesilir; dolu oge yoksa govdenin basi.
+  await assert.rejects(ac(), {
+    message: 'Smart API hata verdi (HTTP 400): Durum: kapali · Sira: 2'
+  });
+  await assert.rejects(ac(), (e) => e.message.endsWith('z…') && e.message.length < 650);
+  await assert.rejects(ac(), (e) => e.message.includes('"messageText":"Invalid Request"'));
 });
