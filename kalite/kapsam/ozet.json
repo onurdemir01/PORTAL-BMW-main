@@ -1,8 +1,8 @@
 {
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
-    "toplam": 234535,
-    "kapsanan": 214496,
+    "toplam": 234593,
+    "kapsanan": 214559,
     "oran": 91.5
   },
   "dosyalar": {
@@ -378,11 +378,12 @@
     "server/server-hub/toplu-restart.cjs": "0d617f89032280fa",
     "server/server-hub/uygulama-360.cjs": "5827a4cf694728ac",
     "server/service.cjs": "f42b31b284ffd56d",
-    "server/smart/client.cjs": "691820e1adeb0051",
+    "server/smart/client.cjs": "c69bb3361a0c390d",
     "server/smart/config.cjs": "14facecb6fb91570",
     "server/smart/deadline.cjs": "729a5a51b796be5a",
     "server/smart/metadata.cjs": "b693ce1493453e46",
     "server/smart/poller.cjs": "7a1e533ba3591956",
+    "server/smart/ret-sebebi.cjs": "516321554fd22a46",
     "server/smart/sablon-kalkani.cjs": "e29f1ca222e1ee00",
     "server/smart/store.cjs": "affcee1c6aaffef0",
     "server/smart/yeniden-tetikle.cjs": "8d2f763354a3f627",
