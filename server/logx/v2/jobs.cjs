@@ -545,6 +545,12 @@ function awxSuresi(live) {
   return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null;
 }
 
+/**
+ * Bitisi AWX'ten yazilan (suresi ekranda gosterilen) isler. Digerlerinde bitis GOZLEM anidir: ekran acilir
+ * acilmaz kendiliginden yeniden tarayan OpenShift kesiflerinde soguma penceresi (isWithinCooldown) o andan sayar.
+ */
+const SURESI_OLCULEN = new Set(['legacy_discovery', 'legacy_transfer', 'ocp_discover_fetch']);
+
 // AWX'ten guncel durumu ceker, terminal durumdaysa logx_v2_jobs'i artifacts ile gunceller.
 // Zaten terminal durumdaki bir job'i tekrar AWX'e sormaz (cache'lenmis satiri doner).
 async function pollJob(job) {
@@ -584,11 +590,14 @@ async function pollJob(job) {
       .catch(() => {});
   }
 
+  // AWX suresi baslatma yanitindan once islemeye baslar; bitis "simdi"yi gecmez, yoksa soguma calismaz.
   // Bitis AWX'ten: sekme kapaliyken biten is, ekran yeniden acildiginda "simdi" bitmis sayilmasin.
   const { rows } = await db.query(
     `UPDATE logx_v2_jobs
        SET status = $1, artifacts_json = $2, error_message = $3,
-           finished_at = COALESCE(DATEADD(SECOND, CAST($5 AS INT), started_at), GETUTCDATE())
+           finished_at = CASE WHEN DATEADD(SECOND, CAST($5 AS INT), started_at) < GETUTCDATE()
+                              THEN DATEADD(SECOND, CAST($5 AS INT), started_at)
+                              ELSE GETUTCDATE() END
      OUTPUT INSERTED.*
      WHERE id = $4`,
     [
@@ -596,7 +605,7 @@ async function pollJob(job) {
       artifacts ? JSON.stringify(artifacts) : null,
       errorMessage,
       job.id,
-      awxSuresi(live)
+      SURESI_OLCULEN.has(job.jobType) ? awxSuresi(live) : null
     ]
   );
   // SONUC VARKEN DE soylenir (2026-12-10, AWX #51515): bayat kopya `logx_result` yayinladi ama arsiv

@@ -55,7 +55,7 @@ const uygulamaAdi = (girdi) => (girdi?.app ? [String(girdi.app)] : []);
 function taramaOlcusu(satir) {
   const girdi = coz(satir.input_json);
   const sunucular = dizi(girdi?.hosts).map((h) => yalnizAd(String(h)));
-  return sunucular.length
+  return satir.durum === 'success' && sunucular.length
     ? {
         sunucu: sunucular.length,
         dosya: 0,
@@ -137,7 +137,10 @@ const LISTE_SQL = `
 
 // Agir sutunlar yalniz onlari kullanan turde okunur.
 const AYRINTI_SUTUNLARI = {
-  tarama: 'r.input_json',
+  // Sunucuya ulasilamayan tarama da AWX'te "successful" biter; sonuc durumuna bakilir.
+  tarama: `r.input_json,
+    CASE WHEN ISJSON(j.artifacts_json) = 1
+         THEN JSON_VALUE(j.artifacts_json, '$.overall_status') END AS durum`,
   indirme: `r.input_json, r.selected_files_json, j.artifacts_json,
     CASE WHEN DATALENGTH(r.discovery_result_json) <= ${KESIF_TAVANI}
          THEN r.discovery_result_json END AS kesif_json`,

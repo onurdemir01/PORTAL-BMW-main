@@ -95,8 +95,10 @@ test('SG2 eksik, kesifsiz ve bozuk kayit disarida; saglam kayit kalir', async (t
       { id: 5, saniye: 30, ...indirme() }
     ],
     legacy_discovery: [
-      { id: 6, saniye: 12, input_json: '{"hosts":["H1","H2","H3"]}' },
-      { id: 7, saniye: 12, input_json: '{}' }
+      { id: 6, saniye: 12, durum: 'success', input_json: '{"hosts":["H1","H2","H3"]}' },
+      { id: 8, saniye: 99, durum: 'partial', input_json: '{"hosts":["H1"]}' },
+      { id: 9, saniye: 99, durum: 'failed', input_json: '{"hosts":["H1"]}' },
+      { id: 7, saniye: 12, durum: 'success', input_json: '{}' }
     ]
   });
   const r = await sureGecmisi();
@@ -198,12 +200,20 @@ test('SG6 bitis AWX saatlerinden, kuyruk dahil', async (t) => {
     }
     return { rows: [{ id: 8, status: 'successful' }] };
   });
-  await jobs.pollJob({ id: 8, status: 'running', awxServerId: 1, awxJobId: 2 });
+  const is = { id: 8, jobType: 'legacy_transfer', status: 'running', awxServerId: 1, awxJobId: 2 };
+  await jobs.pollJob(is);
+  // Bitis "simdi"yi gecmez; AWX suresi yoksa (NULL) karsilastirma tutmaz ve "simdi" yazilir.
+  const kosul = String.raw`DATEADD\(SECOND, CAST\(\$5 AS INT\), started_at\)`;
   assert.match(
     yazilan.sql,
-    /finished_at = COALESCE\(DATEADD\(SECOND, CAST\(\$5 AS INT\), started_at\), GETUTCDATE\(\)\)/
+    new RegExp(
+      String.raw`finished_at = CASE WHEN ${kosul} < GETUTCDATE\(\)\s+THEN ${kosul}\s+ELSE GETUTCDATE\(\) END`
+    )
   );
   assert.deepEqual(yazilan.p.slice(3), [8, 65]);
+  // Kendiliginden yeniden taranan OpenShift kesfinde bitis gozlem anidir (soguma penceresi).
+  await jobs.pollJob({ ...is, jobType: 'ocp_app_discovery' });
+  assert.deepEqual(yazilan.p.slice(3), [8, null]);
 });
 
 test('SG8 sunucu ozeti', () => {
@@ -225,6 +235,7 @@ test('SG9 tahmin biten islerden ogrenir', async (t) => {
   const tara = (id, n) => ({
     id,
     saniye: 10 * n,
+    durum: 'success',
     started_at: new Date(Date.UTC(2026, 11, 1, id)),
     input_json: JSON.stringify({
       app: 'ODEME',
