@@ -198,6 +198,14 @@ function gorulmemisArtiklar(X, y, w) {
   return artik;
 }
 
+/** Gorulmemis islerde en az yanilan ceza (agirlikli mutlak hata). */
+function enIyiCeza(X, y, w) {
+  const artiklar = gorulmemisArtiklar(X, y, w);
+  const hatalar = artiklar.map((dizi) => dizi.reduce((t, r, i) => t + w[i] * Math.abs(r), 0));
+  const l = hatalar.indexOf(Math.min(...hatalar));
+  return { artik: artiklar[l], lambda: LAMBDALAR[l] };
+}
+
 /**
  * isler: [{ saniye, zaman (ms), is }]. Yeterli is yoksa null.
  * Donen `tahmin(is, zaman)` -> { saniye, alt, ust }.
@@ -250,16 +258,12 @@ function egit(isler) {
   ];
   const X = temel.map((t, i) => satirKur(t, adlar[i]));
 
-  const artiklar = gorulmemisArtiklar(X, kirpik, w);
-  const hata = (dizi) => topla(dizi, (r) => Math.abs(r));
-  let secilen = 0;
-  artiklar.forEach((dizi, l) => {
-    if (hata(dizi) < hata(artiklar[secilen])) {
-      secilen = l;
-    }
-  });
-  const artik = artiklar[secilen];
-  const f = uydur(denklem(X, kirpik, w), LAMBDALAR[secilen]);
+  // Ilk tur aykiri kayitlari bulur; ikinci tur onlari az sayarak yeniden ogrenir.
+  const ilk = enIyiCeza(X, kirpik, w).artik;
+  const sinir = 3 * Math.max(0.05, 1.4826 * yuzdelik(ilk.map(Math.abs), 0.5));
+  const saglam = w.map((v, i) => v * Math.min(1, sinir / Math.abs(ilk[i])) ** 4);
+  const { artik, lambda } = enIyiCeza(X, kirpik, saglam);
+  const f = uydur(denklem(X, kirpik, saglam), lambda);
 
   // Gorulenin cok disina cikan istekte formul ucmasin.
   const enAz = Math.min(...kirpik) - Math.log(3);

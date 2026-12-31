@@ -134,9 +134,21 @@ test('MD6 uc degerlerde sonlu ve sinirli', () => {
 });
 
 test('MD7 asiri uzun tek tuk kayit tahmini bozmaz', () => {
-  const o = ornekler(9, 120);
-  const bozuk = o.map((x, k) => (k % 30 === 7 ? { ...x, saniye: 80_000 } : x));
-  const deneme = ornekler(9, 200).slice(120);
-  const olc = (m) => sapma(deneme.map((x) => [m.tahmin(x.is, x.zaman).saniye, x.saniye]));
-  assert.ok(olc(egit(bozuk)) < olc(egit(o)) + 0.15, `${olc(egit(o))} -> ${olc(egit(bozuk))}`);
+  const sonuc = (adim) => {
+    let toplam = 0;
+    for (const tohum of [9, 19, 29, 41]) {
+      const o = ornekler(tohum, 200);
+      const isler = o
+        .slice(0, 120)
+        .map((x, k) => (adim && k % adim === 5 ? { ...x, saniye: 80_000 } : x));
+      const m = egit(isler);
+      toplam += sapma(o.slice(120).map((x) => [m.tahmin(x.is, x.zaman).saniye, x.saniye]));
+    }
+    return toplam / 4;
+  };
+  const temiz = sonuc(0);
+  assert.ok(temiz < 0.25, String(temiz));
+  assert.ok(sonuc(15) < temiz + 0.05, `${temiz} -> ${sonuc(15)}`);
+  // Sekizde biri bozukken bile duz ortancadan iyi kalir; kirpma olmadan kalmiyor.
+  assert.ok(sonuc(8) < 0.6, String(sonuc(8)));
 });
