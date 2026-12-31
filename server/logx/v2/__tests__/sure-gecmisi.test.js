@@ -5,6 +5,9 @@
 //   SG4 ayrinti kucuk partilerle okunur; olculmus is yeniden okunmaz, listeden cikan unutulur
 //   SG5 es zamanli istekler tek okuma; hata saklanmaz
 //   SG6 bitis AWX saatlerinden: kuyruk dahil, damga yoksa null; pollJob veritabanina bunu gonderir
+//   SG8 sunucu ozeti: istemcideki hesapla ayni ornek (SureGecmisi.test.tsx SM8)
+//   SG9 tahmin: az iste yok; is birikince var, yeni is bitince yeniden ogrenir; bir turda en cok 100 olcum
+//   SG10 gecersiz tahmin istegi 400
 //   SG7 uc: oturumsuz istek reddedilir, oturumlu istek uc listeyi alir
 'use strict';
 
@@ -15,7 +18,14 @@ const express = require('express');
 const db = require('../../../db/index.cjs');
 const runner = require('../../../ansible/runner.cjs');
 const jobs = require('../jobs.cjs');
-const { sureGecmisi, olc, bellegiSil, TAZELIK_MS } = require('../sure-gecmisi.cjs');
+const {
+  sureGecmisi,
+  sureTahmini,
+  sunucuOzeti,
+  olc,
+  bellegiSil,
+  TAZELIK_MS
+} = require('../sure-gecmisi.cjs');
 
 beforeEach(bellegiSil);
 
@@ -43,13 +53,21 @@ const indirme = (ek = {}) => ({
   ...ek
 });
 
+const BASLANGIC = new Date('2026-12-30T09:00:00Z');
+
 /** Sahte veritabani: tur -> [{id, saniye, ...ayrinti}]. */
 function sahteDb(t, turler) {
   const sorgular = [];
   t.mock.method(db, 'query', async (sql, p = []) => {
     sorgular.push({ sql, p });
-    if (/SELECT TOP \(60\) j\.id/.test(sql)) {
-      return { rows: (turler[p[0]] || []).map(({ id, saniye }) => ({ id, saniye })) };
+    if (/SELECT TOP \(400\) j\.id/.test(sql)) {
+      return {
+        rows: (turler[p[0]] || []).map(({ id, saniye, started_at = BASLANGIC }) => ({
+          id,
+          saniye,
+          started_at
+        }))
+      };
     }
     const hepsi = Object.values(turler).flat();
     return { rows: hepsi.filter((r) => p.includes(r.id)) };
@@ -90,14 +108,26 @@ test('SG2 eksik, kesifsiz ve bozuk kayit disarida; saglam kayit kalir', async (t
 });
 
 test('SG3 OpenShift: uygulama, cluster, arsivlerin toplami', () => {
-  const input_json = JSON.stringify({ clusters: ['c1', 'c2'], targets: [{}, {}, {}] });
+  const input_json = JSON.stringify({
+    clusters: ['c1', 'c2'],
+    targets: [
+      { namespace: 'n1', appName: 'a' },
+      { namespace: 'n1', appName: 'b' },
+      { namespace: 'n2', appName: 'a' }
+    ]
+  });
   const sonuc = (o) => JSON.stringify({ overall_status: 'success', ...o });
   const cok = sonuc({ staged_files: [{ size_bytes: '100' }, { size_bytes: 20 }, {}] });
-  assert.deepEqual(olc('ocpIndirme', { input_json, artifacts_json: cok }), {
-    sunucu: 2,
-    dosya: 3,
-    bayt: 120
-  });
+  const { is, ...olcu } = olc('ocpIndirme', { input_json, artifacts_json: cok });
+  assert.deepEqual(olcu, { sunucu: 2, dosya: 3, bayt: 120 });
+  assert.deepEqual(
+    is.sunucular.map((s) => [s.ad, s.bayt]),
+    [
+      ['c1', 0],
+      ['c2', 0]
+    ]
+  );
+  assert.deepEqual(is.uygulamalar, ['n1/a', 'n1/b', 'n2/a']);
   assert.equal(olc('ocpIndirme', { input_json, artifacts_json: sonuc({ size_bytes: 5 }) }).bayt, 5);
   assert.equal(
     olc('ocpIndirme', { input_json, artifacts_json: '{"overall_status":"partial"}' }),
@@ -176,9 +206,81 @@ test('SG6 bitis AWX saatlerinden, kuyruk dahil', async (t) => {
   assert.deepEqual(yazilan.p.slice(3), [8, 65]);
 });
 
+test('SG8 sunucu ozeti', () => {
+  assert.deepEqual(
+    sunucuOzeti([
+      { host: 'H1', path: '/log/a.log', bayt: 100 },
+      { host: 'H1', path: '/log/b.log.GZ', bayt: 40 },
+      { host: 'H1', path: '/log1/c.log', bayt: 7 },
+      { host: 'H2', path: '/log/a.log', bayt: 0 }
+    ]),
+    [
+      { ad: 'H1', dosya: 3, bayt: 147, enBuyuk: 100, sikisik: 40, dizin: 2 },
+      { ad: 'H2', dosya: 1, bayt: 0, enBuyuk: 0, sikisik: 0, dizin: 1 }
+    ]
+  );
+});
+
+test('SG9 tahmin biten islerden ogrenir', async (t) => {
+  const tara = (id, n) => ({
+    id,
+    saniye: 10 * n,
+    started_at: new Date(Date.UTC(2026, 11, 1, id)),
+    input_json: JSON.stringify({
+      app: 'ODEME',
+      hosts: Array.from({ length: n }, (_, i) => `H${i}`)
+    })
+  });
+  const turler = { legacy_discovery: [1, 2, 3, 4, 5, 6, 7].map((i) => tara(i, i)) };
+  const sorgular = sahteDb(t, turler);
+  const simdi = Date.UTC(2026, 11, 2);
+  const istek = {
+    tur: 'tarama',
+    sunucular: ['H0', 'H1', 'H2', 'H3', 'H4', 'H5'].map((ad) => ({ ad })),
+    uygulamalar: ['ODEME']
+  };
+  assert.deepEqual(await sureTahmini(istek, simdi), { isSayisi: 7, enAzIs: 8, tahmin: null });
+
+  turler.legacy_discovery = Array.from({ length: 40 }, (_, i) => tara(100 + i, 1 + (i % 8)));
+  const a = await sureTahmini(istek, simdi + TAZELIK_MS);
+  assert.equal(a.isSayisi, 40);
+  assert.ok(a.tahmin.saniye > 45 && a.tahmin.saniye < 75, String(a.tahmin.saniye));
+  assert.ok(a.tahmin.parametre > 1 && Number.isInteger(a.tahmin.sapmaYuzde));
+
+  turler.legacy_discovery = turler.legacy_discovery.map((x) => ({
+    ...x,
+    id: x.id + 100,
+    saniye: 5
+  }));
+  const b = await sureTahmini(istek, simdi + 2 * TAZELIK_MS);
+  assert.ok(b.tahmin.saniye < 8, String(b.tahmin.saniye));
+
+  turler.legacy_discovery = Array.from({ length: 130 }, (_, i) => tara(1000 + i, 1 + (i % 8)));
+  sorgular.length = 0;
+  assert.equal((await sureTahmini(istek, simdi + 3 * TAZELIK_MS)).isSayisi, 100);
+  assert.equal((await sureTahmini(istek, simdi + 4 * TAZELIK_MS)).isSayisi, 130);
+});
+
+test('SG10 gecersiz istek 400', async (t) => {
+  sahteDb(t, {});
+  const cok = Array.from({ length: 501 }, () => ({ ad: 'H' }));
+  for (const govde of [
+    undefined,
+    { tur: 'toString', sunucular: [{ ad: 'H' }] },
+    { tur: 'tarama', sunucular: [] },
+    { tur: 'tarama', sunucular: 'H1' },
+    { tur: 'tarama', sunucular: cok }
+  ]) {
+    await assert.rejects(sureTahmini(govde), (e) => e.status === 400);
+  }
+  const r = await sureTahmini({ tur: 'indirme', sunucular: [null, { ad: 1, bayt: 'x' }] });
+  assert.equal(r.tahmin, null);
+});
+
 test('SG7 uc oturum ister ve uc listeyi verir', async (t) => {
   sahteDb(t, { legacy_transfer: [{ id: 1, saniye: 42, ...indirme() }] });
   const app = express();
+  app.use(express.json());
   app.use((req, _res, next) => {
     if (req.headers['x-kim']) {
       req.session = { user: { username: req.headers['x-kim'], role: 'User' } };
@@ -198,4 +300,17 @@ test('SG7 uc oturum ister ve uc listeyi verir', async (t) => {
   assert.equal(g.ok, true);
   assert.equal(g.indirme[0].dosya, 3);
   assert.deepEqual(Object.keys(g).sort(), ['indirme', 'ocpIndirme', 'ok', 'tarama']);
+  assert.deepEqual(Object.keys(g.indirme[0]).sort(), ['bayt', 'dosya', 'saniye', 'sunucu']);
+
+  const tahminUrl = url.replace('gecmisi', 'tahmini');
+  const gonder = (govde, ek = {}) =>
+    fetch(tahminUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...ek },
+      body: JSON.stringify(govde)
+    });
+  const govde = { tur: 'indirme', sunucular: [{ ad: 'H1' }], uygulamalar: [] };
+  assert.equal((await gonder(govde)).status, 401);
+  const th = await (await gonder(govde, { 'x-kim': 'ayse' })).json();
+  assert.deepEqual(th, { ok: true, isSayisi: 1, enAzIs: 8, tahmin: null });
 });

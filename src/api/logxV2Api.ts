@@ -230,7 +230,37 @@ export interface SureOlcumu {
 }
 export type SureTuru = 'tarama' | 'indirme' | 'ocpIndirme';
 
+/** Bir sunucunun işteki payı (OpenShift'te cluster; boyut bilinmediği için sıfır). */
+export interface SunucuYuku {
+  ad: string;
+  dosya: number;
+  bayt: number;
+  enBuyuk: number;
+  /** Zaten sıkıştırılmış (.gz, .zip…) dosyaların toplamı. */
+  sikisik: number;
+  dizin: number;
+}
+export interface IsTanimi {
+  sunucular: SunucuYuku[];
+  uygulamalar: string[];
+}
+export interface SureTahmini {
+  /** Modelin öğrendiği tamamlanmış iş sayısı. */
+  isSayisi: number;
+  enAzIs: number;
+  tahmin: {
+    saniye: number;
+    alt: number;
+    ust: number;
+    parametre: number;
+    sapmaYuzde: number;
+  } | null;
+}
+
 export const logxV2Api = {
+  sureTahmini: (tur: SureTuru, is: IsTanimi) =>
+    postJson<{ ok: boolean } & SureTahmini>('/sure-tahmini', { tur, ...is }),
+
   sureGecmisi: () =>
     fetch(`${BASE}/sure-gecmisi`).then((r) =>
       json<{ ok: boolean } & Record<SureTuru, SureOlcumu[]>>(r)

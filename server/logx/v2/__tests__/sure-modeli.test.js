@@ -1,0 +1,154 @@
+// server/logx/v2/__tests__/sure-modeli.test.js — is suresi tahmini (olculen isler uydurma, tohumlu).
+//   MD1 yeterli is yokken tahmin yok
+//   MD2 gorulmemis islerde duz ortancadan belirgin iyi; is arttikca hata azalir, parametre artar
+//   MD3 aralik gorulmemis islerin cogunu kapsar; beyan edilen sapma gercege yakin
+//   MD4 yavas sunucu / uygulama kendi katsayisini ogrenir; seyrek gorulen ad katsayi almaz
+//   MD5 yeni isler eskilerden agir basar
+//   MD6 cok buyuk / bos istek ve hepsi ayni isler: sonuc sonlu, gorulenin en cok 3 kati disinda
+//   MD7 tek tuk asiri uzun kayit tahmini bozmaz
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { egit, EN_AZ_IS } = require('../sure-modeli.cjs');
+
+const MB = 1024 * 1024;
+const SAAT = 3_600_000;
+const T0 = Date.UTC(2026, 11, 1);
+
+function rastgele(tohum) {
+  let t = tohum;
+  const r = () => (t = (t * 16807) % 2147483647) / 2147483647;
+  return { r, g: () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()) };
+}
+const yuk = (ad, mb, dosya = 3) => ({
+  ad,
+  dosya,
+  bayt: mb * MB,
+  enBuyuk: (mb * MB) / 2,
+  sikisik: 0,
+  dizin: 1
+});
+const ortanca = (d) => [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)];
+const sapma = (cift) => Math.exp(ortanca(cift.map(([a, b]) => Math.abs(Math.log(a / b))))) - 1;
+
+/** Sure = 15 sn + en yuklu sunucunun boyutu / hizi, %12 gurultu. */
+function ornekler(tohum, n) {
+  const { r, g } = rastgele(tohum);
+  const hiz = Array.from({ length: 40 }, () => Math.exp(0.4 * g()));
+  return Array.from({ length: n }, (_, k) => {
+    const sunucular = Array.from({ length: 1 + Math.floor(r() * 5) }, () => {
+      const h = Math.floor(r() * 40);
+      return { h, ...yuk(`H${h}`, Math.exp(r() * 7), 1 + Math.floor(r() * 12)) };
+    });
+    const s = 15 + Math.max(...sunucular.map((x) => (x.bayt / MB / 8) * hiz[x.h] + x.dosya * 0.3));
+    return {
+      saniye: Math.max(1, Math.round(s * Math.exp(0.12 * g()))),
+      zaman: T0 + k * SAAT,
+      is: { sunucular, uygulamalar: [`APP${Math.floor(r() * 10)}`] }
+    };
+  });
+}
+
+test('MD1 yeterli is yokken tahmin yok', () => {
+  const o = ornekler(3, EN_AZ_IS);
+  assert.equal(egit(o.slice(1)), null);
+  assert.ok(egit(o));
+});
+
+test('MD2 + MD3 gorulmemis islerde ortancadan iyi, veriyle gelisir, aralik tutar', () => {
+  const olc = { az: [], cok: [], duz: [] };
+  let icinde = 0;
+  let toplam = 0;
+  for (const tohum of [11, 23, 37, 51]) {
+    const hepsi = ornekler(tohum, 400);
+    const deneme = hepsi.slice(300);
+    const az = egit(hepsi.slice(285, 300));
+    const cok = egit(hepsi.slice(0, 300));
+    assert.ok(cok.parametre > az.parametre, `${az.parametre} -> ${cok.parametre}`);
+    assert.ok(cok.parametre > 50);
+    const duz = ortanca(hepsi.slice(0, 300).map((x) => x.saniye));
+    const cift = (f) => sapma(deneme.map((x) => [f(x), x.saniye]));
+    const gercek = cift((x) => cok.tahmin(x.is, x.zaman).saniye);
+    olc.az.push(cift((x) => az.tahmin(x.is, x.zaman).saniye));
+    olc.cok.push(gercek);
+    olc.duz.push(cift(() => duz));
+    assert.ok(Math.abs(cok.sapmaYuzde / 100 - gercek) < 0.12, `${cok.sapmaYuzde} ~ ${gercek}`);
+    for (const x of deneme) {
+      const t = cok.tahmin(x.is, x.zaman);
+      toplam += 1;
+      icinde += x.saniye >= t.alt && x.saniye <= t.ust ? 1 : 0;
+    }
+  }
+  const ort = (d) => d.reduce((t, v) => t + v, 0) / d.length;
+  assert.ok(ort(olc.cok) < 0.6 * ort(olc.duz), JSON.stringify(olc));
+  assert.ok(ort(olc.cok) < ort(olc.az), JSON.stringify(olc));
+  assert.ok(icinde / toplam > 0.7 && icinde / toplam < 0.95, String(icinde / toplam));
+});
+
+const sabitIs = (ad, app, saniye, k) => ({
+  saniye,
+  zaman: T0 + k * SAAT,
+  is: { sunucular: [yuk(ad, 50)], uygulamalar: [app] }
+});
+
+test('MD4 yavas sunucu ve uygulama ogrenilir, seyrek ad katsayi almaz', () => {
+  const isler = Array.from({ length: 60 }, (_, k) =>
+    sabitIs(`H${k % 3}`, `A${k % 4}`, 40 * (k % 3 === 0 ? 3 : 1) * (k % 4 === 0 ? 2 : 1), k)
+  );
+  const m = egit(isler);
+  const t = (ad, app) => m.tahmin(sabitIs(ad, app, 1, 61).is, T0 + 61 * SAAT).saniye;
+  assert.ok(t('H0', 'A1') > 2.4 * t('H1', 'A1'));
+  assert.ok(t('H1', 'A0') > 1.6 * t('H1', 'A1'));
+  assert.equal(t('h0', 'a1'), t('H0', 'A1'));
+  const seyrek = isler.map((x, k) => (k < 2 ? sabitIs('YENI', `A${k % 4}`, 900, k) : x));
+  assert.equal(egit(seyrek).parametre, m.parametre);
+});
+
+test('MD5 yeni isler agir basar', () => {
+  const isler = Array.from({ length: 80 }, (_, k) => {
+    const mb = 20 + (k % 5) * 20;
+    return {
+      saniye: (k < 40 ? 100 : 25) + mb / 10,
+      zaman: T0 + k * 24 * SAAT,
+      is: { sunucular: [yuk('H1', mb)], uygulamalar: ['A'] }
+    };
+  });
+  const t = egit(isler).tahmin(isler[79].is, isler[79].zaman).saniye;
+  assert.ok(t < 45, String(t));
+});
+
+test('MD6 uc degerlerde sonlu ve sinirli', () => {
+  const o = ornekler(5, 60);
+  const m = egit(o);
+  const enCok = Math.max(...o.map((x) => x.saniye));
+  const dev = { sunucular: [yuk('H1', 1e9, 1e6)], uygulamalar: ['APP1'] };
+  const d = m.tahmin(dev, T0);
+  assert.ok(Number.isFinite(d.saniye) && d.saniye <= enCok * 3.001, String(d.saniye));
+  const b = m.tahmin({ sunucular: [yuk('BILINMEYEN', 0, 0)], uygulamalar: [] }, T0);
+  assert.ok(b.saniye > 0 && b.alt <= b.saniye && b.saniye <= b.ust);
+  const ayni = Array.from({ length: 10 }, () => sabitIs('H1', 'A', 30, 0));
+  const sabit = egit(ayni);
+  assert.equal(sabit.parametre, 1);
+  assert.equal(Math.round(sabit.tahmin(ayni[0].is, T0).saniye), 30);
+});
+
+test('MD7 asiri uzun tek tuk kayit tahmini bozmaz', () => {
+  const sonuc = (adim) => {
+    let toplam = 0;
+    for (const tohum of [9, 19, 29, 41, 53, 67]) {
+      const o = ornekler(tohum, 200);
+      const isler = o
+        .slice(0, 120)
+        .map((x, k) => (adim && k % adim === 5 ? { ...x, saniye: 80_000 } : x));
+      const m = egit(isler);
+      toplam += sapma(o.slice(120).map((x) => [m.tahmin(x.is, x.zaman).saniye, x.saniye]));
+    }
+    return toplam / 6;
+  };
+  const temiz = sonuc(0);
+  assert.ok(temiz < 0.25, String(temiz));
+  assert.ok(sonuc(15) < temiz + 0.05, `${temiz} -> ${sonuc(15)}`);
+  // Sekizde biri bozukken kirpma da gerekir (kirpmasiz 0.53).
+  assert.ok(sonuc(8) < 0.46, String(sonuc(8)));
+});

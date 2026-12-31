@@ -26,7 +26,7 @@ import SelectedTargetsBar from './steps/ocp/SelectedTargetsBar';
 import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
 import SureGecmisi from './shared/SureGecmisi';
-import { buIsinSuresi, istekOlcusu } from './shared/sureMetni';
+import { buIsinSuresi, istekIsi } from './shared/sureMetni';
 import { PodYedekNotu, podYedekleri } from './shared/podYedek';
 import { uygulamaTaramaHatalari } from './shared/KumeHatalari';
 import FailedStep from './shared/FailedStep';
@@ -935,7 +935,7 @@ const LogXWizardPage: React.FC = () => {
                   discoveringLabel="Dosyalar taranıyor…"
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="tarama" olcu={istekOlcusu(request, 'tarama')} ortala />
+                <SureGecmisi tur="tarama" is={istekIsi(request, 'tarama')} ortala />
               </>
             );
           })()}
@@ -943,6 +943,7 @@ const LogXWizardPage: React.FC = () => {
         {step === 'legacy_file_select' && requestId && request?.discoveryResult && (
           <FileSelectionStep
             busy={busy}
+            app={(request.input as { app?: string } | null)?.app}
             result={request.discoveryResult as LegacyDiscoveryResult}
             manualHosts={(request.input as { manualHosts?: string[] } | null)?.manualHosts || []}
             onBackToHosts={() => void backToHosts()}
@@ -989,7 +990,7 @@ const LogXWizardPage: React.FC = () => {
                   discoveringLabel="Dosyalar aktarılıyor ve zip'leniyor…"
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="indirme" olcu={istekOlcusu(request, 'indirme')} ortala />
+                <SureGecmisi tur="indirme" is={istekIsi(request, 'indirme')} ortala />
               </>
             );
           })()}
@@ -1207,7 +1208,7 @@ const LogXWizardPage: React.FC = () => {
                   discoveringLabel="Pod'lar taranıyor ve loglar toplanıyor…"
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="ocpIndirme" olcu={istekOlcusu(request, 'ocpIndirme')} ortala />
+                <SureGecmisi tur="ocpIndirme" is={istekIsi(request, 'ocpIndirme')} ortala />
               </>
             );
           })()}
