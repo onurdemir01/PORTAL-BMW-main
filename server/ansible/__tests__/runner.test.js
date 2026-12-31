@@ -17,6 +17,11 @@ const responses = new Map(); // jobId → { stdout: string, events: Array<{stdou
 before(async () => {
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (/^\/api\/v2\/jobs\/9005\//.test(url.pathname)) {
+      res.writeHead(503, { 'content-type': 'application/json' });
+      res.end('{}');
+      return;
+    }
     const stdoutMatch = url.pathname.match(/^\/api\/v2\/jobs\/(\d+)\/stdout\/$/);
     const eventsMatch = url.pathname.match(/^\/api\/v2\/jobs\/(\d+)\/job_events\/$/);
 
@@ -82,6 +87,12 @@ test('getJobOutputOnServer(): stdout GERCEKTEN bossa (parse hatasi degil) job_ev
 
 test('getJobOutputOnServer(): stdout VE job_events ikisi de bossa sessizce bos string doner (crash etmez)', async () => {
   responses.set('9004', { stdout: '', events: [] });
-  const { output } = await runner.getJobOutputOnServer(0, 9004);
-  assert.equal(output, '');
+  assert.deepEqual(await runner.getJobOutputOnServer(0, 9004), { output: '' });
+});
+
+test('getJobOutputOnServer(): iki uc da OKUNAMAZSA `okunamadi` doner, LogX bunu hata yapar', async () => {
+  assert.deepEqual(await runner.getJobOutputOnServer(0, 9005), { output: '', okunamadi: true });
+  const { getJobOutput } = require('../../logx/v2/jobs.cjs');
+  await assert.rejects(getJobOutput({ awxServerId: 0, awxJobId: 9005 }), { status: 502 });
+  assert.equal(await getJobOutput({ awxServerId: 0, awxJobId: 9004 }), '');
 });

@@ -1,6 +1,7 @@
 // server/logx/v2/__tests__/ocp-fetch-sonuc.test.js - OCP log indirmesinde arsiv yoksa kullaniciya NEDEN (2026-12-09).
 //   OF1 no_match: eslesmeyen cluster / namespace / ad listelenir (ilk 5 + kalan sayisi), ne yapilacagi yazilir
 //   OF2 staging_error: arsiv olusmadi nedeni aynen tasinir
+//   OF2b butun hedefler hataliysa hedef basina sebep (ilk 5 + kalan sayisi)
 //   OF3 bilinmeyen / bos: null (cagiran eski genel metne duser; uydurma yok)
 //   OF4 baglanti: finalize ocp_discover_fetch'te bu modulu kullanir
 'use strict';
@@ -46,6 +47,20 @@ test('OF2 staging_error aynen tasinir', () => {
     }),
     'Log alındı ama arşiv oluşturulamadı: Hicbir arsiv olusturulamadi. Ayrinti: x'
   );
+});
+
+test('OF2b hedef hatalari sebebiyle yazilir', () => {
+  const hatali = (n) => ({ ...kume(`a${n}`, 'error'), error: ` sebep ${n} ` });
+  assert.equal(
+    hataMetni({ overall_status: 'failed', clusters: [hatali(1), kume('iyi', 'ok')] }),
+    'Log alınamadı. ocp-test-1/ns-test/a1: sebep 1'
+  );
+  const cok = hataMetni({
+    overall_status: 'failed',
+    clusters: Array.from({ length: 7 }, (_, i) => hatali(i))
+  });
+  assert.match(cok, /a4: sebep 4 \(\+2\)$/);
+  assert.doesNotMatch(cok, /a5/);
 });
 
 test('OF3 bilinmeyen durumda null', () => {

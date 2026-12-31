@@ -3,6 +3,7 @@
 // Uretim: sihirbazda secilen pod yeniden baslamisti (fx-engine-middleware-6d8bcf9bd7-qgw9k); hicbir pod eslesmedi
 // ve istek genel "Transfer basarisiz oldu." ile dustu. Arsiv yoksa istek basarisizdir; bu modul NEDENINI yazar:
 //   no_match       -> hangi cluster / namespace / ad icin pod bulunamadigi ve ne yapilacagi
+//   error          -> butun hedefler hataliysa hedef basina sebep
 //   staging_error  -> arsivin neden olusmadigi (playbook ayrintiyi artik bos birakmaz)
 // Bilinmeyen durumda null doner (cagiran mevcut genel metne duser; uydurma yapilmaz).
 
@@ -30,19 +31,32 @@ function eslesmeYokMetni(kumeler) {
   return `Eşleşen pod bulunamadı${liste}. ${NE_YAPMALI}`;
 }
 
+/** Hata veren hedefler ve sebepleri (ilk ILK_N + kalan sayisi); yoksa null. */
+function hedefHatalari(kumeler) {
+  const satirlar = kumeler
+    .filter((c) => c?.status === 'error' && c.error)
+    .map((c) => `${hedefAdi(c)}: ${String(c.error).trim()}`);
+  if (!satirlar.length) {
+    return null;
+  }
+  const kalan = satirlar.length > ILK_N ? ` (+${satirlar.length - ILK_N})` : '';
+  return `Log alınamadı. ${satirlar.slice(0, ILK_N).join(' | ')}${kalan}`;
+}
+
 /** Arsiv uretilmeyen OCP indirmesinin kullaniciya gosterilecek nedeni ya da null. */
 function hataMetni(art) {
   if (!art || typeof art !== 'object') {
     return null;
   }
+  const kumeler = Array.isArray(art.clusters) ? art.clusters : [];
   if (String(art.overall_status || '').trim() === 'no_match') {
-    return eslesmeYokMetni((Array.isArray(art.clusters) && art.clusters) || []);
+    return eslesmeYokMetni(kumeler);
   }
   const staging = String(art.staging_error || '').trim();
   if (staging) {
     return `Log alındı ama arşiv oluşturulamadı: ${staging}`;
   }
-  return null;
+  return hedefHatalari(kumeler);
 }
 
 module.exports = { hataMetni };

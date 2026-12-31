@@ -63,7 +63,9 @@ test('CD5 launchJob soguma penceresini GERCEKTEN uyguluyor (karar noktasi)', () 
   const src = norm(read('jobs.cjs'));
   assert.match(
     src,
-    esnek(/if \(isWithinCooldown\(lastTerminal\)\) return lastTerminal;/),
+    esnek(
+      /if \(isWithinCooldown\(lastTerminal\) && \(await ayniGirdiMi\(lastTerminal, extraVars\)\)\) return lastTerminal;/
+    ),
     'launchJob soguma penceresini uygulamiyor — terminal is biter bitmez yeni launch serbest'
   );
   // ZINCIR KIRILMASINA IZIN VER: prettier `[...existing].reverse().find(` zincirini

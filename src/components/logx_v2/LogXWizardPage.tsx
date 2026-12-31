@@ -27,6 +27,7 @@ import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
 import SureGecmisi from './shared/SureGecmisi';
 import { buIsinSuresi, istekIsi } from './shared/sureMetni';
+import { OcpEksikNotu, ocpEksikleri } from './shared/ocpEksik';
 import { PodYedekNotu, podYedekleri } from './shared/podYedek';
 import { uygulamaTaramaHatalari } from './shared/KumeHatalari';
 import FailedStep from './shared/FailedStep';
@@ -100,6 +101,8 @@ interface NamespaceList {
    *  patladığında diğeriyle devam eder ve istek `ok: true` döner — eksik liste,
    *  tam liste gibi görünürdü. */
   unreadableSources?: string[];
+  /** Hiçbir kaynakta kaydı olmayan (taranmamış) cluster'lar. */
+  eksikClusters?: string[];
   /** Kısıtlı olduğu için gizlenen namespace sayısı (adlar sunucuda kalır). */
   hiddenCount?: number;
   /** Ortam kısıtlıysa sunucunun açıklaması (kural + izinliler + başvuru yolu). */
@@ -145,6 +148,7 @@ async function loadNamespaceCache(input: OcpInput | undefined): Promise<Namespac
     counts: out.counts,
     clusters: out.clusters,
     unreadableSources: out.unreadableSources,
+    eksikClusters: out.eksikClusters,
     hiddenCount: out.hiddenCount || 0,
     restrictionMessage: out.restriction ? out.message : undefined
   };
@@ -237,6 +241,8 @@ const LogXWizardPage: React.FC = () => {
   const [requestId, setRequestId] = useState<string | null>(null);
   const [request, setRequest] = useState<LogXv2Request | null>(null);
   const [jobs, setJobs] = useState<LogXv2Job[]>([]);
+  /** Süren işin geçen süresi (tahmin aşıldı mı). */
+  const [gecen, setGecen] = useState<{ jobId: number; sn: number } | null>(null);
   const [download, setDownload] = useState<DownloadInfo | null>(null);
   // Çok-bastion'lu OCP çekiminde bir istek birden çok arşiv üretebilir; tekil `download`
   // sözleşme olarak korunur (ilk arşiv), liste hepsini taşır.
@@ -695,6 +701,7 @@ const LogXWizardPage: React.FC = () => {
   const legacyManualHosts =
     ((request?.input as { manualHosts?: string[] } | null)?.manualHosts as string[]) || [];
   const sonIs = lastJob(jobs);
+  const gecenSn = gecen && gecen.jobId === sonIs?.id ? gecen.sn : 0;
   const legacyHata =
     request?.platform === 'legacy' && step === 'failed'
       ? sonIs?.jobType === 'legacy_transfer'
@@ -707,8 +714,18 @@ const LogXWizardPage: React.FC = () => {
           : null
       : null;
   // OCP: secilen pod yoksa playbook guncel pod'lari alir (pod_yedek); indirme ekrani bunu soyler (2026-12-09).
-  const ocpPodYedekleri = podYedekleri(jobOfType(jobs, 'ocp_discover_fetch')?.artifacts);
-  const ocpPodNotu = ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />;
+  const ocpSonuc = jobOfType(jobs, 'ocp_discover_fetch')?.artifacts;
+  const ocpPodYedekleri = podYedekleri(ocpSonuc);
+  const ocpEksik = ocpEksikleri(ocpSonuc);
+  const ocpNotu = (ocpEksik.length > 0 || ocpPodYedekleri.length > 0 || request?.errorMessage) && (
+    <div className="space-y-2">
+      {request?.errorMessage && (
+        <p className="text-xs text-[var(--text-primary)]">{request.errorMessage}</p>
+      )}
+      {ocpEksik.length > 0 && <OcpEksikNotu eksikler={ocpEksik} />}
+      {ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />}
+    </div>
+  );
   const legacyEksik =
     request?.platform === 'legacy' && step === 'ready'
       ? aktarimSorunlari(jobOfType(jobs, 'legacy_transfer')?.artifacts, request.selectedFiles)
@@ -857,6 +874,7 @@ const LogXWizardPage: React.FC = () => {
           busy={busy}
           onRemove={(i) => setTargets((prev) => prev.filter((_, idx) => idx !== i))}
           onClear={() => setTargets([])}
+          clusters={(request?.input as { clusters?: string[] } | null)?.clusters}
           onSubmit={() =>
             guarded(async () => {
               await logxV2Api.discoverFetchOcp(requestId, targets);
@@ -933,9 +951,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Dosyalar taranıyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="tarama" is={istekIsi(request, 'tarama')} ortala />
+                <SureGecmisi
+                  tur="tarama"
+                  is={istekIsi(request, 'tarama')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}
@@ -988,9 +1012,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Dosyalar aktarılıyor ve zip'leniyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="indirme" is={istekIsi(request, 'indirme')} ortala />
+                <SureGecmisi
+                  tur="indirme"
+                  is={istekIsi(request, 'indirme')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}
@@ -1073,6 +1103,7 @@ const LogXWizardPage: React.FC = () => {
             counts={namespaceList.counts}
             clusterMembership={namespaceList.clusters}
             unreadableSources={namespaceList.unreadableSources}
+            eksikClusters={namespaceList.eksikClusters}
             hiddenCount={namespaceList.hiddenCount}
             restrictionMessage={namespaceList.restrictionMessage}
             selectedClusters={(request?.input as OcpInput | undefined)?.clusters || []}
@@ -1206,9 +1237,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Pod'lar taranıyor ve loglar toplanıyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="ocpIndirme" is={istekIsi(request, 'ocpIndirme')} ortala />
+                <SureGecmisi
+                  tur="ocpIndirme"
+                  is={istekIsi(request, 'ocpIndirme')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}
@@ -1232,7 +1269,7 @@ const LogXWizardPage: React.FC = () => {
                   />
                 </div>
               ) : (
-                ocpPodNotu || undefined
+                ocpNotu || undefined
               )
             }
           />

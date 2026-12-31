@@ -6,7 +6,8 @@
 // arsivsiz transfer gibi kurallar yalnizca yorumdaydi. Bu bekci GERCEK router'i, gercek requireAuth
 // ile kosturur; is / istek / indirme / denetim modullerinin disari acilan islevleri sahtedir.
 //   IS1  is yok / baska kullanicinin isi (red) / Admin gecer
-//   IS2  terminal olmayan ya da zaten terminal olan is finalize edilmez
+//   IS2  terminal olmayan is ve istegi zaten ilerlemis is islenmez
+//   IS2b is bitti ama sonuc yazilamadiysa sonraki sorgu tamamlar; eski is yeni isin yerine islenmez
 //   IS3  kesif isleri: legacy (denetim kaydi), OCP namespace ve uygulama
 //   IS4  tekil arsiv: token (varsayilan dosya adi, yedek dizin), istek ready, denetim
 //   IS5  cok arsivli OCP: yolsuz satir atlanir, onceden token'li arsiv yeniden token'lanmaz,
@@ -43,6 +44,7 @@ const asil = {
   query: db.query,
   getJobById: jobsMod.getJobById,
   pollJob: jobsMod.pollJob,
+  listJobsForRequest: jobsMod.listJobsForRequest,
   getJobOutput: jobsMod.getJobOutput,
   cancelJob: jobsMod.cancelJob,
   getRequestRow: requests.getRequestRow,
@@ -69,6 +71,7 @@ let cagri; // kaydedilen cagrilar
 let tokenli; // listTokenizedPaths sonucu (Set ya da Error)
 let tokenHatasi; // staged_path -> hata
 let denetimHatasi;
+let isListesi; // listJobsForRequest sonucu
 
 beforeEach(() => {
   isler = {};
@@ -90,6 +93,7 @@ beforeEach(() => {
   tokenli = new Set();
   tokenHatasi = {};
   denetimHatasi = false;
+  isListesi = [];
 });
 
 const is = (o) => ({
@@ -111,10 +115,11 @@ before(async () => {
   db.query = async () => ({ rows: [] });
   jobsMod.getJobById = async (id) => isler[String(id)] || null;
   jobsMod.pollJob = async (j) => sonraki[String(j.id)] || j;
+  jobsMod.listJobsForRequest = async () => isListesi;
   jobsMod.getJobOutput = async (j) => {
     cagri.output.push(j.id);
     if (j.outputHatasi) {
-      throw new Error('AWX stdout yok');
+      throw Object.assign(new Error('AWX stdout yok'), { status: 502 });
     }
     return 'TASK [x] ok';
   };
@@ -204,6 +209,7 @@ after(() => {
   Object.assign(jobsMod, {
     getJobById: asil.getJobById,
     pollJob: asil.pollJob,
+    listJobsForRequest: asil.listJobsForRequest,
     getJobOutput: asil.getJobOutput,
     cancelJob: asil.cancelJob
   });
@@ -254,7 +260,16 @@ function istek(yontem, yol, { kim = ALI, govde = undefined } = {}) {
     r.end();
   });
 }
-const durum = (id = 7, kim) => istek('GET', `/jobs/${id}/status`, { kim });
+// Istek, sorulan is tipinin "suruyor" durumundadir (launch uclari boyle yazar); IS2/IS2b bunu kendisi verir.
+const SURUYOR = {
+  legacy_discovery: 'discovering',
+  ocp_namespace_discovery: 'namespace_discovering',
+  ocp_app_discovery: 'app_discovering'
+};
+const durum = (id = 7, kim, state) => {
+  satir.state = state || SURUYOR[isler[String(id)]?.jobType] || 'transferring';
+  return istek('GET', `/jobs/${id}/status`, { kim });
+};
 
 test('IS1 iş yok / başka kullanıcının işi reddedilir; Admin geçer', async () => {
   reddedildi(await durum(99), 404);
@@ -268,17 +283,34 @@ test('IS1 iş yok / başka kullanıcının işi reddedilir; Admin geçer', async
   reddedildi(await durum(8), 404);
 });
 
-test('IS2 terminal olmayan ya da zaten terminal olan iş finalize edilmez', async () => {
+test('IS2 terminal olmayan iş ve isteği zaten ilerlemiş iş işlenmez', async () => {
   isler['7'] = is({ status: 'running' });
   sonraki['7'] = is({ status: 'running' });
   await durum();
   isler['7'] = is({ status: 'successful', artifacts: { staged_path: '/s/a.zip' } });
   sonraki['7'] = isler['7'];
-  const r = await durum();
+  isListesi = [isler['7']];
+  const r = await durum(7, undefined, 'ready');
   assert.equal(r.body.status, 'successful');
+  // iptal edilen istek, is sonradan bitse de geri acilmaz
+  isler['7'] = is({ status: 'running' });
+  await durum(7, undefined, 'failed');
   assert.equal(cagri.token.length, 0);
   assert.equal(cagri.update.length, 0);
   assert.equal(cagri.audit.length, 0);
+});
+
+test('IS2b yarım kalan sonuç sonraki sorguda tamamlanır; eski iş yenisinin yerine işlenmez', async () => {
+  const biten = is({ status: 'successful', artifacts: { staged_path: '/s/a.zip' } });
+  isler['7'] = biten;
+  isListesi = [biten, is({ id: 8, jobType: 'legacy_discovery' })];
+  await durum();
+  assert.deepEqual(cagri.update, [['r1', { state: 'ready', errorMessage: null }]]);
+  // ayni tipte daha yeni is varsa: eski sekmenin sorgusu istegi degistirmez
+  cagri.update = [];
+  isListesi = [biten, is({ id: 8 })];
+  await durum();
+  assert.deepEqual(cagri.update, []);
 });
 
 test('IS3 keşif işleri: Legacy (denetim kaydıyla), OCP namespace ve uygulama', async () => {
@@ -339,7 +371,7 @@ test('IS4 tekil arşiv: token (varsayılan dosya adı, yedek dizin), istek ready
       isFallback: true
     }
   ]);
-  assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
+  assert.deepEqual(cagri.update, [['r1', { state: 'ready', errorMessage: null }]]);
   const d = cagri.audit.at(-1);
   assert.equal(d.action, 'v2_transfer');
   assert.equal(d.result, 'ok');
@@ -374,7 +406,16 @@ test("IS5 çok arşivli OCP: yolsuz satır atlanır, token'lı arşiv yeniden to
       ['/sw/c.zip', 'c3.zip', false]
     ]
   );
-  assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
+  assert.deepEqual(cagri.update, [
+    [
+      'r1',
+      {
+        state: 'ready',
+        errorMessage:
+          '1 arşivin indirme bağlantısı üretilemedi; liste eksik. Lütfen sistem yöneticinize başvurun.'
+      }
+    ]
+  ]);
   const d = cagri.audit.at(-1);
   assert.equal(d.action, 'v2_ocp_discover_fetch');
   assert.equal(d.result, 'unknown');
@@ -433,13 +474,22 @@ test('IS5b hiçbir arşive bağlantı üretilemezse istek ready değil failed ol
   isler['7'] = is({ jobType: 'ocp_discover_fetch' });
   tokenli = new Set(['/sw/a.zip']);
   await durum();
-  assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
+  assert.deepEqual(cagri.update, [
+    [
+      'r1',
+      {
+        state: 'ready',
+        errorMessage:
+          '1 arşivin indirme bağlantısı üretilemedi; liste eksik. Lütfen sistem yöneticinize başvurun.'
+      }
+    ]
+  ]);
   // ikinci poll ayni arsivleri onceden token'li bulursa (yaris) istek ready kalir: hata uydurulmaz
   cagri.update = [];
   isler['7'] = is({ jobType: 'ocp_discover_fetch' });
   tokenli = new Set(['/sw/a.zip', '/sw/c.zip']);
   await durum();
-  assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
+  assert.deepEqual(cagri.update, [['r1', { state: 'ready', errorMessage: null }]]);
 });
 
 test('IS6 arşivsiz transfer isteği failed yapar; token listesi / denetim hatası yanıtı değiştirmez', async () => {
@@ -468,7 +518,7 @@ test('IS6 arşivsiz transfer isteği failed yapar; token listesi / denetim hatas
     cagri.token.map((t) => t.filename),
     ['d.zip']
   );
-  assert.deepEqual(cagri.update.at(-1), ['r1', { state: 'ready' }]);
+  assert.deepEqual(cagri.update.at(-1), ['r1', { state: 'ready', errorMessage: null }]);
   // kesif denetimi de yanit degistirmez
   isler['7'] = is({ jobType: 'legacy_discovery' });
   sonraki['7'] = is({ jobType: 'legacy_discovery', status: 'successful' });
@@ -538,7 +588,11 @@ test('IS8 çıktı ve iptal uçları', async () => {
     output: 'TASK [x] ok'
   });
   isler['7'] = is({ outputHatasi: true });
-  assert.deepEqual((await istek('GET', '/jobs/7/output')).body, { ok: true, output: '' });
+  // okunamayan cikti "cikti yok" diye donmez
+  const cikti = await istek('GET', '/jobs/7/output');
+  assert.ok(cikti.status >= 400, String(cikti.status));
+  assert.equal(cikti.body.ok, false);
+  assert.match(cikti.body.message, /AWX stdout yok/);
 
   reddedildi(await istek('POST', '/jobs/99/cancel'), 404);
   reddedildi(await istek('POST', '/jobs/7/cancel', { kim: VELI }), 403);

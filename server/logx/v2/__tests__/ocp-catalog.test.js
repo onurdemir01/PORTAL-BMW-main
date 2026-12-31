@@ -514,3 +514,42 @@ test('OK4 tarama onbelleginin tazeligi envanterden ayri', async () => {
     }
   );
 });
+
+// ── COK CLUSTER: TAZELIK VE KAYITSIZ CLUSTER (2026-12-31) ───────────────────
+test('OK5 tazelik cluster sirasina bagli degil: biri bayatsa bayat', async () => {
+  const taze = { items: ['a'], cached: true, fetchedAt: '2026-08-09T14:00:00Z', stale: false };
+  const bayat = { items: ['b'], cached: true, fetchedAt: '2026-01-01T00:00:00Z', stale: true };
+  for (const [c1, c2] of [
+    [taze, bayat],
+    [bayat, taze]
+  ]) {
+    await withSources({ cached: { namespaces: { c1, c2 }, apps: { c1, c2 } } }, async () => {
+      const ns = await catalog.getNamespaces(ARGS);
+      const app = await catalog.getApps({ ...ARGS, namespace: 'n' });
+      for (const out of [ns, app]) {
+        assert.deepEqual([out.stale, out.fetchedAt], [true, '2026-08-09T14:00:00.000Z']);
+      }
+    });
+  }
+});
+
+test('OK6 hicbir kaynakta kaydi olmayan cluster bildirilir; kaynak okunamadiysa iddia edilmez', async () => {
+  const c1 = { items: ['a'], cached: true, fetchedAt: '2026-08-09T14:00:00Z', stale: false };
+  await withSources({ cached: { namespaces: { c1 } } }, async () => {
+    assert.deepEqual((await catalog.getNamespaces(ARGS)).eksikClusters, ['c2']);
+    inventory.getNamespaces = async () => {
+      throw new Error('envanter yok');
+    };
+    assert.deepEqual((await catalog.getNamespaces(ARGS)).eksikClusters, []);
+  });
+  const inv = {
+    items: ['b'],
+    clusters: { b: ['c2'] },
+    cached: true,
+    fetchedAt: null,
+    stale: false
+  };
+  await withSources({ inv: { namespaces: inv }, cached: { namespaces: { c1 } } }, async () => {
+    assert.deepEqual((await catalog.getNamespaces(ARGS)).eksikClusters, []);
+  });
+});

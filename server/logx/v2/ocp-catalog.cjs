@@ -177,8 +177,9 @@ async function getNamespaces({ env, tenant, clusterNames }) {
   // 0 ile karistirilmamalidir ("uygulama yok" ile "sayilmadi" ayri seylerdir).
   const counts = { ...inv.counts };
 
-  const anyCache = cachedPerCluster.find((c) => c.cached) || EMPTY;
-  const freshness = mergeFreshness(inv, anyCache);
+  const freshness = mergeFreshness(inv, { cached: true, ...kesifTazeligi(cachedPerCluster) });
+  // Iki kaynakta da HIC kaydi olmayan cluster: birlesik liste onu soylemezse tam liste sanilir.
+  const kayitli = new Set(Object.values(clusterMap).flat());
   return {
     items: Object.keys(sources).sort(varsayilanSira),
     sources,
@@ -186,6 +187,7 @@ async function getNamespaces({ env, tenant, clusterNames }) {
     // Okunamayan kaynaklarin ADLARI. Bos dizi = iki kaynak da okundu, liste
     // gercekten eksiksiz. Dolu = liste EKSIK OLABILIR ve ekran bunu soylemeli.
     unreadableSources: unreadable,
+    eksikClusters: unreadable.length ? [] : clusters.filter((c) => !kayitli.has(c)),
     clusters: clusterMap,
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,
@@ -250,8 +252,8 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     }
   }
 
-  const anyCache = cachedPerCluster.find((c) => c.cached) || EMPTY;
-  const freshness = mergeFreshness(inv, anyCache);
+  const kesif = kesifTazeligi(cachedPerCluster);
+  const freshness = mergeFreshness(inv, { cached: true, ...kesif });
   // TARAMA KAYDI: cluster'lardan HERHANGI biri "tarandi ve bos cikti" diyorsa sihirbaz
   // otomatik taramayi TEKRARLAMAZ (aksi halde bos bir namespace her giriste yeni bir
   // AWX job'i aciyordu). En yeni tarama zamani gosterilir.
@@ -276,7 +278,7 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     unreadableSources: unreadable,
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,
-    kesif: kesifTazeligi(cachedPerCluster),
+    kesif,
     source: inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed'
   };
 }

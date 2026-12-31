@@ -4,8 +4,12 @@
 //
 // Katsayilar agirlikli ridge regresyonla bulunur. Parametre sayisi veriyle buyur: her isimde EN_AZ_GECIS
 // kez gorulen sunucu / uygulama kendi katsayisini alir. Az veride asiri uyumu ceza (lambda) onler; cezanin
-// siddeti capraz dogrulamayla, yani modelin GORMEDIGI islerdeki hatasiyla secilir. Verilen aralik ve
-// sapma da ayni gorulmemis islerdendir, egitim hatasi degildir.
+// siddeti capraz dogrulamayla, yani modelin GORMEDIGI islerdeki hatasiyla secilir. Formul ayni islerde duz
+// ortancayla yarisir; ikisinin en az yanilan karisimi kullanilir. Verilen aralik ve sapma da ayni
+// gorulmemis islerdendir, egitim hatasi degildir.
+//
+// Aykiri kayit HAM SUREYLE ayiklanmaz: uzun suren buyuk is aykiri degildir. Olcut, sureden isin
+// buyuklugune gore beklenen cikarilinca kalandir (artik).
 'use strict';
 
 const MB = 1024 * 1024;
@@ -17,6 +21,9 @@ const EN_COK_AD = 200;
 const YARI_OMUR_GUN = 14;
 const KAT = 5;
 const LAMBDALAR = [0.3, 1, 3, 10, 30, 100, 1000];
+const AYIKLAMA_TURU = 4;
+/** Karisimda ortancanin alabilecegi paylar. */
+const PAYLAR = [0, 0.25, 0.5, 0.75, 1];
 
 const ln = (x) => Math.log1p(Math.max(0, x));
 const topla = (dizi, al) => dizi.reduce((t, x) => t + al(x), 0);
@@ -54,6 +61,7 @@ const TEMEL = {
 const TEMEL_ADLARI = Object.keys(TEMEL);
 /** Ikincil terimler daha dusuk olcekle girer: ayni ceza onlari daha cok kisar, az veride one cikamazlar. */
 const IKINCIL = new Set([
+  'gun',
   'saatSin',
   'saatCos',
   'haftaSonu',
@@ -108,12 +116,14 @@ function coz(A, b) {
   const p = b.length;
   const L = Array.from({ length: p }, () => new Float64Array(p));
   for (let i = 0; i < p; i++) {
+    const Li = L[i];
     for (let j = 0; j <= i; j++) {
+      const Lj = L[j];
       let t = A[i][j];
       for (let k = 0; k < j; k++) {
-        t -= L[i][k] * L[j][k];
+        t -= Li[k] * Lj[k];
       }
-      L[i][j] = i === j ? Math.sqrt(Math.max(t, 1e-9)) : t / L[j][j];
+      Li[j] = i === j ? Math.sqrt(Math.max(t, 1e-9)) : t / Lj[j];
     }
   }
   const x = Float64Array.from(b);
@@ -171,66 +181,79 @@ function uydur({ A, b, ort, yOrt }, lambda) {
   return (x) => beta.reduce((t, bj, j) => t + bj * (x[j] - ort[j]), yOrt);
 }
 
-function yuzdelik(degerler, q) {
-  const s = [...degerler].sort((a, b) => a - b);
-  const yer = (s.length - 1) * q;
-  const alt = Math.floor(yer);
-  return s[alt] + (s[Math.ceil(yer)] - s[alt]) * (yer - alt);
+/** Agirlikli yuzdelik: toplam agirligin q payina ulasilan deger. */
+function yuzdelik(degerler, w, q) {
+  const sira = degerler.map((_, i) => i).sort((a, b) => degerler[a] - degerler[b]);
+  const hedef = q * topla(w, (v) => v);
+  let t = 0;
+  for (const i of sira) {
+    t += w[i];
+    if (t >= hedef) {
+      return degerler[i];
+    }
+  }
+  return degerler[sira.at(-1)];
 }
 
-/** Her is, kendisini gormeyen modelle tahmin edilir. Donus: lambda sirasiyla artik dizileri. */
-function gorulmemisArtiklar(X, y, w) {
-  const artik = LAMBDALAR.map(() => new Array(y.length));
+const agirlikliHata = (y, tahmin, w) =>
+  y.reduce((t, v, i) => t + w[i] * Math.abs(v - tahmin[i]), 0);
+
+/** Her is, kendisini gormeyen modelle tahmin edilir; en az yanilan ceza secilir. */
+function gorulmemis(X, y, w) {
+  const formuller = LAMBDALAR.map(() => new Array(y.length));
+  const ortanca = new Array(y.length);
   for (let k = 0; k < KAT; k++) {
-    const egitim = y.map((_, i) => i).filter((i) => i % KAT !== k);
-    const d = denklem(
-      egitim.map((i) => X[i]),
-      egitim.map((i) => y[i]),
-      egitim.map((i) => w[i])
-    );
+    const sec = (dizi) => dizi.filter((_, i) => i % KAT !== k);
+    const [Xe, ye, we] = [X, y, w].map(sec);
+    const d = denklem(Xe, ye, we);
+    const orta = yuzdelik(ye, we, 0.5);
     LAMBDALAR.forEach((lambda, l) => {
       const f = uydur(d, lambda);
       for (let i = k; i < y.length; i += KAT) {
-        artik[l][i] = y[i] - f(X[i]);
+        formuller[l][i] = f(X[i]);
+        ortanca[i] = orta;
       }
     });
   }
-  return artik;
+  const hatalar = formuller.map((t) => agirlikliHata(y, t, w));
+  const l = hatalar.indexOf(Math.min(...hatalar));
+  return { formul: formuller[l], ortanca, lambda: LAMBDALAR[l] };
 }
 
-/** Gorulmemis islerde en az yanilan ceza (agirlikli mutlak hata). */
-function enIyiCeza(X, y, w) {
-  const artiklar = gorulmemisArtiklar(X, y, w);
-  const hatalar = artiklar.map((dizi) => dizi.reduce((t, r, i) => t + w[i] * Math.abs(r), 0));
-  const l = hatalar.indexOf(Math.min(...hatalar));
-  return { artik: artiklar[l], lambda: LAMBDALAR[l] };
+/**
+ * Aykiri kayitlarin agirligini dusurur. Olcut yalniz temel parametrelerle kurulan formulun gorulmemis
+ * islerdeki artigidir; her turda formul daha temiz veriyle yeniden kurulur. Donus: yeni agirliklar ve beklenenin cok disindaki ucu kesilmis sureler.
+ */
+function aykiriAyikla(X, y, w) {
+  let saglam = w;
+  let kirpik = y;
+  for (let tur = 0; tur < AYIKLAMA_TURU; tur++) {
+    const { formul } = gorulmemis(X, y, saglam);
+    const uzaklik = y.map((v, i) => Math.abs(v - formul[i]));
+    const sinir = 3 * Math.max(0.05, 1.4826 * yuzdelik(uzaklik, w, 0.5));
+    saglam = w.map((v, i) => v * Math.min(1, sinir / uzaklik[i]) ** 4);
+    kirpik = y.map((v, i) => Math.min(formul[i] + sinir, Math.max(formul[i] - sinir, v)));
+  }
+  return { saglam, kirpik };
 }
 
 /**
  * isler: [{ saniye, zaman (ms), is }]. Yeterli is yoksa null.
- * Donen `tahmin(is, zaman)` -> { saniye, alt, ust }.
+ * Donen `tahmin(is, zaman)` -> { saniye, alt, ust, asiyor }. `asiyor`: is gorulenlerden o kadar buyuk ki sure
+ * tavana dayandi; `saniye` tahmin degil alt sinirdir.
  */
 function egit(isler) {
-  if (isler.length < EN_AZ_IS) {
+  const n = isler.length;
+  if (n < EN_AZ_IS) {
     return null;
   }
   const y = isler.map((i) => Math.log(i.saniye));
-  // Sekme kapaliyken bitmis eski isler gibi asiri sureler formulu cekmesin.
-  const orta = yuzdelik(y, 0.5);
-  const yayilim = Math.max(
-    0.2,
-    1.4826 *
-      yuzdelik(
-        y.map((v) => Math.abs(v - orta)),
-        0.5
-      )
-  );
-  const kirpik = y.map((v) => Math.min(orta + 4 * yayilim, Math.max(orta - 4 * yayilim, v)));
-
   const enYeni = enCok(isler, (i) => i.zaman);
   const w = isler.map((i) => 0.5 ** ((enYeni - i.zaman) / GUN_MS / YARI_OMUR_GUN));
 
-  const temel = isler.map((i) => temelDeger(i.is, i.zaman));
+  // Son parametre zaman egilimi (gun); gelecege uzatilmaz, en yeni iste durur.
+  const degerler = (is, zaman) => [...temelDeger(is, zaman), Math.min(0, zaman - enYeni) / GUN_MS];
+  const temel = isler.map((i) => degerler(i.is, i.zaman));
   const adlar = isler.map((i) => adAgirliklari(i.is));
   const gecis = new Map();
   for (const m of adlar) {
@@ -240,47 +263,58 @@ function egit(isler) {
   }
   // Her iste gecen ad ayirt edici degildir (b0 ile ayni sey).
   const adListesi = [...gecis]
-    .filter(([, n]) => n >= EN_AZ_GECIS && n < isler.length)
+    .filter(([, c]) => c >= EN_AZ_GECIS && c < n)
     .sort((a, b) => b[1] - a[1])
     .slice(0, EN_COK_AD)
     .map(([a]) => a);
 
   // Hic degismeyen temel parametre (ornegin taramada boyut) disarida kalir.
-  const olcek = TEMEL_ADLARI.map((_, j) => {
-    const d = temel.map((s) => s[j]);
-    const o = topla(d, (v) => v) / d.length;
-    const sapma = Math.sqrt(topla(d, (v) => (v - o) ** 2) / d.length);
-    return { j, o, sapma, kat: IKINCIL.has(TEMEL_ADLARI[j]) ? IKINCIL_OLCEK : 1 };
-  }).filter((x) => x.sapma > 1e-6);
-  const satirKur = (t, m) => [
-    ...olcek.map(({ j, o, sapma, kat }) => (kat * (t[j] - o)) / sapma),
-    ...adListesi.map((a) => m.get(a) || 0)
-  ];
+  const olcek = [...TEMEL_ADLARI, 'gun']
+    .map((ad, j) => {
+      const d = temel.map((s) => s[j]);
+      const o = topla(d, (v) => v) / n;
+      const sapma = Math.sqrt(topla(d, (v) => (v - o) ** 2) / n);
+      return { j, o, sapma, kat: IKINCIL.has(ad) ? IKINCIL_OLCEK : 1 };
+    })
+    .filter((x) => x.sapma > 1e-6);
+  const temelSatir = (t) => olcek.map(({ j, o, sapma, kat }) => (kat * (t[j] - o)) / sapma);
+  const satirKur = (t, m) => [...temelSatir(t), ...adListesi.map((a) => m.get(a) || 0)];
   const X = temel.map((t, i) => satirKur(t, adlar[i]));
 
-  // Ilk tur aykiri kayitlari bulur; ikinci tur onlari az sayarak yeniden ogrenir.
-  const ilk = enIyiCeza(X, kirpik, w).artik;
-  const sinir = 3 * Math.max(0.05, 1.4826 * yuzdelik(ilk.map(Math.abs), 0.5));
-  const saglam = w.map((v, i) => v * Math.min(1, sinir / Math.abs(ilk[i])) ** 4);
-  const { artik, lambda } = enIyiCeza(X, kirpik, saglam);
-  const f = uydur(denklem(X, kirpik, saglam), lambda);
+  const { saglam, kirpik } = aykiriAyikla(temel.map(temelSatir), y, w);
+  const { formul, ortanca, lambda } = gorulmemis(X, y, saglam);
+  const karisimlar = PAYLAR.map((pay) => formul.map((v, i) => (1 - pay) * v + pay * ortanca[i]));
+  const hatalar = karisimlar.map((t) => agirlikliHata(y, t, saglam));
+  const secilen = hatalar.indexOf(Math.min(...hatalar));
+  const ortancaPayi = PAYLAR[secilen];
+  const artik = karisimlar[secilen].map((v, i) => y[i] - v);
 
+  const f = uydur(denklem(X, y, saglam), lambda);
+  const orta = yuzdelik(y, saglam, 0.5);
   // Gorulenin cok disina cikan istekte formul ucmasin.
   const enAz = Math.min(...kirpik) - Math.log(3);
-  const enFazla = Math.max(...kirpik) + Math.log(3);
-  const altPay = Math.min(0, yuzdelik(artik, 0.1));
-  const ustPay = Math.max(0, yuzdelik(artik, 0.9));
+  const enUzun = Math.max(...kirpik);
+  const enFazla = enUzun + Math.log(3);
+  // Az iste uclar henuz gorulmemistir: yuzdelik biraz disaridan alinir ve aralik genisletilir.
+  const etkin = topla(saglam, (v) => v) ** 2 / topla(saglam, (v) => v * v);
+  const uc = 0.1 - 0.4 / Math.max(EN_AZ_IS, etkin);
+  const genislik = 1 + 2 / n;
+  const altPay = genislik * Math.min(0, yuzdelik(artik, saglam, uc));
+  const ustPay = genislik * Math.max(0, yuzdelik(artik, saglam, 1 - uc));
   return {
-    isSayisi: isler.length,
+    isSayisi: n,
     parametre: olcek.length + adListesi.length + 1,
-    sapmaYuzde: Math.round(100 * (Math.exp(yuzdelik(artik.map(Math.abs), 0.5)) - 1)),
+    sapmaYuzde: Math.round(100 * (Math.exp(yuzdelik(artik.map(Math.abs), saglam, 0.5)) - 1)),
     tahmin(is, zaman) {
-      const x = satirKur(temelDeger(is, zaman), adAgirliklari(is));
-      const v = Math.min(enFazla, Math.max(enAz, f(x)));
+      const x = satirKur(degerler(is, zaman), adAgirliklari(is));
+      const v = (1 - ortancaPayi) * Math.min(enFazla, Math.max(enAz, f(x))) + ortancaPayi * orta;
+      // Gorulenden uzun surecek iste belirsizlik de asim kadar buyur.
+      const uzak = Math.max(0, v - enUzun);
       return {
         saniye: Math.exp(v),
-        alt: Math.exp(v + altPay),
-        ust: Math.exp(v + ustPay)
+        alt: Math.exp(v + altPay - uzak),
+        ust: Math.exp(v + ustPay + uzak),
+        asiyor: f(x) > enFazla
       };
     }
   };

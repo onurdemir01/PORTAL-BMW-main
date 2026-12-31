@@ -30,7 +30,7 @@ function fakePool(hosts) {
   };
 }
 
-async function withStubs(hosts, fn) {
+async function withStubs(hosts, fn, kayitlar = []) {
   const oldPool = inventoryDb.getPool;
   const oldLaunch = jobs.launchJob;
   const oldUpdate = requests.updateRequest;
@@ -40,7 +40,7 @@ async function withStubs(hosts, fn) {
     launched.push({ type, vars });
     return { jobId: 1 };
   };
-  requests.updateRequest = async () => {};
+  requests.updateRequest = async (_id, alanlar) => kayitlar.push(alanlar);
   try {
     return await fn(launched);
   } finally {
@@ -335,4 +335,45 @@ test('EG20 elle girilen UYGULAMA da denetim kaydina yazilir', () => {
     /if \(manualApp\)/,
     'denetim kaydi kosulsuz yaziliyor — envanterden secilen adlar da "elle" gorunur'
   );
+});
+
+// ── ENVANTER OKUNAMADI ≠ SUNUCU ENVANTERDE YOK (2026-12-31) ─────────────────
+const okunamayanEnvanter = async (fn) => {
+  const kayitlar = [];
+  await withStubs(
+    [],
+    async (launched) => {
+      inventoryDb.getPool = async () => {
+        throw new Error('DB erisilemiyor');
+      };
+      await fn(launched);
+    },
+    kayitlar
+  );
+  return kayitlar;
+};
+
+test('EG21 envanter okunamazsa sunucu "ait degil" diye reddedilmez: 503, is baslamaz', async () => {
+  await okunamayanEnvanter(async (launched) => {
+    await assert.rejects(
+      () => legacy.discover(REQUEST, 'YEDEKTE-OLMAYAN-APP', ['SUNUCU1']),
+      (e) => e.status === 503 && /Envanter okunamadı/.test(e.message)
+    );
+    assert.equal(launched.length, 0);
+  });
+});
+
+test('EG22 envanter okunamazsa bayrakli is surer ama "elle girildi" YAZILMAZ', async () => {
+  const kayitlar = await okunamayanEnvanter(async (launched) => {
+    const r = await legacy.discover(REQUEST, 'YEDEKTE-OLMAYAN-APP', ['SUNUCU1'], {
+      allowManual: true
+    });
+    assert.equal(launched[0].vars.target_hosts, 'SUNUCU1');
+    assert.deepEqual([r.manualHosts, r.unverifiedHosts, r.manualApp], [[], ['SUNUCU1'], false]);
+  });
+  assert.deepEqual(kayitlar[0].input, {
+    app: 'YEDEKTE-OLMAYAN-APP',
+    hosts: ['SUNUCU1'],
+    unverifiedHosts: ['SUNUCU1']
+  });
 });

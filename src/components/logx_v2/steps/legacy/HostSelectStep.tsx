@@ -395,7 +395,7 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
                 return (
                   <label
                     key={key}
-                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -408,7 +408,7 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
                       className="w-4 h-4 text-[var(--text-muted)] flex-shrink-0"
                     />
                     <span
-                      className="text-sm font-mono text-[var(--text-primary)] flex-1 truncate"
+                      className="text-sm font-mono text-[var(--text-primary)] flex-1 min-w-[12rem] truncate"
                       title={h.host}
                     >
                       {h.host}
@@ -450,8 +450,6 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
         )}
       </p>
 
-      <SureGecmisi tur="tarama" is={taramaIsi(app, [...selectedHostNames, ...manual])} />
-
       <button
         onClick={() => onSubmit([...selectedHostNames, ...manual], { manual })}
         disabled={busy || toplam === 0}
@@ -467,6 +465,8 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
             : 'Taramak için en az bir sunucu adı ekleyin.'}
         </p>
       )}
+      {/* Düğmenin ALTINDA: seçim değiştikçe düğme yerinden oynamasın. */}
+      <SureGecmisi tur="tarama" is={taramaIsi(app, [...selectedHostNames, ...manual])} />
     </div>
   );
 };

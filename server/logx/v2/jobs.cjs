@@ -254,6 +254,14 @@ function isWithinCooldown(lastTerminalJob, now = Date.now()) {
   return age < LAUNCH_COOLDOWN_MS;
 }
 
+/** Biten is AYNI girdiyle mi kosmustu? Baska sunucu / namespace secildiyse eski sonuc onun yerine gecemez. */
+async function ayniGirdiMi(job, extraVars) {
+  const { rows } = await db.query(`SELECT extra_vars_redacted FROM logx_v2_jobs WHERE id = $1`, [
+    job.id
+  ]);
+  return rows[0]?.extra_vars_redacted === JSON.stringify(extraVars);
+}
+
 // Bir job tipini launch eder, logx_v2_jobs'a bir satir yazar, {id, awxJobId, status} doner.
 // requestId sahibi oldugu dogrulanmis cagiran tarafindan gecilir (route seviyesinde kontrol edilir).
 // `tetikleyen` (2026-12-08): isi BASLATAN oturum kullanicisi (admin baskasinin talebinde ilerletebilir);
@@ -314,7 +322,8 @@ async function launchJob(requestId, jobType, extraVars, limit = '', { tetikleyen
   const lastTerminal = [...existing]
     .reverse()
     .find((j) => j.jobType === jobType && TERMINAL_STATUSES.has(j.status));
-  if (isWithinCooldown(lastTerminal)) {
+  if (isWithinCooldown(lastTerminal) && (await ayniGirdiMi(lastTerminal, extraVars))) {
+    // Cagiran istegi yine "suruyor"a ceker; biten is sonraki durum sorgusunda islenir (index.cjs isSonuIsle).
     return lastTerminal;
   }
 
@@ -545,6 +554,12 @@ function awxSuresi(live) {
   return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null;
 }
 
+/**
+ * Bitisi AWX'ten yazilan (suresi ekranda gosterilen) isler. Digerlerinde bitis GOZLEM anidir: ekran acilir
+ * acilmaz kendiliginden yeniden tarayan OpenShift kesiflerinde soguma penceresi (isWithinCooldown) o andan sayar.
+ */
+const SURESI_OLCULEN = new Set(['legacy_discovery', 'legacy_transfer', 'ocp_discover_fetch']);
+
 // AWX'ten guncel durumu ceker, terminal durumdaysa logx_v2_jobs'i artifacts ile gunceller.
 // Zaten terminal durumdaki bir job'i tekrar AWX'e sormaz (cache'lenmis satiri doner).
 async function pollJob(job) {
@@ -584,11 +599,14 @@ async function pollJob(job) {
       .catch(() => {});
   }
 
+  // AWX suresi baslatma yanitindan once islemeye baslar; bitis "simdi"yi gecmez, yoksa soguma calismaz.
   // Bitis AWX'ten: sekme kapaliyken biten is, ekran yeniden acildiginda "simdi" bitmis sayilmasin.
   const { rows } = await db.query(
     `UPDATE logx_v2_jobs
        SET status = $1, artifacts_json = $2, error_message = $3,
-           finished_at = COALESCE(DATEADD(SECOND, CAST($5 AS INT), started_at), GETUTCDATE())
+           finished_at = CASE WHEN DATEADD(SECOND, CAST($5 AS INT), started_at) < GETUTCDATE()
+                              THEN DATEADD(SECOND, CAST($5 AS INT), started_at)
+                              ELSE GETUTCDATE() END
      OUTPUT INSERTED.*
      WHERE id = $4`,
     [
@@ -596,7 +614,7 @@ async function pollJob(job) {
       artifacts ? JSON.stringify(artifacts) : null,
       errorMessage,
       job.id,
-      awxSuresi(live)
+      SURESI_OLCULEN.has(job.jobType) ? awxSuresi(live) : null
     ]
   );
   // SONUC VARKEN DE soylenir (2026-12-10, AWX #51515): bayat kopya `logx_result` yayinladi ama arsiv
@@ -633,7 +651,12 @@ async function cancelJob(job) {
 // "su an ne oluyor" gorunurlugu icindir, sonuc sozlesmesinin kaynagi DEGILDIR
 // (o her zaman pollJob()'in okudugu artifacts.logx_result'tir, bkz. dosya basi notu).
 async function getJobOutput(job) {
-  const { output } = await runner.getJobOutputOnServer(job.awxServerId, job.awxJobId);
+  const { output, okunamadi } = await runner.getJobOutputOnServer(job.awxServerId, job.awxJobId);
+  if (okunamadi) {
+    throw Object.assign(new Error('İş çıktısı AWX üzerinden okunamadı, lütfen tekrar deneyin.'), {
+      status: 502
+    });
+  }
   return output;
 }
 

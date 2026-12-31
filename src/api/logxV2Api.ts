@@ -252,6 +252,8 @@ export interface SureTahmini {
     saniye: number;
     alt: number;
     ust: number;
+    /** İş geçmiştekilerden çok büyük: `saniye` tahmin değil alt sınırdır. */
+    asiyor?: boolean;
     parametre: number;
     sapmaYuzde: number;
   } | null;
@@ -692,6 +694,8 @@ export interface CachedList<T> {
    *  patladığında diğeriyle devam eder ve istek yine `ok: true` döner; bu alan
    *  olmasa eksik bir liste TAM liste gibi görünürdü. Boş dizi = iki kaynak da okundu. */
   unreadableSources?: string[];
+  /** SADECE namespace listesinde: hiçbir kaynakta kaydı olmayan (taranmamış) cluster'lar. */
+  eksikClusters?: string[];
   /** Kısıtlı olduğu için listeden çıkarılan öğe SAYISI (adlar bilerek gönderilmez).
    *  0/yok = gizlenen yok. Kullanıcı "namespace'im yok" sanmasın diye gösterilir. */
   hiddenCount?: number;

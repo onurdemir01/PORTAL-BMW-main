@@ -13,6 +13,8 @@ import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 interface Props {
   jobId: number;
   discoveringLabel?: string;
+  /** Her durum yanıtında geçen süre (sn). */
+  onSure?: (saniye: number) => void;
   onDone: (result: {
     status: string;
     artifacts: Record<string, unknown> | null;
@@ -35,6 +37,7 @@ interface Props {
 const JobProgress: React.FC<Props> = ({
   jobId,
   discoveringLabel = 'Dosyalar taranıyor…',
+  onSure,
   onDone
 }) => {
   const [status, setStatus] = useState('pending');
@@ -49,9 +52,11 @@ const JobProgress: React.FC<Props> = ({
   const [cancelError, setCancelError] = useState<string | null>(null);
   const doneRef = useRef(false);
   const onDoneRef = useRef(onDone);
+  const onSureRef = useRef(onSure);
   useEffect(() => {
     onDoneRef.current = onDone;
-  }, [onDone]);
+    onSureRef.current = onSure;
+  }, [onDone, onSure]);
 
   async function handleCancel() {
     if (cancelling || doneRef.current) {
@@ -85,6 +90,7 @@ const JobProgress: React.FC<Props> = ({
         }
         setStatus(r.status);
         setElapsedSec(r.elapsedSec || 0);
+        onSureRef.current?.(r.elapsedSec || 0);
         ardisikHata = 0;
         if (['successful', 'failed', 'error', 'canceled'].includes(r.status)) {
           doneRef.current = true;

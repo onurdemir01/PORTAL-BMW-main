@@ -313,29 +313,49 @@ function resolveStagedFile({ stagedPath, filename }) {
   return null;
 }
 
+/** Arsivi siler. false = dosya duruyor ve silinemedi (izin vb.); cagiran kaydi birakir ki sonraki tur denesin. */
 async function deleteStagedFile(stagedPath) {
-  if (!stagedPath || !isUnderStagingRoot(stagedPath)) {
-    return;
+  // Indirme ile ayni cozum: portalin mount yolu farkliysa dosya staging koklerinde adiyla bulunur.
+  const yol =
+    stagedPath && resolveStagedFile({ stagedPath, filename: path.basename(String(stagedPath)) });
+  if (!yol) {
+    return true;
   }
-  await fs.promises.unlink(stagedPath).catch(() => {
-    /* zaten silinmis olabilir */
-  });
+  try {
+    await fs.promises.unlink(yol);
+    return true;
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return true;
+    }
+    console.warn(`[LogXv2] staged dosya silinemedi (${err.code}): ${yol}`);
+    return false;
+  }
 }
 
 // Suresi dolmus indirme token'larinin dosyalarini temizler (henuz bir request-expiry
 // dongusunden silinmemisse) — TTL cleanup job'inin ikinci ayagi.
 /** Tek turda islenecek en fazla suresi dolmus indirme. Kalan bir sonraki tura kalir. */
 const CLEANUP_BATCH = 1000;
+/** Silinemeyen dosyanin kaydi bu kadar gun denenir, sonra birakilir. */
+const SILME_DENEME_GUN = 7;
 
 async function cleanupExpiredDownloads() {
   // TUR BASINA TAVAN: sinirsiz `SELECT` once BELLEGI doldurur. Kalan satirlar
   // kaybolmaz — temizlik 5 dakikada bir kosuyor, bir sonraki tur devam eder.
   const { rows } = await db.query(
-    `SELECT TOP (${CLEANUP_BATCH}) token, staged_path FROM logx_v2_downloads
-      WHERE expires_at < GETUTCDATE()`
+    `SELECT TOP (${CLEANUP_BATCH}) token, staged_path,
+            CASE WHEN expires_at < DATEADD(DAY, -${SILME_DENEME_GUN}, GETUTCDATE()) THEN 1 ELSE 0 END AS vazgec
+       FROM logx_v2_downloads
+      WHERE expires_at < GETUTCDATE()
+      ORDER BY expires_at DESC`
   );
+  // Yeniden eskiye: silinemeyip bekleyen kayitlar partiyi doldurup yenileri engellemesin.
+  const tokens = [];
   for (const row of rows) {
-    await deleteStagedFile(row.staged_path);
+    if ((await deleteStagedFile(row.staged_path)) || row.vazgec) {
+      tokens.push(row.token);
+    }
   }
   // Ikinci bagimsiz WHERE-predikatli DELETE yerine, SELECT'te GORULEN token'lari hedefler
   // — aradaki surede yeni suresi dolan satirlarin dosyasiz silinmesini (TOCTOU) onler. token 256-bit
@@ -346,14 +366,13 @@ async function cleanupExpiredDownloads() {
   // kosamazsa (portal kapali, DB erisilemez) sayi birikir; 2100'u astigi anda
   // DELETE HATA verir, tur basarisiz olur ve satirlar TEMIZLENMEZ — yani her
   // turda daha da buyur. Kendi kendini kotulestiren bir ariza.
-  const tokens = rows.map((r) => r.token);
   for (const parca of chunk(tokens)) {
     await db.query(
       `DELETE FROM logx_v2_downloads WHERE token IN (${parca.map((_, i) => '$' + (i + 1)).join(',')})`,
       parca
     );
   }
-  return rows.length;
+  return tokens.length;
 }
 
 module.exports = {

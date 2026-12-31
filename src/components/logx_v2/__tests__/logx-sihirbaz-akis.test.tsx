@@ -127,9 +127,15 @@ vi.mock('@/components/logx_v2/steps/ocp/SelectedTargetsBar', () => ({
   )
 }));
 vi.mock('@/components/logx_v2/shared/JobProgress', () => ({
-  default: (p: { jobId: number; discoveringLabel: string; onDone: (r: Json) => void }) => (
+  default: (p: {
+    jobId: number;
+    discoveringLabel: string;
+    onSure?: (sn: number) => void;
+    onDone: (r: Json) => void;
+  }) => (
     <div data-testid="is">
       {p.jobId}|{p.discoveringLabel}
+      <button onClick={() => p.onSure?.(99)}>is:99sn</button>
       <button onClick={() => p.onDone({ status: 'successful', artifacts: {}, errorMessage: null })}>
         is:bitti
       </button>
@@ -333,14 +339,22 @@ describe('LogX sihirbazı yönetimi', () => {
       indirme: gecmis(32),
       ocpIndirme: gecmis(43)
     });
-    api.sureTahmini.mockResolvedValue({ ok: true, isSayisi: 1, enAzIs: 8, tahmin: null });
+    const tahmin = { saniye: 20, alt: 10, ust: 30, parametre: 5, sapmaYuzde: 10 };
+    api.sureTahmini.mockResolvedValue({ ok: true, isSayisi: 9, enAzIs: 8, tahmin });
     const bekle = async (o: Json, tur: string, metin: string) => {
       sv.req = istek({ id: 'r1', ...o });
       sv.jobs = [is(tur)];
       const { unmount } = render(<LogXWizardPage />, { initialEntries: ['/logx?logxRequest=r1'] });
-      expect(await adim('logx-sure-gecmisi')).toHaveTextContent(metin);
+      const satir = await adim('logx-sure-gecmisi');
+      await waitFor(() => expect(satir).toHaveTextContent(metin));
       await waitFor(() => expect(api.sureTahmini).toHaveBeenCalled());
       cagrilar.push(api.sureTahmini.mock.calls[0]);
+      // Geçen süre tahmini aşınca ekrana yansır.
+      await waitFor(() =>
+        expect(screen.getByTestId('logx-sure-tahmini')).toHaveTextContent('20 sn')
+      );
+      fireEvent.click(screen.getByText('is:99sn'));
+      expect(screen.getByTestId('logx-sure-tahmini')).toHaveTextContent('aşıldı');
       api.sureTahmini.mockClear();
       unmount();
     };
@@ -568,7 +582,7 @@ describe('LogX sihirbazı yönetimi', () => {
       selectedClusters: ['c1', 'c2']
     });
     expect(screen.getByText('c1, c2')).toBeTruthy();
-    expect(props('sepet')).toMatchObject({ targets: [], max: 20 });
+    expect(props('sepet')).toMatchObject({ targets: [], max: 20, clusters: ['c1', 'c2'] });
     tikla('namespace:sec');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({
       namespace: 'ns-a',

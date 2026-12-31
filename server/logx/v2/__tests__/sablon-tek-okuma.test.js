@@ -14,6 +14,7 @@
 //   ST3 playbook eslesmiyor: 409, is BASLATILMAZ
 //   ST4 template okunamazsa (AWX 500) bloklanmaz (fail-open, eski davranis)
 //   ST5 hazirlik: bes kayit PARALEL, her biri tek okuma, liste yok; 404/500/alan-yok ayrimi
+//   ST7 az once biten is yalniz AYNI girdide yeniden kullanilir; baska sunucu yeni is acar
 //   ST6 baslatmada "Prompt on launch" alani yoksa bloklanmaz
 'use strict';
 
@@ -92,10 +93,14 @@ const KAYITLAR = {
   logx_ocp_discover_fetch: { templateId: 505, playbookPath: 'logx/z.yml' }
 };
 const eklenen = [];
+let onceki = null; // istegin biten isi (soguma penceresi testi)
 yer('../../../db/index.cjs', {
   query: async (sql) => {
     if (/^\s*SELECT \* FROM logx_v2_jobs WHERE request_id/.test(sql)) {
-      return { rows: [] };
+      return { rows: onceki ? [onceki] : [] };
+    }
+    if (/^\s*SELECT extra_vars_redacted FROM logx_v2_jobs/.test(sql)) {
+      return { rows: [onceki] };
     }
     if (/^\s*INSERT INTO logx_v2_jobs/.test(sql)) {
       const satir = {
@@ -239,5 +244,24 @@ test('ST6 "Prompt on launch" alani YOKSA bloklanmaz (yalniz acikca false reddedi
   sablon(501, { ask_variables_on_launch: undefined });
   const is = await jobs.launchJob('R1', 'legacy_discovery', { logx_app: 'UYG' });
   assert.equal(is.awxJobId, 9001);
+  assert.equal(baslatma(501).length, 1);
+});
+
+test('ST7 az once biten is yalniz AYNI girdide doner; baska sunucu yeni is acar', async (t) => {
+  t.after(() => {
+    onceki = null;
+  });
+  sablon(501);
+  const girdi = (h) => ({ app_name: 'UYG', target_hosts: h });
+  onceki = {
+    id: 77,
+    job_type: 'legacy_discovery',
+    status: 'successful',
+    finished_at: new Date(Date.now() - 5000),
+    extra_vars_redacted: JSON.stringify(girdi('H1'))
+  };
+  assert.equal((await jobs.launchJob('R1', 'legacy_discovery', girdi('H1'))).id, 77);
+  assert.equal(baslatma(501).length, 0);
+  assert.notEqual((await jobs.launchJob('R1', 'legacy_discovery', girdi('H2'))).id, 77);
   assert.equal(baslatma(501).length, 1);
 });
