@@ -5,6 +5,7 @@
 const requests = require('./requests.cjs');
 const downloads = require('./downloads.cjs');
 const ingest = require('./ingest.cjs');
+const jobs = require('./jobs.cjs');
 
 function startCleanupJob() {
   const t = setInterval(
@@ -16,7 +17,7 @@ function startCleanupJob() {
           return 0;
         });
       const istek = await dene('istek', () =>
-        requests.expireOldRequests(downloads.deleteStagedFile)
+        requests.expireOldRequests(downloads.deleteStagedFile, jobs.kalanArsivler)
       );
       const indirme = await dene('indirme', () => downloads.cleanupExpiredDownloads());
       const yukleme = await dene('ingest', () => ingest.cleanupExpiredIngest());

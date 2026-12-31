@@ -15,6 +15,7 @@
 //   ST4 template okunamazsa (AWX 500) bloklanmaz (fail-open, eski davranis)
 //   ST5 hazirlik: bes kayit PARALEL, her biri tek okuma, liste yok; 404/500/alan-yok ayrimi
 //   ST7 az once biten is yalniz AYNI girdide yeniden kullanilir; baska sunucu yeni is acar
+//   ST8 is basladi ama kaydedilemedi: AWX'te iptal edilir, numarasi soylenir
 //   ST6 baslatmada "Prompt on launch" alani yoksa bloklanmaz
 'use strict';
 
@@ -64,6 +65,10 @@ before(async () => {
       q.resume();
       return q.on('end', () => gonder(201, { job: 9001, id: 9001, status: 'pending' }));
     }
+    if (q.method === 'POST' && q.url === '/api/v2/jobs/9001/cancel/') {
+      q.resume();
+      return q.on('end', () => gonder(iptalKodu, {}));
+    }
     gonder(404, { detail: `sahte AWX tanimiyor: ${q.method} ${q.url}` });
   });
   await new Promise((ok) => awx.listen(0, '127.0.0.1', ok));
@@ -93,6 +98,8 @@ const KAYITLAR = {
   logx_ocp_discover_fetch: { templateId: 505, playbookPath: 'logx/z.yml' }
 };
 const eklenen = [];
+let kayitHatasi = null; // INSERT duserse
+let iptalKodu = 202;
 let onceki = null; // istegin biten isi (soguma penceresi testi)
 yer('../../../db/index.cjs', {
   query: async (sql) => {
@@ -103,6 +110,9 @@ yer('../../../db/index.cjs', {
       return { rows: [onceki] };
     }
     if (/^\s*INSERT INTO logx_v2_jobs/.test(sql)) {
+      if (kayitHatasi) {
+        throw kayitHatasi;
+      }
       const satir = {
         id: eklenen.length + 1,
         request_id: 'R1',
@@ -161,6 +171,29 @@ test('ST1 baslatma: template TEK okunur, tam liste HIC cekilmez, is baslar', asy
   assert.equal(sablonOkumasi(501).length, 1, `template ${sablonOkumasi(501).length} kez okundu`);
   assert.deepEqual(listeCekildi(), [], 'tum template listesi hala cekiliyor');
   assert.equal(baslatma(501).length, 1);
+});
+
+test('ST8 kaydedilemeyen is AWX`te iptal edilir; iptal de duserse surebilecegi soylenir', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.after(() => {
+    kayitHatasi = null;
+    iptalKodu = 202;
+  });
+  kayitHatasi = new Error('DB baglantisi koptu');
+  const iptaller = () => istekler.filter((i) => i === 'POST /api/v2/jobs/9001/cancel/').length;
+  for (const [kod, metin] of [
+    [202, /#9001 .* iptal edildi, tekrar deneyin/],
+    [500, /#9001 .* iptal de edilemedi/]
+  ]) {
+    iptalKodu = kod;
+    istekler.length = 0;
+    sablon(501);
+    await assert.rejects(
+      () => jobs.launchJob('R1', 'legacy_discovery', { logx_app: 'UYG' }),
+      (e) => e.status === 503 && metin.test(e.message) && !/DB baglantisi/.test(e.message)
+    );
+    assert.equal(iptaller(), 1);
+  }
 });
 
 test('ST2 "Prompt on launch" kapali: 409 + ortak kod, is BASLATILMAZ', async () => {

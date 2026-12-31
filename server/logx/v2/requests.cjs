@@ -102,12 +102,15 @@ async function updateRequest(requestId, fields) {
 // sistemi temizligi eklenmis haliyle.
 /** Tek turda islenecek en fazla suresi dolmus istek. Kalan bir sonraki tura kalir. */
 const EXPIRE_BATCH = 1000;
+/** Aktarim isi okunamayan ya da arsivi silinemeyen istek bu kadar gun denenir. */
+const ARSIV_DENEME_GUN = 7;
 
-async function expireOldRequests(deleteStagedFileFn) {
+async function expireOldRequests(deleteStagedFileFn, kalanArsivlerFn) {
   // TUR BASINA TAVAN: bir istegin birden fazla indirmesi olabildigi icin bu JOIN
   // istek sayisindan daha fazla satir dondurur; sinirsiz okuma bellegi doldurur.
   const { rows } = await db.query(
-    `SELECT TOP (${EXPIRE_BATCH}) r.request_id, d.staged_path
+    `SELECT TOP (${EXPIRE_BATCH}) r.request_id, d.staged_path,
+            CASE WHEN r.expires_at < DATEADD(DAY, -${ARSIV_DENEME_GUN}, GETUTCDATE()) THEN 1 ELSE 0 END AS vazgec
      FROM logx_v2_requests r
      LEFT JOIN logx_v2_downloads d ON d.request_id = r.request_id
      WHERE r.expires_at < GETUTCDATE() AND r.state <> 'expired'
@@ -123,6 +126,18 @@ async function expireOldRequests(deleteStagedFileFn) {
       }
     }
     seen.add(row.request_id);
+  }
+  // Indirme kaydi hic olusmamis arsivler (sekme kapandi, is sonra bitti): yolu yalniz isin sonucu bilir.
+  const vazgecilen = new Set(rows.filter((r) => r.vazgec).map((r) => r.request_id));
+  const kalan = kalanArsivlerFn && seen.size ? await kalanArsivlerFn([...seen]) : new Map();
+  for (const [id, { yollar, bekle }] of kalan) {
+    let bitti = !bekle;
+    for (const yol of yollar) {
+      bitti = (await deleteStagedFileFn(yol)) !== false && bitti;
+    }
+    if (!bitti && !vazgecilen.has(id)) {
+      seen.delete(id);
+    }
   }
   // Dosya temizligi per-row kalir (farkli staged_path'ler), ama state guncellemesi
   // dongu disina alinir — N+1 UPDATE yerine parca basina 1 UPDATE.

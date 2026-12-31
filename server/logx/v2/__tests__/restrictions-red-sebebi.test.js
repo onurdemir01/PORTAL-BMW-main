@@ -230,6 +230,24 @@ test('R7 kisitli namespace`in uygulama listesi: bos + `restriction` + mesaj + de
   assert.equal(acik.body.items.length, 1);
 });
 
+test('R7b namespace yetkisi okunamazsa bos liste degil hata doner', async (t) => {
+  const kisitlama = require('../restrictions.cjs');
+  t.mock.method(console, 'warn', () => {});
+  const asil = kisitlama.evaluate;
+  t.mock.method(kisitlama, 'evaluate', async (tur, ...a) => {
+    if (tur === 'ocp_namespace') {
+      throw new Error('tablo okunamadi');
+    }
+    return asil(tur, ...a);
+  });
+  const r = await al('/ocp/inventory/apps?env=prod&tenant=ark&clusters=c1&namespace=acik', veli);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.ok, false);
+  assert.equal(r.body.items, undefined);
+  assert.match(r.body.message, /yetkisi okunamadı/);
+  assert.ok(!r.body.message.includes('tablo'));
+});
+
 // ── R8: CANLI KESIF SONUCU da gizlenen SAYIYI tasir ─────────────────────────
 // Onbellek/envanter listesinden ayri yol: AWX kesfinin sonucu `GET /requests/:id`
 // ile okunur ve `filterDiscoveryResult` cluster BASINA suzer.
