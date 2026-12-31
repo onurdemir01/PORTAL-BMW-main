@@ -10,7 +10,7 @@
 //   SM7 sunucu / dosya seçince metin ekranda; seçim yokken yok
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { sahteSir } from '@/test/sahteSir';
 import { render } from '@/test/test-utils';
 import {
@@ -27,13 +27,15 @@ import SureGecmisi from '../shared/SureGecmisi';
 import HostSelectStep from '../steps/legacy/HostSelectStep';
 import FileSelectionStep from '../steps/legacy/FileSelectionStep';
 import SelectedTargetsBar from '../steps/ocp/SelectedTargetsBar';
+import JobProgress from '../shared/JobProgress';
 import DownloadStep from '../shared/DownloadStep';
 import type { LogXv2Job, LogXv2Request, OcpFetchTarget, SureOlcumu } from '@/api/logxV2Api';
 
 const api = vi.hoisted(() => ({
   sureGecmisi: vi.fn(),
   sureTahmini: vi.fn(),
-  legacyHosts: vi.fn()
+  legacyHosts: vi.fn(),
+  jobStatus: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', async (orig) => ({ ...((await orig()) as object), logxV2Api: api }));
 
@@ -226,6 +228,19 @@ describe('uç durumlar', () => {
     await vi.waitFor(() =>
       expect(screen.getByTestId('logx-sure-gecmisi')).toHaveTextContent('En yakını')
     );
+  });
+
+  it('SM10 iş ekranı geçen süreyi bildirir', async () => {
+    vi.useFakeTimers();
+    try {
+      api.jobStatus.mockResolvedValue({ status: 'running', elapsedSec: 12 });
+      const onSure = vi.fn();
+      render(<JobProgress jobId={1} onSure={onSure} onDone={vi.fn()} />);
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(onSure).toHaveBeenCalledWith(12);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('SM12 süre satırı düğmenin altında; özet şeridi baştan durur', async () => {
