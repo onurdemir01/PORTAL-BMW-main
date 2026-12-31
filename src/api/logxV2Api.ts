@@ -221,7 +221,21 @@ export interface PlaybookReadiness {
   reason: 'disabled' | 'template_missing' | 'prompt_on_launch_disabled' | null;
 }
 
+/** Bitmiş bir işin büyüklüğü ve süresi. OpenShift'te `dosya` uygulama, `sunucu` cluster sayısıdır. */
+export interface SureOlcumu {
+  saniye: number;
+  sunucu: number;
+  dosya: number;
+  bayt: number;
+}
+export type SureTuru = 'tarama' | 'indirme' | 'ocpIndirme';
+
 export const logxV2Api = {
+  sureGecmisi: () =>
+    fetch(`${BASE}/sure-gecmisi`).then((r) =>
+      json<{ ok: boolean } & Record<SureTuru, SureOlcumu[]>>(r)
+    ),
+
   createRequest: (platform: Platform) =>
     postJson<{ ok: boolean; requestId: string }>('/requests', { platform }),
 
