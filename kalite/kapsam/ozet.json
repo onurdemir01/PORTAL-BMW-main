@@ -1,8 +1,8 @@
 {
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
   "satir": {
-    "toplam": 234593,
-    "kapsanan": 214559,
+    "toplam": 234599,
+    "kapsanan": 214560,
     "oran": 91.5
   },
   "dosyalar": {
@@ -656,7 +656,7 @@
     "src/components/layout/Masthead.tsx": "e81c45a8fc4b8469",
     "src/components/layout/NoelSapkasi.tsx": "62536092dffc6511",
     "src/components/layout/PageNav.tsx": "63e1520bcfd7646a",
-    "src/components/logx_v2/LogXWizardPage.tsx": "6cea8b3dbad21d48",
+    "src/components/logx_v2/LogXWizardPage.tsx": "7d67b573480a1a09",
     "src/components/logx_v2/shared/CacheBadge.tsx": "826a18c63a64a521",
     "src/components/logx_v2/shared/DownloadStep.tsx": "80edba25053ebff4",
     "src/components/logx_v2/shared/FailedStep.tsx": "2f67c22ac3b57ad7",
@@ -664,7 +664,7 @@
     "src/components/logx_v2/shared/KumeHatalari.tsx": "e450ae0d7ee384a8",
     "src/components/logx_v2/shared/LegacySorunlar.tsx": "03ddb265f73ff90a",
     "src/components/logx_v2/shared/LogXYonetimDugmesi.tsx": "3cc14688d3184549",
-    "src/components/logx_v2/shared/legacySonuc.ts": "58dfa920c07c2f6a",
+    "src/components/logx_v2/shared/legacySonuc.ts": "f9cb0f506cc3d152",
     "src/components/logx_v2/shared/logFileMeta.ts": "2156bae75f016c57",
     "src/components/logx_v2/shared/podYedek.tsx": "5158b5eda761fa1e",
     "src/components/logx_v2/steps/PlatformStep.tsx": "9efff34941a8cefe",
@@ -930,7 +930,7 @@
     "src/utils/isBildirimi.ts": "c27bafeee2d8a9e5",
     "src/utils/jboss.ts": "96e107de94008db4",
     "src/utils/lazyWithRetry.ts": "cc7368796ad9d637",
-    "src/utils/legacySebep.ts": "0b0bf97a95d6980c",
+    "src/utils/legacySebep.ts": "ec0d02392954c05a",
     "src/utils/noel.ts": "a91353b374d7fc59",
     "src/utils/ocpError.ts": "86e506f41c5dd03a",
     "src/utils/scalexHealth.ts": "16e3f2b9acfd827a",
