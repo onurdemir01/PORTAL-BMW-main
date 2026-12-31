@@ -65,9 +65,23 @@ export function kesifSorunlari(sonuc: unknown): LegacySorunlar {
   return { genel: '', sunucular, dosyalar: [], istenen: null, alinan: null };
 }
 
-/** Aktarım sonucunda arşive girmeyen sunucular ve dosyalar. */
-export function aktarimSorunlari(sonuc: unknown): LegacySorunlar {
+/**
+ * Aktarım sonucunda arşive girmeyen sunucular ve dosyalar.
+ *
+ * `secilen`: istekte seçilen dosyalar. Tümüyle düşen (bağlanılamayan, uygun Python'u olmayan)
+ * sunucu dosya dökümü yayınlamaz; onun dosyaları ancak buradan sayılabilir. Playbook sunucu
+ * adını büyük harfle yayınladığı için ad karşılaştırması harf duyarsızdır.
+ */
+export function aktarimSorunlari(
+  sonuc: unknown,
+  secilen: { host: string; path: string }[] | null = null
+): LegacySorunlar {
   const s = nesneMi(sonuc) ? sonuc : {};
+  const secilenSayisi = new Map<string, number>();
+  for (const anahtar of new Set((secilen || []).map((f) => `${f.host.toUpperCase()}\n${f.path}`))) {
+    const host = anahtar.split('\n', 1)[0];
+    secilenSayisi.set(host, (secilenSayisi.get(host) || 0) + 1);
+  }
   const sunucular: SunucuSorunu[] = [];
   const dosyalar: DosyaSorunu[] = [];
   let istenen = 0;
@@ -89,21 +103,22 @@ export function aktarimSorunlari(sonuc: unknown): LegacySorunlar {
     const host = metin(h.host) || '(adsız sunucu)';
     const dokum = nesneler(h.per_file_status);
     const tamam = metin(h.status) === 'ok';
+    const dosyaSayisi = dokum.length || secilenSayisi.get(host.toUpperCase()) || 0;
     if (!tamam) {
-      // Sunucunun dosyaları tek tek SAYILMAZ: hiçbiri alınamadı, sebep sunucu satırındadır.
+      // Dosyalar tek tek LİSTELENMEZ: hiçbiri alınamadı, sebep sunucu satırındadır.
       sunucular.push({
         host,
         durum: durumu(h),
         sebep: metin(h.error),
-        dosyaSayisi: dokum.length
+        dosyaSayisi
       });
+      istenen += dosyaSayisi;
+      dokumVar = dokumVar || dokum.length > 0;
+      continue;
     }
     for (const f of dokum) {
       dokumVar = true;
       istenen += 1;
-      if (!tamam) {
-        continue;
-      }
       if (metin(f.status) === 'ok') {
         alinan += 1;
       } else {

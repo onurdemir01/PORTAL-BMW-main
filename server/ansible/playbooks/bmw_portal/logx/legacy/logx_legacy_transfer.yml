@@ -95,51 +95,87 @@
     tmp_aday_sirasi: "{{ range(0, logx_legacy_tmp_bases | length) | list }}"
     was_tmp_dir: "{{ (was_tmp_aday | default({})).dir | default('') }}/logx-{{ archive_name | regex_replace('[.]zip$', '') }}-{{ inventory_hostname }}"
     was_tmp_archive: "{{ was_tmp_dir }}/{{ was_tmp_zip }}"
+    logx_python_alt_sinir: >-
+      {{
+        '003009000' if (ansible_version.full is version('2.20', '>='))
+        else '003008000' if (ansible_version.full is version('2.18', '>='))
+        else '003007000' if (ansible_version.full is version('2.17', '>='))
+        else '002007000'
+      }}
+    logx_zip_betigi: &logx_zip_betigi |
+      import json, os, sys, time, zipfile
+      class Saat(object):
+          time = staticmethod(time.time)
+          @staticmethod
+          def localtime(an):
+              return time.localtime(min(max(an, 315619200), 4354646400))
+      zipfile.time = Saat
+      hedef, kip = sys.argv[1], int(sys.argv[2], 8)
+      hata_kipi = 'strict' if sys.version_info[0] == 2 else 'surrogateescape'
+      yollar = sorted(set(json.loads(sys.stdin.read())))
+      kok = os.path.dirname(yollar[0])
+      while not all(y.startswith(kok.rstrip('/') + '/') for y in yollar):
+          kok = os.path.dirname(kok)
+      gecici = hedef + '.part'
+      try:
+          with zipfile.ZipFile(gecici, 'w', zipfile.ZIP_DEFLATED, True) as z:
+              for y in yollar:
+                  ad = y[len(kok.rstrip('/')) + 1:]
+                  z.write(y.encode('utf-8', hata_kipi), ad.encode('utf-8', 'replace').decode('utf-8'))
+          os.chmod(gecici, kip)
+          os.rename(gecici, hedef)
+      except Exception as e:
+          try:
+              os.remove(gecici)
+          except OSError:
+              pass
+          sys.stderr.write(type(e).__name__ + ': ' + str(e) + os.linesep)
+          sys.exit(1)
 
   pre_tasks:
-    - name: "Trusted modern Python adaylarini baglanan kullaniciyla dogrula"
+    - name: "Guvenilir Python adaylarini baglanan kullaniciyla dogrula"
       ansible.builtin.raw: |
-        for py in /usr/bin/python3.14 /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3.9 /usr/bin/python3.8 /usr/bin/python3; do
-          [ -x "$py" ] || continue
-          real=$(/usr/bin/readlink -f "$py" 2>/dev/null) || continue
-          case "$real" in /usr/bin/*|/bin/*) ;; *) continue ;; esac
-          owner=$(/usr/bin/stat -Lc '%u' "$py" 2>/dev/null) || continue
-          mode=$(/usr/bin/stat -Lc '%a' "$py" 2>/dev/null) || continue
-          [ "$owner" = 0 ] || continue
-          case "$mode" in *[2367][0-7]|*[0-7][2367]) continue ;; esac
-
-          ver=$("$py" -c 'import sys; sys.exit(1) if sys.version_info < (3,8) else None; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null) || continue
-
+        for py in /usr/bin/python3.14 /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3.9 /usr/bin/python3.8 /usr/bin/python3.7 /usr/bin/python3.6 /usr/bin/python3 /usr/libexec/python3.14 /usr/libexec/python3.13 /usr/libexec/python3.12 /usr/libexec/python3.11 /usr/libexec/python3.10 /usr/libexec/python3.9 /usr/libexec/python3.8 /usr/libexec/python3.7 /usr/libexec/python3.6 /usr/libexec/python3 /usr/local/bin/python3.14 /usr/local/bin/python3.13 /usr/local/bin/python3.12 /usr/local/bin/python3.11 /usr/local/bin/python3.10 /usr/local/bin/python3.9 /usr/local/bin/python3.8 /usr/local/bin/python3.7 /usr/local/bin/python3.6 /usr/local/bin/python3 /usr/libexec/platform-python /usr/bin/python2.7; do
+          [ -e "$py" ] || continue
+          real=$(/usr/bin/readlink -f "$py" 2>/dev/null)
+          case "$real" in /usr/bin/*|/bin/*|/usr/libexec/*|/usr/local/bin/*) ;; *) echo "ret:$py:hedefi izinli dizinlerde degil"; continue ;; esac
+          guvenli=1
+          for yol in "$py" "$real" "${py%/*}" "${real%/*}"; do
+            izin=$(/usr/bin/stat -Lc '%u:%a' "$yol" 2>/dev/null)
+            case "$izin" in 0:*[2367][0-7]|0:*[0-7][2367]) guvenli=0 ;; 0:*) ;; *) guvenli=0 ;; esac
+          done
+          [ "$guvenli" = 1 ] || { echo "ret:$py:root disinda biri degistirebilir"; continue; }
+          ver=$("$py" -E -s -c 'import sys; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null)
           case "$ver" in
-            *[!0-9]*|'') continue ;;
+            002007*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
+            *) echo "ret:$py:surum uygun degil ya da calismiyor" ;;
           esac
-          printf '%s:%s\n' "$ver" "$py"
         done
         exit 0
       register: logx_python_baglanti_probe
       changed_when: false
       failed_when: false
 
-    - name: "Trusted modern Python adaylarini okuma kullanicisiyla dogrula"
+    - name: "Guvenilir Python adaylarini okuma kullanicisiyla dogrula"
       become: true
       become_user: "{{ logx_legacy_user | default('was') }}"
       become_method: dzdo
       ansible.builtin.raw: |
-        for py in /usr/bin/python3.14 /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3.9 /usr/bin/python3.8 /usr/bin/python3; do
-          [ -x "$py" ] || continue
-          real=$(/usr/bin/readlink -f "$py" 2>/dev/null) || continue
-          case "$real" in /usr/bin/*|/bin/*) ;; *) continue ;; esac
-          owner=$(/usr/bin/stat -Lc '%u' "$py" 2>/dev/null) || continue
-          mode=$(/usr/bin/stat -Lc '%a' "$py" 2>/dev/null) || continue
-          [ "$owner" = 0 ] || continue
-          case "$mode" in *[2367][0-7]|*[0-7][2367]) continue ;; esac
-
-          ver=$("$py" -c 'import sys; sys.exit(1) if sys.version_info < (3,8) else None; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null) || continue
-
+        for py in /usr/bin/python3.14 /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3.9 /usr/bin/python3.8 /usr/bin/python3.7 /usr/bin/python3.6 /usr/bin/python3 /usr/libexec/python3.14 /usr/libexec/python3.13 /usr/libexec/python3.12 /usr/libexec/python3.11 /usr/libexec/python3.10 /usr/libexec/python3.9 /usr/libexec/python3.8 /usr/libexec/python3.7 /usr/libexec/python3.6 /usr/libexec/python3 /usr/local/bin/python3.14 /usr/local/bin/python3.13 /usr/local/bin/python3.12 /usr/local/bin/python3.11 /usr/local/bin/python3.10 /usr/local/bin/python3.9 /usr/local/bin/python3.8 /usr/local/bin/python3.7 /usr/local/bin/python3.6 /usr/local/bin/python3 /usr/libexec/platform-python /usr/bin/python2.7; do
+          [ -e "$py" ] || continue
+          real=$(/usr/bin/readlink -f "$py" 2>/dev/null)
+          case "$real" in /usr/bin/*|/bin/*|/usr/libexec/*|/usr/local/bin/*) ;; *) echo "ret:$py:hedefi izinli dizinlerde degil"; continue ;; esac
+          guvenli=1
+          for yol in "$py" "$real" "${py%/*}" "${real%/*}"; do
+            izin=$(/usr/bin/stat -Lc '%u:%a' "$yol" 2>/dev/null)
+            case "$izin" in 0:*[2367][0-7]|0:*[0-7][2367]) guvenli=0 ;; 0:*) ;; *) guvenli=0 ;; esac
+          done
+          [ "$guvenli" = 1 ] || { echo "ret:$py:root disinda biri degistirebilir"; continue; }
+          ver=$("$py" -E -s -c 'import sys; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null)
           case "$ver" in
-            *[!0-9]*|'') continue ;;
+            002007*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
+            *) echo "ret:$py:surum uygun degil ya da calismiyor" ;;
           esac
-          printf '%s:%s\n' "$ver" "$py"
         done
         exit 0
       register: logx_python_okuma_probe
@@ -147,29 +183,63 @@
       failed_when: false
       ignore_errors: true
 
-    - name: "Iki kimlikte calisan trusted modern Python adaylarini belirle"
+    - name: "Iki kimlikte calisan guvenilir Python adaylarini belirle"
       ansible.builtin.set_fact:
         logx_python_ortak_adaylar: >-
           {{
             logx_python_baglanti_probe.stdout_lines
             | default([])
-            | intersect(logx_python_okuma_probe.stdout_lines | default([]))
+            | map('trim')
+            | select('match', '^[0-9]{9}:/')
+            | list
+            | intersect(logx_python_okuma_probe.stdout_lines | default([]) | map('trim') | list)
+            | select('ge', logx_python_alt_sinir)
             | sort(reverse=true)
           }}
       changed_when: false
 
-    - name: "En yeni ortak modern Python'i Ansible interpreter olarak kullan"
+    - name: "En yeni ortak Python'i Ansible interpreter olarak kullan"
       ansible.builtin.set_fact:
         ansible_python_interpreter: >-
           {{ (logx_python_ortak_adaylar | first).split(':', 1)[1] }}
       when: (logx_python_ortak_adaylar | length) > 0
       changed_when: false
 
-    - name: "Modern Python bulunamadi sonucunu kaydet"
+    - name: "Python secilemediyse sebebini belirle"
       ansible.builtin.set_fact:
+        logx_python_erisim_yok: "{{ logx_python_baglanti_probe is unreachable }}"
         host_blocked_reason: >-
-          modern_python_bulunamadi: /usr/bin altinda Python >= 3.8 hem baglanan
-          kullanici hem {{ logx_legacy_user | default('was') }} ile calismalidir.
+          {{
+            ('baglanti_kurulamadi: ' ~ ((logx_python_baglanti_probe.msg | default('erisilemedi') | string)[:300]))
+            if (logx_python_baglanti_probe is unreachable)
+            else (
+              (
+                'okuma_kullanicisina_gecilemedi: ' ~ (logx_legacy_user | default('was')) ~ ' (dzdo): '
+                ~ (
+                    [
+                      logx_python_okuma_probe.stderr | default('', true) | string | trim,
+                      logx_python_okuma_probe.stdout | default('', true) | string | trim,
+                      logx_python_okuma_probe.msg | default('', true) | string | trim,
+                      'sebep bildirilmedi'
+                    ] | reject('equalto', '') | first
+                  )[:300]
+              )
+              if (logx_python_okuma_probe is unreachable or (logx_python_okuma_probe.rc | default(1) | int) != 0)
+              else (
+                'uygun_python_bulunamadi: root sahipli Python 3.6+ ya da 2.7 hem baglanan kullanici hem '
+                ~ (logx_legacy_user | default('was')) ~ ' ile calismalidir (Ansible ' ~ ansible_version.full ~ ' en az '
+                ~ (logx_python_alt_sinir[:3] | int) ~ '.' ~ (logx_python_alt_sinir[3:6] | int) ~ ' ister). Baglanan: '
+                ~ (logx_python_baglanti_probe.stdout_lines | default([]) | map('trim') | reject('equalto', '') | join(', ') | default('aday yok', true))
+                ~ ' | ' ~ (logx_legacy_user | default('was')) ~ ': '
+                ~ (logx_python_okuma_probe.stdout_lines | default([]) | map('trim') | reject('equalto', '') | join(', ') | default('aday yok', true))
+              )
+            )
+          }}
+      when: (logx_python_ortak_adaylar | length) == 0
+      changed_when: false
+
+    - name: "Python secilemeyen hostun sonucunu kaydet"
+      ansible.builtin.set_fact:
         host_logx_result: >-
           {{
             {
@@ -181,19 +251,13 @@
               'per_file_status': [],
               'tmp_dir': '',
               'tmp_adaylar': [],
-              'error': (
-                'modern_python_bulunamadi: /usr/bin altinda Python >= 3.8 hem baglanan '
-                ~ 'kullanici hem ' ~ (logx_legacy_user | default('was')) ~ ' ile calismalidir.'
-              ),
+              'error': host_blocked_reason,
             }
             if (single_host | bool)
             else {
               'host': inventory_hostname | upper,
-              'status': 'error',
-              'error': (
-                'modern_python_bulunamadi: /usr/bin altinda Python >= 3.8 hem baglanan '
-                ~ 'kullanici hem ' ~ (logx_legacy_user | default('was')) ~ ' ile calismalidir.'
-              ),
+              'status': 'unreachable' if (logx_python_erisim_yok | bool) else 'error',
+              'error': host_blocked_reason,
               'part_filename': '',
               'size_bytes': 0,
               'per_file_status': [],
@@ -204,7 +268,7 @@
       when: (logx_python_ortak_adaylar | length) == 0
       changed_when: false
 
-    - name: "Modern Python yoksa bu hostun transferini bitir"
+    - name: "Python secilemediyse bu hostun transferini bitir"
       ansible.builtin.meta: end_host
       when: (logx_python_ortak_adaylar | length) == 0
 
@@ -593,12 +657,16 @@
         become: true
         become_user: "{{ logx_legacy_user | default('was') }}"
         become_method: dzdo
-        community.general.archive:
-          path: "{{ valid_source_paths }}"
-          dest: "{{ was_tmp_archive }}"
-          format: zip
-          mode: "0644"
-          force_archive: true
+        ansible.builtin.command:
+          argv:
+            - "{{ ansible_python_interpreter }}"
+            - "-E"
+            - "-s"
+            - "-c"
+            - "{{ logx_zip_betigi }}"
+            - "{{ was_tmp_archive }}"
+            - "0644"
+          stdin: "{{ valid_source_paths | to_json }}"
         register: was_archive_result
         when:
           - valid_source_paths | length > 0
@@ -615,6 +683,7 @@
               and was_archive_result is not skipped
               and not (was_archive_result.failed | default(false))
               and not (was_archive_result.unreachable | default(false))
+              and (was_archive_result.rc | default(1) | int) == 0
             }}
           d_hata: >-
             {{
@@ -629,7 +698,7 @@
                   (was_tmp_dir_result.failed | default(false))
                   or (was_tmp_dir_result.unreachable | default(false))
                 )
-                else (was_archive_result.msg | default('arsiv yazilamadi'))
+                else (was_archive_result.stderr | default('', true) | trim | default(was_archive_result.msg | default('arsiv yazilamadi'), true))
               )
             }}
         ansible.builtin.set_fact:
@@ -716,12 +785,16 @@
         become: true
         become_user: "{{ logx_legacy_user | default('was') }}"
         become_method: dzdo
-        community.general.archive:
-          path: "{{ valid_source_paths }}"
-          dest: "{{ was_tmp_archive }}"
-          format: zip
-          mode: "0644"
-          force_archive: true
+        ansible.builtin.command:
+          argv:
+            - "{{ ansible_python_interpreter }}"
+            - "-E"
+            - "-s"
+            - "-c"
+            - "{{ logx_zip_betigi }}"
+            - "{{ was_tmp_archive }}"
+            - "0644"
+          stdin: "{{ valid_source_paths | to_json }}"
         register: was_archive_result_2
         when:
           - tmp_ikinci_deneme | bool
@@ -739,6 +812,7 @@
               and was_archive_result_2 is not skipped
               and not (was_archive_result_2.failed | default(false))
               and not (was_archive_result_2.unreachable | default(false))
+              and (was_archive_result_2.rc | default(1) | int) == 0
             }}
           d_hata: >-
             {{
@@ -753,7 +827,7 @@
                   (was_tmp_dir_result_2.failed | default(false))
                   or (was_tmp_dir_result_2.unreachable | default(false))
                 )
-                else (was_archive_result_2.msg | default('arsiv yazilamadi'))
+                else (was_archive_result_2.stderr | default('', true) | trim | default(was_archive_result_2.msg | default('arsiv yazilamadi'), true))
               )
             }}
         ansible.builtin.set_fact:
@@ -1115,9 +1189,25 @@
     source_hosts: "{{ selected_files | map(attribute='host') | unique | list }}"
     parts_dir: "{{ staging_dir }}/{{ archive_name | regex_replace('[.]zip$', '') }}__parts"
     staging_archive_path: "{{ staging_dir }}/{{ archive_name }}"
+    logx_zip_betigi: *logx_zip_betigi
+    teslim_edenler: >-
+      {{
+        source_hosts
+        | map('extract', hostvars, 'host_logx_result')
+        | select('defined')
+        | selectattr('status', 'defined')
+        | selectattr('status', 'equalto', 'ok')
+        | list
+      }}
 
   pre_tasks:
-    - name: "Modern Python bulunamayan hostu birlestirme adaylarindan cikar"
+    - name: "Parcasini teslim edemeyen hostu birlestirme adaylarindan cikar (teslim eden varsa)"
+      ansible.builtin.meta: end_host
+      when:
+        - (teslim_edenler | length) > 0
+        - ((host_logx_result | default({})).status | default('')) != 'ok'
+
+    - name: "Python secilemeyen hostu birlestirme adaylarindan cikar"
       ansible.builtin.meta: end_host
       when: (logx_python_ortak_adaylar | default([]) | length) == 0
 
@@ -1134,12 +1224,16 @@
       failed_when: false
 
     - name: "Per-host ZIP'leri tek arsivde birlestir (coklu-host)"
-      community.general.archive:
-        path: "{{ part_files.files | map(attribute='path') | list }}"
-        dest: "{{ staging_archive_path }}"
-        format: zip
-        mode: "0775"
-        force_archive: true
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_python_interpreter }}"
+          - "-E"
+          - "-s"
+          - "-c"
+          - "{{ logx_zip_betigi }}"
+          - "{{ staging_archive_path }}"
+          - "0775"
+        stdin: "{{ part_files.files | map(attribute='path') | list | to_json }}"
       register: combined_archive_result
       when:
         - source_hosts | length > 1
@@ -1192,7 +1286,7 @@
           parca_sayisi: "{{ part_files.files | default([]) | length }}"
           hata: >-
             {{
-              (combined_archive_result.msg | default(''))
+              (combined_archive_result.stderr | default('', true) | trim | default(combined_archive_result.msg | default(''), true))
               if (combined_archive_result is defined and (combined_archive_result.failed | default(false)))
               else (
                 ('Parca dizini aranamadi: ' ~ (part_files.msg | default('erisilemedi')))

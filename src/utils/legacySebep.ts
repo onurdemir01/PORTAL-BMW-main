@@ -41,12 +41,22 @@ const KURALLAR: { test: RegExp; ozet: string }[] = [
     ozet: 'Bu ad AWX envanterinde yok — sunucu adını kontrol edin.'
   },
   {
-    test: /Failed to connect to the host|Connection refused|Connection timed out|Operation timed out|No route to host|Could not resolve hostname|Name or service not known|Host is down|UNREACHABLE/i,
+    test: /Failed to connect to the host|Connection refused|Connection timed out|Operation timed out|No route to host|Could not resolve hostname|Name or service not known|Host is down|UNREACHABLE|baglanti_kurulamadi/i,
     ozet: 'Sunucuya bağlanılamadı.'
   },
   {
     test: /sonuc bildirmedi/i,
     ozet: 'Sunucu sonuç bildirmedi (erişilemedi ya da iş yarıda kesildi).'
+  },
+  {
+    test: /uygun_python_bulunamadi/i,
+    ozet: 'Sunucuda kullanılabilir bir Python bulunamadı (bakılanlar ve sebepleri aşağıda).'
+  },
+  {
+    // Playbook'un 2026-12-31 öncesi metni: AWX'teki kopya güncellenene kadar gelebilir. O sürüm
+    // yetki hatasını da aynı metinle bildiriyordu.
+    test: /modern_python_bulunamadi/i,
+    ozet: 'Sunucuda Python 3.8+ bulunamadı ya da logları okuyan kullanıcıya geçilemedi. AWX’teki aktarım playbook’u eski sürüm.'
   },
   {
     // Kelime sınırı YOK: "... is not in the sudoers file" da bir yetki reddidir.

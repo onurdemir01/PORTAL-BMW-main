@@ -28,7 +28,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const DIR = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'logx', 'legacy');
 const DOSYALAR = ['logx_legacy_transfer.yml', 'logx_legacy_discovery.yml'];
@@ -141,9 +143,9 @@ test('transfer: loglari OKUYAN gorevler was ile, YAZAN gorevler baglanan kullani
   const okuyanlar = tum.filter(
     (g) =>
       (/ansible\.builtin\.stat:/.test(g) && /path: "\{\{ item\.path \}\}"/.test(g)) ||
-      (/community\.general\.archive:/.test(g) && /path: "\{\{ valid_source_paths \}\}"/.test(g))
+      /stdin: "\{\{ valid_source_paths \| to_json \}\}"/.test(g)
   );
-  assert.ok(okuyanlar.length >= 2, `kaynak logu okuyan gorev bulunamadi (${okuyanlar.length})`);
+  assert.ok(okuyanlar.length >= 3, `kaynak logu okuyan gorev bulunamadi (${okuyanlar.length})`);
   for (const g of okuyanlar) {
     assert.ok(wasIle(g), `log okuyan gorev was ile kosmuyor: ${g.trim().split('\n')[0]}`);
   }
@@ -511,6 +513,106 @@ test('yorumlayici yoklamasi: kesifte tek, sabit metinli, salt okur `raw`', () =>
   yorumlayiciYoklamasi('logx_legacy_discovery.yml');
 });
 
+/** Yoklama gorevinin kabuk metni (YAML girintisi soyulmus). */
+const probeGovdesi = (g) =>
+  (g.match(/^\s+ansible\.builtin\.raw: \|\n((?: {8}.*\n)+)/m) || ['', ''])[1].replace(
+    /^ {8}/gm,
+    ''
+  );
+
+// Kural metninden degil DAVRANISINDAN sinanir: yoklama, kokleri gecici bir agaca tasinmis halde
+// gercek kabukta kosar. `stat` taklittir (sahip root yapilamaz; macOS stat'i -c bilmez): yolun
+// izni `izinler/` altindaki dosyadan okunur, yoksa 0:755'tir.
+test(
+  'transfer yorumlayicisi: yalniz root denetimindeki, desteklenen surum kabul edilir',
+  { skip: process.platform === 'win32' && 'POSIX kabuk gerekir' },
+  () => {
+    const kok = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'logx-probe-')));
+    try {
+      const yaz = (yol, metni) => {
+        fs.mkdirSync(path.dirname(path.join(kok, yol)), { recursive: true });
+        fs.writeFileSync(path.join(kok, yol), metni, { mode: 0o755 });
+      };
+      const python = (yol, surum) => yaz(yol, `#!/bin/sh\necho ${surum}\n`);
+      const izin = (yol, deger) => yaz(`izinler/${yol.replaceAll('/', '_')}`, `${deger}\n`);
+      const bag = (yol, hedef) => fs.symlinkSync(path.join(kok, hedef), path.join(kok, yol));
+      yaz(
+        'stat',
+        `#!/bin/sh\nad=$(printf %s "\${3#${kok}/}" | tr / _)\ncat "${kok}/izinler/$ad" 2>/dev/null || echo 0:755\n`
+      );
+      python('usr/libexec/platform-python3.6', '003006008');
+      bag('usr/libexec/platform-python', 'usr/libexec/platform-python3.6');
+      python('usr/bin/python3.14', '003014000');
+      bag('usr/bin/python3.6', 'usr/libexec/platform-python3.6');
+      python('usr/bin/python2.7', '002007018');
+      python('usr/bin/python3.12', '003012001');
+      izin('usr/bin/python3.12', '0:775');
+      python('usr/bin/python3.11', '003011001');
+      izin('usr/bin/python3.11', '0:757');
+      python('usr/bin/python3.10', '003010001');
+      izin('usr/bin/python3.10', '1001:755');
+      python('opt/python', '003009001');
+      bag('usr/bin/python3.9', 'opt/python');
+      python('usr/bin/python3.8', '003005001');
+      yaz('usr/bin/python3.7', '#!/bin/sh\nexit 1\n');
+      python('usr/local/bin/python3.13', '003013001');
+      const kos = () => {
+        const govde = probeGovdesi(
+          gorevler(metin('logx_legacy_transfer.yml')).find((g) =>
+            /register: logx_python_baglanti_probe/.test(g)
+          )
+        )
+          .replaceAll('/usr/bin/stat', '@stat')
+          .replaceAll('/usr/bin/readlink', '@readlink')
+          .replace(/(^|[ |])\/(usr|bin)\//gm, `$1${kok}/$2/`)
+          .replaceAll('@stat', `${kok}/stat`)
+          .replaceAll('@readlink', '/usr/bin/readlink');
+        const r = spawnSync('/bin/sh', ['-c', govde], { encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+        const satirlar = r.stdout.trim().replaceAll(`${kok}/`, '/').split('\n');
+        return {
+          kabul: satirlar.filter((x) => !x.startsWith('ret:')).sort(),
+          ret: Object.fromEntries(
+            satirlar.filter((x) => x.startsWith('ret:')).map((x) => x.split(':').slice(1, 3))
+          )
+        };
+      };
+      const ilk = kos();
+      assert.deepEqual(ilk.kabul, [
+        '002007018:/usr/bin/python2.7',
+        '003006008:/usr/bin/python3.6',
+        '003006008:/usr/libexec/platform-python',
+        '003013001:/usr/local/bin/python3.13',
+        '003014000:/usr/bin/python3.14'
+      ]);
+      const yazilabilir = 'root disinda biri degistirebilir';
+      const surum = 'surum uygun degil ya da calismiyor';
+      assert.deepEqual(ilk.ret, {
+        '/usr/bin/python3.12': yazilabilir,
+        '/usr/bin/python3.11': yazilabilir,
+        '/usr/bin/python3.10': yazilabilir,
+        '/usr/bin/python3.9': 'hedefi izinli dizinlerde degil',
+        '/usr/bin/python3.8': surum,
+        '/usr/bin/python3.7': surum
+      });
+      // Bagin kendisi degil HEDEFI yazilabilir; ve dizinin kendisi yazilabilir.
+      izin('usr/libexec/platform-python3.6', '0:777');
+      izin('usr/local/bin', '0:777');
+      assert.deepEqual(kos().kabul, [
+        '002007018:/usr/bin/python2.7',
+        '003014000:/usr/bin/python3.14'
+      ]);
+    } finally {
+      fs.rmSync(kok, { recursive: true, force: true });
+    }
+  }
+);
+
+test('transfer: hedef sunucuda koleksiyon modulu kosmaz (surumu Python 3.6`da acilmiyor)', () => {
+  const kod = metin('logx_legacy_transfer.yml');
+  assert.deepEqual(kod.match(/^\s*(?!ansible\.builtin\.)[a-z_]+\.[a-z_]+\.[a-z_]+:/gm) || [], []);
+});
+
 test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte dogrular', () => {
   const f = 'logx_legacy_transfer.yml';
   const t = metin(f);
@@ -538,54 +640,26 @@ test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte 
     'dzdo/become hazirlik hatasi artifact uretilmeden isi keser'
   );
 
+  const govdeler = rawlar.map(probeGovdesi);
+  assert.equal(govdeler[0], govdeler[1], 'iki kimlik ayni adaylari ayni kuralla yoklamali');
+  assert.ok(!/\{\{|\{%|\{#/.test(govdeler[0]), 'raw metnine Jinja/dis girdi yerlesiyor');
+  assert.ok(!/command -v|\$PATH/.test(govdeler[0]), 'PATH kullaniliyor');
+  const adaylar = govdeler[0].match(/for py in (.*); do\n/)[1].split(' ');
+  assert.ok(
+    adaylar.every((y) =>
+      /^\/usr\/(bin|libexec|local\/bin)\/(python\d(\.\d+)?|platform-python)$/.test(y)
+    ),
+    'aday listesi sabit sistem yollarindan olusmuyor'
+  );
+  for (const dizin of ['/usr/bin', '/usr/libexec', '/usr/local/bin']) {
+    for (const ad of ['python3', 'python3.6', 'python3.9', 'python3.14']) {
+      assert.ok(adaylar.includes(`${dizin}/${ad}`), `aday eksik: ${dizin}/${ad}`);
+    }
+  }
+  assert.ok(adaylar.includes('/usr/libexec/platform-python'));
+  assert.ok(!YAZAN_KOMUT.test(govdeler[0].replace(/2>\/dev\/null/g, '')), 'yoklama yan etkili');
+  assert.ok(!/>(?!\/dev\/null)/.test(govdeler[0]), 'yoklama dosyaya yaziyor');
   for (const raw of rawlar) {
-    const govde = raw.slice(raw.indexOf('ansible.builtin.raw: |'));
-    assert.ok(!/\{\{|\{%|\{#/.test(govde), 'raw metnine Jinja/dis girdi yerlesiyor');
-    assert.ok(
-      !/command -v|\/usr\/local|\$PATH|\bpython\b(?!3)/.test(govde),
-      'PATH veya trusted olmayan aday kullaniliyor'
-    );
-    assert.match(
-      govde,
-      /for py in \/usr\/bin\/python3\.14 .* \/usr\/bin\/python3\.8 \/usr\/bin\/python3;/,
-      'literal allowlist eksik'
-    );
-    assert.ok(!/\[0-9\]|\*/.test(govde.split('do\n', 1)[0]), 'allowlist glob kullaniyor');
-    assert.match(
-      govde,
-      /real=\$\(\/usr\/bin\/readlink -f "\$py" 2>\/dev\/null\) \|\| continue\n\s+case "\$real" in \/usr\/bin\/\*\|\/bin\/\*\) ;; \*\) continue ;; esac/,
-      'symlink hedefi trusted dizine sinirlanmiyor'
-    );
-    assert.match(
-      govde,
-      /owner=\$\(\/usr\/bin\/stat -Lc '%u' "\$py" 2>\/dev\/null\) \|\| continue\n\s+mode=.*\n\s+\[ "\$owner" = 0 \] \|\| continue/,
-      'aday sahibinin root oldugu karar kapisinda kullanilmiyor'
-    );
-    assert.match(
-      govde,
-      /mode=\$\(\/usr\/bin\/stat -Lc '%a' "\$py" 2>\/dev\/null\) \|\| continue\n\s+\[ "\$owner" = 0 \] \|\| continue\n\s+case "\$mode" in \*\[2367\]\[0-7\]\|\*\[0-7\]\[2367\]\) continue ;; esac/,
-      'grup/diger yazma biti adayi reddetmiyor'
-    );
-    assert.match(govde, /sys\.version_info < \(3,8\)/, 'Python 3.8 alt siniri yok');
-    const izinliPySatirlariCikmis = govde
-      .split('\n')
-      .filter(
-        (satir) =>
-          !/^\s*\[ -x "\$py" \] \|\| continue$/.test(satir) &&
-          !/^\s*real=\$\(\/usr\/bin\/readlink -f "\$py" 2>\/dev\/null\) \|\| continue$/.test(
-            satir
-          ) &&
-          !/^\s*(owner|mode)=\$\(\/usr\/bin\/stat -Lc '[%][ua]' "\$py" 2>\/dev\/null\) \|\| continue$/.test(
-            satir
-          ) &&
-          !/^\s*ver=\$\("\$py" -c 'import sys;.*' 2>\/dev\/null\) \|\| continue$/.test(satir) &&
-          !/^\s*printf '%s:%s\\n' "\$ver" "\$py"$/.test(satir)
-      )
-      .join('\n');
-    assert.ok(
-      !/\$py\b/.test(izinliPySatirlariCikmis),
-      'aday yolu izinli probe disinda kullaniliyor'
-    );
     assert.match(raw, /^\s+changed_when: false$/m);
     assert.match(raw, /^\s+failed_when: false$/m);
   }
@@ -599,9 +673,11 @@ test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte 
   assert.ok(secim, 'ortak adaydan interpreter secimi yok');
   assert.match(secim, /logx_python_ortak_adaylar \| first/);
   assert.match(secim, /split\(':', 1\)\[1\]/);
+  // ansible-core yeni surumlerde eski Python'u birakir: secim surumun alt sinirina uyar.
+  assert.match(ortak, /select\('ge', logx_python_alt_sinir\)/);
 });
 
-test('transfer yorumlayicisi: ortak modern Python yoksa acik artifact ile fail-closed', () => {
+test('transfer yorumlayicisi: ortak Python yoksa acik artifact ile fail-closed', () => {
   const t = metin('logx_legacy_transfer.yml');
   const pre = (playler(t)
     .find((p) => !yerel(p) && /pre_tasks:/.test(p.metin))
@@ -609,9 +685,12 @@ test('transfer yorumlayicisi: ortak modern Python yoksa acik artifact ile fail-c
   const gs = gorevler('-\n' + pre);
   const sonuc = gs.find((g) => /host_logx_result:/.test(g));
   assert.ok(sonuc, 'yorumlayici yoklugunda host sonucu yazilmiyor');
-  assert.match(sonuc, /modern_python_bulunamadi/g);
+  assert.match(sonuc, /host_blocked_reason/);
+  assert.match(pre, /'uygun_python_bulunamadi: /);
+  assert.match(pre, /'okuma_kullanicisina_gecilemedi: '/);
+  assert.match(pre, /'baglanti_kurulamadi: '/);
   assert.match(sonuc, /'overall_status': 'failed'/);
-  assert.match(sonuc, /'status': 'error'/);
+  assert.match(sonuc, /'status': 'unreachable' if .* else 'error'/);
   assert.match(sonuc, /^\s+when: \(logx_python_ortak_adaylar \| length\) == 0$/m);
   const bitir = gs.find((g) => /ansible\.builtin\.meta: end_host/.test(g));
   assert.ok(bitir, 'uygun interpreter yokken Python isteyen gorevlere devam ediliyor');
@@ -643,13 +722,20 @@ test('gecici alan on kontrolu YAN ETKISIZ: yalniz stat ve argv`li df; kabuk yok'
   );
   const tum = kaynakGorevleri();
   const komut = tum.filter((g) => /ansible\.builtin\.command:/.test(g));
-  assert.equal(komut.length, 1, 'tek komut gorevi beklenir (bos alan olcumu)');
+  const zip = komut.filter((g) => g.includes('- "{{ logx_zip_betigi }}"'));
+  assert.equal(zip.length, 3, 'iki ZIP denemesi ve birlestirme beklenir');
+  for (const g of zip) {
+    // Dosya adlari komut satirina YERLESMEZ (kabuk yok, uzunluk siniri yok): stdin'den JSON.
+    assert.match(g, /^\s+stdin: "\{\{ .* \| to_json \}\}"$/m);
+  }
+  const olcum = komut.filter((g) => !zip.includes(g));
+  assert.equal(olcum.length, 1, 'ZIP disinda tek komut gorevi beklenir (bos alan olcumu)');
   // argv: aday yolu bir kabuk dizesine YERLESMEZ.
   assert.match(
-    komut[0],
+    olcum[0],
     /argv:\n\s+- df\n\s+- "-Pk"\n\s+- "\{\{ logx_legacy_tmp_bases\[item\]\.dir \}\}"\n/
   );
-  assert.ok(!yukseltir(komut[0]), 'df icin kullanici gecisi gereksiz');
+  assert.ok(!yukseltir(olcum[0]), 'df icin kullanici gecisi gereksiz');
   const olcen = tum.filter((g) => /register: tmp_aday_\w+$/m.test(g));
   assert.equal(olcen.length, 4, `olcum gorevi ${olcen.length}`);
   for (const g of olcen) {

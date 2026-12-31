@@ -218,6 +218,7 @@ ENV.filters.update({
     'flatten': f_flatten,
     'extract': f_extract,
     'dirname': posixpath.dirname,
+    'to_json': json.dumps,
 })
 ENV.tests.update({
     'failed': t_failed,
@@ -676,12 +677,14 @@ def aktarim_kos(secili, host_enjekte, hata_gorev=None, toplayici_enjekte=None,
         if s['host'] not in kaynaklar:
             kaynaklar.append(s['host'])
     groups = {'all': list(kaynaklar), 'ungrouped': list(kaynaklar)}
+    # pre_tasks bu denemede kosmaz (LG13-LG17 ve run-as sinar): yorumlayici secilmis kabul edilir.
+    groups_ve_python = {'groups': groups, 'ansible_python_interpreter': '/usr/bin/python3.6'}
     hostlar = {}
     for ad in kaynaklar:
         if ad in kosmayan_hostlar:
             continue
         oyun = AKTARIM_P[i_host]
-        h = Host(ad, ekstra, {'groups': groups}, oyun.get('vars'), host_enjekte.get(ad, {}),
+        h = Host(ad, ekstra, groups_ve_python, oyun.get('vars'), host_enjekte.get(ad, {}),
                  (hata_gorev or {}).get(ad))
         h.ignore_unreachable = bool(oyun.get('ignore_unreachable'))
         try:
@@ -714,7 +717,7 @@ def aktarim_kos(secili, host_enjekte, hata_gorev=None, toplayici_enjekte=None,
             if not calisan:
                 continue
             sira = list(calisan)
-            h = Host(sira[0], ekstra, {'groups': groups, 'hostvars': hostvars}, p.get('vars'),
+            h = Host(sira[0], ekstra, dict(groups_ve_python, hostvars=hostvars), p.get('vars'),
                      toplayici_enjekte or {})
             h.olgular = dict(hostlar[sira[0]].olgular)
             onceki = dict(h.olgular)
@@ -728,7 +731,7 @@ def aktarim_kos(secili, host_enjekte, hata_gorev=None, toplayici_enjekte=None,
                     if not sira:
                         hepsi_dustu = True
                         break
-                    yeni_h = Host(sira[0], ekstra, {'groups': groups, 'hostvars': hostvars},
+                    yeni_h = Host(sira[0], ekstra, dict(groups_ve_python, hostvars=hostvars),
                                   p.get('vars'), toplayici_enjekte or {})
                     yeni_h.olgular = dict(hostlar[sira[0]].olgular)
                     yeni_h.olgular.update(dict((k, v) for k, v in h.olgular.items()
@@ -815,6 +818,9 @@ HEPSI_KOTU = {STAGING: st(var=False), '/tmp': st(yazar=False),
               '/vhosting/dumpdir': st(var=False), '/vhosting8/dumpdir': st(dizin=False),
               '/vhosting/logx-tmp': st(var=False), '/vhosting8/logx-tmp': st(var=False)}
 DUSTU = lambda msg: {'failed': True, 'changed': False, 'msg': msg}
+# ZIP betigi command ile kosar: asil sebep stderr alanindadir, msg geneldir.
+ZIP_DUSTU = lambda sebep: {'failed': True, 'changed': False, 'rc': 1, 'stderr': sebep,
+                           'msg': 'non-zero return code'}
 
 
 def tek_enjekte(aday=None, **kw):
@@ -823,7 +829,8 @@ def tek_enjekte(aday=None, **kw):
         'source_file_stats': stat_sonucu(TEK_Y, 'ok'),
         'staging_dir_stat': {'changed': False, 'stat': {'exists': True, 'isdir': True}},
         'was_tmp_dir_result': {'changed': True},
-        'was_archive_result': {'changed': True},
+        'was_archive_result': {'changed': True, 'rc': 0},
+        'was_archive_result_2': {'changed': True, 'rc': 0},
         'staging_archive_result': {'changed': True},
         'fallback_dir_result': {'changed': True},
         'fallback_archive_result': {'changed': True},
@@ -845,7 +852,8 @@ def cok_host_enjekte(host, durum='ok', aday=None):
     e.update({
         'source_file_stats': stat_sonucu(yol, durum),
         'was_tmp_dir_result': {'changed': True},
-        'was_archive_result': {'changed': True},
+        'was_archive_result': {'changed': True, 'rc': 0},
+        'was_archive_result_2': {'changed': True, 'rc': 0},
         'parts_dir_result': {'changed': True},
         'host_part_result': {'changed': True},
         'host_part_stat': {'changed': False, 'stat': {'exists': True, 'size': 100}},
@@ -856,7 +864,7 @@ def cok_host_enjekte(host, durum='ok', aday=None):
 TOPLAYICI_OK = {
     'part_files': {'changed': False, 'files': [{'path': STAGING + '/x__parts/ORJBOT21.zip'},
                                                {'path': STAGING + '/x__parts/ORJBOT22.zip'}]},
-    'combined_archive_result': {'changed': True},
+    'combined_archive_result': {'changed': True, 'rc': 0},
     'combined_archive_stat': {'changed': False, 'stat': {'exists': True, 'size': 999}},
 }
 TOPLAYICI_PARCA_YOK = {'part_files': {'changed': False, 'files': []}}
@@ -985,8 +993,8 @@ SENARYOLAR = {
         aday=aday_enjekte(was={STAGING: st(var=False)}),
         staging_dir_stat={'changed': False, 'stat': {'exists': False}})),
     'S4_was_ziplenemedi': lambda: aktarim_kos(TEK, tek_enjekte(
-        was_archive_result=DUSTU('Permission denied: /vhosting8/ESOUTBOUNDWS-T.ear/logs/SystemOut.log'),
-        was_archive_result_2=DUSTU('Permission denied: /vhosting8/ESOUTBOUNDWS-T.ear/logs/SystemOut.log'))),
+        was_archive_result=ZIP_DUSTU('Permission denied: /vhosting8/ESOUTBOUNDWS-T.ear/logs/SystemOut.log'),
+        was_archive_result_2=ZIP_DUSTU('Permission denied: /vhosting8/ESOUTBOUNDWS-T.ear/logs/SystemOut.log'))),
     'S5_was_gecisi_erisilemez': lambda: aktarim_kos(TEK, tek_enjekte(
         source_file_stats=stat_sonucu(TEK_Y, 'erisilemez'))),
     'S6_dosya_gercekten_yok': lambda: aktarim_kos(TEK, tek_enjekte(
@@ -1010,7 +1018,7 @@ SENARYOLAR = {
     'G6_hicbir_aday_uygun_degil': lambda: tek_aday(was=HEPSI_KOTU, ust={'/vhosting8': st(yazar=False)}),
     'G16_baglanan_dizininde_arsiv_dustu': lambda: tek_aday(
         was={STAGING: st(yazar=False)},
-        enj={'was_archive_result': DUSTU('[Errno 122] Disk quota exceeded')}),
+        enj={'was_archive_result': ZIP_DUSTU('[Errno 122] Disk quota exceeded')}),
     'G14_yazilir_ama_girilemez': lambda: tek_aday(
         was={STAGING: st(var=False), '/tmp': st(gecer=False)}),
     'G15_logx_tmp_zaten_var': lambda: tek_aday(
@@ -1018,17 +1026,17 @@ SENARYOLAR = {
     'G7_ilk_deneme_dustu': lambda: aktarim_kos(TEK, tek_enjekte(
         was_tmp_dir_result=DUSTU('[Errno 28] No space left on device'))),
     'G7b_ilk_arsiv_dustu': lambda: aktarim_kos(TEK, tek_enjekte(
-        was_archive_result=DUSTU('[Errno 28] No space left on device'))),
+        was_archive_result=ZIP_DUSTU('[Errno 28] No space left on device'))),
     'G8_iki_deneme_dustu': lambda: aktarim_kos(TEK, tek_enjekte(
         was_tmp_dir_result=DUSTU('[Errno 30] Read-only file system'),
-        was_archive_result_2=DUSTU('[Errno 28] No space left on device'))),
+        was_archive_result_2=ZIP_DUSTU('[Errno 28] No space left on device'))),
     'G8b_ikinci_dizin_acilamadi': lambda: aktarim_kos(TEK, tek_enjekte(
-        was_archive_result=DUSTU('[Errno 28] No space left on device'),
+        was_archive_result=ZIP_DUSTU('[Errno 28] No space left on device'),
         was_tmp_dir_result_2=DUSTU('[Errno 13] Permission denied'))),
     'G9_tek_uygun_aday_dustu': lambda: tek_aday(
         was=dict(HEPSI_KOTU, **{'/tmp': st()}),
         ust={'/vhosting8': st(yazar=False)},
-        enj={'was_archive_result': DUSTU('[Errno 28] No space left on device')}),
+        enj={'was_archive_result': ZIP_DUSTU('[Errno 28] No space left on device')}),
     'G10_aday_denetlenemedi': lambda: tek_aday(was={STAGING: STAT_REDDI}),
     'G11_kullanici_degisken': lambda: tek_aday(
         ek_vars={'logx_legacy_user': 'jbossx'},
@@ -1044,7 +1052,7 @@ SENARYOLAR = {
         tek_enjekte(
             aday={'tmp_aday_was': {'_yola_gore': {'/ozel/a': st(), STAGING: st(yazar=False)}},
                   'tmp_aday_baglanan': {'_yola_gore': {STAGING: st()}}},
-            was_archive_result=DUSTU('[Errno 28] No space left on device')),
+            was_archive_result=ZIP_DUSTU('[Errno 28] No space left on device')),
         ek_vars={'logx_legacy_tmp_bases': [{'dir': '/ozel/a'},
                                            {'dir': STAGING, 'tur': 'teslim'}]}),
     'GC1_cok_host': lambda: aktarim_kos(
@@ -1612,10 +1620,15 @@ const adayTablosu = (s, host = 'OFJBOT02') =>
 /** O adla GERCEKTEN kosmus gorevlerin argumanlari (atlanan gorev kayda girmez). */
 const kosan = (s, gorev, host = 'OFJBOT02') =>
   s.hostlar[host].arguman.filter((a) => a.gorev === gorev);
+/** Gecici ZIP'i yazan gorev: `command` ile kosan logx_zip_betigi. argv: python -E -s -c betik HEDEF kip. */
+const zipGorevi = (a) =>
+  a.modul === 'ansible.builtin.command' &&
+  String((a.arg.argv || [])[4]).includes('zipfile.ZipFile(');
+const zipHedefi = (a) => a.arg.argv[5];
 /** Dosya sistemine DOKUNAN gorevler (dizin acma, arsiv, kopya, silme). */
 const dokunan = (s, host = 'OFJBOT02') =>
-  s.hostlar[host].arguman.filter((a) =>
-    ['ansible.builtin.file', 'ansible.builtin.copy', 'community.general.archive'].includes(a.modul)
+  s.hostlar[host].arguman.filter(
+    (a) => ['ansible.builtin.file', 'ansible.builtin.copy'].includes(a.modul) || zipGorevi(a)
   );
 
 test('X11 yapi: varsayilan aday listesi ve SIRASI kullanicinin kararidir', () => {
@@ -1685,7 +1698,7 @@ test('X11 okuma kullanicisi teslime yazamiyorsa dizini BAGLANAN kullanici acar (
   const arsiv = kosan(s, ARSIV_GOREVI);
   assert.equal(arsiv.length, 1);
   assert.equal(arsiv[0].become, true, 'loglar okuma kullanicisiyla okunmuyor');
-  assert.ok(arsiv[0].arg.dest.startsWith(`${yol}/`), arsiv[0].arg.dest);
+  assert.ok(zipHedefi(arsiv[0]).startsWith(`${yol}/`), zipHedefi(arsiv[0]));
   // Temizlik sahibiyle: baglanan kullanici. Okuma kullanicisinin temizligi kosmaz.
   assert.deepEqual(
     kosan(s, TEMIZLE_BAGLANAN).map((a) => [a.arg.path, a.arg.state, a.become]),
@@ -1836,11 +1849,11 @@ test('X11 yazarken dusen adaydan sonra siradaki BIR KEZ denenir; ilkinin dizini 
     // Ikinci deneme siradaki adayda; kopya ve son temizlik ONUN yolunu gorur.
     const ikinci = kosan(s, `${ARSIV_GOREVI} (2. deneme)`);
     assert.equal(ikinci.length, 1, ad);
-    assert.ok(ikinci[0].arg.dest.startsWith(`/tmp/${IS_DIZINI}/`), ikinci[0].arg.dest);
+    assert.ok(zipHedefi(ikinci[0]).startsWith(`/tmp/${IS_DIZINI}/`), zipHedefi(ikinci[0]));
     const kopyalar = dokunan(s).filter((a) => a.modul === 'ansible.builtin.copy');
     assert.ok(kopyalar.length > 0, `${ad}: kopya gorevi kosmadi`);
     for (const k of kopyalar) {
-      assert.equal(k.arg.src, ikinci[0].arg.dest, `${ad}: ${k.gorev}`);
+      assert.equal(k.arg.src, zipHedefi(ikinci[0]), `${ad}: ${k.gorev}`);
     }
     assert.deepEqual(
       kosan(s, TEMIZLE_WAS).map((a) => a.arg.path),
@@ -1864,9 +1877,8 @@ test('X11 iki deneme de duserse: failed + IKI sebep; ucuncu aday DENENMEZ', () =
   assert.equal(r.tmp_dir, '');
   // Ucuncu uygun aday (/vhosting8/dumpdir) vardi; karar "bir kez" oldugu icin dokunulmaz.
   assert.equal(adayTablosu(s)['/vhosting8/dumpdir'], 'uygun/was');
-  // (Arsiv gorevinde `path` KAYNAK loglardir; yazilan yer `dest`.)
-  const yazilan = (a) =>
-    String(a.modul === 'community.general.archive' ? a.arg.dest : a.arg.path || a.arg.dest);
+  // (Arsiv gorevinde `path` KAYNAK loglardir; yazilan yer hedef argumanidir.)
+  const yazilan = (a) => String(zipGorevi(a) ? zipHedefi(a) : a.arg.path || a.arg.dest);
   assert.ok(
     dokunan(s).some((a) => yazilan(a).startsWith('/tmp/')),
     'ikinci aday denenmedi'
@@ -1993,7 +2005,7 @@ test('X11 cok-host: her sunucu KENDI dizinini kullanir; alanlar hosts[] altinda 
   const s = senaryo('GC1_cok_host');
   const r = tekYayin(s, 'GC1');
   assert.equal(r.overall_status, 'success');
-  const hedefler = ['ORJBOT21', 'ORJBOT22'].map((h) => kosan(s, ARSIV_GOREVI, h)[0].arg.dest);
+  const hedefler = ['ORJBOT21', 'ORJBOT22'].map((h) => zipHedefi(kosan(s, ARSIV_GOREVI, h)[0]));
   assert.ok(
     hedefler[0].startsWith(`${TESLIM}/logx-fa52e9adfd9fc71572ea8c7b15b65ed4-ORJBOT21/`),
     hedefler[0]
@@ -2053,9 +2065,9 @@ test('X08 render: ad 24 karakter [a-z0-9]; archive, copy ve always AYNI yolu gor
   const s = senaryo('S1_staging');
   const h = s.hostlar.OFJBOT02;
   assert.match(String(h.was_tmp_zip), /^[a-z0-9]{24}\.zip$/, `ZIP adi: ${h.was_tmp_zip}`);
-  const arsiv = h.arguman.find((a) => a.modul === 'community.general.archive');
+  const arsiv = h.arguman.find(zipGorevi);
   assert.ok(arsiv, 'gecici ZIP i yazan archive gorevi kosmadi');
-  const hedef = arsiv.arg.dest;
+  const hedef = zipHedefi(arsiv);
   // Ise ozel dizin arsiv adini VE sunucu adini tasir: teslim dizini paylasimli, ayni iste iki
   // sunucu ayni dizini kullansaydi birinin temizligi otekinin ZIP'ini silerdi.
   assert.equal(
