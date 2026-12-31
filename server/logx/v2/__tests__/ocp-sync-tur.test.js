@@ -78,10 +78,23 @@ function hazirla(t, s = {}) {
   }));
   const nsYaz = t.mock.method(cache, 'putNamespaces', async () => {});
   const uygYaz = t.mock.method(cache, 'putApps', async (x) => ({ written: x.entries.length }));
+  const taramaYaz = t.mock.method(cache, 'putAppScan', async () => {});
   t.mock.method(parse, 'parseAppDiscoveryResult', () => ({ entries: [{ a: 1 }, { a: 2 }] }));
   const uyari = t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'log', () => {});
-  return { yazilan, silinen, sorgu, olustur, guncelle, nsKesif, uygKesif, nsYaz, uygYaz, uyari };
+  return {
+    yazilan,
+    silinen,
+    sorgu,
+    olustur,
+    guncelle,
+    nsKesif,
+    uygKesif,
+    nsYaz,
+    uygYaz,
+    taramaYaz,
+    uyari
+  };
 }
 
 const durumlar = (yazilan) => yazilan.map((p) => `${p[4]}=${p[0]}${p[1] ? `:${p[1]}` : ''}`);
@@ -228,6 +241,35 @@ test('OS4 yoklama: is bitene kadar 5 sn arayla sorulur; 10 dk asilirsa zaman asi
   assert.deepEqual(durumlar(h.yazilan), ['c1=error:Tarama zaman asimina ugradi.']);
 });
 
+test('OS4b yoklama: dort ard arda hata taramayi dusurmez, besincisi dusurur; basari sayaci sifirlar', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  const h = hazirla(t, { kumeler: [K('c1')] });
+  ocp.discoverNamespaces.mock.mockImplementation(async () => ({ status: 'running' }));
+  const kos = async (sira) => {
+    h.yazilan.length = 0;
+    const yokla = t.mock.method(jobs, 'pollJob', async () => {
+      const x = sira.shift();
+      if (x === 'hata') {
+        throw new Error('AWX 502');
+      }
+      return x === 'suruyor'
+        ? { status: 'running' }
+        : { status: 'successful', artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok' }] } };
+    });
+    const p = sync.runOnce();
+    for (let i = 0; i < 12; i++) {
+      await bosalt();
+      t.mock.timers.tick(5000);
+    }
+    await p;
+    yokla.mock.restore();
+    return durumlar(h.yazilan);
+  };
+  const dort = ['hata', 'hata', 'hata', 'hata'];
+  assert.deepEqual(await kos([...dort, 'suruyor', ...dort, 'bitti']), ['c1=ok']);
+  assert.deepEqual(await kos([...dort, 'hata', 'bitti']), ['c1=error:AWX 502']);
+});
+
 test('OS5 uygulama kesfi: yalniz basarili clusterlarin namespaceleri, tekil, sirali, tavana kirpilir; hatasi turu dusurmez', async (t) => {
   const h = hazirla(t, {
     cfg: { ...ACIK, periodicSyncMaxNamespaces: 2 },
@@ -247,6 +289,11 @@ test('OS5 uygulama kesfi: yalniz basarili clusterlarin namespaceleri, tekil, sir
   assert.deepEqual(h.uygYaz.mock.calls[0].arguments, [
     { env: 'prod', tenant: 'bmw', entries: [{ a: 1 }, { a: 2 }], source: 'periodic' }
   ]);
+  assert.deepEqual(
+    h.taramaYaz.mock.calls.map((c) => c.arguments),
+    [[{ env: 'prod', tenant: 'bmw', entries: [{ a: 1 }, { a: 2 }] }]],
+    'bos namespace de tarandi sayilir'
+  );
   assert.match(String(h.uyari.mock.calls[0].arguments[0]), /3 namespace'ten ilk 2 tanesi tarandi/);
 
   // Uygulama kesfi sonuc uretmezse ya da duserse namespace sonucu gecerli kalir.

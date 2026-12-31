@@ -375,7 +375,19 @@ async function cleanupExpiredDownloads() {
   return tokens.length;
 }
 
+/**
+ * Aktarim sonucundaki arsivler. Cok-bastion'li OCP isi bastion BASINA bir arsiv uretip `staged_files[]` ile
+ * bildirir; tek-bastion ve legacy aktarimda yalniz tekil staged_path alanlari vardir.
+ */
+function arsivListesi(sonuc) {
+  if (Array.isArray(sonuc?.staged_files) && sonuc.staged_files.length) {
+    return sonuc.staged_files.filter((f) => f?.staged_path);
+  }
+  return sonuc?.staged_path ? [sonuc] : [];
+}
+
 module.exports = {
+  arsivListesi,
   issueDownloadToken,
   getDownloadByToken,
   getLatestDownloadForRequest,

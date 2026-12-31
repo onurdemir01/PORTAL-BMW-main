@@ -125,10 +125,36 @@ async function runOnce() {
   }
 }
 
+/** Ard arda bu kadar yoklama hatasindan sonra birakilir; tek gecici AWX hatasi biten taramayi copa atmasin. */
+const YOKLAMA_HATA_SINIRI = 5;
+
+/** Isi bitene kadar 5 sn arayla yoklar (arka plan isi, kullaniciyi bekletmez). */
+async function isiBekle(job, dakika, zamanAsimi) {
+  const jobs = require('./jobs.cjs');
+  const son = Date.now() + dakika * 60 * 1000;
+  let last = job;
+  let hata = 0;
+  while (!jobs.TERMINAL_STATUSES.has(last.status)) {
+    if (Date.now() > son) {
+      throw new Error(zamanAsimi);
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+    try {
+      last = await jobs.pollJob(last);
+      hata = 0;
+    } catch (e) {
+      hata += 1;
+      if (hata >= YOKLAMA_HATA_SINIRI) {
+        throw e;
+      }
+    }
+  }
+  return last;
+}
+
 // Bir bastion grubunu tarar. Sihirbazdan BAGIMSIZ calisir: kendi "sistem" istegini
 // olusturur, job'i baslatir ve terminal duruma kadar bekler.
 async function syncGroup(group) {
-  const jobs = require('./jobs.cjs');
   const requests = require('./requests.cjs');
   const ocp = require('./ocp.cjs');
   const cache = require('./ocp-cache.cjs');
@@ -158,17 +184,7 @@ async function syncGroup(group) {
     const row = await requests.getRequestRow(request.id);
     const job = await ocp.discoverNamespaces(row);
 
-    // Terminal duruma kadar bekle (arka plan job'i — kullaniciyi bekletmiyoruz).
-    const started = Date.now();
-    const TIMEOUT_MS = 10 * 60 * 1000;
-    let last = job;
-    while (!jobs.TERMINAL_STATUSES.has(last.status)) {
-      if (Date.now() - started > TIMEOUT_MS) {
-        throw new Error('Tarama zaman asimina ugradi.');
-      }
-      await new Promise((r) => setTimeout(r, 5000));
-      last = await jobs.pollJob(last);
-    }
+    const last = await isiBekle(job, 10, 'Tarama zaman asimina ugradi.');
     if (!last.artifacts) {
       throw new Error(last.errorMessage || 'Tarama sonuc uretmedi.');
     }
@@ -231,7 +247,6 @@ async function syncApps({ request, first, artifacts }) {
     return;
   }
 
-  const jobs = require('./jobs.cjs');
   const requests = require('./requests.cjs');
   const ocp = require('./ocp.cjs');
   const cache = require('./ocp-cache.cjs');
@@ -263,16 +278,7 @@ async function syncApps({ request, first, artifacts }) {
   const row = await requests.getRequestRow(request.id);
   const job = await ocp.discoverApps(row, namespaces);
 
-  const started = Date.now();
-  const TIMEOUT_MS = 15 * 60 * 1000;
-  let last = job;
-  while (!jobs.TERMINAL_STATUSES.has(last.status)) {
-    if (Date.now() - started > TIMEOUT_MS) {
-      throw new Error('Uygulama kesfi zaman asimina ugradi.');
-    }
-    await new Promise((r) => setTimeout(r, 5000));
-    last = await jobs.pollJob(last);
-  }
+  const last = await isiBekle(job, 15, 'Uygulama kesfi zaman asimina ugradi.');
   if (!last.artifacts) {
     throw new Error(last.errorMessage || 'Uygulama kesfi sonuc uretmedi.');
   }
@@ -284,6 +290,8 @@ async function syncApps({ request, first, artifacts }) {
     entries: parsed.entries,
     source: 'periodic'
   });
+  // Taramanin kendisi de kaydedilir: bos namespace "hic taranmamis" sayilip sihirbazda yeniden taranmasin.
+  await cache.putAppScan({ env: first.env, tenant: first.tenant, entries: parsed.entries });
   console.log(
     `[OcpSync] ${first.tenant}/${first.env}: ${namespaces.length} namespace, ${written} uygulama onbellege yazildi.`
   );

@@ -9,6 +9,8 @@ const db = require('../../db/index.cjs');
 const playbookRegistry = require('../../ansible/playbook-registry.cjs');
 const runner = require('../../ansible/runner.cjs');
 const audit = require('../audit.cjs');
+const { arsivListesi } = require('./downloads.cjs');
+const { chunk } = require('../../util/sql-chunk.cjs');
 
 const JOB_KEY_BY_TYPE = {
   legacy_discovery: 'logx_legacy_discovery',
@@ -436,13 +438,72 @@ async function launchJob(requestId, jobType, extraVars, limit = '', { tetikleyen
 
   const { jobId: awxJobId, status } = launch;
 
-  const { rows } = await db.query(
-    `INSERT INTO logx_v2_jobs (request_id, job_type, awx_server_id, awx_job_id, status, extra_vars_redacted, started_at)
+  try {
+    const { rows } = await db.query(
+      `INSERT INTO logx_v2_jobs (request_id, job_type, awx_server_id, awx_job_id, status, extra_vars_redacted, started_at)
      OUTPUT INSERTED.*
      VALUES ($1,$2,$3,$4,$5,$6,GETUTCDATE())`,
-    [requestId, jobType, awxServerId, awxJobId, status || 'pending', JSON.stringify(extraVars)]
+      [requestId, jobType, awxServerId, awxJobId, status || 'pending', JSON.stringify(extraVars)]
+    );
+    return normalizeJob(rows[0]);
+  } catch (err) {
+    throw await kaydedilemeyenIs(awxServerId, awxJobId, err);
+  }
+}
+
+/** Is AWX'te basladi ama kaydedilemedi: sonucunu kimse okuyamaz. Iptal edilir, numarasi kullaniciya soylenir. */
+async function kaydedilemeyenIs(awxServerId, awxJobId, err) {
+  console.error(
+    `[LogXv2] AWX isi #${awxJobId} (sunucu ${awxServerId}) kaydedilemedi:`,
+    err.message
   );
-  return normalizeJob(rows[0]);
+  const iptal = await runner.cancelJobOnServer(awxServerId, awxJobId).then(
+    () => 'iş iptal edildi, tekrar deneyin',
+    (e) => {
+      console.error(`[LogXv2] AWX isi #${awxJobId} iptal de edilemedi:`, e.message);
+      return "iptal de edilemedi, iş AWX'te sürüyor olabilir";
+    }
+  );
+  return Object.assign(
+    new Error(`AWX işi #${awxJobId} başladı ama portal kaydedemedi; ${iptal}.`),
+    { status: 503 }
+  );
+}
+
+const AKTARIM_TIPLERI = ['legacy_transfer', 'ocp_discover_fetch'];
+
+/**
+ * Isteklerin aktarim islerinden kalan arsivler: istek -> { yollar, bekle }. Sekmesi kapatilan isin sonucunu
+ * kimse sormamistir; AWX'e burada sorulur. `bekle`: is suruyor ya da durumu okunamadi.
+ */
+async function kalanArsivler(istekler) {
+  const sonuc = new Map();
+  const hatalar = new Map(); // AWX sunucusu -> hata sayisi
+  for (const parca of chunk(istekler)) {
+    const { rows } = await db.query(
+      `SELECT * FROM logx_v2_jobs
+        WHERE job_type IN ('${AKTARIM_TIPLERI.join("','")}')
+          AND request_id IN (${parca.map((_, i) => '$' + (i + 1)).join(',')})`,
+      parca
+    );
+    for (const satir of rows) {
+      let is = normalizeJob(satir);
+      const hata = hatalar.get(is.awxServerId) || 0;
+      // Yanit vermeyen sunucunun kalan isleri icin ayni zaman asimi beklenmez.
+      if (hata < 3) {
+        is = await pollJob(is).catch((e) => {
+          hatalar.set(is.awxServerId, hata + 1);
+          console.warn(`[LogXv2] kalan is #${is.awxJobId} sorulamadi:`, e.message);
+          return is;
+        });
+      }
+      const kayit = sonuc.get(satir.request_id) || { yollar: [], bekle: false };
+      kayit.yollar.push(...arsivListesi(is.artifacts).map((a) => a.staged_path));
+      kayit.bekle ||= !TERMINAL_STATUSES.has(is.status);
+      sonuc.set(satir.request_id, kayit);
+    }
+  }
+  return sonuc;
 }
 
 async function getJobById(jobDbId) {
@@ -676,6 +737,7 @@ function normalizeJob(row) {
 }
 
 module.exports = {
+  kalanArsivler,
   launchJob,
   getJobById,
   listJobsForRequest,

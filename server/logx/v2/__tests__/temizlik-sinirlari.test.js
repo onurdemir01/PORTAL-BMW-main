@@ -184,6 +184,78 @@ test('TS8 temizlik: farkli mount yolu bulunur, silinemeyen dosyanin kaydi biraki
   assert.equal(fs.existsSync(path.join(kok, 'farkli.zip')), false);
 });
 
+test('TS10 suresi dolan istek: sahipsiz arsiv silinir; suren, okunamayan ya da silinemeyen bekler, 7 gun sonra birakilir', async (t) => {
+  const db = require('../../../db/index.cjs');
+  const requests = require('../requests.cjs');
+  const jobs = require('../jobs.cjs');
+  const runner = require('../../../ansible/runner.cjs');
+  t.mock.method(console, 'warn', () => {});
+  const is = (n, istek, ek = {}) => ({
+    id: n,
+    request_id: istek,
+    job_type: 'legacy_transfer',
+    awx_server_id: 1,
+    awx_job_id: n,
+    status: 'running',
+    ...ek
+  });
+  const isler = [
+    is(1, 'biten'),
+    is(2, 'suren'),
+    is(3, 'okunamayan', { awx_server_id: 2 }),
+    is(4, 'silinemeyen', {
+      status: 'successful',
+      artifacts_json: JSON.stringify({ staged_files: [{ staged_path: '/s/kilitli.zip' }, {}] })
+    }),
+    is(5, 'eski'),
+    // Yanit vermeyen sunucuya bir turda en cok uc kez sorulur.
+    ...[6, 7, 8].map((n) => is(n, 'okunamayan', { awx_server_id: 2 }))
+  ];
+  const istekler = ['biten', 'suren', 'okunamayan', 'silinemeyen', 'eski', 'issiz'];
+  let dolan;
+  t.mock.method(db, 'query', async (sql, p) => {
+    if (sql.includes('LEFT JOIN logx_v2_downloads')) {
+      return {
+        rows: istekler.map((id) => ({
+          request_id: id,
+          staged_path: null,
+          vazgec: Number(id === 'eski')
+        }))
+      };
+    }
+    if (/SELECT \* FROM logx_v2_jobs/.test(sql)) {
+      assert.match(sql, /job_type IN \('legacy_transfer','ocp_discover_fetch'\)/);
+      assert.deepEqual(p, istekler);
+      return { rows: isler };
+    }
+    if (sql.includes('UPDATE logx_v2_jobs')) {
+      const satir = isler.find((x) => x.id === p[3]);
+      return { rows: [{ ...satir, status: p[0], artifacts_json: p[1] }] };
+    }
+    dolan = p;
+    return { rows: [] };
+  });
+  const sorulan = [];
+  t.mock.method(runner, 'getJobStatusOnServer', async (sunucu, no) => {
+    sorulan.push(no);
+    if (sunucu === 2) {
+      throw new Error('AWX yanit vermiyor');
+    }
+    return no === 1
+      ? { status: 'successful', artifacts: { logx_result: { staged_path: '/s/a.zip' } } }
+      : { status: 'running' };
+  });
+  const silinen = [];
+  const n = await requests.expireOldRequests(async (yol) => {
+    silinen.push(yol);
+    return yol !== '/s/kilitli.zip';
+  }, jobs.kalanArsivler);
+  assert.deepEqual(silinen, ['/s/a.zip', '/s/kilitli.zip']);
+  assert.deepEqual(dolan, ['biten', 'eski', 'issiz']);
+  assert.equal(n, 3);
+  assert.deepEqual(sorulan, [1, 2, 3, 5, 6, 7]);
+});
+
 test('TS9 bir temizligin hatasi digerlerini durdurmaz', async (t) => {
   const requests = require('../requests.cjs');
   const downloads = require('../downloads.cjs');
@@ -191,7 +263,10 @@ test('TS9 bir temizligin hatasi digerlerini durdurmaz', async (t) => {
   const kosan = [];
   t.mock.method(console, 'error', () => {});
   t.mock.method(console, 'log', () => {});
-  t.mock.method(requests, 'expireOldRequests', async () => {
+  const { kalanArsivler } = require('../jobs.cjs');
+  t.mock.method(requests, 'expireOldRequests', async (...a) => {
+    assert.deepEqual(a, [downloads.deleteStagedFile, kalanArsivler]);
+    kosan.push('istek');
     throw new Error('DB');
   });
   t.mock.method(downloads, 'cleanupExpiredDownloads', async () => kosan.push('indirme'));
@@ -203,5 +278,5 @@ test('TS9 bir temizligin hatasi digerlerini durdurmaz', async (t) => {
   });
   require('../cleanup.cjs').startCleanupJob();
   await tur();
-  assert.deepEqual(kosan, ['indirme', 'ingest']);
+  assert.deepEqual(kosan, ['istek', 'indirme', 'ingest']);
 });

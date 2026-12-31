@@ -180,27 +180,8 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
       break;
     case 'legacy_transfer':
     case 'ocp_discover_fetch': {
-      // Cok-bastion'li OCP fetch'inde playbook bastion BASINA bir arsiv uretebilir ve
-      // bunlari `staged_files[]` olarak bildirir. Tek-bastion (ve legacy transfer)
-      // durumunda bu dizi yoktur; o zaman eski tekil staged_path/filename alanlari
-      // kullanilir — iki durum da tek kod yolundan gecsin diye once normalize edilir.
       const art = jobAfter.artifacts || {};
-      const files = (() => {
-        if (Array.isArray(art.staged_files) && art.staged_files.length) {
-          return art.staged_files.filter((f) => f?.staged_path);
-        }
-        if (art.staged_path) {
-          return [
-            {
-              staged_path: art.staged_path,
-              filename: art.filename,
-              size_bytes: art.size_bytes,
-              is_fallback: art.is_fallback
-            }
-          ];
-        }
-        return [];
-      })();
+      const files = downloads.arsivListesi(art);
       if (files.length) {
         // Ayni arsiv icin ikinci kez token uretmeyi onle: iki es zamanli /jobs/:id/status
         // poll'u ayni terminal gecisini yakalayabilir (index.cjs:47 guard'i yarisa acik).
@@ -809,18 +790,23 @@ function initLogXv2(app) {
       // (fail-safe — restart tetikleyen OpsX ile ayni gerekce).
       for (const clusterName of clusters) {
         const resourceKey = `${tenant}/${env}/${clusterName}/${namespace}`;
-        // Karar okunamazsa (DB) KAPALI kalir ama "kisitli" diye etiketlenmez — sebep
-        // kisitlama degil. Kisitliysa yapilandirilmis ayrinti doner ve red DENETIME yazilir.
+        // Karar okunamazsa (DB) hata doner: bos liste "hic taranmamis" sayilir ve ekran
+        // kendiliginden AWX taramasi acardi. Kisitliysa yapilandirilmis ayrinti doner ve red DENETIME yazilir.
         const karar = await restrictions
           .evaluate('ocp_namespace', resourceKey, currentUser(req))
-          .catch(() => null);
-        if (!karar?.allowed) {
-          const restriction = karar
-            ? await restrictions.redAyrintisi('ocp_namespace', resourceKey, karar.rows)
-            : undefined;
-          if (restriction) {
-            redKaydet(req, restriction);
-          }
+          .catch((e) => {
+            console.warn('[LogXv2] namespace yetkisi okunamadi:', e.message);
+            throw Object.assign(new Error('Namespace yetkisi okunamadı, lütfen tekrar deneyin.'), {
+              status: 503
+            });
+          });
+        if (!karar.allowed) {
+          const restriction = await restrictions.redAyrintisi(
+            'ocp_namespace',
+            resourceKey,
+            karar.rows
+          );
+          redKaydet(req, restriction);
           return res.json({
             ok: true,
             items: [],
@@ -828,7 +814,8 @@ function initLogXv2(app) {
             fetchedAt: null,
             stale: false,
             source: null,
-            ...(restriction ? { restriction, message: restrictions.denyMessage(restriction) } : {})
+            restriction,
+            message: restrictions.denyMessage(restriction)
           });
         }
       }
