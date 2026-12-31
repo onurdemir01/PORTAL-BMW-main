@@ -27,6 +27,7 @@ import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
 import SureGecmisi from './shared/SureGecmisi';
 import { buIsinSuresi, istekIsi } from './shared/sureMetni';
+import { OcpEksikNotu, ocpEksikleri } from './shared/ocpEksik';
 import { PodYedekNotu, podYedekleri } from './shared/podYedek';
 import { uygulamaTaramaHatalari } from './shared/KumeHatalari';
 import FailedStep from './shared/FailedStep';
@@ -100,6 +101,8 @@ interface NamespaceList {
    *  patladığında diğeriyle devam eder ve istek `ok: true` döner — eksik liste,
    *  tam liste gibi görünürdü. */
   unreadableSources?: string[];
+  /** Hiçbir kaynakta kaydı olmayan (taranmamış) cluster'lar. */
+  eksikClusters?: string[];
   /** Kısıtlı olduğu için gizlenen namespace sayısı (adlar sunucuda kalır). */
   hiddenCount?: number;
   /** Ortam kısıtlıysa sunucunun açıklaması (kural + izinliler + başvuru yolu). */
@@ -145,6 +148,7 @@ async function loadNamespaceCache(input: OcpInput | undefined): Promise<Namespac
     counts: out.counts,
     clusters: out.clusters,
     unreadableSources: out.unreadableSources,
+    eksikClusters: out.eksikClusters,
     hiddenCount: out.hiddenCount || 0,
     restrictionMessage: out.restriction ? out.message : undefined
   };
@@ -707,8 +711,18 @@ const LogXWizardPage: React.FC = () => {
           : null
       : null;
   // OCP: secilen pod yoksa playbook guncel pod'lari alir (pod_yedek); indirme ekrani bunu soyler (2026-12-09).
-  const ocpPodYedekleri = podYedekleri(jobOfType(jobs, 'ocp_discover_fetch')?.artifacts);
-  const ocpPodNotu = ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />;
+  const ocpSonuc = jobOfType(jobs, 'ocp_discover_fetch')?.artifacts;
+  const ocpPodYedekleri = podYedekleri(ocpSonuc);
+  const ocpEksik = ocpEksikleri(ocpSonuc);
+  const ocpNotu = (ocpEksik.length > 0 || ocpPodYedekleri.length > 0 || request?.errorMessage) && (
+    <div className="space-y-2">
+      {request?.errorMessage && (
+        <p className="text-xs text-[var(--text-primary)]">{request.errorMessage}</p>
+      )}
+      {ocpEksik.length > 0 && <OcpEksikNotu eksikler={ocpEksik} />}
+      {ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />}
+    </div>
+  );
   const legacyEksik =
     request?.platform === 'legacy' && step === 'ready'
       ? aktarimSorunlari(jobOfType(jobs, 'legacy_transfer')?.artifacts, request.selectedFiles)
@@ -1073,6 +1087,7 @@ const LogXWizardPage: React.FC = () => {
             counts={namespaceList.counts}
             clusterMembership={namespaceList.clusters}
             unreadableSources={namespaceList.unreadableSources}
+            eksikClusters={namespaceList.eksikClusters}
             hiddenCount={namespaceList.hiddenCount}
             restrictionMessage={namespaceList.restrictionMessage}
             selectedClusters={(request?.input as OcpInput | undefined)?.clusters || []}
@@ -1232,7 +1247,7 @@ const LogXWizardPage: React.FC = () => {
                   />
                 </div>
               ) : (
-                ocpPodNotu || undefined
+                ocpNotu || undefined
               )
             }
           />

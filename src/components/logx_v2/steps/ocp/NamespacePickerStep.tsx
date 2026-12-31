@@ -39,6 +39,8 @@ interface Props {
    *  eksik bir listeyi tam liste gibi gösterirdi. `failedClusters` bunu KARŞILAMAZ:
    *  o canlı taramanın düşen cluster'larını sayar, katalog DB okumasını değil. */
   unreadableSources?: string[];
+  /** Hiçbir kaynakta kaydı olmayan (taranmamış) seçili cluster'lar: liste onları içermez. */
+  eksikClusters?: string[];
   /** Kısıtlı olduğu için listeden çıkarılan namespace sayısı. */
   hiddenCount?: number;
   /** Ortam kısıtlıysa sunucunun açıklaması — sayı notunun yerine gösterilir. */
@@ -58,6 +60,7 @@ const NamespacePickerStep: React.FC<Props> = ({
   clusterMembership,
   selectedClusters = [],
   unreadableSources = [],
+  eksikClusters = [],
   hiddenCount = 0,
   restrictionMessage,
   onRediscover,
@@ -177,6 +180,15 @@ const NamespacePickerStep: React.FC<Props> = ({
           olabilir.
           {errorDetails && <div className="mt-1">{errorDetails}</div>}
         </div>
+      )}
+      {eksikClusters.length > 0 && (
+        <p
+          data-testid="logx-eksik-cluster"
+          className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+        >
+          Şu cluster için kayıtlı liste yok: {eksikClusters.join(', ')}. Namespace&apos;lerini
+          görmek için yeniden tarayın.
+        </p>
       )}
       <div className="flex items-center justify-between">
         <p className="text-xs text-[var(--text-secondary)]">

@@ -324,4 +324,21 @@ test('SG7 uc oturum ister ve uc listeyi verir', async (t) => {
   assert.equal((await gonder(govde)).status, 401);
   const th = await (await gonder(govde, { 'x-kim': 'ayse' })).json();
   assert.deepEqual(th, { ok: true, isSayisi: 1, enAzIs: 8, tahmin: null });
+
+  // kisitli uygulamanin adi modele ulasmaz; OpenShift hedefi legacy kisitina sorulmaz
+  const kisit = require('../restrictions.cjs');
+  const modul = require('../sure-gecmisi.cjs');
+  const verilen = [];
+  t.mock.method(kisit, 'filterAllowed', async (tip, adlar) => {
+    assert.equal(tip, 'legacy_app');
+    return adlar.filter((a) => a !== 'GIZLI');
+  });
+  t.mock.method(modul, 'sureTahmini', async (g) => {
+    verilen.push(g.uygulamalar);
+    return {};
+  });
+  const adlar = { ...govde, uygulamalar: ['ACIK', 'GIZLI'] };
+  await gonder(adlar, { 'x-kim': 'ayse' });
+  await gonder({ ...adlar, tur: 'ocpIndirme' }, { 'x-kim': 'ayse' });
+  assert.deepEqual(verilen, [['ACIK'], ['ACIK', 'GIZLI']]);
 });

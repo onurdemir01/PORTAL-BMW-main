@@ -2279,17 +2279,31 @@ async function getJobOutputOnServer(serverId, jobId) {
   const yol = mapApiPath(server, `/api/v2/jobs/${id}/stdout/?format=txt`);
 
   let output = '';
+  let metinHatasi = false;
+  let olayHatasi = false;
   try {
     // Duz metin ucu da 401'de Portal token'ini bir kez yeniler (awxRequestToServer ile ayni kural).
     output = await tokenYenileyerek(server, token, (t) => fetchAwxPlainText(server.url, t, yol));
   } catch (err) {
+    metinHatasi = true;
     console.warn(`[AWX] stdout cekilemedi (job ${id}, server ${serverId}): ${err.message}`);
   }
 
-  if (!output?.trim() || isAwxStdoutTooLarge(output)) {
-    output = await collectJobEventsStdout((p) => awxRequestToServer(server, token, 'GET', p), id);
+  const cokBuyuk = isAwxStdoutTooLarge(output);
+  if (!output?.trim() || cokBuyuk) {
+    output = await collectJobEventsStdout(async (p) => {
+      try {
+        return await awxRequestToServer(server, token, 'GET', p);
+      } catch (err) {
+        olayHatasi = true;
+        throw err;
+      }
+    }, id);
   }
-  return { output };
+  // Iki uc da okunamadiysa bos metin "cikti yok" demek degildir; cagiran ayirt edebilsin.
+  return !output && olayHatasi && (metinHatasi || cokBuyuk)
+    ? { output, okunamadi: true }
+    : { output };
 }
 
 // AWX'te "aktif" (iptal edilebilir) is durumlari: UnifiedJob.CAN_CANCEL.

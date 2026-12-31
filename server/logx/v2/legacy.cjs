@@ -255,16 +255,23 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     );
   }
 
-  const inventoryHosts = await resolveHostsForApp(appName, false).catch(() => []);
+  // OKUNAMADI ile YOK ayri: envanter okunamazsa son bilinen yedek kullanilir ve eslesmeyen sunucu icin
+  // "bu uygulamaya ait degil" / "elle girildi" DENMEZ.
+  let envanterOkundu = true;
+  const inventoryHosts = await resolveHostsForApp(appName, false).catch(() => {
+    envanterOkundu = false;
+    return resolveHostsForApp(appName, true);
+  });
   // AD ENVANTERDE VAR MI? Sunucusu olmayan bir uygulama da envanterde OLABILIR, bu
   // yuzden olcut "host dondu mu" degil: uygulama listesinde ARANIYOR. Yanlis olcut,
   // envanterdeki bir uygulamayi "elle girilmis" diye isaretlerdi.
   let appInInventory = false;
   try {
     const found = await searchApps(appName);
-    appInInventory = (found.apps || []).some(
-      (a) => String(a).toUpperCase() === appName.toUpperCase()
-    );
+    // Yedekten gelen listede olmamak "envanterde yok" demek degildir.
+    appInInventory =
+      Boolean(found.fallbackMode) ||
+      (found.apps || []).some((a) => String(a).toUpperCase() === appName.toUpperCase());
   } catch {
     // Envanter okunamadi: "elle girildi" DIYE ISARETLEME. Bilinmezligi suclama
     // olarak yazmak, denetim kaydini guvenilmez yapardi.
@@ -288,6 +295,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
 
   let hosts;
   let manualHosts = [];
+  let unverifiedHosts = [];
   if (requested.length) {
     const notMine = requested.filter((h) => !allowed.has(h));
 
@@ -296,6 +304,12 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     // (anti-TOCTOU). Elle giris ancak cagiran bunu ACIKCA istediginde mumkun ve o
     // zaman da bicim kapisindan gecmek zorunda.
     if (notMine.length && !allowManual) {
+      if (!envanterOkundu) {
+        throw Object.assign(
+          new Error('Envanter okunamadı, sunucular doğrulanamadı. Lütfen tekrar deneyin.'),
+          { status: 503, code: 'inventory_unreadable' }
+        );
+      }
       throw Object.assign(
         new Error(`Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`),
         { status: 400 }
@@ -313,7 +327,11 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
           { status: 400, code: 'manual_host_format' }
         );
       }
-      manualHosts = notMine;
+      if (envanterOkundu) {
+        manualHosts = notMine;
+      } else {
+        unverifiedHosts = notMine;
+      }
     }
     hosts = requested;
   } else {
@@ -345,10 +363,11 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
       app: appName,
       hosts,
       ...(manualHosts.length ? { manualHosts } : {}),
+      ...(unverifiedHosts.length ? { unverifiedHosts } : {}),
       ...(appInInventory ? {} : { manualApp: true })
     }
   });
-  return { job, manualHosts, manualApp: !appInInventory };
+  return { job, manualHosts, unverifiedHosts, manualApp: !appInInventory };
 }
 
 // Discovery job'i terminal duruma ulastiginda (jobs.pollJob tarafindan cagrilir) — artifacts'i

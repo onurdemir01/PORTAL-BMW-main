@@ -254,6 +254,14 @@ function isWithinCooldown(lastTerminalJob, now = Date.now()) {
   return age < LAUNCH_COOLDOWN_MS;
 }
 
+/** Biten is AYNI girdiyle mi kosmustu? Baska sunucu / namespace secildiyse eski sonuc onun yerine gecemez. */
+async function ayniGirdiMi(job, extraVars) {
+  const { rows } = await db.query(`SELECT extra_vars_redacted FROM logx_v2_jobs WHERE id = $1`, [
+    job.id
+  ]);
+  return rows[0]?.extra_vars_redacted === JSON.stringify(extraVars);
+}
+
 // Bir job tipini launch eder, logx_v2_jobs'a bir satir yazar, {id, awxJobId, status} doner.
 // requestId sahibi oldugu dogrulanmis cagiran tarafindan gecilir (route seviyesinde kontrol edilir).
 // `tetikleyen` (2026-12-08): isi BASLATAN oturum kullanicisi (admin baskasinin talebinde ilerletebilir);
@@ -314,7 +322,8 @@ async function launchJob(requestId, jobType, extraVars, limit = '', { tetikleyen
   const lastTerminal = [...existing]
     .reverse()
     .find((j) => j.jobType === jobType && TERMINAL_STATUSES.has(j.status));
-  if (isWithinCooldown(lastTerminal)) {
+  if (isWithinCooldown(lastTerminal) && (await ayniGirdiMi(lastTerminal, extraVars))) {
+    // Cagiran istegi yine "suruyor"a ceker; biten is sonraki durum sorgusunda islenir (index.cjs isSonuIsle).
     return lastTerminal;
   }
 
@@ -642,7 +651,12 @@ async function cancelJob(job) {
 // "su an ne oluyor" gorunurlugu icindir, sonuc sozlesmesinin kaynagi DEGILDIR
 // (o her zaman pollJob()'in okudugu artifacts.logx_result'tir, bkz. dosya basi notu).
 async function getJobOutput(job) {
-  const { output } = await runner.getJobOutputOnServer(job.awxServerId, job.awxJobId);
+  const { output, okunamadi } = await runner.getJobOutputOnServer(job.awxServerId, job.awxJobId);
+  if (okunamadi) {
+    throw Object.assign(new Error('İş çıktısı AWX üzerinden okunamadı, lütfen tekrar deneyin.'), {
+      status: 502
+    });
+  }
   return output;
 }
 

@@ -124,15 +124,40 @@ async function loadOwnedRequest(req) {
   return row;
 }
 
-// Bir job terminal duruma ULASTIGINDA (yalnizca bir kez) ilgili job tipine gore istegi
-// ilerletir: discovery job'lari sonucu discovery_result_json'a yazar, transfer/fetch
-// job'lari bir indirme token'i uretir.
-async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
+/** Is tipi -> istegin o is SURERKEN tasidigi durum. */
+const SURUYOR = {
+  legacy_discovery: 'discovering',
+  legacy_transfer: 'transferring',
+  ocp_namespace_discovery: 'namespace_discovering',
+  ocp_app_discovery: 'app_discovering',
+  ocp_discover_fetch: 'transferring'
+};
+
+/**
+ * Biten isin sonucu istege islenmeli mi? Olcut isin degil ISTEGIN durumudur: is "bitti" yazildiktan sonra
+ * sonuc yazilamadiysa (gecici DB hatasi, yeniden baslatma) istek hala "suruyor"dur ve sonraki sorgu tamamlar.
+ */
+async function islenecekMi(requestRow, jobBefore, jobAfter) {
   if (
-    jobsMod.TERMINAL_STATUSES.has(jobBefore.status) ||
-    !jobsMod.TERMINAL_STATUSES.has(jobAfter.status)
+    !jobsMod.TERMINAL_STATUSES.has(jobAfter.status) ||
+    requestRow.state !== SURUYOR[jobAfter.jobType]
   ) {
-    // zaten finalize edilmis veya henuz terminal degil
+    return false;
+  }
+  if (!jobsMod.TERMINAL_STATUSES.has(jobBefore.status)) {
+    return true;
+  }
+  // Eski bir sekme onceki isi soruyor olabilir: yalniz o tipin SON isi sayilir.
+  const son = (await jobsMod.listJobsForRequest(requestRow.request_id))
+    .filter((j) => j.jobType === jobAfter.jobType)
+    .at(-1);
+  return String(son?.id) === String(jobAfter.id);
+}
+
+// Biten isi job tipine gore istege isler: discovery job'lari sonucu discovery_result_json'a yazar,
+// transfer/fetch job'lari bir indirme token'i uretir.
+async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
+  if (!(await islenecekMi(requestRow, jobBefore, jobAfter))) {
     return;
   }
   switch (jobAfter.jobType) {
@@ -220,7 +245,12 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
                 errorMessage:
                   'Arşiv hazırlandı ama indirme bağlantısı üretilemedi. Lütfen sistem yöneticinize başvurun.'
               }
-            : { state: 'ready' }
+            : {
+                state: 'ready',
+                errorMessage: failures.length
+                  ? `${failures.length} arşivin indirme bağlantısı üretilemedi; liste eksik. Lütfen sistem yöneticinize başvurun.`
+                  : null
+              }
         );
         await audit
           .log({
@@ -507,10 +537,15 @@ function initLogXv2(app) {
       // KAPI ACIKCA ISTENIR. Bayrak gonderilmedigi surece davranis AYNEN eskisi gibi:
       // envanter disi her sunucu adi 400 ile reddedilir (anti-TOCTOU).
       const allowManual = req.body?.allowManual === true;
-      const { job, manualHosts, manualApp } = await legacy.discover(row, app, hosts, {
-        allowManual,
-        tetikleyen: currentUser(req)
-      });
+      const { job, manualHosts, manualApp, unverifiedHosts } = await legacy.discover(
+        row,
+        app,
+        hosts,
+        {
+          allowManual,
+          tetikleyen: currentUser(req)
+        }
+      );
 
       // ELLE GIRILEN UYGULAMA ADI DA DENETIME YAZILIR. Sunucu icin bu zaten
       // yapiliyordu; uygulama adi da envanter disina cikabildigi icin ayni izin
@@ -536,6 +571,17 @@ function initLogXv2(app) {
             action: 'v2_legacy_manual_host',
             result: 'accepted',
             detail: `app=${app} hosts=${manualHosts.join(',')} jobId=${job.id}`
+          })
+          .catch(() => {});
+      }
+      // Envanter okunamadiysa "elle girildi" denmez; adlar ayri bir kayitla izlenir.
+      if (unverifiedHosts?.length) {
+        await audit
+          .log({
+            username: currentUser(req)?.username,
+            action: 'v2_legacy_unverified_host',
+            result: 'accepted',
+            detail: `app=${app} hosts=${unverifiedHosts.join(',')} jobId=${job.id}`
           })
           .catch(() => {});
       }
@@ -827,7 +873,16 @@ function initLogXv2(app) {
   router.post(
     '/sure-tahmini',
     asyncRoute(async (req, res) => {
-      res.json({ ok: true, ...(await require('./sure-gecmisi.cjs').sureTahmini(req.body)) });
+      // Kisitli uygulamanin adi modele verilmez: tahmin farkindan o uygulama hakkinda bilgi cikarilamasin.
+      const govde = { ...req.body };
+      if (govde.tur !== 'ocpIndirme' && Array.isArray(govde.uygulamalar)) {
+        govde.uygulamalar = await restrictions.filterAllowed(
+          'legacy_app',
+          govde.uygulamalar.map(String),
+          currentUser(req)
+        );
+      }
+      res.json({ ok: true, ...(await require('./sure-gecmisi.cjs').sureTahmini(govde)) });
     })
   );
 
@@ -875,7 +930,7 @@ function initLogXv2(app) {
       }
       const requestRow = await requests.getRequestRow(job.requestId);
       requests.assertOwnership(requestRow, currentUser(req));
-      const output = await jobsMod.getJobOutput(job).catch(() => '');
+      const output = await jobsMod.getJobOutput(job);
       res.json({ ok: true, output });
     })
   );

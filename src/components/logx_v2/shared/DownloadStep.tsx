@@ -134,7 +134,7 @@ const DownloadStep: React.FC<Props> = ({ download, downloads, onRestart, eksik, 
       <div>
         <p className="text-sm font-semibold text-[var(--text-primary)]">
           {multi
-            ? `Log arşivleriniz hazır (${items.length} adet)`
+            ? `Log arşivleriniz hazır${eksik ? ' — ama EKSİK' : ''} (${items.length} adet)`
             : eksik
               ? 'Log dosyanız hazır — ama EKSİK'
               : 'Log dosyanız hazır'}

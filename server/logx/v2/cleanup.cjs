@@ -9,17 +9,21 @@ const ingest = require('./ingest.cjs');
 function startCleanupJob() {
   const t = setInterval(
     async () => {
-      try {
-        const expiredRequests = await requests.expireOldRequests(downloads.deleteStagedFile);
-        const expiredDownloads = await downloads.cleanupExpiredDownloads();
-        const expiredIngest = await ingest.cleanupExpiredIngest();
-        if (expiredRequests > 0 || expiredDownloads > 0 || expiredIngest > 0) {
-          console.log(
-            `[LogXv2] Temizlik: ${expiredRequests} istek, ${expiredDownloads} indirme, ${expiredIngest} ingest suresi doldu.`
-          );
-        }
-      } catch (err) {
-        console.error('[LogXv2] Temizlik job hatasi:', err.message);
+      // Uc temizlik birbirini durdurmaz: birinin hatasi digerlerini her turda atlatirdi.
+      const dene = (ad, is) =>
+        is().catch((err) => {
+          console.error(`[LogXv2] Temizlik hatasi (${ad}):`, err.message);
+          return 0;
+        });
+      const istek = await dene('istek', () =>
+        requests.expireOldRequests(downloads.deleteStagedFile)
+      );
+      const indirme = await dene('indirme', () => downloads.cleanupExpiredDownloads());
+      const yukleme = await dene('ingest', () => ingest.cleanupExpiredIngest());
+      if (istek + indirme + yukleme > 0) {
+        console.log(
+          `[LogXv2] Temizlik: ${istek} istek, ${indirme} indirme, ${yukleme} ingest suresi doldu.`
+        );
       }
     },
     5 * 60 * 1000

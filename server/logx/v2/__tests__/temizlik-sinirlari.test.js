@@ -131,3 +131,73 @@ test('TS7 BASARILI cekim sayaci SIFIRLAR (gecici kesinti kalici olmasin)', () =>
     'sayac BASARI dalinda sifirlanmiyor — tek gecici hata birikir ve yoklama kalici olarak olur'
   );
 });
+
+// ── SILINEMEYEN DOSYANIN KAYDI KALIR (2026-12-31) ───────────────────────────
+test('TS8 temizlik: farkli mount yolu bulunur, silinemeyen dosyanin kaydi birakilir, 7 gun sonra birakilmaz', async (t) => {
+  const os = require('node:os');
+  const db = require('../../../db/index.cjs');
+  const downloads = require('../downloads.cjs');
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'logx-temizlik-'));
+  const eskiKok = process.env.LOGX_V2_STAGING_LEGACY_DIR;
+  process.env.LOGX_V2_STAGING_LEGACY_DIR = kok;
+  t.after(() => {
+    if (eskiKok === undefined) {
+      delete process.env.LOGX_V2_STAGING_LEGACY_DIR;
+    } else {
+      process.env.LOGX_V2_STAGING_LEGACY_DIR = eskiKok;
+    }
+    fs.rmSync(kok, { recursive: true, force: true });
+  });
+  for (const ad of ['farkli.zip', 'izinsiz.zip', 'eski.zip']) {
+    fs.writeFileSync(path.join(kok, ad), 'x');
+  }
+  const silinen = [];
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(db, 'query', async (sql, p) => {
+    if (sql.includes('DELETE')) {
+      silinen.push(...p);
+      return { rows: [] };
+    }
+    assert.match(sql, /ORDER BY expires_at DESC/);
+    return {
+      rows: [
+        { token: 't-farkli', staged_path: '/baska/mount/farkli.zip', vazgec: 0 },
+        { token: 't-yok', staged_path: path.join(kok, 'yok.zip'), vazgec: 0 },
+        { token: 't-izinsiz', staged_path: path.join(kok, 'izinsiz.zip'), vazgec: 0 },
+        { token: 't-eski', staged_path: path.join(kok, 'eski.zip'), vazgec: 1 }
+      ]
+    };
+  });
+  const asilUnlink = fs.promises.unlink;
+  t.mock.method(fs.promises, 'unlink', async (yol) => {
+    if (/izinsiz|eski/.test(yol)) {
+      throw Object.assign(new Error('izin yok'), { code: 'EACCES' });
+    }
+    return asilUnlink(yol);
+  });
+  assert.equal(await downloads.cleanupExpiredDownloads(), 3);
+  assert.deepEqual(silinen, ['t-farkli', 't-yok', 't-eski']);
+  assert.equal(fs.existsSync(path.join(kok, 'farkli.zip')), false);
+});
+
+test('TS9 bir temizligin hatasi digerlerini durdurmaz', async (t) => {
+  const requests = require('../requests.cjs');
+  const downloads = require('../downloads.cjs');
+  const ingest = require('../ingest.cjs');
+  const kosan = [];
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(requests, 'expireOldRequests', async () => {
+    throw new Error('DB');
+  });
+  t.mock.method(downloads, 'cleanupExpiredDownloads', async () => kosan.push('indirme'));
+  t.mock.method(ingest, 'cleanupExpiredIngest', async () => kosan.push('ingest'));
+  let tur;
+  t.mock.method(globalThis, 'setInterval', (fn) => {
+    tur = fn;
+    return {};
+  });
+  require('../cleanup.cjs').startCleanupJob();
+  await tur();
+  assert.deepEqual(kosan, ['indirme', 'ingest']);
+});
