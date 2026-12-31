@@ -815,6 +815,14 @@ function initLogXv2(app) {
     })
   );
 
+  // Gecmis islerin buyuklugu ve suresi (yalniz sayilar; bkz. sure-gecmisi.cjs).
+  router.get(
+    '/sure-gecmisi',
+    asyncRoute(async (_req, res) => {
+      res.json({ ok: true, ...(await require('./sure-gecmisi.cjs').sureGecmisi()) });
+    })
+  );
+
   // ── Jobs (polling) ───────────────────────────────────────────────────────────
   router.get(
     '/jobs/:jobId/status',

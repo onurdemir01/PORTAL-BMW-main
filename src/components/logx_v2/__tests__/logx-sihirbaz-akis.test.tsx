@@ -9,6 +9,7 @@
 //   LX4 kayitli listeden Geri cluster secimine doner; ayni cluster'lar yeniden secilince liste yeniden gelir
 //   LX5 canli namespace taramasi, basarisiz cluster'lar, yeniden tara, uygulama taramasi
 //   LX6 kaldigi yerden devam, basarisiz / suresi dolmus / arsivsiz istek, baslatma hatasi
+//   LX8 suren iste gecmis islerin suresi, bitince bu isin kendi suresi
 //   LX7 derin baglanti on-secimi: legacy otomatik secim; OpenShift ortam / tenant / cluster / namespace uyarilari
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +37,8 @@ const api = vi.hoisted(() => ({
   discoverLegacy: vi.fn(),
   transferLegacy: vi.fn(),
   discoverNamespaces: vi.fn(),
-  discoverFetchOcp: vi.fn()
+  discoverFetchOcp: vi.fn(),
+  sureGecmisi: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', async (orig) => ({
   ...((await orig()) as object),
@@ -159,6 +161,7 @@ vi.mock('@/components/logx_v2/shared/DownloadStep', () => ({
   default: (p: Json & { onRestart: () => void; eksik?: React.ReactNode }) => (
     <div data-testid="adim-indir">
       {ozet({ download: p.download, downloads: p.downloads })}
+      <div data-testid="sure">{p.sure as string}</div>
       <div data-testid="eksik">{p.eksik}</div>
       <button onClick={p.onRestart}>indir:yeni</button>
     </div>
@@ -320,6 +323,47 @@ beforeEach(() => {
 });
 
 describe('LogX sihirbazı yönetimi', () => {
+  it('LX8 süren işte geçmiş süre, bitince bu işin süresi', async () => {
+    const gecmis = (saniye: number) => [{ saniye, sunucu: 1, dosya: 1, bayt: 0 }];
+    api.sureGecmisi.mockResolvedValue({
+      ok: true,
+      tarama: gecmis(21),
+      indirme: gecmis(32),
+      ocpIndirme: gecmis(43)
+    });
+    const bekle = async (o: Json, tur: string, metin: string) => {
+      sv.req = istek({ id: 'r1', ...o });
+      sv.jobs = [is(tur)];
+      const { unmount } = render(<LogXWizardPage />, { initialEntries: ['/logx?logxRequest=r1'] });
+      expect(await adim('logx-sure-gecmisi')).toHaveTextContent(metin);
+      unmount();
+    };
+    window.history.replaceState({}, '', '/logx?logxRequest=r1');
+    const secim = { selectedFiles: [{ host: 'H1', path: '/log/a.log' }] };
+    await bekle({ state: 'discovering', input: { hosts: ['H1'] } }, 'legacy_discovery', '21 sn');
+    await bekle({ state: 'transferring', ...secim }, 'legacy_transfer', '32 sn');
+    await bekle(
+      {
+        platform: 'openshift',
+        state: 'transferring',
+        input: { clusters: ['c1'], targets: [{ namespace: 'n', appName: 'a' }] }
+      },
+      'ocp_discover_fetch',
+      '43 sn'
+    );
+    sv.req = istek({ id: 'r1', state: 'ready', ...secim });
+    sv.jobs = [
+      is('legacy_transfer', {
+        status: 'successful',
+        startedAt: '2026-12-31T10:00:00Z',
+        finishedAt: '2026-12-31T10:00:48Z'
+      })
+    ];
+    sv.download = INDIR;
+    render(<LogXWizardPage />, { initialEntries: ['/logx?logxRequest=r1'] });
+    expect(await adim('sure')).toHaveTextContent('Log çekme 48 sn sürdü.');
+  });
+
   it('LX1 Legacy: uygulama, sunucu, tarama, dosya, sunuculara dönüş, aktarım, sorgulanamadı, eksik arşiv', async () => {
     await ac();
     tikla('platform:legacy');

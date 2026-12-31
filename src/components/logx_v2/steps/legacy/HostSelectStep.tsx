@@ -32,6 +32,7 @@ import {
   parseHostKey
 } from '@/utils/jboss';
 import JbossTag from '@/components/common/JbossTag';
+import SureGecmisi from '@/components/logx_v2/shared/SureGecmisi';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
@@ -447,6 +448,8 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
           </>
         )}
       </p>
+
+      <SureGecmisi tur="tarama" olcu={{ sunucu: toplam, dosya: 0, bayt: 0 }} />
 
       <button
         onClick={() => onSubmit([...selectedHostNames, ...manual], { manual })}

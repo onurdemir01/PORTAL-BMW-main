@@ -536,6 +536,15 @@ function buildTechnicalJobDetail(job, live, keyInfo) {
   );
 }
 
+/**
+ * Isin AWX'teki suresi (kuyruk dahil, saniye). Iki damga da AWX saatindendir: portal ile saat farki
+ * sonucu bozmaz. Okunamazsa null; cagiran o zaman bitisi "simdi" sayar.
+ */
+function awxSuresi(live) {
+  const ms = Date.parse(live?.finished) - Date.parse(live?.created);
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null;
+}
+
 // AWX'ten guncel durumu ceker, terminal durumdaysa logx_v2_jobs'i artifacts ile gunceller.
 // Zaten terminal durumdaki bir job'i tekrar AWX'e sormaz (cache'lenmis satiri doner).
 async function pollJob(job) {
@@ -575,12 +584,20 @@ async function pollJob(job) {
       .catch(() => {});
   }
 
+  // Bitis AWX'ten: sekme kapaliyken biten is, ekran yeniden acildiginda "simdi" bitmis sayilmasin.
   const { rows } = await db.query(
     `UPDATE logx_v2_jobs
-       SET status = $1, artifacts_json = $2, finished_at = GETUTCDATE(), error_message = $3
+       SET status = $1, artifacts_json = $2, error_message = $3,
+           finished_at = COALESCE(DATEADD(SECOND, CAST($5 AS INT), started_at), GETUTCDATE())
      OUTPUT INSERTED.*
      WHERE id = $4`,
-    [live.status, artifacts ? JSON.stringify(artifacts) : null, errorMessage, job.id]
+    [
+      live.status,
+      artifacts ? JSON.stringify(artifacts) : null,
+      errorMessage,
+      job.id,
+      awxSuresi(live)
+    ]
   );
   // SONUC VARKEN DE soylenir (2026-12-10, AWX #51515): bayat kopya `logx_result` yayinladi ama arsiv
   // uretemedi; uyari yalniz sonucsuz iste eklendigi icin kullanici zaten duzeltilmis bir hatayi gordu.
@@ -649,5 +666,6 @@ module.exports = {
   buildPlaybookStalenessWarning,
   extractPlaybookRevision,
   isWithinCooldown,
+  awxSuresi,
   LAUNCH_COOLDOWN_MS
 };

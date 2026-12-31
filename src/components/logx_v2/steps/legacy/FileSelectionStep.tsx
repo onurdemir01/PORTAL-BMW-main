@@ -55,6 +55,7 @@ import {
 import { fmtRelative, fmtDateTime } from '@/utils/datetime';
 import LegacySorunlar from '@/components/logx_v2/shared/LegacySorunlar';
 import { kesifSorunlari } from '@/components/logx_v2/shared/legacySonuc';
+import SureGecmisi from '@/components/logx_v2/shared/SureGecmisi';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
@@ -814,6 +815,11 @@ const FileSelectionStep: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      <SureGecmisi
+        tur="indirme"
+        olcu={{ sunucu: summary.hosts, dosya: summary.files, bayt: summary.bytes }}
+      />
 
       <button
         onClick={() => onSubmit(chosen)}

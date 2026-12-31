@@ -25,6 +25,8 @@ import AppNameStep from './steps/ocp/AppNameStep';
 import SelectedTargetsBar from './steps/ocp/SelectedTargetsBar';
 import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
+import SureGecmisi from './shared/SureGecmisi';
+import { buIsinSuresi, istekOlcusu } from './shared/sureMetni';
 import { PodYedekNotu, podYedekleri } from './shared/podYedek';
 import { uygulamaTaramaHatalari } from './shared/KumeHatalari';
 import FailedStep from './shared/FailedStep';
@@ -927,11 +929,14 @@ const LogXWizardPage: React.FC = () => {
               );
             }
             return (
-              <JobProgress
-                jobId={job.id}
-                discoveringLabel="Dosyalar taranıyor…"
-                onDone={jobBitti}
-              />
+              <>
+                <JobProgress
+                  jobId={job.id}
+                  discoveringLabel="Dosyalar taranıyor…"
+                  onDone={jobBitti}
+                />
+                <SureGecmisi tur="tarama" olcu={istekOlcusu(request, 'tarama')} ortala />
+              </>
             );
           })()}
 
@@ -978,11 +983,14 @@ const LogXWizardPage: React.FC = () => {
               );
             }
             return (
-              <JobProgress
-                jobId={job.id}
-                discoveringLabel="Dosyalar aktarılıyor ve zip'leniyor…"
-                onDone={jobBitti}
-              />
+              <>
+                <JobProgress
+                  jobId={job.id}
+                  discoveringLabel="Dosyalar aktarılıyor ve zip'leniyor…"
+                  onDone={jobBitti}
+                />
+                <SureGecmisi tur="indirme" olcu={istekOlcusu(request, 'indirme')} ortala />
+              </>
             );
           })()}
 
@@ -1193,11 +1201,14 @@ const LogXWizardPage: React.FC = () => {
               );
             }
             return (
-              <JobProgress
-                jobId={job.id}
-                discoveringLabel="Pod'lar taranıyor ve loglar toplanıyor…"
-                onDone={jobBitti}
-              />
+              <>
+                <JobProgress
+                  jobId={job.id}
+                  discoveringLabel="Pod'lar taranıyor ve loglar toplanıyor…"
+                  onDone={jobBitti}
+                />
+                <SureGecmisi tur="ocpIndirme" olcu={istekOlcusu(request, 'ocpIndirme')} ortala />
+              </>
             );
           })()}
 
@@ -1206,6 +1217,7 @@ const LogXWizardPage: React.FC = () => {
             download={download}
             downloads={downloadList}
             onRestart={restart}
+            sure={buIsinSuresi(request, jobs)}
             eksik={
               sorunVar(legacyEksik) ? (
                 <div className="space-y-2">

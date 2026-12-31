@@ -112,9 +112,11 @@ type Props = {
    * kullanici eksik arsivi tam sanip indirmesin.
    */
   eksik?: React.ReactNode;
+  /** Bu işin büyüklüğü ve süresi (bkz. sureMetni.ts). */
+  sure?: string | null;
 };
 
-const DownloadStep: React.FC<Props> = ({ download, downloads, onRestart, eksik }) => {
+const DownloadStep: React.FC<Props> = ({ download, downloads, onRestart, eksik, sure }) => {
   // Sunucu `downloads[]` göndermezse (eski backend) tekil kayda düşeriz.
   const items = downloads?.length ? downloads : [download];
   const multi = items.length > 1;
@@ -157,6 +159,11 @@ const DownloadStep: React.FC<Props> = ({ download, downloads, onRestart, eksik }
             {items[0]?.sizeBytes ? (
               <span className="tabular-nums"> · {fmtSize(items[0].sizeBytes)}</span>
             ) : null}
+          </p>
+        )}
+        {sure && (
+          <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums" data-testid="logx-sure">
+            {sure}
           </p>
         )}
       </div>
