@@ -187,6 +187,8 @@ test('MD8 cogu kucuk, azi buyuk: buyuk is kucuklere cekilmez', () => {
 
 test('MD9 giderek hizlanan altyapida tahmin gunceli izler', () => {
   let toplam = 0;
+  let m;
+  let son;
   const tohumlar = [2, 13, 31, 47, 71, 89];
   for (const tohum of tohumlar) {
     // Altmis gunde sure ucte birine iner.
@@ -195,11 +197,15 @@ test('MD9 giderek hizlanan altyapida tahmin gunceli izler', () => {
       saniye: Math.max(1, x.saniye * Math.exp((-1.1 * k) / 60)),
       zaman: T0 + k * 24 * SAAT
     }));
-    const m = egit(isler.slice(0, 60));
+    m = egit(isler.slice(0, 60));
+    son = isler[59];
     const deneme = isler.slice(60, 65);
     toplam += sapma(deneme.map((x) => [m.tahmin(x.is, x.zaman).saniye, x.saniye]));
   }
   assert.ok(toplam / tohumlar.length < 0.35, String(toplam / tohumlar.length));
+  // Egilim gelecege uzatilmaz: ayni is dort hafta sonra da (ayni gun, ayni saat) ayni tahmini alir.
+  const sonra = son.zaman + 28 * 24 * SAAT;
+  assert.equal(m.tahmin(son.is, sonra).saniye, m.tahmin(son.is, son.zaman).saniye);
 });
 
 test('MD10 az iste aralik gorulmemis islerin cogunu kapsar', () => {

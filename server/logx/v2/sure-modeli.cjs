@@ -22,8 +22,6 @@ const YARI_OMUR_GUN = 14;
 const KAT = 5;
 const LAMBDALAR = [0.3, 1, 3, 10, 30, 100, 1000];
 const AYIKLAMA_TURU = 4;
-/** Son bu kadar tur aykiriyi neredeyse tamamen siler; oncekiler yalniz etkisini sinirlar. */
-const SERT_TUR = 2;
 /** Karisimda ortancanin alabilecegi paylar. */
 const PAYLAR = [0, 0.25, 0.5, 0.75, 1];
 
@@ -224,18 +222,16 @@ function gorulmemis(X, y, w) {
 
 /**
  * Aykiri kayitlarin agirligini dusurur. Olcut yalniz temel parametrelerle kurulan formulun gorulmemis
- * islerdeki artigidir. Ilk turlar yumusak (Huber) keser: baslangictaki kotu formul buyuk isleri atmasin.
- * Son turlar sert keser. Donus: yeni agirliklar ve beklenenin cok disindaki ucu kesilmis sureler.
+ * islerdeki artigidir; her turda formul daha temiz veriyle yeniden kurulur. Donus: yeni agirliklar ve beklenenin cok disindaki ucu kesilmis sureler.
  */
 function aykiriAyikla(X, y, w) {
   let saglam = w;
   let kirpik = y;
-  for (let tur = 1; tur <= AYIKLAMA_TURU; tur++) {
+  for (let tur = 0; tur < AYIKLAMA_TURU; tur++) {
     const { formul } = gorulmemis(X, y, saglam);
     const uzaklik = y.map((v, i) => Math.abs(v - formul[i]));
     const sinir = 3 * Math.max(0.05, 1.4826 * yuzdelik(uzaklik, w, 0.5));
-    const us = tur > AYIKLAMA_TURU - SERT_TUR ? 4 : 1;
-    saglam = w.map((v, i) => v * Math.min(1, sinir / uzaklik[i]) ** us);
+    saglam = w.map((v, i) => v * Math.min(1, sinir / uzaklik[i]) ** 4);
     kirpik = y.map((v, i) => Math.min(formul[i] + sinir, Math.max(formul[i] - sinir, v)));
   }
   return { saglam, kirpik };

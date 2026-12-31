@@ -280,15 +280,13 @@ describe('ekran', () => {
   it('SM6 okunamayan geçmiş "yok" diye gösterilmez', async () => {
     api.sureGecmisi.mockRejectedValue(new Error('503'));
     render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);
-    expect(await screen.findByTestId('logx-sure-gecmisi')).toHaveTextContent('okunamadı');
+    expect(await screen.findByText('Geçmiş iş süreleri okunamadı.')).toBeInTheDocument();
   });
 
   it('SM7 sunucu eklenince tarama geçmişi görünür', async () => {
     api.sureGecmisi.mockResolvedValue({ ok: true, tarama: [is(25, 0, 1, 0)], indirme: [] });
     render(<HostSelectStep app="ODEME" initialManual={['H1']} onSubmit={vi.fn()} />);
-    expect(await screen.findByTestId('logx-sure-gecmisi')).toHaveTextContent(
-      'En yakını: 1 sunucu, 25 sn sürmüş.'
-    );
+    expect(await screen.findByText(/En yakını: 1 sunucu, 25 sn sürmüş\./)).toBeInTheDocument();
   });
 
   it('SM7 dosya seçilince görünür, seçim yokken görünmez', async () => {
@@ -298,7 +296,7 @@ describe('ekran', () => {
     await vi.waitFor(() => expect(api.sureGecmisi).toHaveBeenCalled());
     expect(screen.queryByTestId('logx-sure-gecmisi')).toBeNull();
     fireEvent.click(screen.getAllByRole('checkbox')[0]);
-    expect(await screen.findByTestId('logx-sure-gecmisi')).toHaveTextContent('dosya');
+    expect(await screen.findByText(/geçmiş iş yok\. En yakını: .* dosya/)).toBeInTheDocument();
     await vi.waitFor(() => expect(api.sureTahmini).toHaveBeenCalled());
     const [tur, is] = api.sureTahmini.mock.calls[0];
     expect(tur).toBe('indirme');
