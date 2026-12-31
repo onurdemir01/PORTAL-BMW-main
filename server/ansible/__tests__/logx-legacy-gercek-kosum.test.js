@@ -900,7 +900,8 @@ test(
         );
       };
       const calisan = `003013000:${ansiblePythonu() || '/usr/bin/python3'}`;
-      const eski = '003006008:/yok/python3.6';
+      // 3.10: her Ansible surumunun kabul ettigi ama daha eski aday.
+      const eski = '003010000:/yok/python3.10';
       const secildi = sec([eski, calisan], [calisan, eski, '003014000:/yok/yalniz-okuyan']);
       assert.equal(secildi.sonuc.overall_status, 'success', secildi.sonuc.error);
 
