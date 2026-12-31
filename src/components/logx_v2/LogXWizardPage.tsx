@@ -696,7 +696,10 @@ const LogXWizardPage: React.FC = () => {
   const legacyHata =
     request?.platform === 'legacy' && step === 'failed'
       ? sonIs?.jobType === 'legacy_transfer'
-        ? { baslik: 'Dosya alınamayan sunucular', sorunlar: aktarimSorunlari(sonIs.artifacts) }
+        ? {
+            baslik: 'Dosya alınamayan sunucular',
+            sorunlar: aktarimSorunlari(sonIs.artifacts, request.selectedFiles)
+          }
         : sonIs?.jobType === 'legacy_discovery'
           ? { baslik: 'Taranamayan sunucular', sorunlar: kesifSorunlari(sonIs.artifacts) }
           : null
@@ -706,7 +709,7 @@ const LogXWizardPage: React.FC = () => {
   const ocpPodNotu = ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />;
   const legacyEksik =
     request?.platform === 'legacy' && step === 'ready'
-      ? aktarimSorunlari(jobOfType(jobs, 'legacy_transfer')?.artifacts)
+      ? aktarimSorunlari(jobOfType(jobs, 'legacy_transfer')?.artifacts, request.selectedFiles)
       : null;
 
   // Sepet (biriken hedefler) SEÇİM adımlarının üstünde şerit olarak durur — ayrı bir

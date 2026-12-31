@@ -7,7 +7,7 @@
 //
 // `logx-legacy-olculemedi.test.js` karar mantigini Jinja ile render eder ama uzak modullerin
 // sonucunu SENARYODAN enjekte eder: `ansible.builtin.find`in desen esleme kurali, atlanan
-// yollari nasil bildirdigi ve `community.general.archive`in ZIP'e ne yazdigi orada OLCULMEZ
+// yollari nasil bildirdigi ve ZIP betiginin arsive ne yazdigi orada OLCULMEZ
 // (taklit edilir). Bu dosya o korlugu kapatir: gecici bir dizin agaci kurar ve GERCEK
 // playbook'lari GERCEK ansible-playbook ile kosturur.
 //
@@ -38,7 +38,7 @@
 //   LG12 disaridan verilen aday listesinde goreli / kok yol -> hicbir sunucuya dokunmadan durur
 //   (iki sunucunun AYNI adayi paylasmasi: LG4)
 //
-// KOSUL: PATH'te ansible-playbook (LG2/LG4/LG5 icin ayrica community.general.archive). Yoksa testler
+// KOSUL: PATH'te ansible-playbook. Yoksa testler
 // ATLANIR (ayni sozlesme: scalex-sure-kirilimi O2a/O2b; CI'da Ansible'in kurulu olmasini
 // scalex-verify-timing VT0 zorlar). Windows'ta ansible calismaz.
 // Uretimden farklar bilerek: yerel baglanti, `ansible_become=false` (dzdo/was gecisi yok),
@@ -60,12 +60,7 @@ const KESIF = path.join(DIR, 'logx_legacy_discovery.yml');
 const AKTARIM = path.join(DIR, 'logx_legacy_transfer.yml');
 
 const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
-const HAS_ARCHIVE =
-  HAS_ANSIBLE &&
-  spawnSync('ansible-doc', ['-t', 'module', 'community.general.archive'], { stdio: 'ignore' })
-    .status === 0;
 const ANSIBLE_YOK = !HAS_ANSIBLE && 'ansible-playbook yok';
-const ARSIV_YOK = !HAS_ARCHIVE && 'ansible-playbook ya da community.general.archive yok';
 // root her dizini okur: "okunamayan dizin" kurulamaz.
 const ROOT = typeof process.getuid === 'function' && process.getuid() === 0;
 
@@ -308,7 +303,7 @@ test(
 
 test(
   'LG2 gercek kesif -> aktarim: numarali dizinlerdeki loglar ZIP`e girer; ayni adli dosyalar ezilmez',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -374,7 +369,7 @@ test(
 
 test(
   'LG4 gercek aktarim (iki host): host basina parcalar tek arsivde birlesir, gecici dizinler temizlenir',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -471,7 +466,7 @@ const arsivTamam = (kok, arsiv) =>
 
 test(
   'LG6 SAHADAKI OLAY: gecici alan adayi DOSYA olmus -> is dusmez, siradaki adayla tamamlanir',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -509,7 +504,7 @@ test(
 
 test(
   'LG7 teslim dizini ILK adaydir; is bitince teslimde yalniz nihai ZIP kalir',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -536,7 +531,7 @@ test(
 
 test(
   'LG8 bos alan butcesi GERCEK df ciktisiyla: butceyi asan aday elenir, sigan kullanilir',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -572,7 +567,7 @@ test(
 
 test(
   'LG9 olmayan logx-tmp adayi ACILIR (0711); ise ozel dizin temizlenir, sonraki is onu kullanir',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -613,7 +608,7 @@ test(
 
 test(
   'LG10 hicbir aday uygun degil -> failed; HER adayin sebebi yazilir, "ZIP olusturulamadi" DEGIL',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
     try {
@@ -647,7 +642,7 @@ test(
 
 test(
   'LG11 on kontrolu gecen adaya YAZILAMAZSA siradaki bir kez denenir; ikisi de duserse iki sebep',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     // Ise ozel dizinin yerinde bir dosya: aday dizin yazilabilir gorunur (on kontrol gecer)
     // ama dizin acilamaz. Uretimdeki karsiligi: kota, salt-okunur baglama, araya giren dolu disk.
@@ -692,7 +687,7 @@ test(
 
 test(
   'LG12 disaridan verilen aday listesi DOGRULANIR: goreli ya da kok yol -> hicbir sey yapilmadan durur',
-  { skip: ARSIV_YOK },
+  { skip: ANSIBLE_YOK },
   () => {
     // Liste AWX is sablonundan verilebilir. Ise ozel dizin `<aday>/logx-...` olarak kurulur ve
     // is sonunda SILINIR: goreli bir yol uzak kullanicinin calisma dizinine, "/" ise dosya
@@ -733,7 +728,7 @@ test(
 );
 
 test(
-  'LG13 run-as probe baslatilamazsa tek-host acik modern_python_bulunamadi artifacti yayinlar',
+  'LG13 run-as probe baslatilamazsa tek-host gecis hatasini tasiyan artifact yayinlar',
   { skip: ANSIBLE_YOK },
   () => {
     const kok = agacKur();
@@ -754,7 +749,7 @@ test(
       assert.equal(rc, 0, cikti.slice(-2500));
       assert.equal(sonuc.overall_status, 'failed');
       assert.equal(sonuc.staged_path, '');
-      assert.match(sonuc.error, /^modern_python_bulunamadi:/);
+      assert.match(sonuc.error, /^okuma_kullanicisina_gecilemedi: was \(dzdo\): \S/);
       assert.equal((cikti.match(/RUN: \{/g) || []).length, 1, 'logx_result birden cok yayinlandi');
     } finally {
       temizle(kok);
@@ -791,10 +786,155 @@ test(
         ['SUNUCU-A', 'error'],
         ['SUNUCU-B', 'error']
       ]);
-      assert.ok(sonuc.hosts.every((h) => /^modern_python_bulunamadi:/.test(h.error)));
+      assert.ok(
+        sonuc.hosts.every((h) => /^okuma_kullanicisina_gecilemedi: was \(dzdo\): \S/.test(h.error))
+      );
       assert.ok(
         !/TASK \[Mevcut per-host parca ZIP'lerini bul/.test(cikti),
         'Python isteyen birlestirme gorevi calisti'
+      );
+    } finally {
+      temizle(kok);
+    }
+  }
+);
+
+test(
+  'LG15 ZIP icerigi: ortak kokten goreli yollar, ozel adlar, 1980 oncesi tarih, izin, .part kalmaz',
+  { skip: ANSIBLE_YOK },
+  () => {
+    const kok = agacKur();
+    try {
+      const staging = path.join(kok, 'staging');
+      fs.mkdirSync(staging);
+      const ozel = `${EAR}/log1/bo\u015fluk "t\u0131rnak" $(x).log`;
+      fs.writeFileSync(path.join(kok, ozel), icerik(ozel));
+      fs.utimesSync(path.join(kok, EAR, 'log1', 'server.log'), 1000, 1000);
+      const secili = [`${EAR}/log1/server.log`, `${EAR}/log2/server.log`, ozel];
+      const vars = aktarimVars(
+        kok,
+        [...secili, 'vhosting/APPX-P.ear/logs3/p.log'].map((f) => ['localhost', f])
+      );
+      fs.mkdirSync(path.join(kok, 'dump'));
+      const { rc, sonuc, cikti } = kostur(AKTARIM, vars, kok);
+      assert.equal(rc, 0, cikti.slice(-2500));
+      assert.equal(sonuc.overall_status, 'success', sonuc.error);
+      const beklenen = [...secili, 'vhosting/APPX-P.ear/logs3/p.log'];
+      assert.deepEqual(
+        zipOku(path.join(staging, 'ornek.zip')),
+        Object.fromEntries(beklenen.map((f) => [f, icerik(f)]))
+      );
+      assert.deepEqual(fs.readdirSync(staging), ['ornek.zip']);
+      assert.deepEqual(fs.readdirSync(path.join(kok, 'dump')), []);
+    } finally {
+      temizle(kok);
+    }
+  }
+);
+
+test(
+  'LG16 ilk sunucu kopukken digerinin loglari yine arsivlenir; kopuk sunucu sebebiyle bildirilir',
+  { skip: ANSIBLE_YOK },
+  () => {
+    const kok = agacKur();
+    try {
+      fs.mkdirSync(path.join(kok, 'staging'));
+      fs.mkdirSync(path.join(kok, 'dump'));
+      const envanter = path.join(kok, 'envanter');
+      // 1 numarali kapi dinlenmez: baglanti hemen reddedilir.
+      fs.writeFileSync(
+        envanter,
+        'sunucu-a ansible_connection=ssh ansible_host=127.0.0.1 ansible_port=1\nsunucu-b\n'
+      );
+      const { rc, sonuc, cikti } = kostur(
+        AKTARIM,
+        aktarimVars(kok, [
+          ['sunucu-a', `${EAR}/log1/server.log`],
+          ['sunucu-b', `${EAR}/log2/server.log`]
+        ]),
+        kok,
+        envanter
+      );
+      assert.equal(rc, 0, cikti.slice(-2500));
+      assert.equal(sonuc.overall_status, 'partial', sonuc.error);
+      assert.deepEqual(sonuc.hosts.map((h) => `${h.host}:${h.status}`).sort(), [
+        'SUNUCU-A:unreachable',
+        'SUNUCU-B:ok'
+      ]);
+      assert.deepEqual(zipOku(sonuc.staged_path), {
+        'sunucu-b.zip': { 'server.log': icerik(`${EAR}/log2/server.log`) }
+      });
+    } finally {
+      temizle(kok);
+    }
+  }
+);
+
+test(
+  'LG17 Python secimi: en yeni ortak aday; Ansible surumunun desteklemedigi Python secilmez, sebep yazilir',
+  { skip: ANSIBLE_YOK },
+  () => {
+    const kok = agacKur();
+    try {
+      fs.mkdirSync(path.join(kok, 'staging'));
+      fs.mkdirSync(path.join(kok, 'dump'));
+      const kaynak = fs.readFileSync(AKTARIM, 'utf8');
+      // Kabuk yoklamasi yerine sonucu verilir; secim ve sebep gorevleri AYNEN kosar.
+      const probe = (ad, satirlar) =>
+        `    - ansible.builtin.set_fact:\n        ${ad}: ${JSON.stringify({ rc: 0, stdout_lines: satirlar })}\n`;
+      const sec = (baglanan, okuyan) => {
+        const pb = path.join(kok, 'secim.yml');
+        const metni = kaynak.replace(
+          /^ {2}pre_tasks:\n[\s\S]*?(?=^ {4}- name: "Iki kimlikte calisan)/m,
+          () =>
+            `  pre_tasks:\n${probe('logx_python_baglanti_probe', baglanan)}${probe('logx_python_okuma_probe', okuyan)}`
+        );
+        assert.notEqual(metni, kaynak, 'yoklama gorevleri degistirilemedi');
+        fs.writeFileSync(pb, metni);
+        return kostur(
+          pb,
+          aktarimVars(kok, [['localhost', `${EAR}/log1/server.log`]]),
+          kok,
+          'localhost,',
+          { ayrintili: true }
+        );
+      };
+      const calisan = `003013000:${ansiblePythonu() || '/usr/bin/python3'}`;
+      const eski = '003006008:/yok/python3.6';
+      const secildi = sec([eski, calisan], [calisan, eski, '003014000:/yok/yalniz-okuyan']);
+      assert.equal(secildi.sonuc.overall_status, 'success', secildi.sonuc.error);
+
+      const yok = sec(['002006000:/yok/python2.6'], ['002006000:/yok/python2.6']);
+      assert.match(
+        yok.sonuc.error,
+        /^uygun_python_bulunamadi: .*\(Ansible \d+\.\d+\S* en az \d\.\d+ ister\)\. Baglanan: 002006000:\/yok\/python2\.6 \| was: /
+      );
+
+      // Alt sinir tablosu, playbook'taki ifadeyle her surum icin.
+      const ifade = kaynak.match(/^ {4}logx_python_alt_sinir: >-\n((?: {6}.*\n)+)/m)[1];
+      const surumler = ['2.14.18', '2.16.20', '2.17.0', '2.18.20', '2.19.3', '2.20.0', '2.21.1'];
+      const tablo = path.join(kok, 'tablo.yml');
+      fs.writeFileSync(
+        tablo,
+        `- hosts: localhost\n  gather_facts: false\n  tasks:\n    - ansible.builtin.debug:\n        msg: >-\n          SINIR={{ item }}=${ifade
+          .trim()
+          .replaceAll('ansible_version.full', 'item')
+          .replace(/\s*\n\s*/g, ' ')}=\n      loop: ${JSON.stringify(surumler)}\n`
+      );
+      const { cikti } = kostur(tablo, {}, kok, 'localhost,', { sonucsuz: true });
+      assert.deepEqual(
+        Object.fromEntries(
+          [...cikti.matchAll(/SINIR=([\d.]+)=\s*(\d{9})/g)].map((x) => [x[1], x[2]])
+        ),
+        {
+          '2.14.18': '002007000',
+          '2.16.20': '002007000',
+          '2.17.0': '003007000',
+          '2.18.20': '003008000',
+          '2.19.3': '003008000',
+          '2.20.0': '003009000',
+          '2.21.1': '003009000'
+        }
       );
     } finally {
       temizle(kok);
@@ -862,7 +1002,7 @@ const ORNEKLER = [
   {
     ad: 'aktarim_tek_kismi',
     ne: 'tek host: bir dosya arsive girdi, biri yerinde yok, biri okunamiyor',
-    skip: ARSIV_YOK || ROOT_ATLA,
+    skip: ANSIBLE_YOK || ROOT_ATLA,
     playbook: AKTARIM,
     kur(kok) {
       fs.chmodSync(path.join(kok, EAR, 'log2', 'server.log'), 0o000);
@@ -876,14 +1016,14 @@ const ORNEKLER = [
   {
     ad: 'aktarim_tek_basarisiz',
     ne: 'tek host: secilen dosyalarin hicbiri yerinde degil',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     kur: (kok) => aktarimVars(kok, [['localhost', YOK]])
   },
   {
     ad: 'aktarim_cok_kismi',
     ne: 'iki host: birinin dosyasi arsive girdi, otekinin dosyasi yerinde yok',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     envanter: IKI_HOST,
     kur: (kok) =>
@@ -895,7 +1035,7 @@ const ORNEKLER = [
   {
     ad: 'aktarim_cok_basarisiz',
     ne: 'iki host: hicbirinden dosya alinamadi',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     envanter: IKI_HOST,
     kur: (kok) =>
@@ -907,7 +1047,7 @@ const ORNEKLER = [
   {
     ad: 'aktarim_tek_gecici_alan_yok',
     ne: 'tek host: dosyalar yerinde ama sunucuda kullanilabilir gecici alan yok (biri dosya olmus, biri yok)',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     kur(kok) {
       fs.writeFileSync(path.join(kok, 'dumpdir'), 'dizin olmasi gerekirdi\n');
@@ -923,7 +1063,7 @@ const ORNEKLER = [
   {
     ad: 'aktarim_tek_ziplenemedi',
     ne: 'tek host: iki aday da on kontrolu gecti ama ikisine de yazilamadi (iki deneme)',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     kur(kok) {
       // Ise ozel dizinin yerinde bir DOSYA var: on kontrol (aday dizin yazilabilir) gecer,
@@ -941,7 +1081,7 @@ const ORNEKLER = [
   {
     ad: 'aktarim_cok_gecici_alan_yok',
     ne: 'iki host: birinin dosyasi arsive girdi, otekinde gecici alan yok',
-    skip: ARSIV_YOK,
+    skip: ANSIBLE_YOK,
     playbook: AKTARIM,
     envanter: IKI_HOST,
     kur(kok) {

@@ -95,6 +95,13 @@
     tmp_aday_sirasi: "{{ range(0, logx_legacy_tmp_bases | length) | list }}"
     was_tmp_dir: "{{ (was_tmp_aday | default({})).dir | default('') }}/logx-{{ archive_name | regex_replace('[.]zip$', '') }}-{{ inventory_hostname }}"
     was_tmp_archive: "{{ was_tmp_dir }}/{{ was_tmp_zip }}"
+    logx_python_alt_sinir: >-
+      {{
+        '003009000' if (ansible_version.full is version('2.20', '>='))
+        else '003008000' if (ansible_version.full is version('2.18', '>='))
+        else '003007000' if (ansible_version.full is version('2.17', '>='))
+        else '002007000'
+      }}
     logx_zip_betigi: &logx_zip_betigi |
       import json, os, sys, time, zipfile
       class Saat(object):
@@ -140,7 +147,7 @@
           [ "$guvenli" = 1 ] || { echo "ret:$py:root disinda biri degistirebilir"; continue; }
           ver=$("$py" -E -s -c 'import sys; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null)
           case "$ver" in
-            00200[7]*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
+            002007*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
             *) echo "ret:$py:surum uygun degil ya da calismiyor" ;;
           esac
         done
@@ -166,7 +173,7 @@
           [ "$guvenli" = 1 ] || { echo "ret:$py:root disinda biri degistirebilir"; continue; }
           ver=$("$py" -E -s -c 'import sys; print("%03d%03d%03d" % sys.version_info[:3])' 2>/dev/null)
           case "$ver" in
-            00200[7]*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
+            002007*|00300[6-9]*|0030[1-9]*) echo "$ver:$py" ;;
             *) echo "ret:$py:surum uygun degil ya da calismiyor" ;;
           esac
         done
@@ -186,6 +193,7 @@
             | select('match', '^[0-9]{9}:/')
             | list
             | intersect(logx_python_okuma_probe.stdout_lines | default([]) | map('trim') | list)
+            | select('ge', logx_python_alt_sinir)
             | sort(reverse=true)
           }}
       changed_when: false
@@ -219,7 +227,8 @@
               if (logx_python_okuma_probe is unreachable or (logx_python_okuma_probe.rc | default(1) | int) != 0)
               else (
                 'uygun_python_bulunamadi: root sahipli Python 3.6+ ya da 2.7 hem baglanan kullanici hem '
-                ~ (logx_legacy_user | default('was')) ~ ' ile calismalidir. Baglanan: '
+                ~ (logx_legacy_user | default('was')) ~ ' ile calismalidir (Ansible ' ~ ansible_version.full ~ ' en az '
+                ~ (logx_python_alt_sinir[:3] | int) ~ '.' ~ (logx_python_alt_sinir[3:6] | int) ~ ' ister). Baglanan: '
                 ~ (logx_python_baglanti_probe.stdout_lines | default([]) | map('trim') | reject('equalto', '') | join(', ') | default('aday yok', true))
                 ~ ' | ' ~ (logx_legacy_user | default('was')) ~ ': '
                 ~ (logx_python_okuma_probe.stdout_lines | default([]) | map('trim') | reject('equalto', '') | join(', ') | default('aday yok', true))

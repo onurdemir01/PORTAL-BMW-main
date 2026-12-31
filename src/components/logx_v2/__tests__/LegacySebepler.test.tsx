@@ -177,6 +177,45 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
     expect([cok.istenen, cok.alinan]).toEqual([2, 1]);
   });
 
+  // Dosya dökümü OLMAYAN düşmüş sunucu: playbook pre_tasks'ta bitince per_file_status boştur.
+  const dusenli = (sebep: string) => ({
+    overall_status: 'partial',
+    error: '',
+    hosts: [
+      {
+        host: 'SUNUCU-A',
+        status: 'ok',
+        error: '',
+        per_file_status: ['/a.log', '/b.log'].map((path) => ({
+          host: 'sunucu-a',
+          path,
+          status: 'ok',
+          error: ''
+        }))
+      },
+      { host: 'SUNUCU-B', status: 'error', error: sebep, per_file_status: [] }
+    ]
+  });
+  const SECILEN = [
+    { host: 'sunucu-a', path: '/a.log' },
+    { host: 'sunucu-a', path: '/b.log' },
+    { host: 'sunucu-b', path: '/a.log' },
+    { host: 'sunucu-b', path: '/c.log' },
+    { host: 'sunucu-b', path: '/d.log' }
+  ];
+
+  it('LS9 tümüyle düşen sunucunun dosyaları "alınamayan" sayılır', () => {
+    const s = aktarimSorunlari(dusenli('uygun_python_bulunamadi: x'), SECILEN);
+    expect(s.sunucular.map((h) => [h.host, h.dosyaSayisi])).toEqual([['SUNUCU-B', 3]]);
+    expect(eksikOzeti(s)).toBe('Arşiv eksik — seçilen dosya: 5, arşive giren: 2, alınamayan: 3.');
+    // Döküm yayınlayan sunucuda sayı dökümden gelir; iki kez sayılmaz.
+    const dokumlu = aktarimSorunlari(ornek('aktarim_cok_kismi'), [
+      { host: 'sunucu-a', path: '/x' },
+      { host: 'sunucu-b', path: '/y' }
+    ]);
+    expect([dokumlu.istenen, dokumlu.alinan]).toEqual([2, 1]);
+  });
+
   it('LS7 sorunsuz ya da bozuk sonuç: sorun UYDURULMAZ', () => {
     const tam = {
       overall_status: 'success',
@@ -197,6 +236,26 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
 
 describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
   const ozet = (ham: string) => legacySebep(ham).ozet;
+
+  it('SB0 sunucu hazırlık sebepleri: Python yok / kullanıcıya geçilemedi / bağlanılamadı', () => {
+    expect(
+      ozet(
+        'uygun_python_bulunamadi: root sahipli Python 3.6+ ya da 2.7 hem baglanan kullanici hem was ile calismalidir (Ansible 2.16.3 en az 2.7 ister). Baglanan: aday yok | was: aday yok'
+      )
+    ).toMatch(/^Sunucuda kullanılabilir bir Python bulunamadı/);
+    expect(
+      ozet(
+        'modern_python_bulunamadi: /usr/bin altinda Python >= 3.8 hem baglanan kullanici hem was ile calismalidir.'
+      )
+    ).toMatch(/AWX’teki aktarım playbook’u eski sürüm/);
+    expect(ozet('okuma_kullanicisina_gecilemedi: was (dzdo): dzdo: svc is not allowed')).toBe(
+      'Logları okuyan kullanıcıya geçilemedi (yetki).'
+    );
+    // "Permission denied" dosya yetkisi değil, bağlantı reddidir.
+    expect(ozet('baglanti_kurulamadi: svc@sunucu: Permission denied (publickey).')).toBe(
+      'Sunucuya bağlanılamadı.'
+    );
+  });
 
   it('SB1 örnek dosyasındaki HER sebep bir özete çevrilir (çevrilmeyen kalmaz)', () => {
     const sebepler = new Set<string>();
@@ -518,6 +577,50 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
     expect(screen.queryAllByTestId('logx-ham-sebep')).toHaveLength(0);
     // Eksik olsa da elde edilen arşiv indirilebilir.
     expect(screen.getByRole('button', { name: /İndir/ })).toBeTruthy();
+  });
+
+  it('LW7 bir sunucu tümüyle düştüyse indirme ekranı onun dosyalarını da eksik sayar', async () => {
+    ac({
+      request: istek({
+        state: 'ready',
+        discoveryResult: SAGLAM_KESIF,
+        selectedFiles: [
+          { host: 'h1', path: '/a.log' },
+          { host: 'h2', path: '/b.log' },
+          { host: 'h2', path: '/c.log' }
+        ]
+      }),
+      jobs: [
+        is(
+          2,
+          'legacy_transfer',
+          {
+            overall_status: 'partial',
+            error: '',
+            hosts: [
+              {
+                host: 'H1',
+                status: 'ok',
+                error: '',
+                per_file_status: [{ host: 'h1', path: '/a.log', status: 'ok', error: '' }]
+              },
+              {
+                host: 'H2',
+                status: 'error',
+                error: 'uygun_python_bulunamadi: x',
+                per_file_status: []
+              }
+            ]
+          },
+          'successful'
+        )
+      ],
+      download: indirme,
+      downloads: [indirme]
+    });
+    const t = (await screen.findByTestId('logx-arsiv-eksik')).textContent || '';
+    expect(t).toMatch(/seçilen dosya: 3, arşive giren: 1, alınamayan: 2\./);
+    expect(t).toMatch(/H2 \(hata\)· 2 dosya alınamadı/);
   });
 
   it('LW4 aktarım TAM: uyarı yok, başlık yeşil hâliyle', async () => {
