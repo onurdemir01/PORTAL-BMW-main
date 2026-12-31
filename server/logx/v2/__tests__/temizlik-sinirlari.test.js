@@ -15,6 +15,7 @@
 // gormez. Sinir koymanin kendisi yeni bir sessiz veri kaybi uretebilirdi.
 'use strict';
 const { esnek } = require('../../../__tests__/fixtures/kod-deseni.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -151,6 +152,13 @@ test('TS8 temizlik: farkli mount yolu bulunur, silinemeyen dosyanin kaydi biraki
   for (const ad of ['farkli.zip', 'izinsiz.zip', 'eski.zip']) {
     fs.writeFileSync(path.join(kok, ad), 'x');
   }
+  const satir = (staged_path, vazgec = 0) => ({ token: sahteSir(), staged_path, vazgec });
+  const rows = [
+    satir('/baska/mount/farkli.zip'),
+    satir(path.join(kok, 'yok.zip')),
+    satir(path.join(kok, 'izinsiz.zip')),
+    satir(path.join(kok, 'eski.zip'), 1)
+  ];
   const silinen = [];
   t.mock.method(console, 'warn', () => {});
   t.mock.method(db, 'query', async (sql, p) => {
@@ -159,14 +167,7 @@ test('TS8 temizlik: farkli mount yolu bulunur, silinemeyen dosyanin kaydi biraki
       return { rows: [] };
     }
     assert.match(sql, /ORDER BY expires_at DESC/);
-    return {
-      rows: [
-        { token: 't-farkli', staged_path: '/baska/mount/farkli.zip', vazgec: 0 },
-        { token: 't-yok', staged_path: path.join(kok, 'yok.zip'), vazgec: 0 },
-        { token: 't-izinsiz', staged_path: path.join(kok, 'izinsiz.zip'), vazgec: 0 },
-        { token: 't-eski', staged_path: path.join(kok, 'eski.zip'), vazgec: 1 }
-      ]
-    };
+    return { rows };
   });
   const asilUnlink = fs.promises.unlink;
   t.mock.method(fs.promises, 'unlink', async (yol) => {
@@ -176,7 +177,10 @@ test('TS8 temizlik: farkli mount yolu bulunur, silinemeyen dosyanin kaydi biraki
     return asilUnlink(yol);
   });
   assert.equal(await downloads.cleanupExpiredDownloads(), 3);
-  assert.deepEqual(silinen, ['t-farkli', 't-yok', 't-eski']);
+  assert.deepEqual(
+    silinen,
+    [0, 1, 3].map((i) => rows[i].token)
+  );
   assert.equal(fs.existsSync(path.join(kok, 'farkli.zip')), false);
 });
 
