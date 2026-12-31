@@ -38,7 +38,8 @@ const api = vi.hoisted(() => ({
   transferLegacy: vi.fn(),
   discoverNamespaces: vi.fn(),
   discoverFetchOcp: vi.fn(),
-  sureGecmisi: vi.fn()
+  sureGecmisi: vi.fn(),
+  sureTahmini: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', async (orig) => ({
   ...((await orig()) as object),
@@ -324,6 +325,7 @@ beforeEach(() => {
 
 describe('LogX sihirbazı yönetimi', () => {
   it('LX8 süren işte geçmiş süre, bitince bu işin süresi', async () => {
+    const cagrilar: unknown[][] = [];
     const gecmis = (saniye: number) => [{ saniye, sunucu: 1, dosya: 1, bayt: 0 }];
     api.sureGecmisi.mockResolvedValue({
       ok: true,
@@ -331,11 +333,15 @@ describe('LogX sihirbazı yönetimi', () => {
       indirme: gecmis(32),
       ocpIndirme: gecmis(43)
     });
+    api.sureTahmini.mockResolvedValue({ ok: true, isSayisi: 1, enAzIs: 8, tahmin: null });
     const bekle = async (o: Json, tur: string, metin: string) => {
       sv.req = istek({ id: 'r1', ...o });
       sv.jobs = [is(tur)];
       const { unmount } = render(<LogXWizardPage />, { initialEntries: ['/logx?logxRequest=r1'] });
       expect(await adim('logx-sure-gecmisi')).toHaveTextContent(metin);
+      await waitFor(() => expect(api.sureTahmini).toHaveBeenCalled());
+      cagrilar.push(api.sureTahmini.mock.calls[0]);
+      api.sureTahmini.mockClear();
       unmount();
     };
     window.history.replaceState({}, '', '/logx?logxRequest=r1');
@@ -351,6 +357,15 @@ describe('LogX sihirbazı yönetimi', () => {
       'ocp_discover_fetch',
       '43 sn'
     );
+    const adlar = (c: unknown[]) => {
+      const is = c[1] as { sunucular: { ad: string }[]; uygulamalar: string[] };
+      return [c[0], is.sunucular.map((x) => x.ad), is.uygulamalar];
+    };
+    expect(cagrilar.map(adlar)).toEqual([
+      ['tarama', ['H1'], []],
+      ['indirme', ['H1'], []],
+      ['ocpIndirme', ['c1'], ['n/a']]
+    ]);
     sv.req = istek({ id: 'r1', state: 'ready', ...secim });
     sv.jobs = [
       is('legacy_transfer', {

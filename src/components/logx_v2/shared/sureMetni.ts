@@ -1,11 +1,14 @@
 // src/components/logx_v2/shared/sureMetni.ts — Geçmiş işlerin büyüklüğünden ve süresinden metin üretir.
-// Söylenen her sayı bitmiş gerçek işlerden gelir: benzer iş yoksa süre uydurulmaz, en yakın iş olduğu
-// gibi gösterilir.
+// Geçmiş satırındaki her sayı bitmiş gerçek işlerden gelir; benzer iş yoksa en yakın iş olduğu gibi
+// gösterilir. Tahmin ayrı satırdadır ve sunucudaki modelden gelir (server/logx/v2/sure-modeli.cjs).
 import type {
+  IsTanimi,
   LegacyDiscoveryResult,
   LogXv2Job,
   LogXv2Request,
+  SunucuYuku,
   SureOlcumu,
+  SureTahmini,
   SureTuru
 } from '@/api/logxV2Api';
 import { fmtSize } from './logFileMeta';
@@ -107,34 +110,98 @@ export function gecmisMetni(tur: SureTuru, gecmis: SureOlcumu[], olcu: Olcu): st
   );
 }
 
-/** İstek kaydından bu işin büyüklüğü. */
-export function istekOlcusu(request: LogXv2Request | null, tur: SureTuru): Olcu {
+const SIKISIK = /\.(gz|zip|bz2|xz|zst|7z|tgz)$/i;
+const yalnizAd = (ad: string): SunucuYuku => ({
+  ad,
+  dosya: 0,
+  bayt: 0,
+  enBuyuk: 0,
+  sikisik: 0,
+  dizin: 0
+});
+
+/** Seçilen dosyaların sunucu başına özeti. SUNUCUYLA AYNI HESAP: server/logx/v2/sure-gecmisi.cjs. */
+export function sunucuOzeti(
+  dosyalar: { host: string; path: string; bayt: number }[]
+): SunucuYuku[] {
+  const ozet = new Map<string, SunucuYuku & { dizinler: Set<string> }>();
+  for (const { host, path, bayt } of dosyalar) {
+    const s = ozet.get(host) || { ...yalnizAd(host), dizinler: new Set<string>() };
+    s.dosya += 1;
+    s.bayt += bayt;
+    s.enBuyuk = Math.max(s.enBuyuk, bayt);
+    s.sikisik += SIKISIK.test(path) ? bayt : 0;
+    s.dizinler.add(path.slice(0, path.lastIndexOf('/')));
+    ozet.set(host, s);
+  }
+  return [...ozet.values()].map(({ dizinler, ...s }) => ({ ...s, dizin: dizinler.size }));
+}
+
+export const taramaIsi = (app: string, hosts: string[]): IsTanimi => ({
+  sunucular: hosts.map(yalnizAd),
+  uygulamalar: app ? [app] : []
+});
+
+export function indirmeIsi(
+  app: string,
+  secilen: { host: string; path: string }[],
+  kesif: LegacyDiscoveryResult | null
+): IsTanimi {
+  const boyut = new Map<string, number>();
+  for (const h of kesif?.hosts || []) {
+    for (const f of h.files || []) {
+      boyut.set(`${h.host}::${f.path}`, Number(f.size) || 0);
+    }
+  }
+  return {
+    sunucular: sunucuOzeti(
+      secilen.map((s) => ({ ...s, bayt: boyut.get(`${s.host}::${s.path}`) || 0 }))
+    ),
+    uygulamalar: app ? [app] : []
+  };
+}
+
+/** İstek kaydından iş tanımı. */
+export function istekIsi(request: LogXv2Request | null, tur: SureTuru): IsTanimi {
   const girdi = request?.input as {
+    app?: string;
     hosts?: string[];
     clusters?: string[];
-    targets?: unknown[];
+    targets?: { namespace: string; appName: string }[];
   } | null;
   if (tur === 'tarama') {
-    return { sunucu: girdi?.hosts?.length || 0, dosya: 0, bayt: 0 };
+    return taramaIsi(girdi?.app || '', girdi?.hosts || []);
   }
   if (tur === 'ocpIndirme') {
     return {
-      sunucu: girdi?.clusters?.length || 0,
-      dosya: girdi?.targets?.length || 0,
-      bayt: 0
+      sunucular: (girdi?.clusters || []).map(yalnizAd),
+      uygulamalar: (girdi?.targets || []).map((t) => `${t.namespace}/${t.appName}`)
     };
   }
-  const secilen = request?.selectedFiles || [];
-  const anahtarlar = new Set(secilen.map((s) => `${s.host}::${s.path}`));
-  let bayt = 0;
-  for (const h of (request?.discoveryResult as LegacyDiscoveryResult | null)?.hosts || []) {
-    for (const f of h.files || []) {
-      if (anahtarlar.has(`${h.host}::${f.path}`)) {
-        bayt += Number(f.size) || 0;
-      }
-    }
+  return indirmeIsi(
+    girdi?.app || '',
+    request?.selectedFiles || [],
+    request?.discoveryResult as LegacyDiscoveryResult | null
+  );
+}
+
+export function isOlcusu(tur: SureTuru, is: IsTanimi): Olcu {
+  const topla = (al: (s: SunucuYuku) => number) => is.sunucular.reduce((t, s) => t + al(s), 0);
+  return {
+    sunucu: is.sunucular.length,
+    dosya: tur === 'ocpIndirme' ? is.uygulamalar.length : topla((s) => s.dosya),
+    bayt: topla((s) => s.bayt)
+  };
+}
+
+export function tahminMetni({ isSayisi, enAzIs, tahmin }: SureTahmini): string {
+  if (!tahmin) {
+    return `Tahmin için en az ${enAzIs} tamamlanmış iş gerekiyor (şu an ${isSayisi}).`;
   }
-  return { sunucu: new Set(secilen.map((s) => s.host)).size, dosya: secilen.length, bayt };
+  return (
+    `Tahmini süre: ${sureYaz(tahmin.saniye)} ` +
+    `(çoğunlukla ${sureYaz(tahmin.alt)} – ${sureYaz(tahmin.ust)}).`
+  );
 }
 
 function isSuresi(jobs: LogXv2Job[], jobType: string): string | null {
@@ -151,7 +218,7 @@ export function buIsinSuresi(request: LogXv2Request | null, jobs: LogXv2Job[]): 
   const ocp = request?.platform === 'openshift';
   const tur = ocp ? 'ocpIndirme' : 'indirme';
   const cekme = isSuresi(jobs, ocp ? 'ocp_discover_fetch' : 'legacy_transfer');
-  const olcu = istekOlcusu(request, tur);
+  const olcu = isOlcusu(tur, istekIsi(request, tur));
   if (!cekme || !olcu.dosya) {
     return null;
   }

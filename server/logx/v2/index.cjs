@@ -823,6 +823,14 @@ function initLogXv2(app) {
     })
   );
 
+  // Baslayacak isin tahmini suresi (sure-modeli.cjs). Hicbir sey yazmaz; POST yalniz govde icin.
+  router.post(
+    '/sure-tahmini',
+    asyncRoute(async (req, res) => {
+      res.json({ ok: true, ...(await require('./sure-gecmisi.cjs').sureTahmini(req.body)) });
+    })
+  );
+
   // ── Jobs (polling) ───────────────────────────────────────────────────────────
   router.get(
     '/jobs/:jobId/status',

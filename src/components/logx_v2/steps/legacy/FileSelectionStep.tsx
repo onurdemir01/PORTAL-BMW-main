@@ -56,9 +56,12 @@ import { fmtRelative, fmtDateTime } from '@/utils/datetime';
 import LegacySorunlar from '@/components/logx_v2/shared/LegacySorunlar';
 import { kesifSorunlari } from '@/components/logx_v2/shared/legacySonuc';
 import SureGecmisi from '@/components/logx_v2/shared/SureGecmisi';
+import { indirmeIsi } from '@/components/logx_v2/shared/sureMetni';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
+  /** Uygulama adı: süre tahmini uygulamaya göre de öğrenir. */
+  app?: string;
   result: LegacyDiscoveryResult;
   onSubmit: (selected: { host: string; path: string }[]) => void;
   busy?: boolean;
@@ -153,6 +156,7 @@ type Row =
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FileSelectionStep: React.FC<Props> = ({
+  app = '',
   result,
   onSubmit,
   busy,
@@ -415,6 +419,8 @@ const FileSelectionStep: React.FC<Props> = ({
     }
     return { chosen: list, summary: { files: list.length, bytes, hosts: hosts.size } };
   }, [grouped, selected]);
+
+  const sureIsi = useMemo(() => indirmeIsi(app, chosen, result), [app, chosen, result]);
 
   // D3 · Gerçek gövde ölçümü + kademeli basınç.
   const payloadBytes = useMemo(() => selectionPayloadBytes(chosen), [chosen]);
@@ -816,10 +822,7 @@ const FileSelectionStep: React.FC<Props> = ({
         )}
       </div>
 
-      <SureGecmisi
-        tur="indirme"
-        olcu={{ sunucu: summary.hosts, dosya: summary.files, bayt: summary.bytes }}
-      />
+      <SureGecmisi tur="indirme" is={sureIsi} />
 
       <button
         onClick={() => onSubmit(chosen)}

@@ -2,20 +2,35 @@
 // Geçmiş işlerin süresi (LogX).
 //   SM1 süre yazımı   SM2 benzer işler: ortanca ve aralık   SM3 benzer yoksa en yakın iş olduğu gibi
 //   SM4 boyut bilinmiyorsa karşılaştırılmaz   SM5 bu işin süresi   SM6 bileşen: okunamadı ≠ yok
+//   SM8 sunucu özeti: sunucudaki hesapla aynı örnek (sure-gecmisi.test.js SG8)
+//   SM9 tahmin satırı: süre, aralık, model; az iş, hata; eski seçimin tahmini yenisinde durmaz
 //   SM7 sunucu / dosya seçince metin ekranda; seçim yokken yok
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { sahteSir } from '@/test/sahteSir';
 import { render } from '@/test/test-utils';
-import { buIsinSuresi, gecmisMetni, istekOlcusu, sureYaz } from '../shared/sureMetni';
+import {
+  buIsinSuresi,
+  gecmisMetni,
+  isOlcusu,
+  istekIsi,
+  sunucuOzeti,
+  sureYaz,
+  tahminMetni,
+  taramaIsi
+} from '../shared/sureMetni';
 import SureGecmisi from '../shared/SureGecmisi';
 import HostSelectStep from '../steps/legacy/HostSelectStep';
 import FileSelectionStep from '../steps/legacy/FileSelectionStep';
 import DownloadStep from '../shared/DownloadStep';
 import type { LogXv2Job, LogXv2Request, SureOlcumu } from '@/api/logxV2Api';
 
-const api = vi.hoisted(() => ({ sureGecmisi: vi.fn(), legacyHosts: vi.fn() }));
+const api = vi.hoisted(() => ({
+  sureGecmisi: vi.fn(),
+  sureTahmini: vi.fn(),
+  legacyHosts: vi.fn()
+}));
 vi.mock('@/api/logxV2Api', async (orig) => ({ ...((await orig()) as object), logxV2Api: api }));
 
 // jsdom yerleşim yapmaz: sanal liste bütün satırları çizsin.
@@ -67,10 +82,18 @@ const isKaydi = (jobType: string, saniye: number) =>
     finishedAt: new Date(Date.UTC(2026, 11, 31, 10, 0, saniye)).toISOString()
   }) as LogXv2Job;
 
+const TAHMIN = {
+  ok: true,
+  isSayisi: 120,
+  enAzIs: 8,
+  tahmin: { saniye: 48.4, alt: 35, ust: 65, parametre: 87, sapmaYuzde: 18 }
+};
+
 beforeEach(() => {
   api.sureGecmisi
     .mockReset()
     .mockResolvedValue({ ok: true, tarama: [], indirme: GECMIS, ocpIndirme: [] });
+  api.sureTahmini.mockReset().mockResolvedValue(TAHMIN);
   api.legacyHosts.mockReset().mockResolvedValue({ ok: true, hosts: [] });
 });
 
@@ -125,14 +148,54 @@ describe('süre metni', () => {
     expect(buIsinSuresi(ocp, [isKaydi('ocp_discover_fetch', 90)])).toBe(
       'Bu iş: 2 uygulama, 1 cluster. Log çekme 1 dk 30 sn sürdü.'
     );
-    expect(istekOlcusu(istek, 'tarama')).toEqual({ sunucu: 2, dosya: 0, bayt: 0 });
+    expect(isOlcusu('tarama', istekIsi(istek, 'tarama'))).toEqual({ sunucu: 2, dosya: 0, bayt: 0 });
+  });
+});
+
+describe('tahmin', () => {
+  it('SM8 sunucu özeti', () => {
+    expect(
+      sunucuOzeti([
+        { host: 'H1', path: '/log/a.log', bayt: 100 },
+        { host: 'H1', path: '/log/b.log.GZ', bayt: 40 },
+        { host: 'H1', path: '/log1/c.log', bayt: 7 },
+        { host: 'H2', path: '/log/a.log', bayt: 0 }
+      ])
+    ).toEqual([
+      { ad: 'H1', dosya: 3, bayt: 147, enBuyuk: 100, sikisik: 40, dizin: 2 },
+      { ad: 'H2', dosya: 1, bayt: 0, enBuyuk: 0, sikisik: 0, dizin: 1 }
+    ]);
+  });
+
+  it('SM9 metin ve model satırı; seçim değişince eski tahmin kalkar', async () => {
+    expect(tahminMetni({ isSayisi: 3, enAzIs: 8, tahmin: null })).toBe(
+      'Tahmin için en az 8 tamamlanmış iş gerekiyor (şu an 3).'
+    );
+    const { rerender } = render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);
+    const satir = await screen.findByTestId('logx-sure-tahmini');
+    await vi.waitFor(() =>
+      expect(satir).toHaveTextContent('Tahmini süre: 48 sn (çoğunlukla 35 sn – 1 dk 5 sn).')
+    );
+    expect(screen.getByTestId('logx-sure-model')).toHaveTextContent(
+      'Tahmin 120 işten öğrenildi: 87 parametre, tipik sapma %18.'
+    );
+    expect(api.sureTahmini).toHaveBeenCalledTimes(1);
+    expect(api.sureTahmini.mock.calls[0][1].uygulamalar).toEqual(['ODEME']);
+
+    api.sureTahmini.mockRejectedValue(new Error('503'));
+    rerender(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1', 'H2'])} />);
+    expect(screen.getByTestId('logx-sure-tahmini')).toHaveTextContent('hesaplanıyor');
+    expect(screen.queryByTestId('logx-sure-model')).toBeNull();
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('logx-sure-tahmini')).toHaveTextContent('hesaplanamadı')
+    );
   });
 });
 
 describe('ekran', () => {
   it('SM6 okunamayan geçmiş "yok" diye gösterilmez', async () => {
     api.sureGecmisi.mockRejectedValue(new Error('503'));
-    render(<SureGecmisi tur="tarama" olcu={{ sunucu: 1, dosya: 0, bayt: 0 }} />);
+    render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);
     expect(await screen.findByTestId('logx-sure-gecmisi')).toHaveTextContent('okunamadı');
   });
 
@@ -145,11 +208,18 @@ describe('ekran', () => {
   });
 
   it('SM7 dosya seçilince görünür, seçim yokken görünmez', async () => {
-    render(<FileSelectionStep result={istek.discoveryResult as never} onSubmit={vi.fn()} />);
+    render(
+      <FileSelectionStep app="ODEME" result={istek.discoveryResult as never} onSubmit={vi.fn()} />
+    );
     await vi.waitFor(() => expect(api.sureGecmisi).toHaveBeenCalled());
     expect(screen.queryByTestId('logx-sure-gecmisi')).toBeNull();
     fireEvent.click(screen.getAllByRole('checkbox')[0]);
     expect(await screen.findByTestId('logx-sure-gecmisi')).toHaveTextContent('dosya');
+    await vi.waitFor(() => expect(api.sureTahmini).toHaveBeenCalled());
+    const [tur, is] = api.sureTahmini.mock.calls[0];
+    expect(tur).toBe('indirme');
+    expect(is.uygulamalar).toEqual(['ODEME']);
+    expect(is.sunucular[0].bayt).toBeGreaterThan(0);
   });
 
   it('SM7 indirme ekranı bu işin süresini gösterir', () => {

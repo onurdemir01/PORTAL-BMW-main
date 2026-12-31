@@ -33,6 +33,7 @@ import {
 } from '@/utils/jboss';
 import JbossTag from '@/components/common/JbossTag';
 import SureGecmisi from '@/components/logx_v2/shared/SureGecmisi';
+import { taramaIsi } from '@/components/logx_v2/shared/sureMetni';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
 
 interface Props {
@@ -449,7 +450,7 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
         )}
       </p>
 
-      <SureGecmisi tur="tarama" olcu={{ sunucu: toplam, dosya: 0, bayt: 0 }} />
+      <SureGecmisi tur="tarama" is={taramaIsi(app, [...selectedHostNames, ...manual])} />
 
       <button
         onClick={() => onSubmit([...selectedHostNames, ...manual], { manual })}
