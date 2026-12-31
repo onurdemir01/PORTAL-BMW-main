@@ -5,6 +5,9 @@
 //   MD4 yavas sunucu / uygulama kendi katsayisini ogrenir; seyrek gorulen ad katsayi almaz
 //   MD5 yeni isler eskilerden agir basar
 //   MD6 cok buyuk / bos istek ve hepsi ayni isler: sonuc sonlu, gorulenin en cok 3 kati disinda
+//   MD8 cogu kucuk, azi buyuk: buyuk isin suresi kucuklere cekilmez, aralik gercegi icerir
+//   MD9 giderek hizlanan altyapida tahmin gunceli izler
+//   MD10 az iste aralik gorulmemis islerin cogunu kapsar
 //   MD7 tek tuk asiri uzun kayit tahmini bozmaz
 'use strict';
 
@@ -116,6 +119,8 @@ test('MD5 yeni isler agir basar', () => {
   });
   const t = egit(isler).tahmin(isler[79].is, isler[79].zaman).saniye;
   assert.ok(t < 45, String(t));
+  // beyan edilen sapma da eski yavas isleri degil bugunu anlatir
+  assert.ok(egit(isler).sapmaYuzde < 15, String(egit(isler).sapmaYuzde));
 });
 
 test('MD6 uc degerlerde sonlu ve sinirli', () => {
@@ -149,6 +154,60 @@ test('MD7 asiri uzun tek tuk kayit tahmini bozmaz', () => {
   const temiz = sonuc(0);
   assert.ok(temiz < 0.25, String(temiz));
   assert.ok(sonuc(15) < temiz + 0.05, `${temiz} -> ${sonuc(15)}`);
-  // Sekizde biri bozukken kirpma da gerekir (kirpmasiz 0.53).
-  assert.ok(sonuc(8) < 0.46, String(sonuc(8)));
+  assert.ok(sonuc(8) < 0.3, String(sonuc(8)));
+});
+
+test('MD8 cogu kucuk, azi buyuk: buyuk is kucuklere cekilmez', () => {
+  const tek = (mb) => ({ sunucular: [yuk('H1', mb)], uygulamalar: ['A'] });
+  for (const tohum of [3, 17, 99]) {
+    const { g } = rastgele(tohum);
+    const isler = Array.from({ length: 300 }, (_, k) => {
+      const mb = Math.exp(3 + 1.6 * g());
+      const saniye = Math.round((25 + mb / 8) * Math.exp(0.1 * g()));
+      return { saniye, zaman: T0 + k * SAAT, is: tek(mb) };
+    });
+    const t = egit(isler).tahmin(tek(2000), T0 + 301 * SAAT);
+    assert.ok(Math.abs(t.saniye / 275 - 1) < 0.25, `${tohum}: ${t.saniye}`);
+    assert.ok(t.alt < 275 && t.ust > 275, `${tohum}: ${t.alt}-${t.ust}`);
+  }
+  // iki ayri kume: her dort isten biri 30 kat uzun
+  const { g } = rastgele(7);
+  const kume = Array.from({ length: 60 }, (_, k) => {
+    const mb = (k % 4 ? 5 : 4000) * Math.exp(0.2 * g());
+    return { saniye: 20 + mb / 7, zaman: T0 + k * SAAT, is: tek(mb) };
+  });
+  const b = egit(kume).tahmin(tek(4000), T0 + 61 * SAAT).saniye;
+  assert.ok(Math.abs(b / (20 + 4000 / 7) - 1) < 0.25, String(b));
+});
+
+test('MD9 giderek hizlanan altyapida tahmin gunceli izler', () => {
+  let toplam = 0;
+  const tohumlar = [2, 13, 31, 47, 71, 89];
+  for (const tohum of tohumlar) {
+    // Altmis gunde sure ucte birine iner.
+    const isler = ornekler(tohum, 90).map((x, k) => ({
+      ...x,
+      saniye: Math.max(1, x.saniye * Math.exp((-1.1 * k) / 60)),
+      zaman: T0 + k * 24 * SAAT
+    }));
+    const m = egit(isler.slice(0, 60));
+    const deneme = isler.slice(60, 65);
+    toplam += sapma(deneme.map((x) => [m.tahmin(x.is, x.zaman).saniye, x.saniye]));
+  }
+  assert.ok(toplam / tohumlar.length < 0.35, String(toplam / tohumlar.length));
+});
+
+test('MD10 az iste aralik gorulmemis islerin cogunu kapsar', () => {
+  let icinde = 0;
+  let toplam = 0;
+  for (let tohum = 101; tohum < 141; tohum++) {
+    const o = ornekler(tohum, 38);
+    const m = egit(o.slice(0, 8));
+    for (const x of o.slice(8)) {
+      const t = m.tahmin(x.is, x.zaman);
+      toplam += 1;
+      icinde += x.saniye >= t.alt && x.saniye <= t.ust ? 1 : 0;
+    }
+  }
+  assert.ok(icinde / toplam > 0.72, String(icinde / toplam));
 });
