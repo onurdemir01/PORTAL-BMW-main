@@ -5,6 +5,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { sahteSir } from '@/test/sahteSir';
 import DownloadStep from '@/components/logx_v2/shared/DownloadStep';
 import { OcpEksikNotu, ocpEksikleri } from '@/components/logx_v2/shared/ocpEksik';
 import NamespacePickerStep from '@/components/logx_v2/steps/ocp/NamespacePickerStep';
@@ -18,7 +19,7 @@ const hedef = (app_name: string, status: string, ek = {}) => ({
 });
 
 const indirme = (n: number) => ({
-  token: `t${n}`,
+  token: sahteSir(),
   filename: `${n}.zip`,
   sizeBytes: 10,
   expiresAt: '2026-12-31T12:00:00Z',

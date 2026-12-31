@@ -252,6 +252,8 @@ export interface SureTahmini {
     saniye: number;
     alt: number;
     ust: number;
+    /** İş geçmiştekilerden çok büyük: `saniye` tahmin değil alt sınırdır. */
+    asiyor?: boolean;
     parametre: number;
     sapmaYuzde: number;
   } | null;

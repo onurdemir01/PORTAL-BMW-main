@@ -130,6 +130,11 @@ test('MD6 uc degerlerde sonlu ve sinirli', () => {
   const dev = { sunucular: [yuk('H1', 1e9, 1e6)], uygulamalar: ['APP1'] };
   const d = m.tahmin(dev, T0);
   assert.ok(Number.isFinite(d.saniye) && d.saniye <= enCok * 3.001, String(d.saniye));
+  // tavana dayandigi soylenir, aralik da acilir; siradan iste bayrak yok
+  assert.equal(d.asiyor, true);
+  const siradan = m.tahmin(o[0].is, T0);
+  assert.equal(siradan.asiyor, false);
+  assert.ok(d.ust / d.saniye > 2 * (siradan.ust / siradan.saniye));
   const b = m.tahmin({ sunucular: [yuk('BILINMEYEN', 0, 0)], uygulamalar: [] }, T0);
   assert.ok(b.saniye > 0 && b.alt <= b.saniye && b.saniye <= b.ust);
   const ayni = Array.from({ length: 10 }, () => sabitIs('H1', 'A', 30, 0));

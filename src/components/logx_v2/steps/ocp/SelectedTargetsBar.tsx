@@ -11,6 +11,8 @@
 import React from 'react';
 import { XMarkIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import type { OcpFetchTarget } from '@/api/logxV2Api';
+import SureGecmisi from '@/components/logx_v2/shared/SureGecmisi';
+import { ocpIsi } from '@/components/logx_v2/shared/sureMetni';
 
 interface Props {
   targets: OcpFetchTarget[];
@@ -20,6 +22,8 @@ interface Props {
   onRemove: (index: number) => void;
   onClear: () => void;
   onSubmit: () => void;
+  /** Süre tahmini için seçili cluster'lar. */
+  clusters?: string[];
 }
 
 const SelectedTargetsBar: React.FC<Props> = ({
@@ -28,7 +32,8 @@ const SelectedTargetsBar: React.FC<Props> = ({
   busy,
   onRemove,
   onClear,
-  onSubmit
+  onSubmit,
+  clusters = []
 }) => {
   // Sepet boşken hiç yer kaplamaz — kullanıcı henüz bir şey toplamadıysa gösterecek bir şey yok.
   if (targets.length === 0) {
@@ -111,6 +116,7 @@ const SelectedTargetsBar: React.FC<Props> = ({
         <ArrowDownTrayIcon aria-hidden="true" className="w-4 h-4" />
         {busy ? 'Başlatılıyor…' : `Logları Getir (${targets.length})`}
       </button>
+      <SureGecmisi tur="ocpIndirme" is={ocpIsi(clusters, targets)} />
     </div>
   );
 };

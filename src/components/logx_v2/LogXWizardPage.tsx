@@ -241,6 +241,8 @@ const LogXWizardPage: React.FC = () => {
   const [requestId, setRequestId] = useState<string | null>(null);
   const [request, setRequest] = useState<LogXv2Request | null>(null);
   const [jobs, setJobs] = useState<LogXv2Job[]>([]);
+  /** Süren işin geçen süresi (tahmin aşıldı mı). */
+  const [gecen, setGecen] = useState<{ jobId: number; sn: number } | null>(null);
   const [download, setDownload] = useState<DownloadInfo | null>(null);
   // Çok-bastion'lu OCP çekiminde bir istek birden çok arşiv üretebilir; tekil `download`
   // sözleşme olarak korunur (ilk arşiv), liste hepsini taşır.
@@ -699,6 +701,7 @@ const LogXWizardPage: React.FC = () => {
   const legacyManualHosts =
     ((request?.input as { manualHosts?: string[] } | null)?.manualHosts as string[]) || [];
   const sonIs = lastJob(jobs);
+  const gecenSn = gecen && gecen.jobId === sonIs?.id ? gecen.sn : 0;
   const legacyHata =
     request?.platform === 'legacy' && step === 'failed'
       ? sonIs?.jobType === 'legacy_transfer'
@@ -871,6 +874,7 @@ const LogXWizardPage: React.FC = () => {
           busy={busy}
           onRemove={(i) => setTargets((prev) => prev.filter((_, idx) => idx !== i))}
           onClear={() => setTargets([])}
+          clusters={(request?.input as { clusters?: string[] } | null)?.clusters}
           onSubmit={() =>
             guarded(async () => {
               await logxV2Api.discoverFetchOcp(requestId, targets);
@@ -947,9 +951,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Dosyalar taranıyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="tarama" is={istekIsi(request, 'tarama')} ortala />
+                <SureGecmisi
+                  tur="tarama"
+                  is={istekIsi(request, 'tarama')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}
@@ -1002,9 +1012,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Dosyalar aktarılıyor ve zip'leniyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="indirme" is={istekIsi(request, 'indirme')} ortala />
+                <SureGecmisi
+                  tur="indirme"
+                  is={istekIsi(request, 'indirme')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}
@@ -1221,9 +1237,15 @@ const LogXWizardPage: React.FC = () => {
                 <JobProgress
                   jobId={job.id}
                   discoveringLabel="Pod'lar taranıyor ve loglar toplanıyor…"
+                  onSure={(sn) => setGecen({ jobId: job.id, sn })}
                   onDone={jobBitti}
                 />
-                <SureGecmisi tur="ocpIndirme" is={istekIsi(request, 'ocpIndirme')} ortala />
+                <SureGecmisi
+                  tur="ocpIndirme"
+                  is={istekIsi(request, 'ocpIndirme')}
+                  gecenSn={gecenSn}
+                  ortala
+                />
               </>
             );
           })()}

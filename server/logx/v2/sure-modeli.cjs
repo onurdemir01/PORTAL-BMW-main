@@ -243,7 +243,8 @@ function aykiriAyikla(X, y, w) {
 
 /**
  * isler: [{ saniye, zaman (ms), is }]. Yeterli is yoksa null.
- * Donen `tahmin(is, zaman)` -> { saniye, alt, ust }.
+ * Donen `tahmin(is, zaman)` -> { saniye, alt, ust, asiyor }. `asiyor`: is gorulenlerden o kadar buyuk ki sure
+ * tavana dayandi; `saniye` tahmin degil alt sinirdir.
  */
 function egit(isler) {
   const n = isler.length;
@@ -296,7 +297,8 @@ function egit(isler) {
   const orta = yuzdelik(y, saglam, 0.5);
   // Gorulenin cok disina cikan istekte formul ucmasin.
   const enAz = Math.min(...kirpik) - Math.log(3);
-  const enFazla = Math.max(...kirpik) + Math.log(3);
+  const enUzun = Math.max(...kirpik);
+  const enFazla = enUzun + Math.log(3);
   // Az iste uclar henuz gorulmemistir: yuzdelik biraz disaridan alinir ve aralik genisletilir.
   const etkin = topla(saglam, (v) => v) ** 2 / topla(saglam, (v) => v * v);
   const uc = 0.1 - 0.4 / Math.max(EN_AZ_IS, etkin);
@@ -310,10 +312,13 @@ function egit(isler) {
     tahmin(is, zaman) {
       const x = satirKur(degerler(is, zaman), adAgirliklari(is));
       const v = (1 - ortancaPayi) * Math.min(enFazla, Math.max(enAz, f(x))) + ortancaPayi * orta;
+      // Gorulenden uzun surecek iste belirsizlik de asim kadar buyur.
+      const uzak = Math.max(0, v - enUzun);
       return {
         saniye: Math.exp(v),
-        alt: Math.exp(v + altPay),
-        ust: Math.exp(v + ustPay)
+        alt: Math.exp(v + altPay - uzak),
+        ust: Math.exp(v + ustPay + uzak),
+        asiyor: f(x) > enFazla
       };
     }
   };

@@ -142,6 +142,14 @@ export const taramaIsi = (app: string, hosts: string[]): IsTanimi => ({
   uygulamalar: app ? [app] : []
 });
 
+export const ocpIsi = (
+  clusters: string[],
+  hedefler: { namespace: string; appName: string }[]
+): IsTanimi => ({
+  sunucular: clusters.map(yalnizAd),
+  uygulamalar: hedefler.map((t) => `${t.namespace}/${t.appName}`)
+});
+
 export function indirmeIsi(
   app: string,
   secilen: { host: string; path: string }[],
@@ -173,10 +181,7 @@ export function istekIsi(request: LogXv2Request | null, tur: SureTuru): IsTanimi
     return taramaIsi(girdi?.app || '', girdi?.hosts || []);
   }
   if (tur === 'ocpIndirme') {
-    return {
-      sunucular: (girdi?.clusters || []).map(yalnizAd),
-      uygulamalar: (girdi?.targets || []).map((t) => `${t.namespace}/${t.appName}`)
-    };
+    return ocpIsi(girdi?.clusters || [], girdi?.targets || []);
   }
   return indirmeIsi(
     girdi?.app || '',
@@ -194,9 +199,15 @@ export function isOlcusu(tur: SureTuru, is: IsTanimi): Olcu {
   };
 }
 
-export function tahminMetni({ isSayisi, enAzIs, tahmin }: SureTahmini): string {
+export function tahminMetni({ isSayisi, enAzIs, tahmin }: SureTahmini, gecenSn = 0): string {
   if (!tahmin) {
     return `Tahmin için en az ${enAzIs} tamamlanmış iş gerekiyor (şu an ${isSayisi}).`;
+  }
+  if (tahmin.asiyor) {
+    return `Bu iş geçmiştekilerden çok büyük; ${sureYaz(tahmin.saniye)} ya da daha uzun sürebilir.`;
+  }
+  if (gecenSn > tahmin.ust) {
+    return `Tahmin edilen süre (en çok ${sureYaz(tahmin.ust)}) aşıldı; iş sürüyor.`;
   }
   return (
     `Tahmini süre: ${sureYaz(tahmin.saniye)} ` +

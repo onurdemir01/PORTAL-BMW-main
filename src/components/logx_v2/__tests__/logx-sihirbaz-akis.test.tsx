@@ -338,7 +338,8 @@ describe('LogX sihirbazı yönetimi', () => {
       sv.req = istek({ id: 'r1', ...o });
       sv.jobs = [is(tur)];
       const { unmount } = render(<LogXWizardPage />, { initialEntries: ['/logx?logxRequest=r1'] });
-      expect(await adim('logx-sure-gecmisi')).toHaveTextContent(metin);
+      const satir = await adim('logx-sure-gecmisi');
+      await waitFor(() => expect(satir).toHaveTextContent(metin));
       await waitFor(() => expect(api.sureTahmini).toHaveBeenCalled());
       cagrilar.push(api.sureTahmini.mock.calls[0]);
       api.sureTahmini.mockClear();

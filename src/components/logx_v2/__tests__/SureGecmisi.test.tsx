@@ -4,6 +4,9 @@
 //   SM4 boyut bilinmiyorsa karşılaştırılmaz   SM5 bu işin süresi   SM6 bileşen: okunamadı ≠ yok
 //   SM8 sunucu özeti: sunucudaki hesapla aynı örnek (sure-gecmisi.test.js SG8)
 //   SM9 tahmin satırı: süre, aralık, model; az iş, hata; eski seçimin tahmini yenisinde durmaz
+//   SM10 çok büyük iş ve aşılan tahmin   SM11 geçmiş gecikince tahmin beklemez, hata sonraki seçimde yeniden okunur
+//   SM12 süre satırı düğmenin altında; seçim yokken özet şeridi yer tutar
+//   SM13 OpenShift sepeti başlamadan önce süreyi söyler
 //   SM7 sunucu / dosya seçince metin ekranda; seçim yokken yok
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,8 +26,9 @@ import {
 import SureGecmisi from '../shared/SureGecmisi';
 import HostSelectStep from '../steps/legacy/HostSelectStep';
 import FileSelectionStep from '../steps/legacy/FileSelectionStep';
+import SelectedTargetsBar from '../steps/ocp/SelectedTargetsBar';
 import DownloadStep from '../shared/DownloadStep';
-import type { LogXv2Job, LogXv2Request, SureOlcumu } from '@/api/logxV2Api';
+import type { LogXv2Job, LogXv2Request, OcpFetchTarget, SureOlcumu } from '@/api/logxV2Api';
 
 const api = vi.hoisted(() => ({
   sureGecmisi: vi.fn(),
@@ -192,7 +196,72 @@ describe('tahmin', () => {
   });
 });
 
+describe('uç durumlar', () => {
+  it('SM10 çok büyük işte kesin sayı ve sapma yazılmaz; aşılan tahmin söylenir', async () => {
+    const asiyor = { ...TAHMIN, tahmin: { ...TAHMIN.tahmin, saniye: 804, asiyor: true } };
+    expect(tahminMetni(asiyor)).toBe(
+      'Bu iş geçmiştekilerden çok büyük; 13 dk 24 sn ya da daha uzun sürebilir.'
+    );
+    expect(tahminMetni(TAHMIN, 65)).toContain('Tahmini süre: 48 sn');
+    expect(tahminMetni(TAHMIN, 66)).toBe(
+      'Tahmin edilen süre (en çok 1 dk 5 sn) aşıldı; iş sürüyor.'
+    );
+    api.sureTahmini.mockResolvedValue(asiyor);
+    render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);
+    expect(await screen.findByTestId('logx-sure-model')).not.toHaveTextContent('sapma');
+  });
+
+  it('SM11 geçmiş gecikse de tahmin görünür; okunamayan geçmiş sonraki seçimde yeniden okunur', async () => {
+    api.sureGecmisi.mockReturnValueOnce(new Promise(() => {}));
+    const { unmount } = render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);
+    expect(await screen.findByTestId('logx-sure-model')).toBeInTheDocument();
+    expect(screen.getByTestId('logx-sure-gecmisi')).toHaveTextContent('okunuyor');
+    unmount();
+
+    api.sureGecmisi.mockRejectedValue(new Error('503'));
+    const { rerender } = render(<SureGecmisi tur="indirme" is={taramaIsi('ODEME', ['H1'])} />);
+    expect(await screen.findByText('Geçmiş iş süreleri okunamadı.')).toBeInTheDocument();
+    api.sureGecmisi.mockResolvedValue({ ok: true, tarama: [], indirme: GECMIS, ocpIndirme: [] });
+    rerender(<SureGecmisi tur="indirme" is={taramaIsi('ODEME', ['H1', 'H2'])} />);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('logx-sure-gecmisi')).toHaveTextContent('En yakını')
+    );
+  });
+
+  it('SM12 süre satırı düğmenin altında; özet şeridi baştan durur', async () => {
+    render(
+      <FileSelectionStep app="ODEME" result={istek.discoveryResult as never} onSubmit={vi.fn()} />
+    );
+    expect(screen.getByText('Henüz dosya seçilmedi')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    expect(screen.queryByText('Henüz dosya seçilmedi')).toBeNull();
+    const satir = await screen.findByTestId('logx-sure-tahmini');
+    const dugme = screen.getByRole('button', { name: /indirmeye hazırla/ });
+    expect(dugme.compareDocumentPosition(satir)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
 describe('ekran', () => {
+  it('SM13 OpenShift sepetinde tahmin düğmenin altında', async () => {
+    const hedef = { namespace: 'ns1', appName: 'app1' } as OcpFetchTarget;
+    const bos = vi.fn();
+    render(
+      <SelectedTargetsBar
+        targets={[hedef]}
+        clusters={['c1']}
+        max={20}
+        onRemove={bos}
+        onClear={bos}
+        onSubmit={bos}
+      />
+    );
+    expect(await screen.findByTestId('logx-sure-model')).toBeInTheDocument();
+    expect(api.sureTahmini).toHaveBeenCalledWith('ocpIndirme', {
+      sunucular: [expect.objectContaining({ ad: 'c1' })],
+      uygulamalar: ['ns1/app1']
+    });
+  });
+
   it('SM6 okunamayan geçmiş "yok" diye gösterilmez', async () => {
     api.sureGecmisi.mockRejectedValue(new Error('503'));
     render(<SureGecmisi tur="tarama" is={taramaIsi('ODEME', ['H1'])} />);

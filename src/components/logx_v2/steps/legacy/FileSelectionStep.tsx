@@ -565,24 +565,29 @@ const FileSelectionStep: React.FC<Props> = ({
       </div>
 
       {/* Seçim özeti — süzgeçten bağımsız, her zaman GERÇEK seçimi gösterir. */}
-      {summary.files > 0 && (
-        <div
-          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-            pressure === 'ok' ? 'border-[var(--accent)]/30 bg-[var(--bg-elevated)]' : pressureStyle
-          }`}
-        >
-          <span className={pressure === 'ok' ? 'text-[var(--text-primary)]' : ''}>
-            <strong>{summary.hosts}</strong> sunucu · <strong>{summary.files}</strong> dosya
-            {summary.bytes > 0 && <> · {fmtSize(summary.bytes)}</>}
-          </span>
-          <button
-            onClick={() => setSelected(new Set())}
-            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline flex-shrink-0"
-          >
-            Seçimi temizle
-          </button>
-        </div>
-      )}
+      {/* Seçim yokken de yer tutar: ilk seçimde liste aşağı kayıp ikinci tık yanlış satıra düşmesin. */}
+      <div
+        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+          pressure === 'ok' ? 'border-[var(--accent)]/30 bg-[var(--bg-elevated)]' : pressureStyle
+        }`}
+      >
+        {summary.files === 0 ? (
+          <span className="text-[var(--text-muted)]">Henüz dosya seçilmedi</span>
+        ) : (
+          <>
+            <span className={pressure === 'ok' ? 'text-[var(--text-primary)]' : ''}>
+              <strong>{summary.hosts}</strong> sunucu · <strong>{summary.files}</strong> dosya
+              {summary.bytes > 0 && <> · {fmtSize(summary.bytes)}</>}
+            </span>
+            <button
+              onClick={() => setSelected(new Set())}
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline flex-shrink-0"
+            >
+              Seçimi temizle
+            </button>
+          </>
+        )}
+      </div>
 
       {/* D3 · Kademeli uyarı. Sessizce sınıra dayanıp opak bir hata almak yerine
           kullanıcı yaklaştığını GÖRÜR. Ölçü gerçek gövde boyutudur. */}
@@ -668,7 +673,7 @@ const FileSelectionStep: React.FC<Props> = ({
                       onClick={() => toggleSet(setOpenHosts, row.host)}
                       disabled={filtering || singleHost}
                       aria-expanded={open}
-                      className="flex items-center gap-2 flex-1 min-w-0 text-left disabled:cursor-default"
+                      className="flex flex-wrap items-center gap-x-2 flex-1 min-w-0 text-left disabled:cursor-default"
                     >
                       <ChevronRightIcon
                         aria-hidden="true"
@@ -764,7 +769,7 @@ const FileSelectionStep: React.FC<Props> = ({
                   ref={virtualizer.measureElement}
                   data-index={v.index}
                   style={common}
-                  className={`flex items-center gap-2 pl-10 pr-3 py-1.5 ${isEmpty ? 'opacity-60' : 'hover:bg-[var(--bg-elevated)] cursor-pointer'}`}
+                  className={`flex flex-wrap items-center gap-x-2 gap-y-1 pl-6 sm:pl-10 pr-3 py-1.5 ${isEmpty ? 'opacity-60' : 'hover:bg-[var(--bg-elevated)] cursor-pointer'}`}
                 >
                   <input
                     type="checkbox"
@@ -779,7 +784,7 @@ const FileSelectionStep: React.FC<Props> = ({
                     className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0"
                   />
                   <span
-                    className="text-xs text-[var(--text-primary)] font-mono truncate flex-1"
+                    className="text-xs text-[var(--text-primary)] font-mono truncate flex-1 min-w-[12rem]"
                     title={f.path}
                   >
                     {f.base}
@@ -822,8 +827,6 @@ const FileSelectionStep: React.FC<Props> = ({
         )}
       </div>
 
-      <SureGecmisi tur="indirme" is={sureIsi} />
-
       <button
         onClick={() => onSubmit(chosen)}
         disabled={selected.size === 0 || busy || overLimit}
@@ -837,6 +840,8 @@ const FileSelectionStep: React.FC<Props> = ({
               ? 'Seçim çok büyük — azaltın'
               : `${selected.size} dosyayı indirmeye hazırla`}
       </button>
+      {/* Düğmenin ALTINDA: seçim değiştikçe düğme yerinden oynamasın. */}
+      <SureGecmisi tur="indirme" is={sureIsi} />
     </div>
   );
 };
