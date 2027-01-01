@@ -12,8 +12,7 @@
 //   OB6 kaynak bekcisi: route ayni fonksiyonlari kullanir; prod kapisi route'ta launch'tan once; toplu yol prod
 //       kapisini (Smart bileti) cagirmaz ama uretimIstegi'ni launch'tan once cagirir
 //   OB7 ad kurali: envanter TEST diyen ama adinin ortam harfi P olan host -> 409 'uretim', launch YOK
-//   OB8 belirsiz launch: AWX POST zaman asimi / 5xx -> launchBelirsiz (Toplu Restart 'dokunulmadi' demez);
-//       AWX 4xx reddi kesin -> isaret YOK
+//   OB8 launch hatasi (launchBelirsiz isareti dahil) degismeden cikar, gecmise yazilmaz
 'use strict';
 
 const { test, beforeEach } = require('node:test');
@@ -289,17 +288,12 @@ test('OB7 ad kurali: envanter TEST ama ad prod (ortam harfi P) -> uretim, launch
   }
 });
 
-test('OB8 belirsiz launch: zaman asimi / 5xx isaretlenir, AWX 4xx reddi isaretlenmez', async () => {
-  for (const [hata, belirsiz] of [
-    [new Error('socket hang up'), true],
-    [Object.assign(new Error('AWX HTTP 502'), { status: 502 }), true],
-    [Object.assign(new Error('AWX HTTP 400: limit'), { status: 400 }), false],
-    [Object.assign(new Error('AWX HTTP 403'), { status: 403 }), false]
-  ]) {
-    S.launchHata = hata;
+test('OB8 launch hatasi degismeden cikar (launchBelirsiz isareti dahil), gecmise yazilmaz', async () => {
+  for (const ek of [{ status: 502, launchBelirsiz: true }, { status: 400 }]) {
+    S.launchHata = Object.assign(new Error('AWX hatasi'), ek);
     await assert.rejects(
       O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-      (e) => e === hata && (e.launchBelirsiz === true) === belirsiz
+      (e) => e === S.launchHata && e.launchBelirsiz === ek.launchBelirsiz
     );
   }
   assert.equal(S.history.length, 0, 'basarisiz launch gecmise yazilmaz');

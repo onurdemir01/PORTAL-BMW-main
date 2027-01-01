@@ -9,19 +9,22 @@
 // Arka plan yurutuculeri `tekIs` VERMEZ: restart sonrasi dogrulama taramasi, restart'tan ONCE baslamis bir
 // taramaya baglanip eski durumu okurdu.
 //
+// Baslatma belirsiz kaldiysa (baslatma-sonucu.cjs) ikinci basis yeni is acmadan once o isi arar: istegin ani
+// `baslat(belirsizAn)` ile verilir.
+//
 // Bellekte degisken degeri DURMAZ; yalniz surec basina rastgele anahtarla HMAC ozeti. Surec yeniden baslayinca bosalir.
 'use strict';
 
 const crypto = require('node:crypto');
+const { SUREN } = require('./baslatma-sonucu.cjs');
 
 const ANAHTAR = crypto.randomBytes(32);
 const TAVAN = 2000;
-const SUREN = new Set(['new', 'pending', 'waiting', 'running']);
 const KAPSAMLAR = new Set(['kullanici', 'ortak', 'ortak-409']);
 // Ortak taramada kisiye gore degisen ama isi degistirmeyen alanlar.
 const KISI_ALANLARI = new Set(['requester', 'requester_name', 'requester_email']);
 
-// ozet -> { bekleyen: Promise, kim } | { jobId, kim }
+// ozet -> { bekleyen: Promise, kim } | { jobId, kim } | { belirsizAn, kim }
 const kayitlar = new Map();
 
 /** Nesne anahtar sirasindan bagimsiz metin (ayni degiskenler ayni ozeti verir). */
@@ -95,7 +98,7 @@ function sahibiDenetle(kapsam, sahip, kim) {
 
 /**
  * @param {object} istek        ozet() girdisi
- * @param {() => Promise<{jobId, status}>} baslat   isi gercekten acan islev
+ * @param {(belirsizAn?: number) => Promise<{jobId, status}>} baslat   isi gercekten acan islev
  * @param {(jobId: number) => Promise<string>} durumOku   AWX is durumu; okunamazsa is ENGELLENMEZ
  */
 async function tekIsBaslat(istek, baslat, durumOku) {
@@ -104,6 +107,7 @@ async function tekIsBaslat(istek, baslat, durumOku) {
     return baslat();
   }
   const kim = kimlik(istek.kullanici);
+  const an = Date.now();
   const onceki = kayitlar.get(k);
   if (onceki?.bekleyen) {
     sahibiDenetle(istek.kapsam, onceki.kim, kim);
@@ -121,7 +125,7 @@ async function tekIsBaslat(istek, baslat, durumOku) {
         return { jobId: onceki.jobId, status: durum, mevcut: true };
       }
     }
-    return baslat();
+    return baslat(onceki?.belirsizAn);
   })();
   yerAc();
   kayitlar.set(k, { bekleyen, kim });
@@ -134,9 +138,11 @@ async function tekIsBaslat(istek, baslat, durumOku) {
     }
     return r;
   } catch (e) {
-    // 409: suren is hala kayitli kalmali; baska hata: is acilmadi.
+    // 409: suren is hala kayitli kalmali; belirsiz: is acilmis olabilir; baska hata: is acilmadi.
     if (e?.kod === 'is_suruyor') {
       kayitlar.set(k, onceki);
+    } else if (e?.launchBelirsiz) {
+      kayitlar.set(k, { belirsizAn: onceki?.belirsizAn ?? an, kim });
     } else {
       kayitlar.delete(k);
     }

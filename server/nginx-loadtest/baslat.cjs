@@ -10,7 +10,7 @@
 //   3. DENETIM targetHost/targetIp ile; is gecmisinde senaryo govdesi yerine boyut izi.
 //
 // HATA SINIFI: baslatmadan ONCE dusen hata (sablon, playbook eslesmesi, prompt) ve AWX'in KESIN
-// reddi (4xx) `belirsiz: false` tasir - is yok, kilit birakilabilir. Ag hatasi / 5xx / zaman asimi
+// reddi (4xx) `belirsiz: false` tasir - is yok, kilit birakilabilir. Yaniti gelmeyen istek (`launchBelirsiz`)
 // `belirsiz: true` tasir: is AWX'te baslamis olabilir, cagiran kilidi TTL'e birakir (guvenli taraf).
 //
 // DENETIM AYRINTISI (tur 3): server/audit/index.cjs `detail`i 2000 karakterde KESER (paylasilan modul,
@@ -233,10 +233,8 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
       sablonAdi
     });
   } catch (e) {
-    const st = Number(e?.status);
-    const kesin = Number.isInteger(st) && st >= 400 && st < 500;
     throw hata(424, 'awx_okunamadi', `AWX işi başlatılamadı: ${maskele(e?.message)}`, {
-      belirsiz: !kesin
+      belirsiz: e?.launchBelirsiz === true
     });
   }
   if (result?.jobId == null) {

@@ -769,26 +769,15 @@ async function opsxIsiBaslat({
   // launchJobOnServer(serverId, templateId, extraVars, limit) — limit bos string
   // ise payload'a HIC eklenmez (bkz. runner.cjs: `if (limit) payload.limit = limit`),
   // dolayisiyla Openshift govdesinde ust-seviye limit alani olusmaz.
-  // BELIRSIZ LAUNCH (2026-11-14 inceleme): POST /launch zaman asimi / 5xx / baglanti kopmasi AWX'te is
-  // OLUSTURMUS olabilir. AWX'in 4xx reddi kesin "baslamadi"dir; digerleri launchBelirsiz ile isaretlenir
-  // (Toplu Restart "dokunulmadi" demez, toplu isi durdurur). Route davranisi degismez.
-  let result;
-  try {
-    result = await runner.launchJobOnServer(
-      serverId,
-      templateId,
-      extraVars,
-      limitValue,
-      req.session?.user,
-      { kaynak: 'OpsX', tekIs }
-    );
-  } catch (e) {
-    const st = Number(e?.status);
-    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) {
-      e.launchBelirsiz = true;
-    }
-    throw e;
-  }
+  // `launchBelirsiz` tasiyan hata "is baslamis olabilir" demektir: Toplu Restart "dokunulmadi" demez, isi durdurur.
+  const result = await runner.launchJobOnServer(
+    serverId,
+    templateId,
+    extraVars,
+    limitValue,
+    req.session?.user,
+    { kaynak: 'OpsX', tekIs }
+  );
 
   // ansible_job_history'ye kayit: Self Service'in kullandigi AYNI genel-amacli
   // tablo. Bu, iki sey saglar: (a) job-status endpoint'i IDOR korumasi icin

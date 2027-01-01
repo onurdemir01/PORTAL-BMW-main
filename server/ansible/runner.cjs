@@ -18,6 +18,7 @@ const ssErisim = require('./ss-erisim.cjs');
 const awxToken = require('./awx-sunucu-token.cjs');
 const { baslataniHatirla } = require('./is-sahipligi.cjs');
 const { tekIsBaslat } = require('./ayni-is.cjs');
+const { baslat } = require('./baslatma-sonucu.cjs');
 
 // parseSimpleYaml ve Smart metadata isleyicisi: server/smart/metadata.cjs (OpsX ile ORTAK).
 const { parseSimpleYaml, buildSmartMetadata } = require('../smart/metadata.cjs');
@@ -554,7 +555,7 @@ async function fetchAllTemplatePages(
  * cok `tavan` birim biriktirilir; asilinca HEMEN reddedilir ve istek kesilir (`end` BEKLENMEZ: `req.destroy()`
  * sonrasi `end` gelmez, yalniz orada cozen bir promise sonsuza dek asili kalirdi, PR #106). `durum.kirpildi`
  * istegin hata dinleyicisine de soyler: kesmenin urettigi ECONNRESET ikinci kez reddedilmez. Govde tamamsa
- * bitti(data).
+ * bitti(data); yanit yarida kesilirse reddedilir (kesilinceReddet).
  */
 function sinirliGovde(res, req, durum, { tavan, reject, hata }, bitti) {
   let data = '';
@@ -578,6 +579,24 @@ function sinirliGovde(res, req, durum, { tavan, reject, hata }, bitti) {
       // zaten reddedildi
     }
     bitti(data);
+  });
+  kesilinceReddet(res, reject);
+}
+
+/**
+ * Basliklar geldikten sonra baglanti koparsa `end` de istegin 'error'u da GELMEZ, yalniz yanitin 'close'u gelir.
+ * Dinlenmezse promise hic sonuclanmaz ve onu bekleyen arka plan turu (Smart, OCO, Retirement ...) portal yeniden
+ * baslayana kadar durur.
+ */
+function kesilinceReddet(res, reject) {
+  res.on('close', () => {
+    if (!res.complete) {
+      reject(
+        Object.assign(new Error('AWX yanıtı yarıda kesildi (bağlantı koptu).'), {
+          code: 'ECONNRESET'
+        })
+      );
+    }
   });
 }
 
@@ -1324,15 +1343,6 @@ async function awxRequest(method, pathname, body = null) {
 // tasiyabilir), yalniz HTTP durumu ve kod. Kaynak verilmeyen cagri 'bilinmiyor' yazar; her cagri
 // yerinin kaynak verdigini server/ansible/__tests__/is-tetikleme-denetimi.test.js bekcisi denetler.
 const IS_TETIKLEME_EYLEMI = 'awx_job_launch';
-// AWX'e HIC ULASILAMADIGINI kesin soyleyen baglanti hatalari: is baslamadi. Bunlar disinda HTTP yaniti
-// alinamayan hata (zaman asimi, baglanti kopmasi) SONUC BELIRSIZ: AWX istegi almis ve isi baslatmis olabilir.
-const BAGLANAMADI_KODLARI = new Set([
-  'ECONNREFUSED',
-  'ENOTFOUND',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'EAI_AGAIN'
-]);
 // OCO penceresine ZAMANLANAN is: job'i pencere saatinde AWX baslatir (Portal degil); kimin zamanladigi burada.
 const IS_ZAMANLAMA_EYLEMI = 'awx_job_schedule';
 const HEDEF_ANAHTARLARI = ['target_host', 'target_hosts', 'hostname', 'hosts'];
@@ -1359,12 +1369,11 @@ function isTetiklemeHedefi(limit, extraVars) {
 function isTetiklemeHatasi(hata) {
   const durum = Number(hata?.status) || Number(hata?.httpStatus) || null;
   const kod = hata?.code ? String(hata.code).slice(0, 80) : null;
-  const belirsiz = durum == null && !hata?.postOncesi && !(kod && BAGLANAMADI_KODLARI.has(kod));
   return {
     basarisiz: true,
     hataDurumu: durum,
     ...(kod ? { hataKodu: kod } : {}),
-    ...(belirsiz ? { sonucBelirsiz: true } : {})
+    ...(hata?.launchBelirsiz ? { sonucBelirsiz: true } : {})
   };
 }
 
@@ -1433,12 +1442,12 @@ async function launchJob(templateId, extraVars = {}, limit = '', opts = {}) {
       degiskenler: extraVars,
       limit
     },
-    () => launchJobAc(templateId, extraVars, limit, opts),
+    (belirsizAn) => launchJobAc(templateId, extraVars, limit, { ...opts, belirsizAn }),
     async (jobId) => (await getJobStatus(jobId)).status
   );
 }
 
-async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici }) {
+async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici, belirsizAn }) {
   const { allowedIds } = getConfig();
   const id = Number(templateId);
 
@@ -1460,13 +1469,22 @@ async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici }) 
 
   let data;
   try {
-    data = await awxRequest('POST', `/api/v2/job_templates/${id}/launch/`, payload);
+    data = await baslat(
+      () => awxRequest('POST', `/api/v2/job_templates/${id}/launch/`, payload),
+      {
+        getir: (yol) => awxRequest('GET', yol),
+        serverId: 'varsayilan',
+        templateId: id,
+        payload,
+        belirsizAn
+      }
+    );
   } catch (e) {
     isTetiklemeDenetimi({ kaynak, kullanici, templateId: id, limit, extraVars, hata: e });
     throw e;
   }
   isTetiklemeDenetimi({ kaynak, kullanici, templateId: id, data, limit, extraVars });
-  return { jobId: data.id, status: data.status };
+  return { jobId: data.id, status: data.status, ...(data.mevcut ? { mevcut: true } : {}) };
 }
 
 // ── Job status ────────────────────────────────────────────────────────────────
@@ -1610,6 +1628,7 @@ function fetchAwxPlainText(baseUrl, token, pathname) {
           resolve(data);
         }
       });
+      kesilinceReddet(res, reject);
     });
 
     // KIRPMADAN SONRAKI `error` YUTULUR: `req.destroy()` kendisi bir `ECONNRESET`
@@ -2059,8 +2078,32 @@ async function launchJobOnServer(
       degiskenler: extraVars,
       limit
     },
-    () => launchJobOnServerAc(serverId, templateId, extraVars, limit, requester, opts),
+    (belirsizAn) =>
+      launchJobOnServerAc(serverId, templateId, extraVars, limit, requester, {
+        ...opts,
+        belirsizAn
+      }),
     (jobId) => isDurumuKisa(serverId, jobId)
+  );
+}
+
+/** Hata launch isteginden ONCE olustu: is kesin baslamadi. */
+function kesinBaslamadi(e) {
+  throw Object.assign(e, { postOncesi: true });
+}
+
+/** POST /launch/. Yaniti gelmezse is AWX'te aranir (baslatma-sonucu.cjs). */
+function baslatmaIstegi(server, token, templateId, payload, { belirsizAn, gizliler = [] } = {}) {
+  const yol = `/api/v2/job_templates/${templateId}/launch/`;
+  const opts = gizliler.length ? { gizliler } : null;
+  return bitir(() =>
+    baslat(() => awxRequestToServer(server, token, 'POST', yol, payload, opts), {
+      getir: (y) => awxRequestToServer(server, token, 'GET', y),
+      serverId: server.id,
+      templateId,
+      payload,
+      belirsizAn
+    })
   );
 }
 
@@ -2078,7 +2121,8 @@ async function launchJobOnServerAc(
   // `anketBellegi`: anket tanimi kisa sure hatirlansin (bkz. fillRequiredSurveyDefaults). Varsayilan kapali.
   // `kaynak` / `sablonAdi`: denetim kaydi (isTetiklemeDenetimi). `kullanici`: requester AWX'e gitmeyen
   // (bos {}) arka plan cagrilarinda denetime yazilacak kisi; verilmezse requester.
-  { anketBellegi = false, kaynak, sablonAdi, kullanici }
+  // `belirsizAn`: ayni istegin sonucu bilinmeyen onceki denemesi (baslatma-sonucu.cjs).
+  { anketBellegi = false, kaynak, sablonAdi, kullanici, belirsizAn }
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -2090,11 +2134,11 @@ async function launchJobOnServerAc(
     throw Object.assign(new Error('Geçersiz template ID.'), { status: 400 });
   }
 
-  const token = await getTokenForServer(server);
+  const token = await getTokenForServer(server).catch(kesinBaslamadi);
   // Zorunlu survey alanlari (or. tbmwans_pwd) payload'da yoksa template varsayilanindan tamamla.
   const withDefaults = await fillRequiredSurveyDefaults(server, token, id, extraVars, {
     bellek: anketBellegi
-  });
+  }).catch(kesinBaslamadi);
   const finalExtraVars = withRequesterVars(withDefaults, requester);
   const payload = { extra_vars: JSON.stringify(finalExtraVars) };
   if (limit) {
@@ -2112,9 +2156,7 @@ async function launchJobOnServerAc(
   };
   let data;
   try {
-    data = await bitir(() =>
-      awxRequestToServer(server, token, 'POST', `/api/v2/job_templates/${id}/launch/`, payload)
-    );
+    data = await baslatmaIstegi(server, token, id, payload, { belirsizAn });
   } catch (e) {
     isTetiklemeDenetimi({ ...denetim, hata: e });
     throw e;
@@ -2122,6 +2164,9 @@ async function launchJobOnServerAc(
   isTetiklemeDenetimi({ ...denetim, data });
   baslataniHatirla(server.id, data.id, denetim.kullanici?.username);
   const out = { jobId: data.id, status: data.status };
+  if (data.mevcut) {
+    out.mevcut = true;
+  }
   // ignored_fields (2026-10-04; ilk kullanan nginx-migration 2026-11-30 kaldirildi): AWX'in bu launch'ta
   // YOK SAYDIGI alanlar (or. Prompt on launch kapali + survey disi degisken). Yalniz AWX
   // yanitta bu alani TASIDIYSA eklenir - yoksa anahtar hic konmaz (cagiran "olculemedi"
@@ -3969,7 +4014,7 @@ function initAnsibleRunner(app) {
         degiskenler: secenek.extraVars,
         ek: secenek.resolvedLaunchOptions
       },
-      () => ssIsiAc(server, templateId, secenek),
+      (belirsizAn) => ssIsiAc(server, templateId, { ...secenek, belirsizAn }),
       (jobId) => isDurumuKisa(server.id, jobId)
     );
   }
@@ -3994,13 +4039,12 @@ function initAnsibleRunner(app) {
       // Denetim kaydinda tetikleyen ekran (isTetiklemeDenetimi). Self Service disi cagiran kendi adini verir.
       kaynak = 'Self Servis Otomasyon',
       // Talep sahibinden farkli biri tetiklediyse (yeniden tetikleyen admin) denetime o yazilir.
-      tetikleyen
+      tetikleyen,
+      belirsizAn
     }
   ) {
-    // postOncesi: launch POST'u gitmedi, is kesin baslamadi (Crypto Hub dogrudan yolu kilidi birakir).
-    const token = await getTokenForServer(server).catch((e) => {
-      throw Object.assign(e, { postOncesi: true });
-    });
+    // postOncesi: Crypto Hub dogrudan yolu kilidi birakir.
+    const token = await getTokenForServer(server).catch(kesinBaslamadi);
     // KIM TETIKLEDI (2026-09-15 duzeltmesi): Smart onayi SONRA geldiginde isi poller
     // baslatir ve `req` yoktur; onceden atif DEFAULT_REQUESTER'a (Deneme Kisi) dusuyordu -
     // kullanici kendi actigi iste baskasinin adini gordu (rate_limit_change,
@@ -4040,16 +4084,7 @@ function initAnsibleRunner(app) {
     };
     let data;
     try {
-      data = await bitir(() =>
-        awxRequestToServer(
-          server,
-          token,
-          'POST',
-          `/api/v2/job_templates/${templateId}/launch/`,
-          payload,
-          gizliler.length ? { gizliler } : null
-        )
-      );
+      data = await baslatmaIstegi(server, token, templateId, payload, { belirsizAn, gizliler });
     } catch (e) {
       isTetiklemeDenetimi({ ...denetim, hata: e });
       throw e;
@@ -4132,7 +4167,11 @@ function initAnsibleRunner(app) {
       })
     });
 
-    return { jobId, status: data.status || 'pending' };
+    return {
+      jobId,
+      status: data.status || 'pending',
+      ...(data.mevcut ? { mevcut: true } : {})
+    };
   }
   _ssLaunch = performSsLaunch;
 
@@ -7525,7 +7564,9 @@ async function relaunchAc(serverId, jobId, { kaynak, kullanici, templateId }) {
   const denetim = { kaynak, kullanici, server, templateId };
   let data;
   try {
-    data = await awxRequestToServer(server, token, 'POST', `/api/v2/jobs/${id}/relaunch/`, {});
+    data = await baslat(() =>
+      awxRequestToServer(server, token, 'POST', `/api/v2/jobs/${id}/relaunch/`, {})
+    );
   } catch (e) {
     isTetiklemeDenetimi({ ...denetim, hata: e });
     throw e;

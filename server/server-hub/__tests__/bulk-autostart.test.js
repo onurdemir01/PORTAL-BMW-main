@@ -175,12 +175,6 @@ test('BA7: kontrollu toplu - parca basina TEK is, virgullu hedef YOK, isler SIRA
     esnek(/parcala\(tazeOg\.filter\(\(o\) => o\.durum === 'ADAY'\), n\)/),
     'plan parcalanmiyor'
   );
-  // belirsiz launch isareti olmazsa toplu is "durdur" yolu uretimde olu kalir
-  assert.match(
-    fonksiyon(SRC, 'launch'),
-    esnek(/!\(st >= 400 && st < 500\)\) e\.launchBelirsiz = true;/),
-    'Server Hub launch belirsiz hatayi isaretlemiyor'
-  );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /e\??\.launchBelirsiz === true[\s\S]*topluDurdur\(is,/,

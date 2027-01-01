@@ -376,8 +376,14 @@ test("CHN13 runner poller kancasi: launchOncesi === 'crypto_hub_node' performSsL
   const ps = src.slice(psBas, src.indexOf('const jobId = data.id;', psBas));
   assert.match(
     ps,
-    /\/launch\/`,\s*payload,\s*gizliler\.length \? \{ gizliler \} : null,?/,
+    /baslatmaIstegi\(server, token, templateId, payload, \{ belirsizAn, gizliler \}\)/,
     'performSsLaunch gizlileri AWX istegine vermiyor'
+  );
+  const istek = src.slice(src.indexOf('function baslatmaIstegi('));
+  assert.match(
+    istek.slice(0, istek.indexOf('\n}\n')),
+    /gizliler\.length \? \{ gizliler \} : null;[\s\S]*'POST', yol, payload, opts\)/,
+    'baslatma istegi gizlileri awxRequestToServer a vermiyor'
   );
   // Kanca YALNIZ bir yerde (genel eklenti mekanizmasi yok).
   assert.equal(src.split('launchOncesiDegerEkle(').length - 1, 1);

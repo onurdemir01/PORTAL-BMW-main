@@ -7,7 +7,7 @@
 //       gizli degisken degeri ayrintiya girmez
 //   IT4 launchJob (varsayilan AWX): kaynak + kullanici
 //   IT5 BEKCI: AWX is baslatan HER cagri yeri (server/, testler haric) kaynak verir
-//   IT6 yanit alinamayan hata (baglanti koptu) "sonuc belirsiz"; HTML 502 durum koduyla; basarisizlik bayragi her zaman
+//   IT6 yanit alinamayan hata (baglanti koptu, vekil 502) "sonuc belirsiz"; basarisizlik bayragi her zaman
 //   IT7 cagiranin bildigi ad (Self Servis basligi / kayit adi) AWX sablon adindan farkliysa ekranAdi olarak yazilir
 //   IT8 kimlik baglantilari: LogX v2 isleri tetikleyen oturum kullanicisini, pod durumu ucu oturumu iletir
 'use strict';
@@ -249,7 +249,10 @@ test('IT5 BEKCI: AWX is baslatan her cagri yeri kaynak verir', () => {
   }
 });
 
-test('IT6 yanit alinamazsa sonuc belirsiz; HTML 502 durum koduyla; ikisi de basarisiz', async () => {
+test('IT6 yanit alinamazsa sonuc belirsiz; HTML 502 durum koduyla; ikisi de basarisiz', async (t) => {
+  const { ARAMA_MS } = require('../baslatma-sonucu.cjs');
+  const gercek = ARAMA_MS.splice(0, ARAMA_MS.length, 5);
+  t.after(() => ARAMA_MS.splice(0, 1, ...gercek));
   AWX.red = 'kopar';
   await assert.rejects(
     runner.launchJobOnServer(1, 58, {}, '', { username: 'ornekkisi' }, { kaynak: 'Telnet' })
@@ -267,7 +270,7 @@ test('IT6 yanit alinamazsa sonuc belirsiz; HTML 502 durum koduyla; ikisi de basa
   k = tetikleme();
   assert.equal(k.ayrinti.basarisiz, true);
   assert.equal(k.ayrinti.hataDurumu, 502);
-  assert.equal(k.ayrinti.sonucBelirsiz, undefined);
+  assert.equal(k.ayrinti.sonucBelirsiz, true, 'vekil 502 verdi diye is baslamadi sayildi');
 });
 
 test('IT7 ekran adi AWX sablon adindan farkliysa ayrica yazilir; ayniysa tekrar yok', async () => {

@@ -1063,8 +1063,13 @@ test('DY11b runner is baslamadi bilgisini kaybetmez: token hatasi postOncesi, JS
   const launch = r.slice(r.indexOf('async function performSsLaunch('));
   assert.match(
     launch.slice(0, launch.indexOf('KIM TETIKLEDI')),
-    /getTokenForServer\(server\)\.catch\(\(e\) => \{\s*throw Object\.assign\(e, \{ postOncesi: true \}\);/,
+    /getTokenForServer\(server\)\.catch\(kesinBaslamadi\)/,
     'launch oncesi token hatasi isaretlenmiyor'
+  );
+  assert.match(
+    r,
+    /function kesinBaslamadi\(e\) \{\s*throw Object\.assign\(e, \{ postOncesi: true \}\);/,
+    'launch oncesi hata isareti kayboldu'
   );
   const istek = r.slice(r.indexOf('function awxRequestToServer('), r.indexOf('// Kirpma sonrasi'));
   assert.match(

@@ -78,6 +78,9 @@ function gercekFetch() {
   assert.ok(j > i, 'kaynak cikarimi bozuldu — desen degismis');
   assert.ok(k > 0, 'kaynak cikarimi bozuldu — desen degismis');
   assert.ok(k < i, 'kaynak cikarimi bozuldu — desen degismis');
+  const y = RUNNER_SRC.indexOf('function kesilinceReddet');
+  const z = RUNNER_SRC.indexOf('const tokenCokBuyuk');
+  assert.ok(y > 0 && z > y, 'kaynak cikarimi bozuldu — desen degismis');
   // TLS secenekleri de GERCEK yardimcidan (server/util/tls-guven.cjs); http: hedefte bos doner.
   const { tlsSecenekleri, tlsHatasiAcikla } = require('../../util/tls-guven.cjs');
   return new Function(
@@ -86,7 +89,7 @@ function gercekFetch() {
     'URL',
     'tlsSecenekleri',
     'tlsHatasiAcikla',
-    `${RUNNER_SRC.slice(k, i)}\n${RUNNER_SRC.slice(i, j)}\n` +
+    `${RUNNER_SRC.slice(y, z)}\n${RUNNER_SRC.slice(k, i)}\n${RUNNER_SRC.slice(i, j)}\n` +
       'return { fetchAwxPlainText, AWX_RESPONSE_MAX_BYTES, AWX_TRUNCATION_NOTICE };'
   )(http, require('node:https'), URL, tlsSecenekleri, tlsHatasiAcikla);
 }

@@ -902,24 +902,13 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir, tekI
   preflight.sablonKontrol(tpl, { templateId, key: keyName, extraVars });
   const user = req.session?.user || {};
   // anketBellegi: survey_spec 2 dk hatirlanir (ayni sablon art arda baslatilinca ek GET yok).
-  // BELIRSIZ LAUNCH (2026-11-15, opsx/index.cjs ile ayni kural): AWX'in 4xx reddi kesin "baslamadi"dir; zaman
-  // asimi / 5xx / baglanti kopmasi is OLUSTURMUS olabilir -> e.launchBelirsiz (Toplu Auto-Start toplu isi
-  // durdurur). Route davranisi degismez.
-  let result;
-  try {
-    result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
-      anketBellegi: true,
-      tekIs,
-      kaynak: `Server Hub › ${templateName}`,
-      sablonAdi: templateName
-    });
-  } catch (e) {
-    const st = Number(e?.status);
-    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) {
-      e.launchBelirsiz = true;
-    }
-    throw e;
-  }
+  // `launchBelirsiz` tasiyan hata "is baslamis olabilir" demektir: Toplu Auto-Start toplu isi durdurur.
+  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
+    anketBellegi: true,
+    tekIs,
+    kaynak: `Server Hub › ${templateName}`,
+    sablonAdi: templateName
+  });
   await isKaydiYaz(req, user, {
     serverId,
     templateId,

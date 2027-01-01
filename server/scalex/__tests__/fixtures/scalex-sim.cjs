@@ -1053,6 +1053,7 @@ function awxIstegi(req, res, govde) {
       id,
       tplId: Number(m[1]),
       ev,
+      created: new Date().toISOString(),
       status: 'pending',
       failed: false,
       finished: null,
@@ -1066,6 +1067,20 @@ function awxIstegi(req, res, govde) {
       status: 'pending',
       ignored_fields: Object.keys(yutulan).length ? { extra_vars: yutulan } : {}
     });
+  }
+  m = /^\/api\/v2\/job_templates\/(\d+)\/jobs\/$/.exec(p);
+  if (req.method === 'GET' && m) {
+    const results = [...sim.kayit.isler.values()]
+      .filter((is) => is.tplId === Number(m[1]))
+      .reverse()
+      .map((is) => ({
+        id: is.id,
+        status: is.status,
+        created: is.created,
+        limit: '',
+        extra_vars: JSON.stringify(is.ev)
+      }));
+    return gonder(200, { count: results.length, next: null, previous: null, results });
   }
   m = /^\/api\/v2\/jobs\/(\d+)\/$/.exec(p);
   if (req.method === 'GET' && m) {
@@ -1149,6 +1164,7 @@ sahte('smart/poller.cjs', {
 });
 sahte('ansible/long-job-watcher.cjs', { startWatcher: () => {} });
 sim.runner = require(yol('ansible/runner.cjs'));
+require(yol('ansible/baslatma-sonucu.cjs')).ARAMA_MS.splice(0, 3, 5);
 sim.onkontrol = require(yol('ansible/template-preflight.cjs'));
 sim.reconciler = require(yol('scalex/reconciler.cjs'));
 // Arka plan turu duzenekte KOSMAZ: zamanlayici testi belirsiz kilar ve surec kapanmaz.

@@ -1594,7 +1594,7 @@ test(
     assert.equal(D.kosular[0].durum, 'FAILED');
     sifirla();
     senaryoEkle();
-    D.launchHata = new Error('socket hang up');
+    D.launchHata = Object.assign(new Error('socket hang up'), { launchBelirsiz: true });
     r = await istek('POST', '/kosular/on-kontrol', { body: GOVDE() });
     assert.deepEqual([r.statusCode, r.body.code], [424, 'awx_okunamadi']);
     assert.ok(
@@ -5906,7 +5906,7 @@ test(
         ]
       }
     });
-    D.launchHata = new Error('socket hang up');
+    D.launchHata = Object.assign(new Error('socket hang up'), { launchBelirsiz: true });
     await kuyrukTur();
     assert.equal(D.ogeler[0].durum, 'HATALI');
     assert.match(D.ogeler[0].neden, /^ön kontrol başlatılamadı: AWX işi başlatılamadı/);

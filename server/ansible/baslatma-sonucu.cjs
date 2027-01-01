@@ -1,0 +1,150 @@
+// server/ansible/baslatma-sonucu.cjs - "isi baslat" isteginin yaniti gelmediginde is AWX'te acildi mi? (2027-01-02)
+//
+// POST /launch/ zaman asimina ugrarsa, baglanti koparsa ya da aradaki vekil 5xx donerse AWX isi ACMIS olabilir.
+// "Baslamadi" sayilirsa kilit birakilir, kayit yazilmaz ve ayni is ikinci kez baslatilir. Bu yuzden once sablonun son
+// islerine bakilir: gonderilen degiskenlerin aynisiyla az once acilmis, Portal'in tanimadigi TEK is varsa o isin
+// kendisidir ve istek basarili sayilir. Bulunamazsa hata `launchBelirsiz: true` tasir; cagiran "baslamadi" DEMEZ.
+// Isareti YALNIZ bu dosya koyar; moduller kendi olcutunu yazmaz, `e.launchBelirsiz === true` diye sorar.
+'use strict';
+
+const { isDeepStrictEqual } = require('node:util');
+const { tlsHatasiMi } = require('../util/tls-guven.cjs');
+
+// AWX'e HIC ULASILAMADIGINI kesin soyleyen baglanti hatalari: is baslamadi.
+const BAGLANAMADI_KODLARI = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EAI_AGAIN'
+]);
+// Aramalardan onceki beklemeler: AWX yogunken is kaydi istek dustukten saniyeler sonra gorunur.
+const ARAMA_MS = [1000, 3000, 6000];
+// AWX aramaya da yanit vermiyorsa kullanici bundan uzun bekletilmez.
+const ARAMA_SINIRI_MS = 20_000;
+const SUREN = new Set(['new', 'pending', 'waiting', 'running']);
+// Portal ile AWX saatlerinin kayma payi.
+const SAAT_PAYI_MS = 60_000;
+const BELIRSIZ_NOT = "İş AWX'te başlamış olabilir; AWX'ten kontrol etmeden yeniden başlatmayın.";
+
+/**
+ * Launch isteginin hatasi "is acilmis olabilir" mi? HAYIR: AWX 4xx ile reddetti, AWX'e baglanilamadi ya da TLS
+ * kurulamadi. Geri kalani (zaman asimi, kopma, 408, 5xx, okunamayan yanit) EVET.
+ */
+function belirsizMi(e) {
+  const durum = Number(e?.status) || Number(e?.httpStatus) || 0;
+  if (durum) {
+    return durum === 408 || !(durum >= 400 && durum < 500);
+  }
+  return !BAGLANAMADI_KODLARI.has(String(e?.code || '')) && !tlsHatasiMi(e);
+}
+
+// "sunucu:is" -> acildigi an. Az once acilan baska bir es is, aranan is sanilmasin.
+const acilanlar = new Map();
+
+/** AWX'in bu surece verdigi her is numarasi. */
+function isAcildi(serverId, jobId) {
+  const simdi = Date.now();
+  for (const [k, an] of acilanlar) {
+    if (simdi - an < 10 * SAAT_PAYI_MS) {
+      break;
+    }
+    acilanlar.delete(k);
+  }
+  acilanlar.set(`${serverId}:${jobId}`, simdi);
+}
+
+function degiskenler(ham) {
+  try {
+    const v = typeof ham === 'string' ? JSON.parse(ham) : JSON.parse(JSON.stringify(ham ?? null));
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+/** AWX isin degiskenlerine sablonunkileri ekler, parola sorularini maskeler; gonderilenlerin hepsi AYNEN durmali. */
+function ayniIstek(is, payload) {
+  const giden = Object.entries(degiskenler(payload.extra_vars));
+  const acilan = degiskenler(is.extra_vars);
+  return (
+    giden.length > 0 &&
+    (!payload.limit || String(is.limit || '') === String(payload.limit)) &&
+    giden.every(([ad, v]) => acilan[ad] === '$encrypted$' || isDeepStrictEqual(acilan[ad], v))
+  );
+}
+
+/** Sablonun `baslangic`tan beri acilmis, Portal'in tanimadigi, ayni istekle acilmis isleri (en yeni once). */
+async function adaylar({ getir, serverId, templateId, payload }, baslangic) {
+  const d = await getir(
+    `/api/v2/job_templates/${Number(templateId)}/jobs/?order_by=-id&page_size=20`
+  );
+  return (Array.isArray(d?.results) ? d.results : []).filter(
+    (is) =>
+      Date.parse(is?.created) >= baslangic - SAAT_PAYI_MS &&
+      !acilanlar.has(`${serverId}:${is.id}`) &&
+      ayniIstek(is, payload)
+  );
+}
+
+/** Yaniti gelmeyen istegin actigi is; bulunamazsa ya da birden cok aday varsa null. */
+async function acilaniBul(arama, baslangic) {
+  const son = Date.now() + ARAMA_SINIRI_MS;
+  for (const ms of ARAMA_MS) {
+    await new Promise((r) => setTimeout(r, ms));
+    const bulunan = await adaylar(arama, baslangic).catch(() => []);
+    if (bulunan.length || Date.now() > son) {
+      return bulunan.length === 1 ? bulunan[0] : null;
+    }
+  }
+  return null;
+}
+
+function belirsizIsaretle(e) {
+  const sebep = String(e.message).replace(/[\s.]+$/, '');
+  return Object.assign(e, { launchBelirsiz: true, message: `${sebep}. ${BELIRSIZ_NOT}` });
+}
+
+/**
+ * Is baslatma istegini gonderir; yaniti gelmezse isi AWX'te arar.
+ * @param {() => Promise<object>} gonder  POST .../launch/ ya da .../relaunch/
+ * @param {object|null} arama  { getir(yol), serverId, templateId, payload, belirsizAn }; null ise aranmaz, yalniz
+ *   isaretlenir. `belirsizAn`: ayni istek daha once belirsiz kalmissa onun ani. O is suruyorsa yenisi acilmaz.
+ */
+async function baslat(gonder, arama = null) {
+  const baslangic = Date.now();
+  if (arama?.belirsizAn) {
+    const onceki = await adaylar(arama, arama.belirsizAn).catch((e) => {
+      throw belirsizIsaretle(e);
+    });
+    const suren = onceki.find((is) => SUREN.has(is.status));
+    if (suren) {
+      return sahiplen(arama, { ...suren, mevcut: true });
+    }
+  }
+  try {
+    const data = await gonder();
+    if (arama) {
+      isAcildi(arama.serverId, data?.id);
+    }
+    return data;
+  } catch (e) {
+    if (!belirsizMi(e)) {
+      throw e;
+    }
+    const data = arama && (await acilaniBul(arama, baslangic));
+    if (!data) {
+      throw belirsizIsaretle(e);
+    }
+    console.warn(`[AWX] baslatma yaniti gelmedi (${e.message}) ama is #${data.id} acilmis.`);
+    return sahiplen(arama, data);
+  }
+}
+
+/** Gonderilen degiskenlerin hepsi iste goruldu: AWX hicbirini yok saymadi. */
+function sahiplen(arama, data) {
+  isAcildi(arama.serverId, data.id);
+  return { ...data, ignored_fields: {} };
+}
+
+module.exports = { baslat, belirsizMi, SUREN, ARAMA_MS };

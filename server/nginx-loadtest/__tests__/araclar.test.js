@@ -747,7 +747,7 @@ test(
     assert.match(D.araclar[0].hata, /AWX işi başlatılamadı/);
     // Belirsiz hata (ag / 5xx): is baslamis olabilir, kilit TTL'e kalir; satir FAILED.
     sifirla();
-    D.launchHata = Object.assign(new Error('socket hang up'), {});
+    D.launchHata = Object.assign(new Error('socket hang up'), { launchBelirsiz: true });
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual([r.statusCode, r.body.code], [424, 'awx_okunamadi']);
     assert.deepEqual(tutulan(), ['A|araclar', 'L|ORLABT02']);
