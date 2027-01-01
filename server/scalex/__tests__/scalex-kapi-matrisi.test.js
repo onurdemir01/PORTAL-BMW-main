@@ -846,8 +846,7 @@ test('KM12 AWX baslatmada yanit vermezse: 424 awx_unreachable (5xx degil), geri 
   const r = await sim.calistir({ action: 'restore', reason: 'INC-9' });
   assert.equal(r.status, 424, `${r.status} ${r.metin}`);
   assert.equal(r.json.code, 'awx_unreachable');
-  assert.equal(r.json.upstreamStatus, 503);
-  assert.ok(r.json.message, 'mesaj yok');
+  assert.match(r.json.message, /503.*başlamış olabilir/);
   assert.equal(sim.kayit.islemler.length, 0);
   assert.equal(
     [...sim.kayit.ayna.values()][0].phase,

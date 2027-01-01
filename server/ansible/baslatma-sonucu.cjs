@@ -100,9 +100,15 @@ async function acilaniBul(arama, baslangic) {
   return null;
 }
 
+/** AWX'in kodu `httpStatus`ta kalir. 424: kurumsal nginx 5xx govdesini degistirir, uyari ekrana ulasmazdi. */
 function belirsizIsaretle(e) {
   const sebep = String(e.message).replace(/[\s.]+$/, '');
-  return Object.assign(e, { launchBelirsiz: true, message: `${sebep}. ${BELIRSIZ_NOT}` });
+  return Object.assign(e, {
+    launchBelirsiz: true,
+    httpStatus: e.status || e.httpStatus,
+    status: 424,
+    message: `${sebep}. ${BELIRSIZ_NOT}`
+  });
 }
 
 /**

@@ -143,7 +143,8 @@ test('BS2 yaniti gelmeyen ama acilan is bulunur; ikinci is acilmaz', async () =>
 });
 
 test('BS3 emin olunamayan is sahiplenilmez', async () => {
-  const belirsiz = (e) => e.launchBelirsiz === true && /başlamış olabilir/.test(e.message);
+  const belirsiz = (e) =>
+    e.launchBelirsiz === true && e.status === 424 && /başlamış olabilir/.test(e.message);
   AWX.kip = 'acilmadi';
   await assert.rejects(() => baslat(), belirsiz);
 

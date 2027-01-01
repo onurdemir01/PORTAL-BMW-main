@@ -1047,8 +1047,7 @@
         "govde": {
           "ok": false,
           "message": "AWX HTTP 503: AWX yanit vermiyor (test). İş AWX'te başlamış olabilir; AWX'ten kontrol etmeden yeniden başlatmayın.",
-          "code": "awx_unreachable",
-          "upstreamStatus": 503
+          "code": "awx_unreachable"
         }
       }
     },

@@ -1367,11 +1367,11 @@ function isTetiklemeHedefi(limit, extraVars) {
 // Basarisiz baslatmanin ayrintisi: HER ZAMAN `basarisiz: true` (durum kodu olmasa da ekran "basladi" demesin).
 // Hata METNI yazilmaz (AWX govdesi degisken degeri tasiyabilir), yalniz HTTP durumu ve kod.
 function isTetiklemeHatasi(hata) {
-  const durum = Number(hata?.status) || Number(hata?.httpStatus) || null;
+  const durum = Number(hata?.launchBelirsiz ? hata.httpStatus : hata?.status || hata?.httpStatus);
   const kod = hata?.code ? String(hata.code).slice(0, 80) : null;
   return {
     basarisiz: true,
-    hataDurumu: durum,
+    hataDurumu: durum || null,
     ...(kod ? { hataKodu: kod } : {}),
     ...(hata?.launchBelirsiz ? { sonucBelirsiz: true } : {})
   };

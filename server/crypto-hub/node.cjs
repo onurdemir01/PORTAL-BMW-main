@@ -3211,6 +3211,9 @@ const BAGLANTI_YOK = new Set([
 
 /** Is kesin baslamadi mi? Yalniz o zaman kilit birakilir; suphede satir acik kalir. */
 function kesinRet(e) {
+  if (e?.launchBelirsiz) {
+    return false;
+  }
   if (
     e &&
     (e.code === 'ss_launch_hazir_degil' || e.postOncesi === true || BAGLANTI_YOK.has(e.code))
