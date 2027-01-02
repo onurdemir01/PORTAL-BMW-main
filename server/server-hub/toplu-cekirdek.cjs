@@ -207,7 +207,10 @@ function topluCekirdek(cfg) {
     return r.rowCount === 1;
   }
 
-  /** Ogeye durum yaz; yalniz beklenen durumdaysa (CAS). */
+  /**
+   * Ogeye durum yaz; yalniz beklenen durumdaysa (CAS). false hata degildir: ilk deneme yazip yaniti kaybolduysa
+   * tekrari da false doner.
+   */
   async function ogeDurum(id, eski, yeni, alanlar = {}) {
     const set = ['durum = $2'];
     const p = [id, yeni];

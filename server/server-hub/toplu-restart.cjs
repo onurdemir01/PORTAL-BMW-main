@@ -58,6 +58,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const { maskJvmArgDiff } = require('./mask.cjs');
 const { kucukBuyuk } = require('../util/siralama.cjs');
 const {
@@ -856,9 +857,11 @@ async function planIlerlet(is, og, iptalMi) {
     try {
       const r = await taramaBaslat(is, parca, 'toplu_restart_onizleme');
       for (const host of parca) {
-        await db().query(
-          `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $3, plan_job_id = $4 WHERE is_id = $1 AND host = $2 AND durum = 'PLANLANIYOR'`,
-          [is.id, host, r.awxServerId, r.jobId]
+        await tekrarDene(() =>
+          db().query(
+            `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $3, plan_job_id = $4 WHERE is_id = $1 AND host = $2 AND durum = 'PLANLANIYOR'`,
+            [is.id, host, r.awxServerId, r.jobId]
+          )
         );
       }
     } catch (e) {
@@ -965,7 +968,7 @@ async function restartIsle(is, o) {
   }
   ek.taramaJob = { serverId: r.awxServerId, jobId: r.jobId };
   ek.taramaBaslama = new Date().toISOString();
-  await ogeDurum(o.id, ['CALISIYOR'], 'TARANIYOR', { ek: ekYaz(ek) });
+  await tekrarDene(() => ogeDurum(o.id, ['CALISIYOR'], 'TARANIYOR', { ek: ekYaz(ek) }));
 }
 
 /** Dogrulama taramasi (TARANIYOR) terminal mi? Oyleyse KAPANDI / KAPANMADI / FAIL. */
@@ -1221,12 +1224,14 @@ async function uygulaIlerlet(is, og) {
     }
     return false;
   }
-  await ogeDurum(o.id, ['BASLATILIYOR'], 'CALISIYOR', {
-    awx_server_id: r.awxServerId,
-    awx_job_id: r.jobId,
-    neden: null,
-    ek: ekYaz(ekBas)
-  });
+  await tekrarDene(() =>
+    ogeDurum(o.id, ['BASLATILIYOR'], 'CALISIYOR', {
+      awx_server_id: r.awxServerId,
+      awx_job_id: r.jobId,
+      neden: null,
+      ek: ekYaz(ekBas)
+    })
+  );
   return false;
 }
 

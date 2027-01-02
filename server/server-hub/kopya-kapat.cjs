@@ -46,6 +46,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const {
   M,
   IN,
@@ -788,9 +789,11 @@ async function planIlerlet(is, og, iptalMi) {
   const hostlar = [...new Set(aday.flatMap((o) => ekOku(o).hostlar || [o.host]))];
   try {
     const t = await taramaBaslat(is, hostlar, 'kopya_kapat_onizleme');
-    await db().query(
-      `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3 WHERE is_id = $1 AND durum = 'PLANLANIYOR'`,
-      [is.id, t.awxServerId, t.jobId]
+    await tekrarDene(() =>
+      db().query(
+        `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3 WHERE is_id = $1 AND durum = 'PLANLANIYOR'`,
+        [is.id, t.awxServerId, t.jobId]
+      )
     );
   } catch (e) {
     await db().query(
@@ -1002,7 +1005,7 @@ async function fixBaslat(is, o, ek, eski) {
     });
   }
   ek.fixJob = { serverId: r.awxServerId, jobId: r.jobId };
-  await ogeDurum(o.id, [eski], 'AS_KAPATILIYOR', { ek: ekYaz(ek) });
+  await tekrarDene(() => ogeDurum(o.id, [eski], 'AS_KAPATILIYOR', { ek: ekYaz(ek) }));
 }
 
 /** Durdurma isi (DURDURULUYOR) terminal mi? Kanit varsa auto-start adimi; yoksa FAIL + kalanlar ATLANDI. */
@@ -1128,7 +1131,7 @@ async function fixIsle(is, o) {
   }
   ek.taramaJob = { serverId: r.awxServerId, jobId: r.jobId };
   ek.taramaBaslama = new Date().toISOString();
-  await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'TARANIYOR', { ek: ekYaz(ek) });
+  await tekrarDene(() => ogeDurum(o.id, ['AS_KAPATILIYOR'], 'TARANIYOR', { ek: ekYaz(ek) }));
 }
 
 /** Dogrulama taramasi (TARANIYOR): calismiyor + auto-start false -> KAPANDI, degilse KAPANMADI (yeniden denenmez). */
@@ -1355,10 +1358,12 @@ async function ogeBaslat(is, o) {
     });
     return;
   }
-  await ogeDurum(o.id, ['DURDURULUYOR'], 'DURDURULUYOR', {
-    awx_server_id: r.awxServerId,
-    awx_job_id: r.jobId
-  });
+  await tekrarDene(() =>
+    ogeDurum(o.id, ['DURDURULUYOR'], 'DURDURULUYOR', {
+      awx_server_id: r.awxServerId,
+      awx_job_id: r.jobId
+    })
+  );
   denetim(sozdeIstek(is.onaylayan || is.olusturan), {
     op: 'kopya_kapat_durdur',
     id: is.id,

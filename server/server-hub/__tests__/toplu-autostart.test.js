@@ -34,6 +34,7 @@
 //        yeni toplu iste secim dogrulamasinda duser (inceleme B1); TA21 karisik sirali secimde uygulama host host (B2)
 //   TA8b bekleyen oge yalniz toplu is acikken kilitler; TA18c istegi AWX'e gitmeyen parca yeniden denenir
 //   TA22 sonucu bilinmeyen parcanin (CLI + host XML) kalanlari durdurulamazsa o tur is acilmaz, sonraki turda durur
+//   TA23 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
@@ -53,7 +54,17 @@ function stub(rel, exports) {
 
 // ── SAHTE DB: modulun kullandigi T-SQL alt kumesini yorumlar (UPDATE ... SET ... WHERE ve(AND) kosullari,
 // [NOT] EXISTS alt sorgulari, ozel SELECT'ler). Bilinmeyen sorgu HATA atar (sessiz gecmez).
-const DB = { isler: [], ogeler: [], sira: 0, sorgular: [], kayma: 0, dus: null, uxYok: false };
+// dus: sorgu hic islenmez; yanitYok: islenir ama yaniti kaybolur.
+const DB = {
+  isler: [],
+  ogeler: [],
+  sira: 0,
+  sorgular: [],
+  kayma: 0,
+  dus: null,
+  yanitYok: null,
+  uxYok: false
+};
 const simdi = () => new Date(Date.now() + DB.kayma);
 const temiz = (q) => String(q).replace(/\s+/g, ' ').trim();
 const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
@@ -166,7 +177,7 @@ function sayimlar(id) {
 async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  const dus = typeof DB.dus === 'function' ? DB.dus(q) : DB.dus;
+  const dus = typeof DB.dus === 'function' ? DB.dus(q, p) : DB.dus;
   if (dus) {
     throw new Error(dus);
   }
@@ -373,7 +384,12 @@ async function yorumla(sql, p = []) {
 // Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
 const query = async (sql, p) => {
   assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
-  return yorumla(sql, p);
+  const r = await yorumla(sql, p);
+  const kayip = DB.yanitYok?.(temiz(sql), p);
+  if (kayip) {
+    throw new Error(kayip);
+  }
+  return r;
 };
 /** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
 const transaction = async (is) => {
@@ -391,6 +407,9 @@ const transaction = async (is) => {
   }
 };
 stub('../../db/index.cjs', { query, transaction });
+// Denemeler gercek, aralari kisa.
+const { tekrarDene } = require('../../util/tekrar-dene.cjs');
+stub('../../util/tekrar-dene.cjs', { tekrarDene: (is) => tekrarDene(is, { araMs: 1 }) });
 
 // Sahte AWX: is durumlari (jobId -> {status, artifacts}).
 const AWX = new Map();
@@ -514,13 +533,14 @@ function kurDeps() {
   T.kur(kurDepsNesnesi());
 }
 
-beforeEach(() => {
+function sifirla() {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
+  DB.yanitYok = null;
   DB.uxYok = false;
   AWX.clear();
   katman = AS.kur();
@@ -532,7 +552,8 @@ beforeEach(() => {
   parcaDeger = 10;
   filo();
   kurDeps();
-});
+}
+beforeEach(sifirla);
 
 const tum = () => [
   { host: 'APP01', gen: 7, jvm: 'ac1', eylem: 'ac' },
@@ -2689,6 +2710,46 @@ test('TA22 sonucu bilinmeyen parca: kalanlar durdurulamazsa o tur is acilmaz, so
         yol
       );
       assert.equal(JSON.parse(ilk[0].ek || '{}').prodOnay, kur === xml || undefined, yol);
+    }
+  }
+});
+
+/** Acilan isin numarasini tasiyan ilk oge yazimi bir kez duser (kanca: DB.dus | DB.yanitYok). */
+function numaraDussun(kanca, isNo) {
+  const sayac = { dusen: 0 };
+  DB[kanca] = (q, p) => {
+    const no = isNo();
+    const tasir = (x) => x === no || String(x).includes(`"jobId":${no}`);
+    if (sayac.dusen || !no || !/^UPDATE server_hub_toplu_ogeler/.test(q) || !p.some(tasir)) {
+      return null;
+    }
+    sayac.dusen += 1;
+    return 'zaman asimi';
+  };
+  return sayac;
+}
+
+test('TA23 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
+  const NUMARALAR = {
+    uygulama: () => uygulamaIsleri()[0]?.jobId,
+    plan: () => planIsleri()[0]?.jobId
+  };
+  const kos = async (kanca, isNo) => {
+    sifirla();
+    const sayac = kanca ? numaraDussun(kanca, isNo) : { dusen: 0 };
+    await T.onayla(istek(), await buyukPlanla(tum()));
+    for (let i = 0; i < 20 && DB.isler[0].durum === 'CALISIYOR'; i += 1) {
+      await T.tick();
+      bitir(uygulamaIsleri());
+    }
+    const acilan = launchlar.map((l) => `${l.detail.op} ${l.ev.target_host}`);
+    return [sayac.dusen, acilan, DB.isler[0].durum, ogeDurumlari()];
+  };
+  const [, ...saglam] = await kos();
+  assert.equal(saglam[1], 'BITTI');
+  for (const kanca of ['dus', 'yanitYok']) {
+    for (const [ad, isNo] of Object.entries(NUMARALAR)) {
+      assert.deepEqual(await kos(kanca, isNo), [1, ...saglam], `${ad} / ${kanca}`);
     }
   }
 });

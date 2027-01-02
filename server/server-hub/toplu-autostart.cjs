@@ -81,6 +81,7 @@
 
 const crypto = require('node:crypto');
 const { kucukBuyuk } = require('../util/siralama.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const {
   LISTE_EYLEMI,
   XML_KAPAT_EYLEMI,
@@ -1111,10 +1112,12 @@ async function planIlerlet(is, og, iptalMi) {
           ...(xml ? { kip: 'xml', gen } : {})
         }
       );
-      await db().query(
-        `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3
-          WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...pids]
+      await tekrarDene(() =>
+        db().query(
+          `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3
+            WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 4)})`,
+          [is.id, r.awxServerId, r.jobId, ...pids]
+        )
       );
     } catch (e) {
       await db().query(
@@ -1361,9 +1364,11 @@ async function uygulaIlerlet(is, og) {
       if (as) {
         as.isKaydetToplu(r.awxServerId, r.jobId, { host, h, items });
       }
-      await db().query(
-        `UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR', awx_server_id = $2, awx_job_id = $3 WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...tids]
+      await tekrarDene(() =>
+        db().query(
+          `UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR', awx_server_id = $2, awx_job_id = $3 WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 4)})`,
+          [is.id, r.awxServerId, r.jobId, ...tids]
+        )
       );
     } finally {
       for (const b of birak) {

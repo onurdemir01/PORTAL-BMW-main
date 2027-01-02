@@ -33,6 +33,7 @@
 //        o tur is acilmaz, sonraki turda durur
 //   KK32 toplam JVM tavani (KAPAT_MAX) toplu iste: 400 limit, is acilmaz
 //   KK33 onizlemede bir grubun karari degisti: yalniz o grup DUSTU, oteki onaylanir (prod onayi kalan gruba gore)
+//   KK34 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -50,7 +51,17 @@ function stub(rel, exports) {
 }
 
 // ── SAHTE DB (toplu-restart.test.js ile ayni yorumlayici; oge 10 kolon + ek) ───────────────────────────
-const DB = { isler: [], ogeler: [], sira: 0, sorgular: [], kayma: 0, dus: null, uxYok: false };
+// dus: sorgu hic islenmez; yanitYok: islenir ama yaniti kaybolur.
+const DB = {
+  isler: [],
+  ogeler: [],
+  sira: 0,
+  sorgular: [],
+  kayma: 0,
+  dus: null,
+  yanitYok: null,
+  uxYok: false
+};
 const simdi = () => new Date(Date.now() + DB.kayma);
 const temiz = (q) => String(q).replace(/\s+/g, ' ').trim();
 const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
@@ -166,7 +177,7 @@ function sayimlar(id) {
 async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  const dus = typeof DB.dus === 'function' ? DB.dus(q) : DB.dus;
+  const dus = typeof DB.dus === 'function' ? DB.dus(q, p) : DB.dus;
   if (dus) {
     throw new Error(dus);
   }
@@ -348,7 +359,12 @@ async function yorumla(sql, p = []) {
 // Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
 const query = async (sql, p) => {
   assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
-  return yorumla(sql, p);
+  const r = await yorumla(sql, p);
+  const kayip = DB.yanitYok?.(temiz(sql), p);
+  if (kayip) {
+    throw new Error(kayip);
+  }
+  return r;
 };
 /** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
 const transaction = async (is) => {
@@ -366,6 +382,9 @@ const transaction = async (is) => {
   }
 };
 stub('../../db/index.cjs', { query, transaction });
+// Denemeler gercek, aralari kisa.
+const { tekrarDene } = require('../../util/tekrar-dene.cjs');
+stub('../../util/tekrar-dene.cjs', { tekrarDene: (is) => tekrarDene(is, { araMs: 1 }) });
 
 // Sahte AWX
 const AWX = new Map();
@@ -525,6 +544,7 @@ function sifirla() {
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
+  DB.yanitYok = null;
   DB.uxYok = false;
   AWX.clear();
   katman = AS.kur();
@@ -1775,6 +1795,55 @@ test('KK31b sonucu bilinmeyen is: kalanlar durdurulamazsa o tur is acilmaz, sonr
   await K.tick();
   assert.equal(sonIs().durum, 'IPTAL');
   assert.match(sonIs().hata, /^iş durduruldu: APP01\/crm/);
+});
+
+/** Acilan isin numarasini tasiyan ilk oge yazimi bir kez duser (kanca: DB.dus | DB.yanitYok). */
+function numaraDussun(kanca, isNo) {
+  const sayac = { dusen: 0 };
+  DB[kanca] = (q, p) => {
+    const no = isNo();
+    const tasir = (x) => x === no || String(x).includes(`"jobId":${no}`);
+    if (sayac.dusen || !no || !/^UPDATE server_hub_toplu_ogeler/.test(q) || !p.some(tasir)) {
+      return null;
+    }
+    sayac.dusen += 1;
+    return 'zaman asimi';
+  };
+  return sayac;
+}
+
+test('KK34 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
+  const isNo = (bul) => () => launchlar.find(bul)?.jobId;
+  const NUMARALAR = {
+    dogrulama: isNo((l) => l.detail.op === 'kopya_kapat_dogrulama'),
+    durdurma: () => durdurmalar[0]?.jobId,
+    'auto-start': isNo((l) => l.key === 'server_hub_fix'),
+    onizleme: isNo((l) => l.detail.op === 'kopya_kapat_onizleme')
+  };
+  const kos = async (kanca, no) => {
+    sifirla();
+    const sayac = kanca ? numaraDussun(kanca, no) : { dusen: 0 };
+    await onayli();
+    for (let i = 0; i < 20 && sonIs().durum === 'CALISIYOR'; i += 1) {
+      const d = durdurmalar[0];
+      const l = sonLaunch();
+      if (d && !AWX.has(d.jobId)) {
+        await durdurmaBitir();
+      } else if (l.key === 'server_hub_fix' && !AWX.has(l.jobId)) {
+        await fixBitir();
+      } else {
+        await K.tick();
+      }
+    }
+    return [sayac.dusen, olaylar, sonIs().durum, durumlar()];
+  };
+  const [, ...saglam] = await kos();
+  assert.equal(saglam[1], 'BITTI');
+  for (const kanca of ['dus', 'yanitYok']) {
+    for (const [ad, no] of Object.entries(NUMARALAR)) {
+      assert.deepEqual(await kos(kanca, no), [1, ...saglam], `${ad} / ${kanca}`);
+    }
+  }
 });
 
 test('KK32 toplu: toplam JVM tavani (KAPAT_MAX) asilirsa 400 limit, is acilmaz', async () => {

@@ -40,6 +40,7 @@
 //   TR21 is satiri ile ogeleri tek islemde yazilir; TR22 bekleyen oge yalniz toplu is acikken kilitler
 //   TR23 "ayaga kalkmadi" sayilan her sonuc kopyayi korur; TR24 sonraki okuma / yazma duserse de kopya baslatilmaz
 //   TR25 sonucu bilinmeyen restart'in kalanlari durdurulamazsa o tur restart yok, sonraki turda durur; TR25b iptal
+//   TR26 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -57,7 +58,17 @@ function stub(rel, exports) {
 }
 
 // ── SAHTE DB (toplu-autostart.test.js ile ayni yorumlayici; RESTART ogesi 10 kolon + ek) ─────────────
-const DB = { isler: [], ogeler: [], sira: 0, sorgular: [], kayma: 0, dus: null, uxYok: false };
+// dus: sorgu hic islenmez; yanitYok: islenir ama yaniti kaybolur.
+const DB = {
+  isler: [],
+  ogeler: [],
+  sira: 0,
+  sorgular: [],
+  kayma: 0,
+  dus: null,
+  yanitYok: null,
+  uxYok: false
+};
 const simdi = () => new Date(Date.now() + DB.kayma);
 const temiz = (q) => String(q).replace(/\s+/g, ' ').trim();
 const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
@@ -173,7 +184,7 @@ function sayimlar(id) {
 async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  const dus = typeof DB.dus === 'function' ? DB.dus(q) : DB.dus;
+  const dus = typeof DB.dus === 'function' ? DB.dus(q, p) : DB.dus;
   if (dus) {
     throw new Error(dus);
   }
@@ -355,7 +366,12 @@ async function yorumla(sql, p = []) {
 // Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
 const query = async (sql, p) => {
   assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
-  return yorumla(sql, p);
+  const r = await yorumla(sql, p);
+  const kayip = DB.yanitYok?.(temiz(sql), p);
+  if (kayip) {
+    throw new Error(kayip);
+  }
+  return r;
 };
 /** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
 const transaction = async (is) => {
@@ -373,6 +389,9 @@ const transaction = async (is) => {
   }
 };
 stub('../../db/index.cjs', { query, transaction });
+// Denemeler gercek, aralari kisa.
+const { tekrarDene } = require('../../util/tekrar-dene.cjs');
+stub('../../util/tekrar-dene.cjs', { tekrarDene: (is) => tekrarDene(is, { araMs: 1 }) });
 
 // Sahte AWX
 const AWX = new Map();
@@ -545,13 +564,14 @@ function kurDeps() {
   });
 }
 
-beforeEach(() => {
+function sifirla() {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
+  DB.yanitYok = null;
   DB.uxYok = false;
   AWX.clear();
   katman = AS.kur();
@@ -566,7 +586,8 @@ beforeEach(() => {
   silindi = 0;
   filo();
   kurDeps();
-});
+}
+beforeEach(sifirla);
 
 const secimHepsi = () => [
   { host: 'APP01', gen: 8, jvm: 'crm' },
@@ -1842,6 +1863,45 @@ test('TR25b sonucu bilinmeyen restart varken iptal: is IPTAL, sebebi yine yazili
     !denetimler.some((d) => d.op === 'toplu_restart_durduruldu'),
     'durdurulan oge yoksa denetim yok'
   );
+});
+
+/** Acilan isin numarasini tasiyan ilk oge yazimi bir kez duser (kanca: DB.dus | DB.yanitYok). */
+function numaraDussun(kanca, isNo) {
+  const sayac = { dusen: 0 };
+  DB[kanca] = (q, p) => {
+    const no = isNo();
+    const tasir = (x) => x === no || String(x).includes(`"jobId":${no}`);
+    if (sayac.dusen || !no || !/^UPDATE server_hub_toplu_ogeler/.test(q) || !p.some(tasir)) {
+      return null;
+    }
+    sayac.dusen += 1;
+    return 'zaman asimi';
+  };
+  return sayac;
+}
+
+test('TR26 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
+  const tarama = (op) => () => launchlar.find((l) => l.detail.op === op)?.jobId;
+  const NUMARALAR = {
+    dogrulama: tarama('toplu_restart_dogrulama'),
+    restart: () => restartlar[0]?.jobId,
+    onizleme: tarama('toplu_restart_onizleme')
+  };
+  const kos = async (kanca, isNo) => {
+    sifirla();
+    const sayac = kanca ? numaraDussun(kanca, isNo) : { dusen: 0 };
+    await onayli(UC);
+    await hepsiniBitir();
+    const acilan = [launchlar.map((l) => l.detail.op), restartlar.map((r) => r.jvm)];
+    return [sayac.dusen, acilan, DB.isler[0].durum, durumlar()];
+  };
+  const [, ...saglam] = await kos();
+  assert.equal(saglam[1], 'BITTI');
+  for (const kanca of ['dus', 'yanitYok']) {
+    for (const [ad, isNo] of Object.entries(NUMARALAR)) {
+      assert.deepEqual(await kos(kanca, isNo), [1, ...saglam], `${ad} / ${kanca}`);
+    }
+  }
 });
 
 // Cekirdegin dort yazimi (uc modulde ortak): is satiri yazilip oge yazimi duserse JVM'ler kilitli kalirdi.
