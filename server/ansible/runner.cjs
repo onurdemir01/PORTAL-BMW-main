@@ -4426,19 +4426,9 @@ function initAnsibleRunner(app) {
           kaynak: `Smart onayı sonrası › ${templateName || 'Self Servis'}`
         });
       } catch (e) {
-        if (!gizliler.length) {
-          throw e;
-        }
         // poller bu metni smart_tickets.error_message'a yazar: AWX hata govdesi degeri yansitsa da
         // DB'ye / loga dusmesin.
-        const { status, code, httpStatus, launchBelirsiz, postOncesi } = e;
-        throw Object.assign(new Error(nodeMod.gizliTemizle(e.message, gizliler)), {
-          status,
-          code,
-          httpStatus,
-          launchBelirsiz,
-          postOncesi
-        });
+        throw gizliler.length ? nodeMod.gizliHata(e, gizliler) : e;
       }
     });
   } catch (e) {

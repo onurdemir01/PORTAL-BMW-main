@@ -120,8 +120,13 @@ function depo(modul, islevler) {
     return kopya(r);
   };
   Object.assign(S(modul), islevler({ satirlar, ac, gec, kopya }));
-  return { satirlar, gec };
+  return { satirlar, ac, gec };
 }
+
+// Acilista okunamayan liste 30 sn yerine hemen yeniden okunur.
+const awxToken = S('ansible/awx-sunucu-token.cjs');
+const { basaranaKadar } = awxToken;
+awxToken.basaranaKadar = (yukle) => basaranaKadar(yukle, durum.ayarKapali ? 100 : undefined);
 
 const talepler = depo('smart/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   createTicket: async (t) => ac(t),
@@ -137,6 +142,8 @@ const talepler = depo('smart/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
     !!gec(id, expected, { status, awxJobId, errorMessage }),
   findByOcoRecordIds: async () => new Map()
 }));
+// Portal kapaliyken bekleyen talepler.
+(durum.talepler || []).forEach((r) => talepler.ac(r));
 
 const zamanlar = depo('oco/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   create: async (r) => ac({ ...r, status: 'SCHEDULED' }),

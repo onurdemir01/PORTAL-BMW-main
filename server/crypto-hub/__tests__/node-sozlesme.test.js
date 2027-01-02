@@ -363,8 +363,8 @@ test("CHN13 runner poller kancasi: launchOncesi === 'crypto_hub_node' performSsL
   );
   assert.match(
     dilim,
-    /nodeMod\.gizliTemizle\(e\.message, gizliler\)/,
-    'launch hatasi gizliTemizle den gecmiyor'
+    /throw gizliler\.length \? nodeMod\.gizliHata\(e, gizliler\) : e;/,
+    'launch hatasi gizliHata dan gecmiyor'
   );
   // AWX 4xx log satiri da gizlileri bilsin (awxRequestToServer opts.gizliler, JO12).
   assert.match(

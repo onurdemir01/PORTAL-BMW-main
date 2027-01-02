@@ -32,7 +32,6 @@ const express = require('express');
 const db = require('../../db/index.cjs');
 const inventoryDb = require('../../inventory/mssql.cjs');
 const runner = require('../../ansible/runner.cjs');
-const ws = require('../was-state.cjs');
 const auditMod = require('../../audit/index.cjs');
 const { flatten } = require('../../util/guard-text.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
@@ -786,20 +785,19 @@ test('W6b kilit DB hatasi: islem REDDEDILIR (503), is acilmaz', async () => {
 
 test('W6c iki kilitten ikincisi alinamazsa ilki birakilir: tekrar deneme calisir', async () => {
   const k = await kesifYap(ALI);
-  const eski = ws.acquireLocks;
-  ws.acquireLocks = async (db, keys, s) => {
-    await eski(db, { app: keys.app, target: keys.app }, s).catch(() => {});
-    assert.equal(S.locks.get('A|APPX').held, 1);
-    throw new Error('DB koptu');
+  const kilitte = [];
+  // 1: uygulama kilidi alinir. 2: hedef kilidi duser. 3: ilk birakma denemesi de duser.
+  S.failDb = {
+    test: (s) =>
+      /^UPDATE opsx_was_locks/.test(s) &&
+      [2, 3].includes(kilitte.push(S.locks.get('A|APPX')?.held ?? 0))
   };
-  try {
-    const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
-    assert.equal(r.status, 503, r.raw);
-  } finally {
-    ws.acquireLocks = eski;
-  }
+  let r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  S.failDb = null;
+  assert.equal(r.status, 503, r.raw);
+  assert.equal(kilitte[1], 1);
   assert.equal(S.locks.get('A|APPX').held, 0);
-  const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
   assert.equal(r.status, 200, r.raw);
 });
 

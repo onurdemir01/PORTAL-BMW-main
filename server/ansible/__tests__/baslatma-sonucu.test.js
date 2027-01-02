@@ -276,7 +276,7 @@ test('BS8 yaniti gelmeyen zamanlama adiyla aranir', async () => {
   for (const ek of [{ status: 400 }, { code: 'ECONNREFUSED' }]) {
     await assert.rejects(
       () => sonuc.zamanla(ver(ek), assert.fail),
-      (e) => e.launchBelirsiz === undefined && sonuc.yenidenDenenir(e) === !ek.status
+      (e) => e.launchBelirsiz === undefined && e.postOncesi === (ek.status ? undefined : true)
     );
   }
 });

@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
 
 const N = require('../../../shared/cryptoHubNodes.cjs');
 const NODE = require('../node.cjs');
+const { yenidenDenenir } = require('../../ansible/baslatma-sonucu.cjs');
 const H = require('./_node_harness.cjs');
 const { tenantOf } = require('../kiracilar.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
@@ -1327,6 +1328,8 @@ test('N18 launchOncesiDegerEkle: mutlu yol, her ret ayri, hata metninde deger yo
         assert.ok(e.message.endsWith(neden), `${neden} beklendi: ${e.message}`);
         assert.ok(!e.message.includes(H.SIR), 'hata metninde deger');
         assert.ok(!e.message.includes(k.p.yeniB64), 'hata metninde deger');
+        // Yalniz okunamayan kayit gecicidir: onayli talep sonra yeniden denenir.
+        assert.equal(yenidenDenenir(e), neden === 'kayit okunamadi');
         return true;
       },
       neden
@@ -1368,4 +1371,12 @@ test('N18b gizliTemizle: uzun gizli once, butun gecisler, 500 karakter', () => {
   assert.equal(NODE.gizliTemizle('x'.repeat(900), []).length, 500);
   // Kisa gizli uzunun parcasiysa uzun once degisir (parca kalmaz).
   assert.equal(NODE.gizliTemizle('abcdef', ['abc', 'abcdef']), '****');
+  const isaretler = { status: 424, httpStatus: 502, launchBelirsiz: true, postOncesi: false };
+  const h = NODE.gizliHata(
+    Object.assign(new Error('AWX: abc'), { ...isaretler, code: 'X', govde: 'abc' }),
+    ['abc']
+  );
+  assert.deepEqual({ ...h }, { ...isaretler, code: 'X' });
+  assert.equal(h.message, 'AWX: ****');
+  assert.ok(!h.stack.includes('abc'));
 });

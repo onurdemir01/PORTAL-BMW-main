@@ -3605,6 +3605,13 @@ function gizliTemizle(metin, gizliler) {
   return s.slice(0, 500);
 }
 
+/** AWX hatasi, deger icermeyen metinle. Isin baslayip baslamadigini anlatan isaretler korunur. */
+function gizliHata(e, gizliler) {
+  const { status, code, httpStatus, launchBelirsiz, postOncesi } = e;
+  const isaretler = { status, code, httpStatus, launchBelirsiz, postOncesi };
+  return Object.assign(new Error(gizliTemizle(e.message, gizliler)), isaretler);
+}
+
 module.exports = {
   NODE_OPS,
   METIN,
@@ -3634,6 +3641,7 @@ module.exports = {
   esOnerisi,
   launchOncesiDegerEkle,
   gizliTemizle,
+  gizliHata,
   initCryptoHubNode,
   NODE_OKUMA,
   OKUMA_ISLERI,

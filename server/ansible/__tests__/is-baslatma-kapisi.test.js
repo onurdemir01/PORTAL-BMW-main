@@ -322,8 +322,12 @@ test('IK10 onay geldiginde veritabani kapaliysa onay kaybolmaz', async () => {
   assert.equal(acilan().length, 1);
 });
 
-test('IK11 servis ayarlari okunamadan is baslamaz', async () => {
-  const k = await tezgahAc({ ...KATALOG, envanter: [], ayarKapali: true });
+test('IK11 servis ayarlari okunamadan is baslamaz; okununca bekleyen onayli talep TEK is acar', async () => {
+  t.smart.durum = '50';
+  const { json } = await dene(ali, 11, { hostlar: 'bekleyen' });
+  const { id, ...talep } = (await t.ayarla()).talepler.find((x) => x.id === json.ticketId);
+  const talepler = [talep, { ...talep, awxServerId: 2 }];
+  const k = await tezgahAc({ ...KATALOG, envanter: [], ayarKapali: true, talepler });
   try {
     for (const no of [10, 11]) {
       const extraVars = { env: 'test', hostlar: 'k1' };
@@ -331,7 +335,18 @@ test('IK11 servis ayarlari okunamadan is baslamaz', async () => {
       assert.equal(r.kod, 424, r.metin);
       assert.match(r.json.error, /henüz okunamadı/);
     }
+    // Form da "OCO ve Smart gerekmez" demez.
+    assert.equal((await k.istek(yonetici, 'GET', '/api/ansible/survey/1/10')).kod, 424);
+    k.smart.durum = '1000';
+    const bekleyen = (await k.talepBekle(1, (x) => x.errorMessage)).errorMessage;
+    assert.match(bekleyen, /yeniden denenecek: .*Self Servis listesi okunamadı/);
+    // 2 numarali sunucu yalniz veritabaninda tanimli ve o da okunamadi.
+    const sunucusuz = await k.talepBekle(2, (x) => x.errorMessage);
+    assert.match(sunucusuz.errorMessage, /yeniden denenecek: /);
     assert.equal(k.isler.length, 0);
+    await k.ayarla({ ayar: { ayarKapali: false } });
+    assert.equal((await k.talepBekle(1)).status, 'LAUNCHED');
+    assert.equal(k.isler.length, 1);
   } finally {
     await k.kapat();
   }
