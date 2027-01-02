@@ -31,7 +31,7 @@ stub('../../audit/index.cjs', {
     D.denetim.push([req.id, tur, JSON.parse(o.detail)]);
   }
 });
-const { isKaydiYaz } = require('../is-kaydi.cjs');
+const { isKaydiYaz, gecmiseYaz } = require('../is-kaydi.cjs');
 
 beforeEach(() => {
   Object.assign(D, {
@@ -100,10 +100,6 @@ test('IK4 anlik hatada yeniden denenir; baglanilan is ikinci kez yazilmaz', asyn
   await isKaydiYaz({ id: 'r4' }, { username: 'ali' }, girdi());
   assert.equal(D.sorgular.length, 1);
   assert.equal(uyari.mock.callCount(), 0);
-  await isKaydiYaz(
-    { id: 'r5' },
-    { username: 'ali' },
-    girdi({ result: { jobId: 77, mevcut: true } })
-  );
+  await gecmiseYaz({ jobId: 77, mevcut: true }, []);
   assert.equal(D.sorgular.length, 1);
 });
