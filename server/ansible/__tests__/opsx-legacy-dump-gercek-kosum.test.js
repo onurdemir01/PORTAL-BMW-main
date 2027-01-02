@@ -62,7 +62,8 @@ before(async () => {
     playbook: `${DIZIN}/opsx_legacy_dump.yml`,
     ev: {
       ansible_become: false,
-      application: 'ornek',
+      // Dosya adi uygulama + sunucu + PID + saniyedir; ayni anda kosan denemeler ayri ad uretir.
+      application: ad,
       dump_type,
       staging_dir: ortakDizin(ad),
       pid_map
