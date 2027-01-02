@@ -14,6 +14,7 @@
 'use strict';
 
 const { hataYanitlayici } = require('../util/nginx-red.cjs');
+const { yenidenDenenir } = require('../ansible/baslatma-sonucu.cjs');
 
 const db = () => require('../db/index.cjs');
 
@@ -25,10 +26,14 @@ const ogeAnahtari = (host, gen, jvm) =>
   `${String(host || '').toUpperCase()}|${Number(gen)}|${String(jvm || '').toLowerCase()}`;
 const sureAsti = (bas, ms) => bas && Date.now() - new Date(bas).getTime() > ms;
 const kimOf = (req) => M(req.session?.user?.username || 'unknown', 128);
+/** Baslatma, AWX'e istek gitmeden gecici sebeple dustu: sonraki turda yeniden denenir. */
+const istekGitmedi = (e) => yenidenDenenir(e) || e?.code === 'kayit_okunamadi';
 
 const JVM_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HOST_RE_VARSAYILAN = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
 const OLUSTURULUYOR = 'OLUSTURULUYOR';
+// Istegi gidemeyen ya da is numarasi yazilamayan oge en cok bu kadar beklenir.
+const TAKILI_MS = 10 * 60 * 1000;
 const SECIM = 'SECIM';
 // Henuz bir sey calistirilmamis oge (PLANLANIYOR salt okunur plan isidir).
 const BEKLEYEN_OGE = [SECIM, 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR'];
@@ -208,6 +213,21 @@ function topluCekirdek(cfg) {
       p
     );
     return r.rowCount === 1;
+  }
+
+  // AWX'e istegi gonderilen ogeler (sonucu yazilamamis olabilir): yeniden baslatilmaz. Bellekte yeter: portal yeniden
+  // baslarsa is YARIM_KALDI olur.
+  const istekGitti = new Set();
+
+  /** Istegi gitmeyen BASLATILIYOR oge siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
+  async function sirayaDon(o) {
+    const ek = JSON.parse(o.ek || '{}');
+    ek.ilkDeneme ||= new Date().toISOString();
+    if (sureAsti(ek.ilkDeneme, TAKILI_MS)) {
+      return false;
+    }
+    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ek: JSON.stringify(ek) });
+    return true;
   }
 
   // ── OLUSTUR ────────────────────────────────────────────────────────────────────────────────────
@@ -856,6 +876,8 @@ function topluCekirdek(cfg) {
     kilitliOge,
     kiraYenile,
     ogeDurum,
+    istekGitti,
+    sirayaDon,
     secimiDuzle,
     aktifIsYok,
     isYaz,
@@ -885,6 +907,8 @@ module.exports = {
   iso,
   ogeAnahtari,
   sureAsti,
+  istekGitmedi,
+  TAKILI_MS,
   kimOf,
   sozdeIstek,
   sinirliParalel,

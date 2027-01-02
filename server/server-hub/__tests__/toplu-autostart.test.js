@@ -516,7 +516,6 @@ beforeEach(() => {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
-  DB.sira = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
@@ -574,6 +573,17 @@ async function planla(secim = tum()) {
   }
   await T.tick();
   return r.id;
+}
+
+/** Uygulama isi AWX'te acilir ama is numarasi yazilamaz: parca BASLATILIYOR'da kalir. */
+async function numaraYazilamasin(dkOnce) {
+  DB.dus = (q) =>
+    /^UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR'/.test(q) ? 'zaman asimi' : null;
+  await T.tick();
+  DB.dus = null;
+  for (const o of DB.ogeler.filter((x) => x.durum === 'BASLATILIYOR')) {
+    o.baslama_at = new Date(Date.now() - dkOnce * 60 * 1000);
+  }
 }
 
 test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; digerleri nedeniyle disarida', () => {
@@ -1379,7 +1389,8 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
   const id = await planla(tum().slice(2));
   await T.onayla(istek(), id);
   const o = DB.ogeler.find((x) => x.jvm === 'ac2');
-  Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 11 * 60 * 1000) });
+  await numaraYazilamasin(11);
+  assert.equal(o.durum, 'BASLATILIYOR');
   await T.tick();
   assert.equal(o.durum, 'YARIM_KALDI');
   // 2026-11-15 (parcalama): sonucu belirsiz parca toplu isi DURDURUR; bekleyen JVM calistirilmaz.
@@ -1393,7 +1404,7 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
   await T.tick();
   assert.equal(
     launchlar.filter((l) => l.ev.plan_only === false).length,
-    0,
+    1,
     'durdurulan toplu is yeni AWX isi acmamali'
   );
   assert.equal(DB.isler[0].fail_sayisi, 0);
@@ -1756,11 +1767,10 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
   A.hosts.push(buyukHost('BUYUK01', 15));
   const id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10)) {
-    Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 60 * 1000) });
-  }
+  await numaraYazilamasin(1);
   await T.tick();
-  assert.equal(uygulamaIsleri().length, 0, 'takili parca varken yeni parca acilmaz');
+  assert.ok(DB.ogeler.slice(0, 10).every((o) => o.durum === 'BASLATILIYOR'));
+  assert.equal(uygulamaIsleri().length, 1, 'takili parca varken is acilmaz (kendisi dahil)');
   for (const o of DB.ogeler.slice(0, 10)) {
     o.baslama_at = new Date(Date.now() - 11 * 60 * 1000);
   }
@@ -1775,9 +1785,66 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
       .slice(10)
       .every((o) => o.durum === 'YARIM_KALDI' && /toplu iş durduruldu/.test(o.neden))
   );
-  assert.equal(uygulamaIsleri().length, 0);
+  assert.equal(uygulamaIsleri().length, 1);
   await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
+});
+
+test('TA18c istegi AWX e gitmeyen parca siraya doner, yeniden denenir; 10 dk olmazsa yalniz o parca duser', async () => {
+  const id = await planla();
+  await T.onayla(istek(), id);
+  const parca = (h = 'APP01') => [
+    ...new Set(DB.ogeler.filter((o) => o.host === h).map((o) => o.durum))
+  ];
+  // AWX'e baglanilamadi / playbook kaydi okunamadi.
+  for (const e of [{ postOncesi: true }, { status: 424, code: 'kayit_okunamadi' }]) {
+    launchHata = 'erisilemedi';
+    launchEk = e;
+    await T.tick();
+    assert.deepEqual(parca(), ['BEKLIYOR'], JSON.stringify(e));
+  }
+  // Sahiplenmeden sonraki okuma duser.
+  let sahiplendi = false;
+  DB.dus = (q) => {
+    if (!sahiplendi) {
+      sahiplendi = /SET durum = 'BASLATILIYOR'/.test(q);
+      return null;
+    }
+    DB.dus = null;
+    return 'zaman asimi';
+  };
+  await T.tick();
+  assert.deepEqual([parca(), DB.dus], [['BASLATILIYOR'], null]);
+  await T.tick();
+  assert.deepEqual(parca(), ['BEKLIYOR']);
+  assert.equal(uygulamaIsleri().length, 0);
+  launchHata = null;
+  await T.tick();
+  assert.deepEqual([parca(), uygulamaIsleri().length], [['CALISIYOR'], 1]);
+
+  // 10 dk boyunca gidemedi: parca FAIL (JVM kilidi kalkar), toplu is sonraki sunucuyla surer.
+  DB.isler.length = 0;
+  DB.ogeler.length = 0;
+  launchlar.length = 0;
+  katman = AS.kur();
+  await T.onayla(istek(), await planla());
+  launchHata = 'erisilemedi';
+  launchEk = { postOncesi: true };
+  await T.tick();
+  for (const o of DB.ogeler.filter((x) => x.host === 'APP01')) {
+    const ilk = new Date(JSON.parse(o.ek).ilkDeneme).getTime();
+    o.ek = JSON.stringify({ ilkDeneme: new Date(ilk - 11 * 60 * 1000) });
+  }
+  await T.tick();
+  launchHata = null;
+  assert.deepEqual([parca(), parca('APP02')], [['FAIL'], ['BEKLIYOR']]);
+  assert.equal(DB.ogeler[0].neden, 'iş başlatılamadı, 10 dakika denendi: erisilemedi');
+  assert.equal(await T.topluKilidi('APP01', 7, 'ac1'), null);
+  await T.tick();
+  assert.deepEqual(
+    uygulamaIsleri().map((l) => l.ev.target_host),
+    ['APP02']
+  );
 });
 
 test('TA19 parca ortasinda kira kaybi: is YARIM_KALDI, suren parca yalniz izlenir, kalan parcalar calistirilmaz', async () => {
@@ -1922,9 +1989,7 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
   katman = AS.kur();
   id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10)) {
-    Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 11 * 60 * 1000) });
-  }
+  await numaraYazilamasin(11);
   await T.tick();
   assert.ok(
     DB.ogeler

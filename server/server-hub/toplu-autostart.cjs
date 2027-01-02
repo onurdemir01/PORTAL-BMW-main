@@ -95,6 +95,9 @@ const {
   hata,
   iso,
   ogeAnahtari,
+  sureAsti,
+  istekGitmedi,
+  TAKILI_MS,
   sozdeIstek,
   sinirliParalel,
   isSatiri,
@@ -220,6 +223,7 @@ const {
   sayimYaz,
   kiraYenile,
   ogeDurum,
+  istekGitti,
   secimOkunamadi,
   iptal
 } = C;
@@ -1209,6 +1213,15 @@ async function parcaIsiniIsle(is, liste) {
   return true;
 }
 
+/** AWX'e istegi gitmeyen oge siraya doner; 10 dk gidemezse yalniz o duser, toplu is DURMAZ. */
+async function sirayaDon(o, sebep) {
+  if (!(await C.sirayaDon(o))) {
+    await ogeDurum(o.id, ['BASLATILIYOR'], 'FAIL', {
+      neden: M(`iş başlatılamadı, 10 dakika denendi: ${sebep}`, 1000)
+    });
+  }
+}
+
 async function uygulaIlerlet(is, og) {
   const calisan = gruplaIs(
     og.filter((o) => o.durum === 'CALISIYOR'),
@@ -1223,19 +1236,20 @@ async function uygulaIlerlet(is, og) {
   if (calisan.size) {
     og = await ogeler(is.id);
   }
-  // Is numarasi yazilamamis BASLATILIYOR (launch dondu ama DB yazilamadi): 10 dk sonra YARIM_KALDI; asla
-  // yeniden baslatilmaz ve toplu is DURUR (ayni hostun siradaki parcasi o is AWX'te surerken acilmasin).
+  // Takili BASLATILIYOR: istek hic gitmediyse (araya veritabani hatasi girdi) siraya doner. Gittiyse is numarasi
+  // yazilamamistir: 10 dk sonra YARIM_KALDI; asla yeniden baslatilmaz ve toplu is DURUR (ayni hostun siradaki parcasi
+  // o is AWX'te surerken acilmasin).
   const takili = og.filter((o) => o.durum === 'BASLATILIYOR');
   if (takili.length) {
-    const eski = takili.filter(
-      (o) => o.baslama_at && Date.now() - new Date(o.baslama_at).getTime() > 10 * 60 * 1000
-    );
     let gecti = null;
-    for (const o of eski) {
-      if (
-        await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
+    for (const o of takili) {
+      if (!istekGitti.has(o.id)) {
+        await sirayaDon(o, 'veritabanına ulaşılamadı');
+      } else if (
+        sureAsti(o.baslama_at, TAKILI_MS) &&
+        (await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
           neden: `iş numarası yazılamadı — AWX'e gitmiş olabilir (${BELIRSIZ_IZ}); AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-        })
+        }))
       ) {
         gecti = o;
       }
@@ -1336,6 +1350,7 @@ async function uygulaIlerlet(is, og) {
         h = null;
       }
       const items = jvmItems(tazeListe);
+      tids.forEach((id) => istekGitti.add(id));
       try {
         r = await _d.launch(
           sozdeIstek(is.onaylayan || is.olusturan),
@@ -1366,6 +1381,13 @@ async function uygulaIlerlet(is, og) {
             ]
           );
           await topluDurdur(is, `${host} parçasının iş isteği belirsiz hatayla döndü`);
+          return false;
+        }
+        tids.forEach((id) => istekGitti.delete(id));
+        if (istekGitmedi(e)) {
+          for (const o of tazeListe) {
+            await sirayaDon(o, e.message);
+          }
           return false;
         }
         // AWX isi acilmadi (kesin red): bu parca FAIL, toplu is DURMAZ (sonraki tick sonraki parca).

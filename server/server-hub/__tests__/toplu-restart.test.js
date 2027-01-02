@@ -544,7 +544,6 @@ beforeEach(() => {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
-  DB.sira = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;

@@ -53,6 +53,8 @@ const {
   iso,
   ogeAnahtari,
   sureAsti,
+  istekGitmedi,
+  TAKILI_MS,
   sozdeIstek,
   isSatiri,
   topluCekirdek
@@ -72,7 +74,6 @@ const PLAN_YAS_MS = 15 * 60 * 1000;
 const DURDURMA_ZAMAN_ASIMI_MS = 20 * 60 * 1000;
 const FIX_ZAMAN_ASIMI_MS = 20 * 60 * 1000;
 const TARAMA_ZAMAN_ASIMI_MS = 60 * 60 * 1000;
-const TAKILI_MS = 10 * 60 * 1000;
 const SECIM_ZAMAN_ASIMI_MS = 10 * 60 * 1000;
 const SECIM_YENIDEN_MS = 30 * 1000;
 const YETIM_PENCERE_SAAT = 6;
@@ -145,7 +146,7 @@ const C = topluCekirdek({
   },
   kancalar: { planIlerlet, uygulaIlerlet, yarimEk }
 });
-const { autoStart, denetim, ogeler, kiraYenile, ogeDurum } = C;
+const { autoStart, denetim, ogeler, kiraYenile, ogeDurum, istekGitti } = C;
 
 const ekOku = (o) => {
   try {
@@ -926,15 +927,31 @@ const olculdu = (j) => !!j && j.runningKnown !== false;
 /** Durdurmadan sonra auto-start adimi (ya da yalniz auto-start ogesi): kapilar + server_hub_fix. */
 async function fixBaslat(is, o, ek, eski) {
   const durdurulan = o.eylem === EYLEM.DURDUR && !ek.durdurmaGerekmedi;
+  const acilmadi = durdurulan
+    ? 'JVM durduruldu ama auto-start işi açılmadı'
+    : 'auto-start işi açılmadı (JVM’e dokunulmadı)';
   const fail = async (neden, atlat) => {
     await ogeDurum(o.id, [eski], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
     if (atlat) {
       await kalanlariAtla(is, `${o.host}/${o.jvm}: ${neden}`, o);
     }
   };
+  // AWX'e istek gitmeden dusen adimi surenIsle sonraki turda yeniden dener; 10 dk olmazsa yalniz bu grup duser.
+  const ilkDeneme = ek.fixBaslama;
+  const sonraDene = (e) => {
+    if (!sureAsti(ilkDeneme, TAKILI_MS)) {
+      throw e;
+    }
+    return fail(`${acilmadi}, 10 dakika denendi: ${M(e?.message, 700)}`, durdurulan);
+  };
   // Durdurulan kopyada tarama hala "calisiyor" der (durdurma taramaya yazmaz): yalniz calisma / "zaten" dallari
   // atlanir; canli kapi betikte (ps). Diger kapilar (bayat, yalniz envanter, tanimsiz, domain kapali) aynen.
-  const a = await _d.getAssessment(true);
+  let a;
+  try {
+    a = await _d.getAssessment(true);
+  } catch (e) {
+    return sonraDene(e);
+  }
   const h = (a.hosts || []).find((x) => x.host === o.host);
   const sk = sunucuYazmaKapisi(a, h, o.host);
   const tj = jvmBul(h, o);
@@ -948,6 +965,8 @@ async function fixBaslat(is, o, ek, eski) {
     const ne = durdurulan ? 'JVM durduruldu ama auto-start kapatılamadı' : 'auto-start kapatılmadı';
     return fail(`${ne}: ${jk.message}`, durdurulan);
   }
+  istekGitti.add(o.id);
+  ek.fixBaslama = new Date().toISOString();
   let r;
   try {
     r = await _d.launch(
@@ -985,10 +1004,8 @@ async function fixBaslat(is, o, ek, eski) {
       }
       return;
     }
-    const ne = durdurulan
-      ? 'JVM durduruldu ama auto-start işi başlatılamadı'
-      : 'auto-start işi başlatılamadı (JVM’e dokunulmadı)';
-    return fail(`${ne}: ${mesaj}`, durdurulan);
+    istekGitti.delete(o.id);
+    return istekGitmedi(e) ? sonraDene(e) : fail(`${acilmadi}: ${mesaj}`, durdurulan);
   }
   if (as && typeof as.isKaydet === 'function') {
     as.isKaydet(r.awxServerId, r.jobId, {
@@ -1221,6 +1238,9 @@ async function surenIsle(is, o) {
   const ek = ekOku(o);
   const isNo = o.durum === 'DURDURULUYOR' ? o.awx_job_id : ek.fixJob?.jobId;
   if (isNo == null) {
+    if (o.durum === 'AS_KAPATILIYOR' && !istekGitti.has(o.id)) {
+      return fixBaslat(is, o, ek, o.durum);
+    }
     // Is numarasi yazilamadi: AWX'te kosuyor olabilir -> asla yeniden baslatilmaz, is DURUR.
     if (
       sureAsti(
@@ -1315,23 +1335,24 @@ async function ogeBaslat(is, o) {
   if (!(await kiraYenile(is.id))) {
     return;
   }
-  const al = await db().query(
-    `UPDATE server_hub_toplu_ogeler SET durum = $4, baslama_at = SYSUTCDATETIME()
-      WHERE id = $1 AND durum = 'BEKLIYOR'
-        AND EXISTS (SELECT 1 FROM server_hub_toplu_isler WHERE id = $2 AND durum = 'CALISIYOR' AND kira_id = $3)
-        AND NOT EXISTS (SELECT 1 FROM server_hub_toplu_ogeler x WITH (UPDLOCK, HOLDLOCK)
-                         WHERE x.is_id = $2 AND x.durum IN (${IN(SUREN_OGE)}))`,
-    [o.id, is.id, SUREC_ID, hedef]
-  );
-  if (al.rowCount !== 1) {
-    return;
-  }
   // Dogrulama taramasinin "gercekten yuklendi" kaniti bu ANKI loaded_at ile karsilastirilir.
   const ekBas = { ...ek, loadedAt: h.loadedAt ?? null };
   if (hedef === 'AS_KAPATILIYOR') {
     ekBas.fixBaslama = new Date().toISOString();
-    await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'AS_KAPATILIYOR', { ek: ekYaz(ekBas) });
-    return fixBaslat(is, o, ekBas, 'AS_KAPATILIYOR');
+  }
+  const al = await db().query(
+    `UPDATE server_hub_toplu_ogeler SET durum = $4, baslama_at = SYSUTCDATETIME(), ek = $5
+      WHERE id = $1 AND durum = 'BEKLIYOR'
+        AND EXISTS (SELECT 1 FROM server_hub_toplu_isler WHERE id = $2 AND durum = 'CALISIYOR' AND kira_id = $3)
+        AND NOT EXISTS (SELECT 1 FROM server_hub_toplu_ogeler x WITH (UPDLOCK, HOLDLOCK)
+                         WHERE x.is_id = $2 AND x.durum IN (${IN(SUREN_OGE)}))`,
+    [o.id, is.id, SUREC_ID, hedef, ekYaz(ekBas)]
+  );
+  if (al.rowCount !== 1) {
+    return;
+  }
+  if (hedef === 'AS_KAPATILIYOR') {
+    return fixBaslat(is, o, ekBas, hedef);
   }
   let r;
   try {
@@ -1351,8 +1372,7 @@ async function ogeBaslat(is, o) {
           neden: M(
             `durdurma isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — auto-start'a dokunulmadı; AWX'ten kontrol edin`,
             1000
-          ),
-          ek: ekYaz(ekBas)
+          )
         })
       ) {
         await topluDurdur(is, o, 'durdurma isteği belirsiz hatayla döndü');
@@ -1363,16 +1383,14 @@ async function ogeBaslat(is, o) {
       neden: M(
         `durdurma başlatılamadı (JVM'e dokunulmadı): ${mesaj} — auto-start'a dokunulmadı; grubun kalan kopyaları atlandı`,
         1000
-      ),
-      ek: ekYaz(ekBas)
+      )
     });
     await kalanlariAtla(is, `${o.host}/${o.jvm} durdurulamadı (${M(mesaj, 200)})`, o);
     return;
   }
   await ogeDurum(o.id, ['DURDURULUYOR'], 'DURDURULUYOR', {
     awx_server_id: r.awxServerId,
-    awx_job_id: r.jobId,
-    ek: ekYaz(ekBas)
+    awx_job_id: r.jobId
   });
   denetim(sozdeIstek(is.onaylayan || is.olusturan), {
     op: 'kopya_kapat_durdur',
