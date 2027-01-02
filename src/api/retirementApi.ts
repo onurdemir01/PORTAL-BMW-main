@@ -119,6 +119,12 @@ export interface RtWeb2 {
   basladi?: string;
   bitti?: string;
 }
+/** Silme ANI: gun + TR silme saati (23:00). Zamanlayiciyla AYNI kaynak (schedule.cjs). */
+export interface RtSilmeAni {
+  gun: string;
+  saat: string;
+  iso: string;
+}
 export interface RtTarget {
   id: number;
   recordId: number;
@@ -139,7 +145,9 @@ export interface RtTarget {
   deletedAt: string | null;
   rolledBackAt: string | null;
   rollbackJobId: number | null;
-  /** Hedef basina "beklemeyi atla" (admin): doluysa ilk zamanlayici turunda silinir. */
+  /** BU HEDEFIN silme ani: kendi STOP'undan sayilir. null = tarih yok (durdurulmadi). */
+  silme?: RtSilmeAni | null;
+  /** Gecerli "beklemeyi atla" (admin): doluysa ilk zamanlayici turunda silinir. */
   deleteNowAt?: string | null;
   scheduledAt: string | null;
   windowEnd: string | null;
@@ -260,11 +268,9 @@ export interface RtRecord {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Kayitta SIRADAKI silme; hedefler farkli gunlerde durduysa her birinin tarihi `targets[].silme`. */
   effectiveDeleteAt: string | null;
-  /** Silme ANI: gun + TR silme saati (23:00). Zamanlayiciyla AYNI kaynak (schedule.cjs). */
-  deleteAt?: { gun: string; saat: string; iso: string } | null;
-  /** Admin "beklemeyi atla": doluysa silme saati beklenmez, ilk turda baslar. */
-  deleteNowAt?: string | null;
+  deleteAt?: RtSilmeAni | null;
   targets: RtTarget[];
   events: { id: number; at: string; username: string | null; kind: string; text: string | null }[];
 }
@@ -583,9 +589,6 @@ export const retirementApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to, cc })
     }).then(safeJson),
-  /** ADMIN: beklemeyi atla. DELETE'i BASLATMAZ; silme tarihini bugune ceker, silmeyi her
-   *  zamanki zamanlayici yakalar (bekleme yolu boylece sinanir). `confirmApp` = kayit
-   *  uygulama adi, AYNEN. */
   /** HEDEF BASINA beklemeyi atla (admin): yalniz bu hedef ilk zamanlayici turunda silinir. */
   deleteNowTarget: (
     id: number,
@@ -593,17 +596,20 @@ export const retirementApi = {
     confirmApp: string
   ): Promise<{ ok: boolean; message?: string; pollSaniye?: number; record?: RtRecord }> =>
     fetch(`${BASE}/${id}/targets/${tid}/delete-now`, json({ confirmApp })).then(safeJson),
+  /** ADMIN: beklemeyi atla. DELETE'i BASLATMAZ; silmeyi her zamanki zamanlayici yakalar (bekleme yolu
+   *  boylece sinanir). `confirmApp` = kayit uygulama adi, AYNEN. `hedefler` = onay penceresinde GORUNEN
+   *  hedefler: pencere acikken durdurulan hedef onaya girmez. */
   deleteNow: (
     id: number,
-    confirmApp: string
+    confirmApp: string,
+    hedefler: number[]
   ): Promise<{
     ok: boolean;
     message?: string;
-    oncekiTarih?: string | null;
     hedefSayisi?: number;
     pollSaniye?: number;
     record?: RtRecord;
-  }> => fetch(`${BASE}/${id}/delete-now`, json({ confirmApp })).then(safeJson),
+  }> => fetch(`${BASE}/${id}/delete-now`, json({ confirmApp, hedefler })).then(safeJson),
   /** IS CIKTISI (salt okunur, yan etkisiz): istemci sunucu / is numarasi VERMEZ; sunucu hedefin kendi
    *  kaydindan cozer. Is surerken yoklanir (bitti: true gelince durulur). */
   isCiktisi: (

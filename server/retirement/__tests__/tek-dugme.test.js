@@ -4,7 +4,7 @@
 //   - "plan ve akis butonlari bir garip" -> tek dugmeli akis (on kontrol -> onay); sunucu
 //     kapilari burada, ekran mantigi src/components/server_hub/__tests__/retirement-adim.test.ts
 //   - "admin olarak bekleme asamasinin duzgun calistigini anlayabilmek icin direkt tetikleme
-//     asamasina gecmek istiyorum" -> /delete-now: tarihi BUGUNE ceker, DELETE'i zamanlayici baslatir
+//     asamasina gecmek istiyorum" -> /delete-now (davranisi: bekleme-suresi.test.js BK2, BK3, BK6, BK7)
 //   - "ORSVCVOICEORDER'in Apache konfigurasyonu olmasina ragmen kesfedememis" -> Server Hub
 //     ikinci web kaynagi, SIKI eslesme
 //   - "uygulama ismi soneksiz listelendigi icin hangi ortamin silindigini anlayamayacak" ->
@@ -58,43 +58,6 @@ test('TD2 ZAMANLANMIS hedefte on kontrol REDDEDILIR (zamanlanmis STOP sessizce d
   );
   // gecis durumunda ikinci is de yok
   assert.match(ep, /\['planning', 'stopping', 'deleting', 'rolling_back'\]\.includes\(t\.status\)/);
-});
-
-test('TD3 /delete-now DELETE BASLATMAZ; yalniz tarihi bugune ceker (bekleme yolu sinanir)', () => {
-  const ep = ucDilimi("router.post('/:id/delete-now'", "router.post('/:id/note'");
-  assert.ok(
-    !/launch\(|_launch\(|deleteTick\(/.test(ep),
-    'uc DELETE isini kendisi baslatiyor - zamanlayici yolu atlanir'
-  );
-  assert.match(ep, /SET planned_delete_at = GETUTCDATE\(\)/, 'silme tarihi bugune cekilmiyor');
-  // 23:00 kurali (schedule.cjs madde 3) bu bayrakla atlanir; yazilmazsa admin gece
-  // 23:00'e kadar bekler ama ekran "ilk turda baslar" der.
-  assert.match(
-    ep,
-    /delete_now_at = GETUTCDATE\(\)/,
-    "beklemeyi atla delete_now_at'i doldurmuyor - 23:00 beklenir"
-  );
-  assert.match(
-    ep,
-    /status NOT IN \('cancelled', 'deleted'\)/,
-    'iptal edilmis kayitta da tarih cekilebiliyor'
-  );
-});
-
-test('TD4 /delete-now onaysiz ve hazir hedefsiz CALISMAZ; onceki tarih olaya yazilir', () => {
-  const ep = ucDilimi("router.post('/:id/delete-now'", "router.post('/:id/note'");
-  const ad = ep.indexOf("String(req.body?.confirmApp ?? '').trim() !== rec.app");
-  const hazir = ep.indexOf("t.status === 'stopped' && !t.deletedAt");
-  const yazim = ep.indexOf('UPDATE retirement_records');
-  assert.ok(ad > 0, 'uygulama adi onayi yok - yanlis kayitta tek tikla silme tetiklenir');
-  assert.ok(hazir > 0, 'durdurulmus hedef kontrolu yok');
-  assert.ok(ad < yazim, 'kontroller yazimdan SONRA');
-  assert.ok(hazir < yazim, 'kontroller yazimdan SONRA');
-  assert.match(
-    ep,
-    /silme tarihi \$\{onceki \|\| 'belirsiz'\} -> bugun/,
-    'onceki tarih olaya yazilmiyor ("acan belirledi" kaybolur)'
-  );
 });
 
 test("TD9 SIMDI CALISTIR OCO'ya HIC gitmez; OCO yalniz zamanlama yolunda", () => {
@@ -401,26 +364,5 @@ test('TD14 yeniden deneme ONIZLEMESI: yalniz failed/skip vhost planlanir, HICBIR
   assert.ok(
     !/UPDATE retirement_targets/.test(ep),
     'onizleme web listesini DEGISTIRIYOR - kapatma onaysiz kuyruga girebilir'
-  );
-});
-
-test('TD15 HEDEF BASINA /delete-now: DELETE baslatmaz, yalniz o hedefi isaretler; onay + durdurulmus kontrolu yazimdan ONCE', () => {
-  const ep = ucDilimi("router.post('/:id/targets/:tid/delete-now'", "router.post('/:id/note'");
-  assert.ok(!/launch\(|_launch\(|deleteTick\(/.test(ep), 'uc DELETE isini kendisi baslatiyor');
-  const yazim = ep.indexOf('UPDATE retirement_targets SET delete_now_at = GETUTCDATE()');
-  assert.ok(yazim > 0, 'hedef isaretlenmiyor');
-  assert.ok(
-    !/UPDATE retirement_records/.test(ep),
-    'kayit duzeyinde tarih cekiliyor - TUM hedefler silinir'
-  );
-  const ad = ep.indexOf("String(req.body?.confirmApp ?? '').trim() !== t.appName");
-  const hazir = ep.indexOf("t.status !== 'stopped' || t.deletedAt");
-  assert.ok(ad > 0, 'onay/durum kontrolu yazimdan sonra ya da yok');
-  assert.ok(hazir > 0, 'onay/durum kontrolu yazimdan sonra ya da yok');
-  assert.ok(ad < yazim, 'onay/durum kontrolu yazimdan sonra ya da yok');
-  assert.ok(hazir < yazim, 'onay/durum kontrolu yazimdan sonra ya da yok');
-  assert.match(
-    ep,
-    /WHERE id = \$1 AND record_id = \$2 AND status = 'stopped' AND deleted_at IS NULL/
   );
 });

@@ -69,7 +69,6 @@ describe('Retirement orphan claim gorunurlugu', () => {
     expect(hedefTazelenmeli(ilk)).toBe(true);
     expect(hedefAktif(hedef('stopping', { lastJobId: 88 }))).toBe(true);
     expect(hedefTazelenmeli(hedef('stopped', { deleteNowAt: '2026-10-12T12:00:00Z' }))).toBe(true);
-    expect(hedefTazelenmeli(hedef('stopped'), '2026-10-12T12:00:00Z')).toBe(true);
   });
 
   test('RO5 suren silme / geri alma on kontrolu canli tazeleme ister (hedef stopped kalir); biten istemez', () => {

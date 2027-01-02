@@ -11,6 +11,7 @@
 //   RE5  geri al on kontrolu basarisiz / hedef artik geri alinamaz / red; vhost geri acilamadi
 //   RE6  kaydi iptal: yalniz iptal ve iptal + geri al (hepsi / bir kismi / hicbiri basladi)
 //   RE7  beklemeyi atla: toplu ve hedef basina; uygulama adi yazilmadan dugme kapali
+//   RE7b her hedef kendi silme tarihini gosterir; baslik siradakini ve sonuncuyu, STOP onayi silme gununu soyler
 //   RE8  web adimini yeniden dene: onizleme plani, onay; is basladi / kuyrukta / baslatilamadi
 //   RE9  durumu tazele: degisti / degismedi / red; job ID yok -> uzlastirma penceresi
 //   RE10 silme on kontrolu: is bitince liste penceresi; red ve istisna
@@ -657,10 +658,11 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     fireEvent.click(toplu);
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~2 dk içinde 2 hedefi silecek — Olaylar ve hedef durumunu izleyin.'
+        'Bekleme atlandı. Zamanlayıcı en geç ~2 dk içinde 2 hedefi silecek — Olaylar ve hedef durumunu izleyin.'
       )
     );
-    expect(api.deleteNow).toHaveBeenLastCalledWith(37, ' ORPOSWEBAPI ');
+    // Onay yalniz pencerede GORUNEN hedeflere gider.
+    expect(api.deleteNow).toHaveBeenLastCalledWith(37, ' ORPOSWEBAPI ', [1, 2]);
     expect(screen.queryByRole('dialog', { name: 'Beklemeyi atla (tüm hedefler)' })).toBeNull();
 
     fireEvent.click(dugme(satir(tablo, 2), 'beklemeyi atla (admin)'));
@@ -690,6 +692,32 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     expect(
       within(satir(tablo, 1)).getByRole('button', { name: 'beklemeyi atla (admin)' })
     ).toBeTruthy();
+  });
+
+  it('RE7b her hedef kendi silme tarihiyle; başlık sıradakini ve sonuncuyu, STOP onayı silme gününü söyler', async () => {
+    const silme = (gun: string) => ({ gun, saat: '23:00', iso: `${gun}T20:00:00.000Z` });
+    const tablo = await ac(
+      [
+        hedef(1, { ...durdu, silme: silme('2099-01-10') }),
+        hedef(2, { ...durdu, silme: silme('2099-02-20') }),
+        hedef(3, { status: 'planned', stopIzin: izin })
+      ],
+      { effectiveDeleteAt: '2099-01-10', deleteAt: silme('2099-01-10') }
+    );
+    expect(satir(tablo, 1)).toHaveTextContent(/Silme 10\.01\.2099 23:00/);
+    expect(satir(tablo, 2)).toHaveTextContent(/Silme 20\.02\.2099 23:00/);
+    expect(screen.getByText(/hedeflerin tarihi farklı, sonuncusu 20\.02\.2099/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'beklemeyi atla — tümü (admin)' }));
+    const pencere = await screen.findByRole('dialog', { name: 'Beklemeyi atla (tüm hedefler)' });
+    expect(pencere).toHaveTextContent('ORPOSWEBAPI @ ORJEXP02 TEST · silme tarihi 20.02.2099');
+    expect(pencere).toHaveTextContent('Silinecek 2 hedef');
+    escIleKapanir('Beklemeyi atla (tüm hedefler)');
+
+    fireEvent.click(dugme(satir(tablo, 3), /Sonucu gör ve onayla/));
+    expect(await screen.findByRole('dialog', { name: 'STOP onayı' })).toHaveTextContent(
+      'Silme: STOP’tan 45 gün sonra, 23:00. Ek onay istenmez.'
+    );
   });
 
   it('RE8 web adımını yeniden dene: önizleme planı, onay; iş başladı / kuyrukta / başlatılamadı', async () => {

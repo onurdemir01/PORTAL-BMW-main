@@ -554,7 +554,7 @@ test('SG15 ekran: "Geri aktif et" once ON KONTROLU baslatir; onay dugmesi yalniz
 });
 
 test('SG14 hedef satiri silme listesini zamanlayiciyla AYNI tazelikle, geri alma listesini gorunum olarak dondurur', () => {
-  const rt = dilim('function rowTarget(t) {', '\n}\n');
+  const rt = dilim('function rowTarget(t, r) {', '\n}\n');
   assert.match(
     rt,
     esnek(

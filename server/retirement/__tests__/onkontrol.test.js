@@ -124,6 +124,6 @@ test('OK6 zamanlanmis STOP launcher izin listesini hedef basina betige tasir', (
 });
 
 test('OK7 hedef satiri izin listesini yalniz son on kontrol isine aitse dondurur', () => {
-  const rt = dilim('function rowTarget(t) {', '\n}\n');
+  const rt = dilim('function rowTarget(t, r) {', '\n}\n');
   assert.match(rt, /onKontrolIzinleri\(t\.stop_izin_json, t\.last_job_id\)/);
 });
