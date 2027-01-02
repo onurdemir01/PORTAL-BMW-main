@@ -4150,20 +4150,16 @@ function initAnsibleRunner(app) {
     }
 
     const paramsForHistory = redactExtraVarsForHistory(extraVars, specFields, overrides);
-    const db = require('../db/index.cjs');
-    await db
-      .query(
-        `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [
-          username,
-          server.id,
-          templateId,
-          templateName || String(templateId),
-          jobId,
-          data.status || 'pending',
-          JSON.stringify(paramsForHistory)
-        ]
-      )
+    await require('./is-kaydi.cjs')
+      .gecmiseYaz(data, [
+        username,
+        server.id,
+        templateId,
+        templateName || String(templateId),
+        jobId,
+        data.status || 'pending',
+        JSON.stringify(paramsForHistory)
+      ])
       .catch((e) => console.warn('[AnsibleSS] Geçmiş kaydedilemedi:', e.message));
 
     require('../audit/index.cjs').auditPortal(req || null, 'selfservice_ansible_launch', {

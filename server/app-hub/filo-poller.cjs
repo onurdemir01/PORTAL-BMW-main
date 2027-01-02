@@ -237,22 +237,19 @@ async function zamanla(simdiMs = Date.now()) {
 }
 
 async function isGecmisi(s, jobId, kosuId, kur) {
-  await db().query(
-    `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [
-      SISTEM_KULLANICI,
-      s.serverId,
-      s.templateId,
-      'Application Hub: OpenShift saatlik tarama',
-      jobId,
-      'pending',
-      JSON.stringify({
-        platform: 'app-hub-ocp-filo',
-        kosu: kosuId,
-        cluster_sayisi: kur.extraVars.ocp_clusters.length
-      })
-    ]
-  );
+  await require('../ansible/is-kaydi.cjs').gecmiseYaz(null, [
+    SISTEM_KULLANICI,
+    s.serverId,
+    s.templateId,
+    'Application Hub: OpenShift saatlik tarama',
+    jobId,
+    'pending',
+    JSON.stringify({
+      platform: 'app-hub-ocp-filo',
+      kosu: kosuId,
+      cluster_sayisi: kur.extraVars.ocp_clusters.length
+    })
+  ]);
 }
 
 /**

@@ -309,19 +309,15 @@ function statsOf(artifacts, key) {
 }
 
 async function insertHistory(req, { serverId, templateId, templateName, jobId, status, params }) {
-  const db = require('../db/index.cjs');
-  await db.query(
-    `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [
-      currentUser(req).username || 'unknown',
-      serverId,
-      templateId,
-      templateName,
-      jobId,
-      status || 'pending',
-      JSON.stringify(params)
-    ]
-  );
+  await require('../ansible/is-kaydi.cjs').gecmiseYaz(null, [
+    currentUser(req).username || 'unknown',
+    serverId,
+    templateId,
+    templateName,
+    jobId,
+    status || 'pending',
+    JSON.stringify(params)
+  ]);
 }
 
 function audit(req, action, opts) {
@@ -332,22 +328,15 @@ function audit(req, action, opts) {
   }
 }
 
-// Kayit yazimi bir kez kisa gecikmeyle yeniden denenir (anlik DB hickirigi is zaten
-// baslamisken kaydi kaybettirmesin). Donus: yazildi mi.
-async function birKezTekrarla(ad, fn) {
-  try {
-    await fn();
-    return true;
-  } catch (e1) {
-    await new Promise((r) => setTimeout(r, 300));
-    try {
-      await fn();
-      return true;
-    } catch (e2) {
-      console.warn(`[OpsX WAS] ${ad} yazilamadi (2 deneme):`, e2.message || e1.message);
+/** Baslamis isin kaydi; hata istegi geri cevirmez. Donus: yazildi mi. */
+function yazildiMi(ad, yazim) {
+  return yazim.then(
+    () => true,
+    (e) => {
+      console.warn(`[OpsX WAS] ${ad} yazilamadi:`, e.message);
       return false;
     }
-  }
+  );
 }
 
 // RUN icin kesif dogrulamasi: AYNI kullanicinin, AYNI uygulama icin, en cok 15 dk
@@ -695,9 +684,10 @@ async function isiBaslat(req, is, kaynak) {
 
   // 10) Gecmis + denetim (BASLATMA). Sonuc ayri kayit olarak durum ucunda yazilir.
   // Is ZATEN baslatildi: kayit hatasi istegi geri cevirmez ama SESSIZCE YUTULMAZ. Iki
-  // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri bir kez yeniden denenir;
+  // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri anlik hatada yeniden denenir;
   // biri yazilirsa durum ucu sahibi bulur. Ikisi de yazilamazsa yanit ve denetim bunu soyler.
-  const historyOk = await birKezTekrarla('islem gecmisi', () =>
+  const historyOk = await yazildiMi(
+    'islem gecmisi',
     insertHistory(req, {
       serverId: tpl.serverId,
       templateId: tpl.templateId,
@@ -707,14 +697,17 @@ async function isiBaslat(req, is, kaynak) {
       params
     })
   );
-  const opsOk = await birKezTekrarla('islem kaydi', () =>
-    ws.insertOpRecord(db, {
-      serverId: tpl.serverId,
-      jobId: result.jobId,
-      requestId,
-      username: user.username || 'unknown',
-      params
-    })
+  const opsOk = await yazildiMi(
+    'islem kaydi',
+    tekrarDene(() =>
+      ws.insertOpRecord(db, {
+        serverId: tpl.serverId,
+        jobId: result.jobId,
+        requestId,
+        username: user.username || 'unknown',
+        params
+      })
+    )
   );
   const kayitVar = historyOk || opsOk;
   audit(req, 'opsx_was_operation', {

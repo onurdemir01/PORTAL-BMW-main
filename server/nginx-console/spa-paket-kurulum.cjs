@@ -919,18 +919,15 @@ function secimiEsle(secim, adaylar) {
 
 async function gecmisYaz(u, serverId, templateId, mod, job, items) {
   try {
-    await require('../db/index.cjs').query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        u.username || 'unknown',
-        serverId,
-        templateId,
-        `${TEMPLATE_ONEK}: ${mod === 'apply' ? 'uygula' : 'plan'}`,
-        job?.jobId,
-        job?.status || 'pending',
-        JSON.stringify({ platform: PLATFORM, mode: mod, items })
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(job, [
+      u.username || 'unknown',
+      serverId,
+      templateId,
+      `${TEMPLATE_ONEK}: ${mod === 'apply' ? 'uygula' : 'plan'}`,
+      job?.jobId,
+      job?.status || 'pending',
+      JSON.stringify({ platform: PLATFORM, mode: mod, items })
+    ]);
     return null;
   } catch (e) {
     console.error('[SpaPaket] paket kurulumu is gecmisi yazilamadi:', e.message);
@@ -1373,7 +1370,7 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       extraVars,
       '',
       u,
-      { kaynak: 'Nginx Hub › SPA paket kurulumu' }
+      { kaynak: 'Nginx Hub › SPA paket kurulumu', tekIs: 'kullanici' }
     );
     const gecmisHatasi = await gecmisYaz(u, serverId, templateId, mod, job, items);
     denetle(req, uygula ? 'spa_paket_kurulum_uygula' : 'spa_paket_kurulum_plan', {

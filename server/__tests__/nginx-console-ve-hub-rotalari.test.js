@@ -9,6 +9,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
 
+let acilanIs = 0;
+
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
   if (!backups.has(abs)) {
@@ -247,7 +249,10 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   setMockModule(
     '../ansible/runner.cjs',
     {
-      launchJobOnServer: async () => ({ jobId: 8801, status: 'pending' }),
+      launchJobOnServer: async () => {
+        acilanIs += 1;
+        return { jobId: 8801, status: 'pending' };
+      },
       getJobStatusOnServer: async () => ({
         status: 'successful',
         artifacts: { nginx_console_push_result: { ok: true, changed: true } }
@@ -436,6 +441,25 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
     ).status,
     409
   );
+  // Icerik saklanamiyorsa (disk dolu) is HIC acilmaz; acildiktan sonra "baslatilamadi" denmez.
+  const oncekiIs = acilanIs;
+  const disk = t.mock.method(fs, 'writeFileSync', () => {
+    throw new Error('disk dolu');
+  });
+  const diskDolu = await fetch(`${base}/api/nginx-console/push`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      hosts: ['WEB01'],
+      path: '/usr/nginx/conf/nginx.conf',
+      content: 'server { listen 8082; }\n',
+      expectedSha: { WEB01: sha1 }
+    })
+  });
+  disk.mock.restore();
+  assert.equal(diskDolu.status, 500);
+  assert.equal((await diskDolu.json()).message, 'disk dolu');
+  assert.equal(acilanIs, oncekiIs);
   const pushOk = await (
     await fetch(`${base}/api/nginx-console/push`, {
       method: 'POST',
@@ -449,6 +473,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
     })
   ).json();
   assert.equal(pushOk.ok, true);
+  assert.equal(acilanIs, oncekiIs + 1);
 
   // History, changes, blob, eski-sunucular, job-status
   assert.equal(

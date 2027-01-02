@@ -2219,18 +2219,15 @@ function initCryptoHubNode(router, deps) {
         });
       }
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            ben.username || 'unknown',
-            serverId,
-            templateId,
-            `Crypto Hub: node_env_get @ ${tenant.key}`,
-            jobId,
-            result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, ev))
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          ben.username || 'unknown',
+          serverId,
+          templateId,
+          `Crypto Hub: node_env_get @ ${tenant.key}`,
+          jobId,
+          result?.status || 'pending',
+          JSON.stringify(await gecmisIcin(serverId, templateId, ev))
+        ]);
       } catch (e) {
         console.warn('[CryptoHub] node okuma gecmisi yazilamadi:', e.message);
       }

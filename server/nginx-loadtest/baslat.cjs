@@ -267,18 +267,15 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
     throw Object.assign(e, { belirsiz: false, jobId: result.jobId, awxServerId: serverId });
   }
   try {
-    await require('../db/index.cjs').query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        user.username || 'unknown',
-        serverId,
-        templateId,
-        String(sablonAdi || '').slice(0, 500),
-        result.jobId,
-        result.status || 'pending',
-        JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars))
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+      user.username || 'unknown',
+      serverId,
+      templateId,
+      String(sablonAdi || '').slice(0, 500),
+      result.jobId,
+      result.status || 'pending',
+      JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars))
+    ]);
   } catch (e) {
     // Is ZATEN basladi; kayit hatasi geri cevirmez ama yutulmaz.
     console.warn('[NginxYukTesti] job gecmisi yazilamadi:', maskele(e?.message));

@@ -242,14 +242,9 @@ test('BS6 ikinci basis, sonucu bilinmeyen isi arar; yenisini acmaz', async () =>
   await assert.rejects(bas, (e) => e.launchBelirsiz === true);
   assert.equal(say('/launch/'), 1);
 
-  // AWX duzeldi: suren is bulunur ve izlenir.
+  // AWX duzeldi: suren is bulunur. Kaydi henuz yok: "zaten suruyor" (`mevcut`) degil, bu istegin isi sayilir.
   AWX.kip = '';
-  assert.deepEqual(await bas(), {
-    jobId: 9201,
-    status: 'pending',
-    mevcut: true,
-    ignoredFields: []
-  });
+  assert.deepEqual(await bas(), { jobId: 9201, status: 'pending', ignoredFields: [] });
   assert.equal(say('/launch/'), 1);
 
   // O is bittiyse yeni basis yeni is acar.

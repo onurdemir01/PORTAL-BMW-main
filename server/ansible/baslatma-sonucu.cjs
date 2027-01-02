@@ -138,7 +138,8 @@ async function baslat(gonder, arama = null) {
     });
     const suren = onceki.find((is) => SUREN.has(is.status));
     if (suren) {
-      return sahiplen(arama, { ...suren, mevcut: true });
+      // `mevcut` DENMEZ: ilk istek hatayla bitti, isin kaydi henuz yok.
+      return sahiplen(arama, suren);
     }
   }
   try {

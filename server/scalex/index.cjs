@@ -1113,19 +1113,15 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
   }
   rememberJobOwner(serverId, job.jobId, currentUser(req).username);
   try {
-    await db.query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, started_at, params)
-       VALUES ($1,$2,$3,$4,$5,$6,GETUTCDATE(),$7)`,
-      [
-        currentUser(req).username,
-        serverId,
-        templateId,
-        label.slice(0, 500),
-        job.jobId,
-        job.status,
-        JSON.stringify({ label })
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(job, [
+      currentUser(req).username,
+      serverId,
+      templateId,
+      label.slice(0, 500),
+      job.jobId,
+      job.status,
+      JSON.stringify({ label })
+    ]);
   } catch (e) {
     // Gecmis kaydi yazilamadi — is ZATEN BASLADI, geri alinamaz. Sessizce yutmak yerine
     // logluyoruz; sahiplik kontrolu bellek-ici yedege duser.
