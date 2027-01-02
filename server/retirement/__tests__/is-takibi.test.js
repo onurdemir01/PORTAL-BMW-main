@@ -27,6 +27,8 @@
 //   IT21 Portal sahiplenmeden hemen sonra kapandi (olay yok); penceresi olmayan STOP onaya doner
 //   IT22 toplu STOP birlikte baglanir ya da birlikte yeniden baslar
 //   IT23 iptal edilmis kayitta da cozulur; yeniden baslatilan hedefin taze sahiplenmesi birakilmaz
+// Vhost:
+//   IT24 liste yazilamiyorken vhost isi acilmaz; geri alinan hedefin kapali kalan vhost'u kendiliginden acilir
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -189,8 +191,8 @@ test('IT6 geri alma: vhost listesi her isten sonra yazilir; yazilamazsa yeni is 
     hedefler: [silinecek({ web_result_json: vhostlar('ok', 'ok', 'ok', 'ok') })]
   });
   let yazim = 0;
-  // Ilk yazim bir kez duser ve yeniden denenir; ucuncu isin yazimi hic gecmez.
-  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [1, 4, 5, 6].includes(++yazim);
+  // 1: isten once. Ilk isin yazimi bir kez duser ve yeniden denenir; ucuncu isin yazimi hic gecmez.
+  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [2, 5, 6, 7].includes(++yazim);
   const y = await geriAl();
   assert.deepEqual([y.kod, y.b.ok, y.b.web.hata], [200, true, 1], 'geri alma isi basladi');
   assert.deepEqual(durumlar(1), ['restoring', 'restoring', 'ok', 'ok']);
@@ -255,11 +257,7 @@ test('IT8 geri alma yaniti gelmedi: silinmez, ikinci is yok; uzlastir isi baglar
   await z.tur();
   assert.equal(z.hedef(1).status, 'active');
 
-  // Vhost'lar kapali kaldi: ayni dugme acar.
-  assert.deepEqual(durumlar(1), ['ok']);
-  assert.equal((await uc('web-retry')).b.basladi, 1);
-  await z.tur();
-  assert.deepEqual(durumlar(1), ['restored']);
+  assert.deepEqual(durumlar(1), ['restored'], 'vhost kapali kaldi');
 });
 
 test('IT9 geri alma kesin baslamadi: eski durum ve on kontrol doner; numara yazilamazsa uzlastir baglar', async () => {
@@ -449,9 +447,9 @@ test('IT16 web adimi listeyi her isten sonra yazar; yaniti gelmeyen vhost isi yi
     simdi: SIMDI,
     hedefler: [silinecek({ web_result_json: vhostlar('pending', 'pending', 'pending') })]
   });
-  // Ilk isin yazimi bir kez duser, yeniden denenir; ikinci isin yazimi hic gecmez.
+  // 1: isten once. Ilk isin yazimi bir kez duser, yeniden denenir; ikinci isin yazimi hic gecmez.
   let yazim = 0;
-  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [1, 3, 4, 5].includes(++yazim);
+  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [2, 4, 5, 6].includes(++yazim);
   await assert.rejects(z.tur());
   assert.deepEqual(durumlar(1), ['running', 'pending', 'pending']);
   z.awx.baslatma = (is) => (is.ev.server_name === 'crm2.ornek.invalid' ? 'yanitsiz' : null);
@@ -677,4 +675,50 @@ test('IT23 iptal edilmis kayitta da cozulur; taze sahiplenme birakilmaz', async 
   await z.tur(11);
   assert.equal(z.hedef(1).status, 'stopped');
   assert.deepEqual(z.isler('app_retirement_delete'), [], 'iptal edilmis kayitta silme basladi');
+});
+
+test('IT24 liste yazilamiyorken vhost isi acilmaz; kapali kalan vhost geri almadan sonra acilir', async () => {
+  const yazilamaz = (sql) => /SET web_result_json = /.test(sql);
+  const vhostIsi = () => z.isler('server_hub_fix').length;
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [silinecek({ web_result_json: vhostlar('pending', 'pending') })]
+  });
+  z.db.dusur = yazilamaz;
+  await assert.rejects(z.tur());
+  await assert.rejects(z.tur());
+  assert.equal(vhostIsi(), 0, 'numarasi yazilamayacak is acildi');
+  z.db.dusur = null;
+  await z.tur();
+  assert.deepEqual([durumlar(1), vhostIsi()], [['ok', 'ok'], 2]);
+
+  z.db.dusur = yazilamaz;
+  const y = await geriAl();
+  assert.deepEqual([y.kod, y.b.web.denendi, y.b.web.hata], [200, 0, 1]);
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, vhostIsi()], ['active', 2]);
+  z.db.dusur = null;
+  // Ekranin canli tazelemesi de acar; zamanlayicinin turu beklenmez.
+  const canli = await z.istek('GET', '/1/canli');
+  assert.equal(canli.b.canli.kosan, 2);
+  assert.deepEqual([durumlar(1), vhostIsi()], [['restored', 'restored'], 4]);
+  z.kapat();
+
+  // Yaniti gelmemis kaldirma da acilir. Basarisiz kaldirma, elle is ve bir saati gecmis geri alma oldugu gibi kalir.
+  const acik = (dakikaOnce, host) => ({
+    ...PROD,
+    host,
+    status: 'active',
+    rolled_back_at: new Date(Date.parse(SIMDI) - dakikaOnce * 60000).toISOString(),
+    web_result_json: JSON.stringify([
+      vhost({ status: 'failed' }),
+      vhost({ status: 'failed', jobId: 50, serverName: 'b.ornek.invalid' }),
+      vhost({ status: 'manual', serverName: 'c.ornek.invalid' })
+    ])
+  });
+  z = tezgahKur({ simdi: SIMDI, hedefler: [acik(58, 'ORJBOP01'), acik(60, 'ORJBOP02')] });
+  await z.tur(2);
+  assert.deepEqual(durumlar(1), ['restored', 'failed', 'manual']);
+  assert.deepEqual(durumlar(2), ['failed', 'failed', 'manual']);
+  assert.equal(vhostIsi(), 1);
 });

@@ -350,6 +350,7 @@ async function vhostlariGeriAc(id, tid, username) {
   const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
   const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
 
+  await webYaz(db(), tid, liste);
   for (const w of liste) {
     if (!geriAcilir(w)) {
       ozet.atlanan += 1;
@@ -3050,7 +3051,8 @@ function initRetirement(app) {
         // awxServerId: ekran isi kendi izleyebilsin (yeniden deneme onayindan sonra "basladi #is").
         return { ...j, awxServerId: serverId };
       },
-      adimIsleri
+      adimIsleri,
+      webGeriAl
     );
   } catch (e) {
     console.warn('[Retirement] poller baslatilamadi:', e.message);

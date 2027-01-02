@@ -167,7 +167,8 @@ function webYenidenDeneHazirla(liste) {
 
 /**
  * Listeyi hedefe yazar. HER is baslatmadan sonra cagrilir: liste tek son yazima kalirsa o yazim dustugunde
- * acilan islerin numarasi kaybolur ve ayni vhost'a ikinci is acilir.
+ * acilan islerin numarasi kaybolur ve ayni vhost'a ikinci is acilir. ILK isten once de cagrilir: liste hic
+ * yazilamiyorsa is acilmaz, yoksa her tur ayni vhost'a yenisi acilirdi.
  */
 const webYaz = (db, tid, liste) =>
   tekrarDene(() =>

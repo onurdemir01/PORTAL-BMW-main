@@ -622,7 +622,7 @@ test('RW5 ayni host/conf/ServerName listede iki kez ise TEK is baslar, liste tek
   poller.stopPoller();
   assert.deepEqual(isler, ['ORJBOAP11', 'ORJBOAP12'], 'ayni vhost icin iki is baslatildi');
   assert.equal(r.kosan, 2);
-  const upd = yazilan.find((y) =>
+  const upd = yazilan.findLast((y) =>
     y.sql.startsWith('UPDATE retirement_targets SET web_result_json')
   );
   const yeni = JSON.parse(upd.params[0]);
@@ -728,7 +728,8 @@ test('RW7 vhost adimi STOP TETIKLENINCE baslar ("stopping" hedef de alinir); can
     "vhost adimi yalniz 'stopped' hedefte basliyor - STOP bitene kadar bekler"
   );
   const yeni = JSON.parse(
-    yazilan.find((y) => y.sql.startsWith('UPDATE retirement_targets SET web_result_json')).params[0]
+    yazilan.findLast((y) => y.sql.startsWith('UPDATE retirement_targets SET web_result_json'))
+      .params[0]
   );
   assert.ok(yeni[0].basladi, 'baslama zamani yazilmadi - ekran gecen sureyi gosteremez');
   const kaynak = require('node:fs').readFileSync(

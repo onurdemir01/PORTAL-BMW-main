@@ -50,6 +50,7 @@ let _launch = null;
 let _finalize = null;
 let _web = null;
 let _isler = null;
+let _geriAc = null;
 let _ticking = false;
 // KUYRUK GORUNUMU (2026-10-12, kullanici: "isin queue'da bekledigini, ortalama ne kadar surede
 // tetiklenecegini, gercekten calismaya basladiysa buna dair bir ibare gormek istiyorum"):
@@ -707,6 +708,7 @@ async function webTick(recordId = null) {
       continue;
     }
     let degisti = false;
+    let yazildi = false;
     // AYNI VHOST IKI KEZ listede ise IKI is baslatilmaz (bkz. web-liste.cjs).
     const tek = webTekille(liste);
     if (tek.atilan) {
@@ -735,6 +737,10 @@ async function webTick(recordId = null) {
         degisti = true;
         elle += 1;
         continue;
+      }
+      if (!yazildi) {
+        await webYaz(db, t.id, liste);
+        yazildi = true;
       }
       try {
         const r = await _web({
@@ -780,6 +786,37 @@ async function webTick(recordId = null) {
     }
   }
   return { kosan, elle };
+}
+
+const GERI_ACMA_MS = 60 * 60 * 1000;
+/** Kaldirilmis ya da kaldirma isinin yaniti gelmemis vhost: geri acma hic denenmedi. */
+const acilmayiBekler = (w) => w?.status === 'ok' || (w?.status === 'failed' && w.jobId == null);
+
+/**
+ * GERI ALINAN HEDEFIN VHOST'LARI: geri alma istegi acar. Portal o arada kapandiysa, liste yazilamadiysa ya da is
+ * numarasi sonradan baglandiysa uygulama calisir ama vhost kapali kalirdi; burada acilir. Bitiminden bir saat
+ * gecmis geri almaya dokunulmaz (elle duzeltilmis olabilir); ekrandaki dugme orada da durur.
+ */
+async function geriAcTick(recordId = null) {
+  if (typeof _geriAc !== 'function') {
+    return 0;
+  }
+  const { rows } = await db.query(
+    `SELECT id, record_id, app_name, host, web_result_json FROM retirement_targets
+      WHERE status = 'active' AND rolled_back_at > $1 AND web_result_json IS NOT NULL${recordId == null ? '' : ' AND record_id = $2'}`,
+    [new Date(Date.now() - GERI_ACMA_MS), ...(recordId == null ? [] : [recordId])]
+  );
+  let kosan = 0;
+  for (const t of rows || []) {
+    try {
+      if (JSON.parse(t.web_result_json).some(acilmayiBekler)) {
+        kosan += (await _geriAc(t.record_id, t.id)).denendi;
+      }
+    } catch (e) {
+      console.warn(`[Retirement poller] ${t.app_name} @ ${t.host}: vhost acilamadi:`, e.message);
+    }
+  }
+  return kosan;
 }
 
 // ── WEB (vhost) ISLERININ SONUCU (2026-10-08 uretim bulgusu) ────────────────────────
@@ -904,6 +941,7 @@ async function tick(now = new Date()) {
   const d = await deleteTick(now);
   const f = await finalizeTick();
   const w = await webTick();
+  w.kosan += await geriAcTick();
   const ws = await webSonucTick();
   if (
     s.kosan ||
@@ -923,11 +961,12 @@ async function tick(now = new Date()) {
   return { stop: s, onKontrol: ok, delete: d, finalize: f, web: w, webSonuc: ws };
 }
 
-function startPoller(launch, finalize, web, isler) {
+function startPoller(launch, finalize, web, isler, geriAc) {
   _launch = launch;
   _finalize = finalize || null;
   _web = web || null;
   _isler = isler || null;
+  _geriAc = geriAc || null;
   if (_timer) {
     return;
   }
@@ -980,6 +1019,7 @@ async function kayitCanli(recordId) {
   _ticking = true;
   try {
     const w = await webTick(recordId);
+    w.kosan += await geriAcTick(recordId);
     const ws = await webSonucTick(recordId);
     // SUREN JBoss ISLERININ (STOP/silme/geri alma) AWX durumu da okunur: "sirada mi, AWX'te mi
     // calisiyor" ekranda gorunsun ve biten is 5 dk'lik turu beklemeden sonuclansin. Ayni
@@ -1002,6 +1042,8 @@ function stopPoller() {
   _launch = null;
   _finalize = null;
   _web = null;
+  _isler = null;
+  _geriAc = null;
 }
 
 module.exports = {
