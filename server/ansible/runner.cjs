@@ -7425,12 +7425,14 @@ async function getTemplateDefaultLimitOnServer(serverId, templateId) {
  * Bir job template'in BITMIS isleri, yeniden eskiye; `finishedAfter` (ISO) sonrasi, en cok
  * `pageSize`. EAR envanter (2026-11-05): AWX'ten Limit ile elle baslatilan isleri Portal'a
  * almak icin. Hata FIRLATIR (cagiran sonraki turda yeniden dener).
- * @returns {Promise<Array<{ id: number, status: string, finished: (string|null) }>>}
+ * `enAzId` verilirse o isten (dahil) beri acilanlar doner, SUREN isler de; kayitlar isin ham degiskenlerini de
+ * tasir (`extraVarsHam`; sir tasiyabilir: loga / ekrana YAZILMAZ). Retirement numarasiz kalan isini boyle arar.
+ * @returns {Promise<Array<{ id: number, status: string, finished: (string|null), extraVarsHam?: string }>>}
  */
 async function listTemplateJobsOnServer(
   serverId,
   templateId,
-  { finishedAfter = null, pageSize = 50 } = {}
+  { finishedAfter = null, pageSize = 50, enAzId = null } = {}
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -7443,7 +7445,9 @@ async function listTemplateJobsOnServer(
   const q = new URLSearchParams({
     order_by: '-id',
     page_size: String(Math.max(1, Math.min(200, Number(pageSize) || 50))),
-    status__in: 'successful,failed,error,canceled'
+    ...(enAzId
+      ? { id__gte: String(enAzId) }
+      : { status__in: 'successful,failed,error,canceled' })
   });
   if (finishedAfter) {
     q.set('finished__gt', String(finishedAfter));
@@ -7458,7 +7462,12 @@ async function listTemplateJobsOnServer(
   const liste = data && Array.isArray(data.results) ? data.results : [];
   return liste
     .filter((j) => j && Number.isInteger(j.id) && j.id > 0)
-    .map((j) => ({ id: j.id, status: String(j.status || ''), finished: j.finished || null }));
+    .map((j) => ({
+      id: j.id,
+      status: String(j.status || ''),
+      finished: j.finished || null,
+      ...(enAzId ? { extraVarsHam: j.extra_vars } : {})
+    }));
 }
 
 // Veri Isleri (2026-12-09): kosu turu ve hedef okunur; extra_vars yalniz ANAHTAR olarak (deger disari cikmaz).

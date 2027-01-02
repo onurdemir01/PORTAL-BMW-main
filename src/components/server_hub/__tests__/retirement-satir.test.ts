@@ -145,6 +145,14 @@ describe('retirementSatir', () => {
     ] as RtTargetStatus[]) {
       expect(t(s).ton, s).toBe('notr');
     }
+    // Geri alinan hedefte kapali kalan vhost: uygulama ayakta, trafik gelmiyor.
+    for (const s of ['ok', 'restore_failed', 'restore_manual']) {
+      expect(t('active', { webSonuc: [web('restored'), web(s)] }), s).toEqual({
+        metin: 'Sıradaki: web adımını yeniden deneyin',
+        ton: 'aksan'
+      });
+    }
+    expect(t('active', { webSonuc: [web('restored'), web('manual')] }).ton).toBe('notr');
     // Kayit kapaliyken baslat / onayla "sıradaki" denmez.
     expect(t('pending', {}, { kayitKapali: true })).toEqual({
       metin: 'Kayıt kapalı · bu hedefte işlem yapılmaz',

@@ -1,7 +1,7 @@
 // server/retirement/__tests__/tazele-uzlastir-uc.test.js - Retirement hedefinde "Durumu tazele" ve orphan claim
 // uzlastirma uclari gercek router ile (2026-11-24, kapsam PR-2). orphan-recovery.test.js dogrulama kuralini sinar;
 // uclarin kendisi testsizdi. Sahte: Portal DB (kayit / hedef / olay), AWX runner, playbook kaydi.
-//   TU1 refresh-status: kayit / hedef yok 400; gecis durumu degil 400; is numarasi yok 400 (otomatik tekrar YOK)
+//   TU1 refresh-status: kayit / hedef yok 400; gecis durumu degil 400; is numarasi yok 409 (otomatik tekrar YOK)
 //   TU2 refresh-status: AWX okunamaz 502; is kosuyorsa degisiklik yok
 //   TU3 refresh-status: stopping -> stopped (zaman damgasi) / failed; deleting -> deleted; planning -> planned + izin
 //   TU4 reconcile-job: dogrulama (job ID, kayit, hedef, durum, template), dogrulama reddi 409, yaris 409
@@ -199,7 +199,7 @@ test('TU1 refresh-status: kayit / hedef / gecis durumu / is numarasi denetimi', 
   D.hedefler = [hedef()];
   D.isNo = null;
   r = await tazele();
-  assert.equal(r.statusCode, 400);
+  assert.equal(r.statusCode, 409);
   assert.equal(r.body.jobMissing, true);
   assert.equal(r.body.uncertainLaunch, true);
   assert.equal(AWX.cagri.length, 0, 'is numarasi yokken AWX okundu');

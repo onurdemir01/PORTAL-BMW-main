@@ -60,6 +60,7 @@ describe('Retirement orphan claim gorunurlugu', () => {
   test('RO3 STOP claim var ama job ID yoksa ayni fail-closed uyari kullanilir', () => {
     render(<RetirementCanli targets={[hedef('stopping')]} />);
     expect(screen.getByRole('alert').textContent).toMatch(/otomatik yeniden başlatılmaz/i);
+    expect(screen.getByRole('alert').textContent).toMatch(/10 dk sonra işi AWX’te arar/);
     expect(screen.queryByText(/JBoss STOP.*çalışıyor/)).toBeNull();
   });
 
@@ -95,10 +96,33 @@ describe('Retirement orphan claim gorunurlugu', () => {
     ).toBe(false);
   });
 
-  test('RO6 uzlastirma yalniz gercek STOP/DELETE orphan claim icin sunulur', () => {
+  test('RO6 uzlastirma yalniz gercek STOP / DELETE / geri alma orphan claim icin sunulur', () => {
     expect(orphanUzlastirilabilir(hedef('stopping'))).toBe(true);
     expect(orphanUzlastirilabilir(hedef('deleting'))).toBe(true);
     expect(orphanUzlastirilabilir(hedef('planning'))).toBe(false);
-    expect(orphanUzlastirilabilir(hedef('rolling_back'))).toBe(false);
+    expect(orphanUzlastirilabilir(hedef('rolling_back'))).toBe(true);
+  });
+
+  test('RO7 geri acilan vhost isi bitene kadar canli izlenir', () => {
+    const t = (status: string) =>
+      hedef('active', {
+        webSonuc: [
+          {
+            host: 'ORJBOW01',
+            serverName: 'crm.ornek.invalid',
+            product: 'RHA',
+            confFile: 'crm.conf',
+            status,
+            jobId: 91,
+            message: null,
+            basladi: '2026-10-10T10:00:00Z'
+          }
+        ]
+      });
+    expect([hedefAktif(t('restoring')), hedefTazelenmeli(t('restoring'))]).toEqual([true, true]);
+    expect([hedefAktif(t('restored')), hedefTazelenmeli(t('restored'))]).toEqual([false, false]);
+    const { container } = render(<RetirementCanli targets={[t('restoring')]} />);
+    expect(container.textContent).toMatch(/JBoss: GERİ AKTİF/);
+    expect(container.textContent).toMatch(/geri açılıyor.*iş #91.*\d+ (?:sn|dk)/);
   });
 });

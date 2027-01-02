@@ -114,6 +114,8 @@ export interface RtWeb2 {
   status: string;
   jobId: number | null;
   awxServerId?: number | null;
+  /** jobId'ye esitse o is vhost'u GERI ACMA isidir. */
+  sunucuIsi?: number | null;
   message: string | null;
   /** Isin baslatildigi / sonucunun okundugu an (ISO). Eski kayitlarda yok. */
   basladi?: string;

@@ -226,7 +226,7 @@ test("RC11 vhost geri acma isi sunucusunu ve baslama anini web_result_json'a ISL
   await _webGeriAl(5, 9, 'deniz');
   assert.equal(durum.launch.length, 1);
   assert.equal(durum.launch[0][0], 3, 'geri acma isi kayittaki sunucuda baslamadi');
-  const yaz = durum.sorgular.find((x) =>
+  const yaz = durum.sorgular.findLast((x) =>
     /^UPDATE retirement_targets SET web_result_json/.test(x.sql)
   );
   const liste = JSON.parse(yaz.params[0]);
@@ -265,7 +265,7 @@ test("RC11 vhost geri acma isi sunucusunu ve baslama anini web_result_json'a ISL
   durum.launch = [];
   await _webGeriAl(5, 9, 'deniz');
   const y2 = JSON.parse(
-    durum.sorgular.find((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
+    durum.sorgular.findLast((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
       .params[0]
   );
   assert.deepEqual([y2[0].status, y2[0].jobId, y2[0].awxServerId], ['restore_manual', 510, 1]);
@@ -323,7 +323,7 @@ test('RC12 kayit okunamazsa: sonlandirici firlatir (yanlis AWX okunmaz), webGeri
     assert.equal(ozet.hata, 1);
     assert.equal(durum.launch.length, 0);
     const y = JSON.parse(
-      durum.sorgular.find((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
+      durum.sorgular.findLast((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
         .params[0]
     );
     assert.equal(y[0].status, 'restore_manual');

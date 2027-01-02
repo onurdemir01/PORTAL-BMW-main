@@ -295,10 +295,11 @@ test('SW3 web-retry: denetimler ve suren is', async () => {
 });
 
 test('SW4 web-retry: basarisiz / atlanmis vhost pending olur, poller tetiklenir', async () => {
+  const uzun = 'x'.repeat(70000);
   D.webJson = JSON.stringify([
     web('ORJEXW01', 'pos.ornek.invalid', 'failed', { message: 'reload hatasi' }),
     web('ORJEXW02', 'pos.ornek.invalid', 'skip'),
-    web('ORJEXW03', 'pos.ornek.invalid', 'ok')
+    web('ORJEXW03', 'pos.ornek.invalid', 'ok', { message: uzun })
   ]);
   let r = await istek('/37/targets/11/web-retry');
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -307,6 +308,7 @@ test('SW4 web-retry: basarisiz / atlanmis vhost pending olur, poller tetiklenir'
     [2, 2, false, 300]
   );
   const liste = JSON.parse(D.yazim[0].params[0]);
+  assert.equal(liste.find((w) => w.host === 'ORJEXW03').message, uzun, 'uzun liste kesildi');
   const durumlar = Object.fromEntries(liste.map((w) => [w.host, w.status]));
   assert.deepEqual(durumlar, { ORJEXW01: 'pending', ORJEXW02: 'pending', ORJEXW03: 'ok' });
   const ilk = liste.find((w) => w.host === 'ORJEXW01');
