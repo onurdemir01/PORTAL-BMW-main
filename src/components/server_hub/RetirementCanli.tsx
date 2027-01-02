@@ -42,29 +42,29 @@ export function orphanUzlastirilabilir(t: RtTarget): boolean {
   return t.status === 'stopping' || t.status === 'deleting';
 }
 
-/** SILME SIRADA (2026-10-12): beklemesi atlanmis (hedef basina ya da kayit duzeyinde) ve henuz
- *  zamanlayicinin almadigi durdurulmus hedef. Zamanlayici aldiginda 'deleting' olur. */
-export function silmeSirada(t: RtTarget, kayitAtladi?: string | null): boolean {
-  return t.status === 'stopped' && !t.deletedAt && !!(t.deleteNowAt || kayitAtladi);
+/** SILME SIRADA (2026-10-12): beklemesi atlanmis ve henuz zamanlayicinin almadigi durdurulmus hedef.
+ *  Zamanlayici aldiginda 'deleting' olur. */
+export function silmeSirada(t: RtTarget): boolean {
+  return t.status === 'stopped' && !t.deletedAt && !!t.deleteNowAt;
 }
 
 /** Bu hedefte izlenecek bir sey var mi (gecis durumu, sirada bekleyen silme ya da bekleyen/suren vhost isi)? */
-export function hedefAktif(t: RtTarget, kayitAtladi?: string | null): boolean {
+export function hedefAktif(t: RtTarget): boolean {
   return (
     (GECIS.has(t.status) && !gecisBelirsiz(t)) ||
-    silmeSirada(t, kayitAtladi) ||
+    silmeSirada(t) ||
     (t.webSonuc || []).some((w) => w.status === 'pending' || w.status === 'running')
   );
 }
 
 /** Spinner gercegiyle veri yenilemeyi ayir: claim sonrasi job ID yazimi kisa sure gecikebilir. */
-export function hedefTazelenmeli(t: RtTarget, kayitAtladi?: string | null): boolean {
+export function hedefTazelenmeli(t: RtTarget): boolean {
   // SILME / GERI ALMA ON KONTROLU (2026-10-22) hedef durumunu degistirmez ('stopped' kalir): suren on
   // kontrol de canli tazeleme ister ki liste ve geri alma onay penceresi ekran kapanmadan dolsun.
   const okSuruyor = [t.silmeOnKontrol, t.geriAlOnKontrol].some((k) => onKontrolSuruyor(k));
   return (
     GECIS.has(t.status) ||
-    silmeSirada(t, kayitAtladi) ||
+    silmeSirada(t) ||
     okSuruyor ||
     (t.webSonuc || []).some((w) => w.status === 'pending' || w.status === 'running')
   );
@@ -260,25 +260,23 @@ function WebCip({
 
 export default function RetirementCanli({
   targets,
-  kayitAtladi,
   zamanlayici,
   isler,
   onCikti
 }: Readonly<{
   targets: RtTarget[];
-  kayitAtladi?: string | null;
   zamanlayici?: RtZamanlayici;
   isler?: RtIsler;
   onCikti?: (tid: number, ipucu: IsIpucu) => void;
 }>) {
   const izlenen = targets.filter(
     (t) =>
-      hedefAktif(t, kayitAtladi) ||
+      hedefAktif(t) ||
       gecisBelirsiz(t) ||
       (t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok'))
   );
   const [simdi, setSimdi] = useState(() => Date.now());
-  const aktif = izlenen.some((t) => hedefAktif(t, kayitAtladi));
+  const aktif = izlenen.some(hedefAktif);
   useEffect(() => {
     if (!aktif) {
       return;
@@ -318,7 +316,7 @@ export default function RetirementCanli({
         const web = t.webSonuc || [];
         const gecis = GECIS.has(t.status);
         const belirsiz = gecisBelirsiz(t);
-        const sirada = silmeSirada(t, kayitAtladi);
+        const sirada = silmeSirada(t);
         const yarim = t.status === 'failed' && web.some((w) => w.status === 'ok');
         const is = isler?.[t.id];
         const jobId = gecisJobId(t);
@@ -408,9 +406,7 @@ export default function RetirementCanli({
                     {
                       ad: 'Sırada',
                       durum: 'simdi',
-                      alt: t.deleteNowAt
-                        ? 'bu sunucu için bekleme atlandı'
-                        : 'kayıtta bekleme atlandı'
+                      alt: 'bu sunucu için bekleme atlandı'
                     },
                     { ad: 'AWX’e gönderildi', durum: 'bekliyor' },
                     { ad: 'Çalışıyor', durum: 'bekliyor' },

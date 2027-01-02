@@ -43,7 +43,8 @@ import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
   GECIS,
   hedefTazelenmeli,
-  orphanUzlastirilabilir
+  orphanUzlastirilabilir,
+  silmeSirada
 } from './RetirementCanli';
 import { BOS_FILTRE, kayitFiltrele, type KayitFiltre } from './retirementFiltre';
 import { retirementAdimi } from './retirementAdim';
@@ -91,7 +92,13 @@ import {
   inPlaceSatirNotu,
   type InPlaceHarita
 } from './RetirementInPlace';
-import { gecisAdimi, hedefteCanliIs, sonrakiAdim, webSonuclari } from './retirementSatir';
+import {
+  gecisAdimi,
+  hedefteCanliIs,
+  sonrakiAdim,
+  stopSonrasiSilme,
+  webSonuclari
+} from './retirementSatir';
 import RetirementHedefAyrinti, { type AyrintiSekme } from './RetirementHedefAyrinti';
 import type { CiktiOnbellegi } from './RetirementIsCiktisi';
 import type { IsIpucu } from './retirementCikti';
@@ -785,6 +792,19 @@ function StopHubUyari({ durum }: Readonly<{ durum: StopHubDurumu }>) {
     >
       {metin}
     </div>
+  );
+}
+
+/** STOP onayi: silme ek onay istemez, bu yuzden ne zaman olacagi STOP'tan ONCE gorunur. */
+function StopSonrasiSilme({ rec }: Readonly<{ rec: RtRecord }>) {
+  const s = stopSonrasiSilme(rec);
+  return (
+    <p
+      className="text-[12px]"
+      style={{ color: s.ton === 'uyari' ? 'var(--status-danger-text)' : 'var(--text-secondary)' }}
+    >
+      <b>Silme:</b> {s.metin}. Ek onay istenmez.
+    </p>
   );
 }
 
@@ -2249,11 +2269,13 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   // SILME ON KONTROLU LISTESI (2026-10-22): durdurulmus hedefin "neyin silinecegi" listesi.
   const [silmeListe, setSilmeListe] = useState<number | null>(null);
   const [iptalSor, setIptalSor] = useState(false);
-  // BEKLEMEYI ATLA (admin): silme tarihini bugune ceker; onay icin uygulama adi yazilir.
+  // BEKLEMEYI ATLA (admin): silme tarihi ve 23:00 beklenmez; onay icin uygulama adi yazilir.
   // HEDEF BASINA (2026-10-12): hangi sunucunun beklemesi atlanacak.
   const [atlaSor, setAtlaSor] = useState<RtTarget | null>(null);
   // TOPLU (kayit duzeyi) beklemeyi atla da KALIR (kullanici 2026-10-12: "toplu da kalsin, sunucu bazli da").
-  const [atlaTopluSor, setAtlaTopluSor] = useState(false);
+  // Deger = pencere ACILIRKEN durdurulmus hedefler: onay yalniz gorulen listeye verilir, pencere acikken
+  // durdurulan hedef listeye katilmaz.
+  const [atlaTopluSor, setAtlaTopluSor] = useState<RtTarget[] | null>(null);
   // WEB KESFINI YENILE (2026-10-13): kayit acilirken dondurulan web listesi bugunku kesifle tamamlanir.
   type WebKesifSonuc = Awaited<ReturnType<typeof retirementApi.webKesif>>;
   const [webKesif, setWebKesif] = useState<WebKesifSonuc | null>(null);
@@ -2358,7 +2380,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
     [webSor !== null, () => setWebSor(null)],
     [cikarSor !== null, () => setCikarSor(null)],
     [webKesif !== null, () => setWebKesif(null)],
-    [atlaTopluSor, () => setAtlaTopluSor(false)],
+    [!!atlaTopluSor, () => setAtlaTopluSor(null)],
     [atlaSor !== null, () => setAtlaSor(null)],
     [iptalSor, () => setIptalSor(false)],
     [geriAl !== null, () => setGeriAl(null)],
@@ -2418,7 +2440,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   );
   // CANLI TAZELEME (2026-10-09): suren is ya da bekleyen/suren vhost isi varken 4 sn'de bir /canli
   // (o uc bekleyen vhost islerini de baslatir ve sonuclarini okur). Is yokken istek atilmaz.
-  const canliGerek = !!rec && rec.targets.some((t) => hedefTazelenmeli(t, rec.deleteNowAt));
+  const canliGerek = !!rec && rec.targets.some(hedefTazelenmeli);
   // Gizli Server Hub sekmesinde /canli yoklamasi yok (sekme kapaliyken de yoktu; o uc is de baslatir).
   const gorunur = useSekmeGorunur();
   useEffect(() => {
@@ -2772,21 +2794,25 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   // ekranda bekleyen biri varken kosuyor; hedef 'stopping'de kalinca EKRANDA HICBIR
   // DUGME KALMIYORDU (kullanici bulgusu 2026-10-08: "dokunamiyorum").
   const beklemeyiTopluAtla = async () => {
-    if (!rec) {
+    if (!rec || !atlaTopluSor) {
       return;
     }
-    const r = await retirementApi.deleteNow(id, atlaAd);
+    const r = await retirementApi.deleteNow(
+      id,
+      atlaAd,
+      atlaTopluSor.map((t) => t.id)
+    );
     if (!r.ok) {
-      toast.error(r.message || 'Silme tarihi çekilemedi.');
+      toast.error(r.message || 'Bekleme atlanamadı.');
       return;
     }
-    setAtlaTopluSor(false);
+    setAtlaTopluSor(null);
     setAtlaAd('');
     if (r.record) {
       setRec(r.record);
     }
     toast.success(
-      `Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde ${r.hedefSayisi} hedefi silecek — Olaylar ve hedef durumunu izleyin.`
+      `Bekleme atlandı. Zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde ${r.hedefSayisi} hedefi silecek — Olaylar ve hedef durumunu izleyin.`
     );
   };
   const beklemeyiAtla = async () => {
@@ -3103,6 +3129,18 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   const silinen = rec ? rec.targets.filter((t) => t.status === 'deleted').length : 0;
   const saat = rec?.deleteAt?.saat || '23:00';
   const kg = rec ? kalanGun(rec.effectiveDeleteAt) : null;
+  // Hedefler farkli gunlerde durduysa tarihleri de farklidir: baslik SIRADAKINI, alt satir sonuncuyu soyler.
+  const bekleyenler = rec ? rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt) : [];
+  const silmeGunleri = [...new Set(bekleyenler.map((t) => t.silme?.gun || ''))]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  const silmeAlt =
+    silmeGunleri.length > 1
+      ? `sıradaki · hedeflerin tarihi farklı, sonuncusu ${fmtDate(silmeGunleri.at(-1))}`
+      : rec?.plannedDeleteAt && rec.plannedDeleteAt === rec.effectiveDeleteAt
+        ? 'açan belirledi'
+        : undefined;
+  const atlananlar = bekleyenler.filter(silmeSirada);
   // IN-PLACE: kayittaki isaret; eski kayitta tembel kesif, STOP onayinda onayin kesfi. Diger kurulum da bu
   // kayitta (atlanmamis) hedefse `kayitta`: metin "o da durdurulacak" der, "hala calisiyor mu" DEMEZ.
   const ipHarita = ipKesif ?? inPlaceHaritasi(askDisc);
@@ -3257,20 +3295,18 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
             </OzetHucre>
             <OzetHucre
               etiket="Silme"
-              alt={rec.plannedDeleteAt ? 'açan belirledi' : undefined}
+              alt={silmeAlt}
               eylem={
-                rec.status !== 'cancelled' &&
-                rec.status !== 'deleted' &&
-                rec.targets.some((t) => t.status === 'stopped' && !t.deletedAt) ? (
+                rec.status !== 'cancelled' && rec.status !== 'deleted' && bekleyenler.length ? (
                   <button
                     type="button"
                     onClick={() => {
                       setAtlaAd('');
-                      setAtlaTopluSor(true);
+                      setAtlaTopluSor(bekleyenler);
                     }}
                     className={LINK}
                     style={{ color: 'var(--status-danger-text)' }}
-                    title="Admin: kaydın silme tarihini bugüne çek — TÜM durdurulmuş hedefler ilk zamanlayıcı turunda silinir"
+                    title="Admin: şu an durdurulmuş TÜM hedeflerin silme beklemesini atla — ilk zamanlayıcı turunda silinirler"
                   >
                     beklemeyi atla — tümü (admin)
                   </button>
@@ -3333,21 +3369,21 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                   {cfgSaat.poll
                     ? ` ${Math.round(cfgSaat.poll / 60)} dakikada bir`
                     : ' birkaç dakikada bir'}{' '}
-                  bakar. Durdurulmuş hedeflerin silme günü geldiğinde, o gün <b>{saat} (TR)</b>’den
-                  sonraki ilk turda AWX’te silme işi başlatılır — ek onay istenmez. Portal o saatte
-                  kapalıysa iş <b>ertesi gece</b> {saat}’e kalır, gündüze kaymaz.{' '}
-                  <b>Silme ön kontrolü:</b> silme saatinden bir saat önce zamanlayıcı neyin
+                  bakar. Süre her hedefin <b>kendi STOP’undan</b> sayılır. Silme günü geldiğinde, o
+                  gün <b>{saat} (TR)</b>’den sonraki ilk turda AWX’te silme işi başlatılır — ek onay
+                  istenmez. Portal o saatte kapalıysa iş <b>ertesi gece</b> {saat}’e kalır, gündüze
+                  kaymaz. <b>Silme ön kontrolü:</b> silme saatinden bir saat önce zamanlayıcı neyin
                   silineceğini okur (hiçbir şey silinmez) ve liste hedef satırında görünür; silme{' '}
                   <b>yalnız bu listedeki</b> dosya ve JBoss tanımlarını siler, liste dışında bir
                   işlem gerekirse hiçbir şey silmeden durur.
                 </div>
               </details>
-              {rec.deleteNowAt && (
+              {atlananlar.length > 0 && (
                 <UyariKutusu
                   ton="hata"
-                  baslik={`Admin beklemeyi atladı (${fmtDateTime(rec.deleteNowAt)})`}
+                  baslik={`Admin beklemeyi atladı: ${atlananlar.map((t) => `${t.appName} @ ${t.host}`).join(', ')}`}
                 >
-                  Saat beklenmez; silme zamanlayıcının ilk turunda başlar.
+                  Tarih ve saat beklenmez; silme zamanlayıcının ilk turunda başlar.
                 </UyariKutusu>
               )}
             </>
@@ -3363,7 +3399,6 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
 
           <RetirementCanli
             targets={rec.targets}
-            kayitAtladi={rec.deleteNowAt}
             zamanlayici={kuyruk.zamanlayici}
             isler={kuyruk.isler}
             onCikti={(tid, ipucu) => ayrintiAc(tid, 'cikti', ipucu)}
@@ -3534,10 +3569,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                     const sonucHata = t.status === 'failed' || t.status === 'rollback_failed';
                     const sa = sonrakiAdim(t, {
                       kayitKapali,
-                      kayitIptal: rec.status === 'cancelled',
-                      effectiveDeleteAt: rec.effectiveDeleteAt,
-                      saat,
-                      kayitAtladi: rec.deleteNowAt
+                      kayitIptal: rec.status === 'cancelled'
                     });
                     const ip = ipOf(t);
                     const ipAsama = ip.inPlace ? inPlaceAsamasi(t) : null;
@@ -4126,6 +4158,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                 : ''}{' '}
               Geri almak gerekirse silme tarihinden önce “Geri aktif et” kullanılır.
             </p>
+            {rec && <StopSonrasiSilme rec={rec} />}
             {/* IN-PLACE (2026-10-26): ayni sunucuda diger kurulum; yalniz uyari, onay dugmesine BAKMAZ. */}
             <InPlaceUyari
               hedefler={ask.ts.map((t) => ({ ...t, ...ipOf(t) }))}
@@ -4410,13 +4443,13 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       {atlaTopluSor &&
         rec &&
         (() => {
-          const hazir = rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt);
+          const hazir = atlaTopluSor;
           const prod = hazir.some((t) => t.env === 'PROD');
           return (
             <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              onKapat={() => setAtlaTopluSor(false)}
+              onKapat={() => setAtlaTopluSor(null)}
             >
               <div
                 className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4430,11 +4463,10 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                 </div>
                 <div className="text-[12px] space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
                   <p>
-                    Kaydın silme tarihi <b>bugüne</b> çekilir (
-                    {rec.effectiveDeleteAt ? fmtDate(rec.effectiveDeleteAt) : 'belirsiz'} → bugün)
-                    ve 23:00 saati beklenmez: aşağıdaki <b>tüm</b> durdurulmuş hedefler
-                    zamanlayıcının ilk turunda (en geç birkaç dakika) silinir. Yalnız bir sunucu
-                    için satırdaki “beklemeyi atla”yı kullanın.
+                    Silme tarihi ve {saat} saati beklenmez: aşağıdaki <b>tüm</b> durdurulmuş
+                    hedefler zamanlayıcının ilk turunda (en geç birkaç dakika) silinir. Bundan sonra
+                    durdurulan hedefler kendi sürelerini bekler. Yalnız bir sunucu için satırdaki
+                    “beklemeyi atla”yı kullanın.
                   </p>
                   <p style={{ color: 'var(--status-danger-text)' }}>
                     <b>DELETE GERİ ALINAMAZ:</b> paketler silinir, server-config ve (boş kalırsa)
@@ -4457,6 +4489,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                       >
                         {t.env}
                       </b>
+                      {t.silme && ` · silme tarihi ${fmtDate(t.silme.gun)}`}
                     </div>
                   ))}
                 </div>
@@ -4480,7 +4513,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                   />
                 </label>
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setAtlaTopluSor(false)} className={SM_BTN} style={smBtn()}>
+                  <button onClick={() => setAtlaTopluSor(null)} className={SM_BTN} style={smBtn()}>
                     Kapat
                   </button>
                   <button
@@ -4522,10 +4555,10 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                 <div className="text-[12px] space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
                   <p>
                     <b>Yalnız bu sunucu</b> için silme beklemesi atlanır (
-                    {rec.effectiveDeleteAt ? fmtDate(rec.effectiveDeleteAt) : 'belirsiz'} tarihi ve
-                    23:00 saati beklenmez). Kaydın diğer hedefleri kendi tarihlerini bekler.
-                    DELETE'i bu düğme başlatmaz: <b>her zamanki zamanlayıcı</b> bir sonraki turunda
-                    (en geç birkaç dakika) yakalar ve başlatır.
+                    {t.silme ? fmtDate(t.silme.gun) : 'belirsiz'} tarihi ve {saat} saati beklenmez).
+                    Kaydın diğer hedefleri kendi tarihlerini bekler. DELETE'i bu düğme başlatmaz:{' '}
+                    <b>her zamanki zamanlayıcı</b> bir sonraki turunda (en geç birkaç dakika)
+                    yakalar ve başlatır.
                   </p>
                   <p style={{ color: 'var(--status-danger-text)' }}>
                     <b>DELETE GERİ ALINAMAZ:</b> paketler silinir, server-config ve (boş kalırsa)

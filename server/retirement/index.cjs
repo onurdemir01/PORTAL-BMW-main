@@ -6,7 +6,7 @@
 // Silme ve IP/LB/DNS adimlari sonraki surumde (kayit alanlari simdiden var: planned_delete_at,
 // dns_reuse, lb_reuse).
 //
-// Kurallar: silme tarihi = planned_delete_at (kaydi acan verdi) ya da stop + delete_after_days (45).
+// Kurallar: silme tarihi = planned_delete_at (kaydi acan verdi) ya da HEDEFIN stop'u + delete_after_days (45).
 // PROD hedef: oco_no zorunlu; ilk gercek STOP'ta SCC maili (adres: Retirement sayfasi ya da RETIREMENT_SCC_MAIL_TO; bossa uyari).
 // STOP her zaman once PLAN (plan_only=true) kosar, kullanici onaylayinca uygulanir.
 'use strict';
@@ -33,6 +33,7 @@ const ROLLBACK_REGISTRY_KEY = 'app_retirement_rollback';
 // yeniler; onay penceresi kesif uzerinden taze vhost trafigini okur.
 const TRAFIK_REGISTRY_KEY = 'server_hub_scan';
 const DEFAULT_DAYS = Number(process.env.RETIREMENT_DELETE_DAYS || 45);
+const HEDEF_DEGISTI = 'Hedef bu arada değişti; ekranı tazeleyip yeniden deneyin.';
 // SCC ADRESI ARTIK SABIT DEGIL (2026-10-08): ekrandan girilebiliyor, her kullanimda taze
 // okunur (kaydedilen deger yeniden baslatmadan bir sonraki STOP'ta gecerli). Oncelik ve
 // kaynak: server/retirement/ayar.cjs. Ortam degiskeni yedek olarak kalir.
@@ -57,13 +58,13 @@ function db() {
   return require('../db/index.cjs');
 }
 const _sched = require('./schedule.cjs');
-const silmeBilgi = (r) =>
-  _sched.silmeAni({
-    plannedDeleteAt: r.planned_delete_at,
-    stopAt: r.stop_at,
-    deleteAfterDays: r.delete_after_days
-  });
-function rowRecord(r) {
+/** `hedefler`: kaydin hedef satirlari (en az status, stopped_at, delete_now_at). */
+function rowRecord(r, hedefler) {
+  // ETKIN SILME TARIHI ZAMANLAYICIYLA AYNI KAYNAKTAN (schedule.cjs). Eskiden burada ayri
+  // bir hesap vardi: UTC gun ve eksik gun sayisinda 45'e dusme - ekran zamanlayicinin
+  // kosacagi gunden FARKLI bir gun gosterebiliyordu. Kayitta SIRADAKI silme gorunur; her hedefin
+  // kendi tarihi rowTarget'ta (`silme`).
+  const silme = _sched.kayitSilmeAni(r, hedefler);
   return {
     id: r.id,
     app: r.app,
@@ -73,9 +74,7 @@ function rowRecord(r) {
     requestedBy: r.requested_by,
     status: r.status,
     deleteAfterDays: r.delete_after_days,
-    plannedDeleteAt: r.planned_delete_at
-      ? new Date(r.planned_delete_at).toISOString().slice(0, 10)
-      : null,
+    plannedDeleteAt: _sched.kesinGun(r, null),
     stopAt: r.stop_at,
     dnsReuse: !!r.dns_reuse,
     lbReuse: !!r.lb_reuse,
@@ -83,13 +82,9 @@ function rowRecord(r) {
     notes: r.notes,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    // ETKIN SILME TARIHI ZAMANLAYICIYLA AYNI KAYNAKTAN (schedule.cjs). Eskiden burada ayri
-    // bir hesap vardi: UTC gun ve eksik gun sayisinda 45'e dusme - ekran zamanlayicinin
-    // kosacagi gunden FARKLI bir gun gosterebiliyordu.
-    effectiveDeleteAt: silmeBilgi(r) ? silmeBilgi(r).gun : null,
+    effectiveDeleteAt: silme ? silme.gun : null,
     // Silme ANI (TR silme saatinde) - ekran "21.11.2026 23:00" der.
-    deleteAt: silmeBilgi(r),
-    deleteNowAt: r.delete_now_at ?? null
+    deleteAt: silme
   };
 }
 // IN-PLACE (2026-10-26, kullanici: "JBoss ya da uygulamasi icin ayni sunucuda JBoss 8 de kesfedilirse giris
@@ -121,7 +116,8 @@ const digerSurumlerYaz = (t) =>
           .slice(0, 10)
       : []
   );
-function rowTarget(t) {
+function rowTarget(t, r) {
+  const silmeBilgi = _sched.hedefSilmeBilgisi(r, t);
   let web = [];
   try {
     web = t.web_json ? JSON.parse(t.web_json) : [];
@@ -150,8 +146,11 @@ function rowTarget(t) {
     deletedAt: t.deleted_at ?? null,
     rolledBackAt: t.rolled_back_at ?? null,
     rollbackJobId: t.rollback_job_id ?? null,
-    // Hedef basina "beklemeyi atla" (admin): doluysa bu hedef ilk zamanlayici turunda silinir.
-    deleteNowAt: t.delete_now_at ?? null,
+    // BU HEDEFIN silme ani: kendi STOP'undan sayilir (schedule.cjs madde 4). null = tarih yok.
+    silme: _sched.silmeAni(silmeBilgi),
+    // GECERLI "beklemeyi atla" damgasi (admin): doluysa bu hedef ilk zamanlayici turunda silinir.
+    // Hedef damgadan sonra yeniden durdurulduysa null.
+    deleteNowAt: silmeBilgi.deleteNowAt,
     // OCO penceresine zamanlanmis STOP icin: akis paneli "ne zaman kosacak" diyebilsin.
     scheduledAt: t.scheduled_at ?? null,
     windowEnd: t.window_end ?? null,
@@ -236,9 +235,13 @@ async function loadRecord(id) {
       return null;
     }
   };
+  const kayit = r.rows[0];
   return {
-    ...rowRecord(r.rows[0]),
-    targets: hedefler.map((x) => ({ ...rowTarget(x), ...hedefIsleri(x, gecmis, { sunucuVar }) })),
+    ...rowRecord(kayit, hedefler),
+    targets: hedefler.map((x) => ({
+      ...rowTarget(x, kayit),
+      ...hedefIsleri(x, gecmis, { sunucuVar })
+    })),
     events: (e.rows || []).map((x) => ({
       id: x.id,
       at: x.at,
@@ -649,15 +652,18 @@ function initRetirement(app) {
       // Kayit TABAN adla tutuluyor (ORNEKSIPARIS); ortam hedeflerden gelir. TEK sorgu,
       // kayit basina sorgu (N+1) DEGIL.
       const tr = await db().query(
-        `SELECT record_id, env, app_name, host, status FROM retirement_targets`
+        `SELECT record_id, env, app_name, host, status, stopped_at, delete_now_at FROM retirement_targets`
       );
       const SIRA = ['DEV', 'TEST', 'QA', 'EDU', 'PROD'];
       const envBy = new Map();
+      const hedefBy = new Map();
       for (const t of tr.rows || []) {
         const k = Number(t.record_id);
         if (!envBy.has(k)) {
           envBy.set(k, new Map());
+          hedefBy.set(k, []);
         }
+        hedefBy.get(k).push(t);
         const m = envBy.get(k);
         const e = String(t.env || '?').toUpperCase();
         if (!m.has(e)) {
@@ -680,7 +686,7 @@ function initRetirement(app) {
       res.json({
         ok: true,
         records: (r.rows || []).map((x) => ({
-          ...rowRecord(x),
+          ...rowRecord(x, hedefBy.get(Number(x.id)) || []),
           targets: Number(x.n_targets),
           stopped: Number(x.n_stopped),
           envs: envsOf(x.id)
@@ -1051,13 +1057,15 @@ function initRetirement(app) {
   // Kullanici: "ben admin olarak bu bekleme asamasinin duzgun calistigini anlayabilmek
   // icin direkt tetikleme asamasina gecmek istiyorum."
   //
-  // DELETE'I BURADAN BASLATMAZ. Yalnizca silme tarihini BUGUNE ceker; silmeyi her zamanki
+  // DELETE'I BURADAN BASLATMAZ. Yalnizca hedeflerin beklemesini kaldirir; silmeyi her zamanki
   // zamanlayici (poller.deleteTick) yakalar ve baslatir. Sinanmak istenen sey tam o yol:
   // dogrudan launch, beklemenin kendisini (tarih hesabi, 'stopped' secimi, claim, is
   // baslatma, sonuclandirma) ATLARDI ve "calisiyor" sonucu yaniltici olurdu.
   //
   // DELETE GERI ALINAMAZ: onay icin uygulama adi AYNEN yazilir (yanlis kayitta tek tikla
-  // silme tetiklenmesin). Onceki tarih olaya yazilir - "acan belirledi" tarihi kaybolmaz.
+  // silme tetiklenmesin). Damga KAYDA degil, O AN DURDURULMUS hedeflere yazilir: sonra durdurulan
+  // hedef kendi suresini bekler, kaydi acanin kesin tarihi degismez. `hedefler` (istege bagli) =
+  // onay penceresinde GORUNEN hedefler; pencere acikken durdurulan hedef onaya girmez.
   // Router zaten yalniz Admin (yukaridaki router.use).
   router.post('/:id/delete-now', async (req, res) => {
     const id = Number(req.params.id);
@@ -1072,7 +1080,10 @@ function initRetirement(app) {
           message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'}.`
         });
       }
-      const hazir = rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt);
+      const gorunen = Array.isArray(req.body?.hedefler) ? req.body.hedefler.map(Number) : null;
+      const hazir = rec.targets.filter(
+        (t) => t.status === 'stopped' && !t.deletedAt && (!gorunen || gorunen.includes(t.id))
+      );
       if (!hazir.length) {
         return res.status(400).json({
           ok: false,
@@ -1085,12 +1096,15 @@ function initRetirement(app) {
           .status(400)
           .json({ ok: false, message: `Onay için uygulama adını aynen yazın: ${rec.app}` });
       }
-      const onceki = rec.effectiveDeleteAt;
-      await db().query(
-        `UPDATE retirement_records SET planned_delete_at = GETUTCDATE(), delete_now_at = GETUTCDATE(), updated_at = GETUTCDATE()
-          WHERE id = $1 AND status NOT IN ('cancelled', 'deleted')`,
-        [id]
+      const yaz = await db().query(
+        `UPDATE retirement_targets SET delete_now_at = GETUTCDATE(), updated_at = GETUTCDATE()
+          WHERE record_id = $1 AND status = 'stopped' AND deleted_at IS NULL
+            AND id IN (${hazir.map((_, i) => `$${i + 2}`).join(', ')})`,
+        [id, ...hazir.map((t) => t.id)]
       );
+      if (!yaz.rowCount) {
+        return res.status(409).json({ ok: false, message: HEDEF_DEGISTI });
+      }
       const pollSn = (() => {
         const n = Number(process.env.RETIREMENT_POLL_INTERVAL_SECONDS);
         return Number.isFinite(n) && n >= 30 ? n : 300;
@@ -1099,12 +1113,16 @@ function initRetirement(app) {
         id,
         req.session?.user?.username,
         'delete_now',
-        `ADMIN beklemeyi atladi: silme tarihi ${onceki || 'belirsiz'} -> bugun. Zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde ` +
-          `${hazir.length} durdurulmus hedefi silecek: ${hazir.map((t) => String(t.appName) + ' @ ' + t.host + ' (' + t.env + ')').join(', ')}`
+        `ADMIN beklemeyi atladi: zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde ${hazir.length} durdurulmus hedefi silecek: ` +
+          hazir
+            .map(
+              (t) =>
+                `${t.appName} @ ${t.host} (${t.env}, silme tarihi ${t.silme?.gun || 'belirsiz'})`
+            )
+            .join(', ')
       );
       res.json({
         ok: true,
-        oncekiTarih: onceki,
         hedefSayisi: hazir.length,
         pollSaniye: pollSn,
         record: await loadRecord(id)
@@ -1150,11 +1168,14 @@ function initRetirement(app) {
           .status(400)
           .json({ ok: false, message: `Onay için uygulama adını aynen yazın: ${t.appName}` });
       }
-      await db().query(
+      const yaz = await db().query(
         `UPDATE retirement_targets SET delete_now_at = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE id = $1 AND record_id = $2 AND status = 'stopped' AND deleted_at IS NULL`,
         [tid, id]
       );
+      if (!yaz.rowCount) {
+        return res.status(409).json({ ok: false, message: HEDEF_DEGISTI });
+      }
       const pollSn = (() => {
         const n = Number(process.env.RETIREMENT_POLL_INTERVAL_SECONDS);
         return Number.isFinite(n) && n >= 30 ? n : 300;
@@ -1163,7 +1184,7 @@ function initRetirement(app) {
         id,
         req.session?.user?.username,
         'delete_now',
-        `ADMIN beklemeyi atladi (YALNIZ bu hedef): ${t.appName} @ ${t.host} (${t.env}) - kayit silme tarihi ${rec.effectiveDeleteAt || 'belirsiz'} bu hedef icin beklenmeyecek; zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde silecek`
+        `ADMIN beklemeyi atladi (YALNIZ bu hedef): ${t.appName} @ ${t.host} (${t.env}) - silme tarihi ${t.silme?.gun || 'belirsiz'} beklenmeyecek; zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde silecek`
       );
       res.json({ ok: true, pollSaniye: pollSn, record: await loadRecord(id) });
     } catch (err) {
@@ -2196,10 +2217,7 @@ function initRetirement(app) {
         [karar.jobId, tid, id, karar.status, kind]
       );
       if (!yaz.rowCount) {
-        return res.status(409).json({
-          ok: false,
-          message: 'Hedef bu arada değişti; ekranı tazeleyip yeniden deneyin.'
-        });
+        return res.status(409).json({ ok: false, message: HEDEF_DEGISTI });
       }
       await addEvent(
         id,

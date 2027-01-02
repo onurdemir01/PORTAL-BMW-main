@@ -91,23 +91,40 @@ test('RZ5 silme gun (TR) <= bugun VE saat >= 23:00 (TR); kacirilan pencere ERTES
   assert.equal(r('2026-10-07', '2026-10-06T21:30:00Z'), false);
 });
 
-test('RZ5b admin "beklemeyi atla" SAATI atlar ama GUNU atlamaz', () => {
-  const r = (g, t) =>
+test('RZ5b admin "beklemeyi atla" GUNU de SAATI de beklemez; damga yoksa ikisi de beklenir', () => {
+  const r = (deleteNowAt) =>
     silmeZamaniGeldi(
-      {
-        plannedDeleteAt: g,
-        stopAt: null,
-        deleteAfterDays: 45,
-        deleteNowAt: '2026-10-06T08:00:00Z'
-      },
-      new Date(t)
+      { plannedDeleteAt: '2026-12-07', stopAt: '2026-10-01T08:00:00Z', deleteNowAt },
+      new Date('2026-10-06T08:00:00Z')
     );
-  assert.equal(r('2026-10-06', '2026-10-06T08:00:00Z'), true, 'beklemeyi atla saat beklememeli');
-  assert.equal(
-    r('2026-10-07', '2026-10-06T08:00:00Z'),
-    false,
-    'gelecek gunlu kayitta bayrak tek basina silme tetiklememeli'
-  );
+  assert.equal(r('2026-10-06T07:59:00Z'), true);
+  assert.equal(r(null), false);
+});
+
+test('RZ5e hedefin silme bilgisi: kendi STOP zamani; damga yalniz o durdurulus icin gecerli', () => {
+  const { hedefSilmeBilgisi } = require('../schedule.cjs');
+  const r = { stop_at: '2026-10-01T09:00:00Z', delete_after_days: 45 };
+  const b = (t, ek = {}) =>
+    hedefSilmeBilgisi(
+      { ...r, ...ek },
+      { status: 'stopped', stopped_at: '2026-10-20T09:00:00Z', ...t }
+    );
+  assert.equal(b({}).stopAt, '2026-10-20T09:00:00Z');
+  // Durdurulmus hedefin kendi zamani yoksa (bozuk satir) kaydin ilk STOP'u.
+  assert.equal(b({ stopped_at: null }).stopAt, r.stop_at);
+  // Geri aktif edilen ya da henuz durdurulmamis hedefte eski STOP zamanindan tarih cikarilmaz.
+  for (const status of ['active', 'pending', 'planned', 'stopping', 'failed', 'rolling_back']) {
+    assert.equal(b({ status }).stopAt, null, status);
+    assert.equal(b({ status, delete_now_at: '2026-10-21T09:00:00Z' }).deleteNowAt, null, status);
+  }
+  const ONCE = '2026-10-19T09:00:00Z';
+  const SONRA = '2026-10-21T09:00:00Z';
+  assert.equal(b({ delete_now_at: SONRA }).deleteNowAt, SONRA);
+  assert.equal(b({ delete_now_at: ONCE }).deleteNowAt, null);
+  assert.equal(b({}, { delete_now_at: SONRA }).deleteNowAt, SONRA);
+  assert.equal(b({}, { delete_now_at: ONCE }).deleteNowAt, null);
+  // Hedefin damgasi bayat, kaydinki gecerli: gecerli olan kullanilir.
+  assert.equal(b({ delete_now_at: ONCE }, { delete_now_at: SONRA }).deleteNowAt, SONRA);
 });
 
 test('RZ5c stop gunu TURKIYE gunu (00:30 TR stop bir gun erkene kaymaz)', () => {

@@ -23,8 +23,12 @@
 //    kaldiysa ilk acilista (gunduz de olabilir) tetikleniyordu.
 //    KURAL: silme gunu <= bugun (TR) VE saat >= 23:00 (TR). Pencere kacirilirsa (Portal
 //    23:00-24:00 arasi kapali) is BIR SONRAKI GECEYE kalir - gunduze KAYMAZ.
-//    ISTISNA: admin "beklemeyi atla" (`delete_now_at`) saati bilerek atlar; amaci bekleme
-//    yolunu SIMDI sinamak.
+//    ISTISNA: admin "beklemeyi atla" (`delete_now_at`) gunu ve saati bilerek atlar; amaci
+//    bekleme yolunu SIMDI sinamak.
+//
+// 4. BEKLEME HEDEFIN KENDI STOP'UNDAN SAYILIR (2027-01-02, bkz. hedefSilmeBilgisi). Bir kayitta
+//    TEST ve PROD farkli gunlerde durdurulur; sure kaydin ILK STOP'undan sayilirsa sonra
+//    durdurulan hedef eksik bekler ya da hic beklemeden silinir. DELETE geri alinamaz.
 'use strict';
 
 const _sayi = (v, d, min, max) => {
@@ -41,7 +45,61 @@ function yerel(t) {
   return { gun: d.toISOString().slice(0, 10), saat: d.getUTCHours() };
 }
 
-/** Kaydin ETKIN silme gunu (YYYY-MM-DD) ya da null. Saf: girdiden baska hicbir sey okumaz.
+const utcGun = (t) => new Date(t).toISOString().slice(0, 10);
+
+// STOP'u bitmis ve silinmesi beklenen / silinen hedef. Digerlerinde (henuz durdurulmamis, geri aktif
+// edilmis) eski bir `stopped_at` kalmis olabilir; ondan tarih cikarilmaz.
+const DURMUS = new Set(['stopped', 'deleting', 'deleted']);
+
+/** Kaydi acanin KESIN silme gunu (YYYY-MM-DD) ya da null.
+ *  - `delete_now_at` ile ayni gun: o tarihi kaydi acan degil, 2027-01-02 oncesi "beklemeyi atla" yazdi.
+ *  - STOP'tan onceki gun: tarih gectikten sonra durdurulan hedef ayni gece silinirdi. Bekleme
+ *    STOP'tan sayilir; hemen silmek isteyen "beklemeyi atla"yi kullanir. */
+function kesinGun(r, stopAt) {
+  if (!r.planned_delete_at) {
+    return null;
+  }
+  const gun = utcGun(r.planned_delete_at);
+  if (r.delete_now_at && utcGun(r.delete_now_at) === gun) {
+    return null;
+  }
+  return stopAt && gun < yerel(stopAt).gun ? null : gun;
+}
+
+/** BIR HEDEFIN silme bilgisi; zamanlayici ve ekran AYNI yerden okur. `r` kayit, `t` hedef satiri (DB adlariyla).
+ *  "Beklemeyi atla" damgasi yalniz hedefin O ANKI durdurulusu icin gecerlidir: damgadan SONRA durdurulan
+ *  (ya da geri alinip yeniden durdurulan) hedef yeniden bekler. */
+function hedefSilmeBilgisi(r, t) {
+  const stopAt = DURMUS.has(t.status) ? (t.stopped_at ?? r.stop_at ?? null) : null;
+  const gecerli = (damga) => !!damga && !!stopAt && new Date(damga) >= new Date(stopAt);
+  return {
+    plannedDeleteAt: kesinGun(r, stopAt),
+    stopAt,
+    deleteAfterDays: r.delete_after_days,
+    deleteNowAt: [t.delete_now_at, r.delete_now_at].find(gecerli) ?? null
+  };
+}
+
+/** Kaydin SIRADAKI silmesi (liste ve kayit basligi): bekleyen hedeflerin en erkeni. Bekleyen yokken
+ *  hepsi silindiyse sonuncusu; isi suren hedef varsa kesin tarih ya da null ("stop + N gun"). */
+function kayitSilmeAni(r, hedefler) {
+  const ani = (...durumlar) =>
+    hedefler
+      .filter((t) => durumlar.includes(t.status))
+      .map((t) => silmeAni(hedefSilmeBilgisi(r, t)))
+      .filter(Boolean)
+      .sort((a, b) => a.gun.localeCompare(b.gun));
+  const bitti = hedefler.every((t) => t.status === 'deleted' || t.status === 'skipped');
+  return (
+    ani('stopped', 'deleting')[0] ??
+    (bitti ? ani('deleted').at(-1) : undefined) ??
+    silmeAni({ plannedDeleteAt: kesinGun(r, null) })
+  );
+}
+
+/** ETKIN silme gunu (YYYY-MM-DD) ya da null. Saf: girdiden baska hicbir sey okumaz.
+ *
+ * `deleteNowAt` (admin "beklemeyi atla") doluysa gun, atlandigi gundur.
  *
  * `planned_delete_at` ACANIN KESIN TARIHIDIR ve `delete_after_days`i EZER - kullanici
  * ekranda "...ya da kesin silme tarihi" diye ayri bir alan doldurdu, o alanin dolu olmasi
@@ -50,9 +108,12 @@ function yerel(t) {
  * STOP HENUZ YAPILMADIYSA null: "stop + 45 gun" bir tarih vermez. Burada bugunu baslangic
  * saymak, hic durdurulmamis bir uygulamayi 45 gun sonra silmeye zamanlamak olurdu.
  */
-function etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays }) {
+function etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays, deleteNowAt }) {
+  if (deleteNowAt) {
+    return yerel(deleteNowAt).gun;
+  }
   if (plannedDeleteAt) {
-    return new Date(plannedDeleteAt).toISOString().slice(0, 10);
+    return utcGun(plannedDeleteAt);
   }
   if (!stopAt) {
     return null;
@@ -75,49 +136,27 @@ function etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays }) {
   return new Date(Date.parse(`${g}T00:00:00Z`) + gun * 86400000).toISOString().slice(0, 10);
 }
 
-/** Silme zamani GELDI mi? Gun (TR) <= bugun (TR) VE saat >= silme saati (TR).
- *  `deleteNowAt` (admin "beklemeyi atla") doluysa saat beklenmez. */
-function silmeZamaniGeldi(
-  { plannedDeleteAt, stopAt, deleteAfterDays, deleteNowAt },
-  now = new Date()
-) {
-  const g = etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays });
-  if (!g) {
-    return false;
-  }
-  const y = yerel(now);
-  if (g > y.gun) {
-    return false;
-  }
-  if (deleteNowAt) {
+/** Gun (TR) <= bugun VE saat (TR) >= `saat` mi? "Beklemeyi atla" ikisini de beklemez. */
+function vakitGeldi(bilgi, now, saat) {
+  if (bilgi.deleteNowAt) {
     return true;
   }
-  return y.saat >= silmeSaati();
+  const g = etkinSilmeGunu(bilgi);
+  const y = yerel(now);
+  return !!g && g <= y.gun && y.saat >= saat;
 }
 
-// 4. SILME ON KONTROLU (kullanici 2026-10-22: "DELETE ve GERI AL icin de on kontrol listesini yap"). Silme
+/** Silme zamani GELDI mi? */
+const silmeZamaniGeldi = (bilgi, now = new Date()) => vakitGeldi(bilgi, now, silmeSaati());
+
+// 5. SILME ON KONTROLU (kullanici 2026-10-22: "DELETE ve GERI AL icin de on kontrol listesini yap"). Silme
 //    yalniz kendi on kontrolunun listesiyle kosar (bkz. poller.deleteTick). On kontrol silme saatinden
 //    BIR SAAT once (22:00 TR) baslar: liste silmeden once ekranda gorunur ve silme aninda tazedir.
 //    "Beklemeyi atla" bunu da beklemez. Liste RETIREMENT_DELETE_PLAN_MAX_AGE_MINUTES (vars. 180 dk)
 //    icinde tazedir; daha eskisiyle silme YAPILMAZ, on kontrol yeniden kosar.
-/** Silme on kontrolunun zamani geldi mi? Gun (TR) <= bugun VE saat >= silme saati - 1 (ya da beklemeyi atla). */
-function silmeOnKontrolZamaniGeldi(
-  { plannedDeleteAt, stopAt, deleteAfterDays, deleteNowAt },
-  now = new Date()
-) {
-  const g = etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays });
-  if (!g) {
-    return false;
-  }
-  const y = yerel(now);
-  if (g > y.gun) {
-    return false;
-  }
-  if (deleteNowAt) {
-    return true;
-  }
-  return y.saat >= Math.max(0, silmeSaati() - 1);
-}
+/** Silme on kontrolunun zamani geldi mi? */
+const silmeOnKontrolZamaniGeldi = (bilgi, now = new Date()) =>
+  vakitGeldi(bilgi, now, Math.max(0, silmeSaati() - 1));
 /** Silme on kontrolunun tazelik suresi (dk). Bozuk deger 180'e duser; 30..1440. */
 const silmePlanTazeDk = () =>
   _sayi(process.env.RETIREMENT_DELETE_PLAN_MAX_AGE_MINUTES, 180, 30, 1440);
@@ -169,6 +208,9 @@ function stopZamani({ scheduledAt, windowEnd }, now = new Date()) {
 }
 
 module.exports = {
+  kesinGun,
+  hedefSilmeBilgisi,
+  kayitSilmeAni,
   etkinSilmeGunu,
   silmeZamaniGeldi,
   silmeOnKontrolZamaniGeldi,

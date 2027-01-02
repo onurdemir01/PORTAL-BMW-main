@@ -3,6 +3,7 @@
 //   RS2 ton tablosu: failed / planned / pending / rollback_failed aksan; yarim STOP, iptal, silme bugun uyari
 //   RS4 webSonuclari buyuk/kucuk harften bagimsiz eslesir ve OZGUN sirayi dondurur (is ciktisi `web` parametresi)
 //   RS5 gecisAdimi / hedefteCanliIs
+//   RS7 stopSonrasiSilme: STOP onayinda silme gunu; kesin tarih gecmisse sure STOP'tan sayilir
 //   RS6 (denetim D1-2) satir metni birincil eylemle CELISMEZ: "Retirement’ı başlat" dugmesi varken "işlem yapılmaz" denmez
 // (RS3 sonucAyir: retirement-ui.test.tsx)
 import { describe, it, expect } from 'vitest';
@@ -11,6 +12,7 @@ import {
   gecisAdimi,
   hedefteCanliIs,
   sonrakiAdim,
+  stopSonrasiSilme,
   webSonuclari,
   type SatirBaglami
 } from '@/components/server_hub/retirementSatir';
@@ -55,10 +57,9 @@ const web = (status: string, o: Partial<RtWeb2> = {}): RtWeb2 => ({
 const k: SatirBaglami = {
   kayitKapali: false,
   kayitIptal: false,
-  effectiveDeleteAt: '2026-11-10',
-  saat: '23:00',
   bugun: new Date('2026-11-01T10:00:00Z')
 };
+const silme = (gun: string) => ({ gun, saat: '23:00', iso: `${gun}T20:00:00.000Z` });
 const TUM: RtTargetStatus[] = [
   'pending',
   'planning',
@@ -120,22 +121,19 @@ describe('retirementSatir', () => {
       metin: 'Sıradaki: web adımını yeniden deneyin',
       ton: 'aksan'
     });
-    expect(t('stopped', { deleteNowAt: '2026-11-01T08:00:00Z' }).ton).toBe('uyari');
-    expect(t('stopped', {}, { kayitAtladi: '2026-11-01T08:00:00Z' }).metin).toMatch(
-      /^Silme sırada/
-    );
-    expect(t('stopped')).toEqual({
+    expect(
+      t('stopped', { silme: silme('2026-11-01'), deleteNowAt: '2026-11-01T08:00:00Z' })
+    ).toEqual({ metin: expect.stringMatching(/^Silme sırada/), ton: 'uyari' });
+    expect(t('stopped', { silme: silme('2026-11-10') })).toEqual({
       metin: expect.stringMatching(/ 23:00 · 9 gün kaldı$/),
       ton: 'notr'
     });
-    expect(t('stopped', {}, { effectiveDeleteAt: '2026-11-01' })).toEqual({
+    expect(t('stopped', { silme: silme('2026-11-01') })).toEqual({
       metin: 'Silme BUGÜN 23:00',
       ton: 'uyari'
     });
-    expect(t('stopped', {}, { effectiveDeleteAt: '2026-10-30' }).metin).toMatch(
-      /^Silme günü geçti/
-    );
-    expect(t('stopped', {}, { effectiveDeleteAt: null }).metin).toBe('Silme tarihi yok');
+    expect(t('stopped', { silme: silme('2026-10-30') }).metin).toMatch(/^Silme günü geçti/);
+    expect(t('stopped', { silme: null }).metin).toBe('Silme tarihi yok');
     for (const s of [
       'planning',
       'stopping',
@@ -179,6 +177,22 @@ describe('retirementSatir', () => {
         }
       }
     }
+  });
+
+  it('RS7 STOP onayinda silme gunu', () => {
+    const s = (plannedDeleteAt: string | null, gunAt = '23:00') =>
+      stopSonrasiSilme(
+        { plannedDeleteAt, deleteAfterDays: 45, deleteAt: { ...silme('2026-11-01'), saat: gunAt } },
+        k.bugun
+      );
+    expect(s(null)).toEqual({ metin: 'STOP’tan 45 gün sonra, 23:00', ton: 'notr' });
+    expect(s('2026-11-01', '22:00')).toEqual({
+      metin: 'BUGÜN 22:00 — kaydı açanın belirlediği tarih',
+      ton: 'uyari'
+    });
+    expect(s('2026-11-10').metin).toMatch(/2026 23:00 \(9 gün sonra\)/);
+    // Gecmis kesin tarih bekleme yerine gecmez: sunucu da sureyi STOP'tan sayar.
+    expect(s('2026-10-31').metin).toMatch(/tarihi geçti; STOP’tan 45 gün sonra, 23:00$/);
   });
 
   it('RS4 webSonuclari buyuk/kucuk harf duyarsiz, OZGUN sira', () => {

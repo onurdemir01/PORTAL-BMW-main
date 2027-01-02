@@ -5851,9 +5851,9 @@ async function setupTables() {
       sql: `ALTER TABLE retirement_targets ADD rolled_back_at DATETIME2 NULL`
     },
     {
-      // ADMIN "BEKLEMEYI ATLA" (2026-10-08): silme 23:00 (TR) penceresinde kosar; admin
-      // bekleme yolunu SIMDI sinamak icin tarihi bugune ceker ve bu alani doldurur -
-      // zamanlayici o kayitta saati beklemez. Kim/ne zaman: retirement_events 'delete_now'.
+      // ADMIN "BEKLEMEYI ATLA" (2026-10-08), ESKI KAYITLAR: 2027-01-02'den beri damga kayda degil
+      // durdurulmus hedeflere yazilir (retirement_targets.delete_now_at); bu alan artik yalniz okunur
+      // (retirement/schedule.cjs hedefSilmeBilgisi). Kim/ne zaman: retirement_events 'delete_now'.
       table: 'retirement_records',
       col: 'delete_now_at',
       sql: `ALTER TABLE retirement_records ADD delete_now_at DATETIME2 NULL`
