@@ -3,6 +3,31 @@
 
 const MAX_HISTORY_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
+// `dto`: hedef kaydindaki is numarasi alani; `onek`: is gecmisindeki adin basi; `ad`: olay metnindeki adi.
+const ADIM = Object.freeze({
+  stop: {
+    durum: 'stopping',
+    alan: 'last_job_id',
+    dto: 'lastJobId',
+    onek: 'retirement: stop ',
+    ad: 'STOP'
+  },
+  delete: {
+    durum: 'deleting',
+    alan: 'delete_job_id',
+    dto: 'deleteJobId',
+    onek: 'retirement: delete ',
+    ad: 'DELETE'
+  }
+});
+
+// Uzlastirma yalniz bu iki olaydan biri yazildiysa acilir; metni yazan da arayan da buradan alir.
+/** Is basladi ama numarasi hedefe yazilamadi. */
+const yazilamadiOlay = (kind, jobId) =>
+  `${ADIM[kind].ad} isi #${jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi`;
+/** Baslatma isteginin yaniti gelmedi: is acilmis olabilir. */
+const belirsizOlay = (kind) => `${ADIM[kind].ad} baslatma sonucu bilinmiyor`;
+
 function norm(v) {
   return String(v ?? '')
     .trim()
@@ -60,44 +85,25 @@ function validateRecovery({
   claimEvents = [],
   existingBindings = []
 }) {
-  const field = (() => {
-    if (kind === 'stop') {
-      return 'last_job_id';
-    }
-    if (kind === 'delete') {
-      return 'delete_job_id';
-    }
-    return null;
-  })();
-  const status = (() => {
-    if (kind === 'stop') {
-      return 'stopping';
-    }
-    if (kind === 'delete') {
-      return 'deleting';
-    }
-    return null;
-  })();
-  if (
-    !field ||
-    target?.status !== status ||
-    target?.[kind === 'stop' ? 'lastJobId' : 'deleteJobId']
-  ) {
+  const adim = ADIM[kind];
+  if (!adim || target?.status !== adim.durum || target?.[adim.dto]) {
     return { ok: false, reason: 'Hedef artık uzlaştırılabilir bir orphan claim değil.' };
   }
 
+  // IS GECMISI SATIRI YALNIZ BASARILI BASLATMADAN SONRA YAZILIR: yaniti gelmeyen baslatmada satir yoktur, kanit AWX
+  // isinin kendi degiskenleridir. Satir varsa o da eslesmek zorunda.
   const jobId = Number(job?.jobId);
-  if (!Number.isInteger(jobId) || jobId <= 0 || Number(history?.job_id) !== jobId) {
+  if (!Number.isInteger(jobId) || jobId <= 0 || (history && Number(history.job_id) !== jobId)) {
     return { ok: false, reason: 'AWX işi ile Portal iş geçmişi aynı job ID’yi kanıtlamıyor.' };
   }
-  if (Number(history?.awx_server_id) !== Number(expectedServerId)) {
+  if (history && Number(history.awx_server_id) !== Number(expectedServerId)) {
     return {
       ok: false,
       reason: 'İş geçmişindeki AWX sunucusu güncel Retirement kaydıyla eşleşmiyor.'
     };
   }
   if (
-    Number(history?.template_id) !== Number(expectedTemplateId) ||
+    (history && Number(history.template_id) !== Number(expectedTemplateId)) ||
     Number(job?.templateId) !== Number(expectedTemplateId)
   ) {
     return { ok: false, reason: 'AWX job template’i Retirement adımıyla eşleşmiyor.' };
@@ -107,12 +113,11 @@ function validateRecovery({
     return { ok: false, reason: 'AWX işinin playbook’u beklenen Retirement eylemiyle eşleşmiyor.' };
   }
 
-  const prefix = kind === 'stop' ? 'retirement: stop ' : 'retirement: delete ';
-  if (!norm(history?.template_name).startsWith(prefix)) {
+  if (history && !norm(history.template_name).startsWith(adim.onek)) {
     return { ok: false, reason: 'Portal iş geçmişi beklenen Retirement eylemini kanıtlamıyor.' };
   }
 
-  const vars = parseParams(history?.params);
+  const vars = parseParams(history ? history.params : job?.extraVarsHam);
   if (vars?.plan_only !== false) {
     return {
       ok: false,
@@ -127,7 +132,7 @@ function validateRecovery({
   }
 
   const awxCreated = Date.parse(job?.created);
-  const historyStarted = new Date(history?.started_at).getTime();
+  const historyStarted = history ? new Date(history.started_at).getTime() : awxCreated;
   if (
     !Number.isFinite(awxCreated) ||
     !Number.isFinite(historyStarted) ||
@@ -139,17 +144,16 @@ function validateRecovery({
     };
   }
 
-  // target.updated_at poller tarafindan degisebilir; claim zamani olarak kullanilamaz.
-  // Yalniz launch basarili olduktan sonra job ID persist edilemezse yazilan, append-only
-  // error olayi bu kurtarma yolunun acilmasina izin verir. Olay da yazilamadiysa fail closed.
-  const eventNeedle = `${kind} isi #${jobId} basladi ancak portal kaydi tamamlanamadi`;
+  // target.updated_at poller tarafindan degisebilir; claim zamani olarak kullanilamaz. Bu kurtarma
+  // yolunu yalniz append-only error olayi acar; olay da yazilamadiysa fail closed.
+  const aranan = [yazilamadiOlay(kind, jobId), ...(history ? [] : [belirsizOlay(kind)])].map(norm);
   const hasClaimEvent = claimEvents.some((event) => {
     const at = new Date(event?.at).getTime();
     const text = norm(event?.text);
     return (
       Number.isFinite(at) &&
       Math.abs(awxCreated - at) <= MAX_HISTORY_CLOCK_SKEW_MS &&
-      text.includes(eventNeedle) &&
+      aranan.some((metin) => text.includes(metin)) &&
       text.includes(norm(target.host)) &&
       text.includes(norm(target.appName))
     );
@@ -178,7 +182,13 @@ function validateRecovery({
     return { ok: false, reason: 'Bu job ID başka bir Retirement hedefiyle ilişkilendirilmiş.' };
   }
 
-  return { ok: true, field, status, jobId };
+  return { ok: true, field: adim.alan, status: adim.durum, jobId };
 }
 
-module.exports = { validateRecovery, parseParams, MAX_HISTORY_CLOCK_SKEW_MS };
+module.exports = {
+  validateRecovery,
+  parseParams,
+  yazilamadiOlay,
+  belirsizOlay,
+  MAX_HISTORY_CLOCK_SKEW_MS
+};

@@ -109,7 +109,7 @@ test('RP1 pencere ACIKSA STOP tetiklenir ve CLAIM once yapilir', async () => {
     (w) => /status = 'stopping'/.test(w.sql) && /status = 'stop_scheduled'/.test(w.sql)
   );
   assert.ok(claim >= 0, 'claim UPDATE yok');
-  const jobYaz = yazilan.findIndex((w) => /last_job_id/.test(w.sql));
+  const jobYaz = yazilan.findIndex((w) => /SET last_job_id/.test(w.sql));
   assert.ok(claim < jobYaz, 'claim launch sonrasina kalmis - cift tetikleme riski');
 });
 

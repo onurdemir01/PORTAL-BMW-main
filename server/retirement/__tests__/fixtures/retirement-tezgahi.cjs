@@ -89,7 +89,11 @@ function dbKur() {
   for (const s of SEMA_SQL) {
     ham.exec(s);
   }
+  const db = { ham, dusur: null };
   const query = async (sql, params = []) => {
+    if (db.dusur?.(sql, params)) {
+      throw new Error('veritabani yanit vermedi');
+    }
     const degerler = [];
     const metin = cevir(sql).replaceAll(/\$(\d+)/g, (_, n) => {
       degerler.push(yaz(params[Number(n) - 1]));
@@ -110,18 +114,17 @@ function dbKur() {
       .prepare(`INSERT INTO ${tablo} (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`)
       .run(...Object.values(satir).map(yaz));
   };
-  return { ham, query, ekle };
+  return Object.assign(db, { query, ekle });
 }
 
 // ── AWX: is hemen biter; sonuc satirinin bicimi playbook'unkiyle aynidir ─────────────
 // Onay kimligi ise ozeldir (stop-sonuc.cjs ONAY_ONEKI): STOP'un izin listesi silmeye gecmez.
 const ONAY = { app_retirement_delete: 'onay:sil:', app_retirement_rollback: 'onay:geri-al:' };
-function sonuc({ anahtar, ev }) {
-  const satir = (kod) =>
-    [ev.target_host, ev.application || ev.server_name, kod, 'tamam'].join('\t');
+function sonuc({ anahtar, ev }, kod) {
+  const satir = (k) => [ev.target_host, ev.application || ev.server_name, k, 'tamam'].join('\t');
   const ortak = {
     plan_only: !!ev.plan_only,
-    line: satir(ev.plan_only ? 'PLAN' : 'OK'),
+    line: satir(ev.plan_only ? 'PLAN' : kod),
     onkontrol: ['ONKONTROL\tdosya\tpaket.old'],
     izinler: [`${ONAY[anahtar] || 'onay:'}${ev.application}|JBoss7|ctl`, 'islem:1']
   };
@@ -129,22 +132,53 @@ function sonuc({ anahtar, ev }) {
 }
 function awxKur() {
   const isler = [];
-  return {
+  // Hedeflerin kurulurken bitmis STOP on kontrolu (last_job_id: 50).
+  const onKontrol = { id: 50, anahtar: 'app_retirement_stop', ev: { plan_only: true } };
+  const awx = {
     isler,
-    runner: {
-      redactSecrets: (s) => s,
-      getServerById: (id) => ({ id, name: 'awx' }),
-      launchJobOnServer: async (_sunucu, sablon, ev) => {
-        isler.push({ id: 100 + isler.length, anahtar: ANAHTAR.get(sablon), ev });
-        return { jobId: isler.at(-1).id, status: 'pending' };
-      },
-      getJobStatusOnServer: async (_sunucu, id) => ({
-        status: 'successful',
-        artifacts: sonuc(isler.find((i) => i.id === Number(id)))
-      }),
-      getJobOutputOnServer: async () => ({ output: '' })
-    }
+    /** Baslatma: 'kesin' is acilmaz; 'yanitsiz' is acilir ama yanit gelmez; 'acilmadi' yanit da is de yok. */
+    baslatma: () => null,
+    /** Isin sonuc kodu (OK / FAIL / SKIP); null: is suruyor. */
+    kod: () => 'OK'
   };
+  awx.runner = {
+    redactSecrets: (s) => s,
+    getServerById: (id) => ({ id, name: 'awx' }),
+    launchJobOnServer: async (_sunucu, sablon, ev) => {
+      const is = {
+        id: 100 + isler.length,
+        anahtar: ANAHTAR.get(sablon),
+        ev,
+        acildi: new Date().toISOString()
+      };
+      const hata = awx.baslatma(is);
+      if (!hata || hata === 'yanitsiz') {
+        isler.push(is);
+      }
+      if (hata) {
+        throw Object.assign(
+          new Error('AWX yanit vermedi'),
+          hata === 'kesin' ? { postOncesi: true } : { launchBelirsiz: true, status: 424 }
+        );
+      }
+      return { jobId: is.id, status: 'pending' };
+    },
+    getJobStatusOnServer: async (_sunucu, id) => {
+      const is = [onKontrol, ...isler].find((i) => i.id === Number(id));
+      const kod = awx.kod(is);
+      return {
+        jobId: is.id,
+        status: kod === null ? 'running' : 'successful',
+        artifacts: kod === null ? {} : sonuc(is, kod),
+        templateId: SABLON[is.anahtar],
+        playbook: `${is.anahtar}.yml`,
+        created: is.acildi,
+        extraVarsHam: JSON.stringify(is.ev)
+      };
+    },
+    getJobOutputOnServer: async () => ({ output: '' })
+  };
+  return awx;
 }
 
 // ── Tezgah ──────────────────────────────────────────────────────────────────────────
@@ -181,7 +215,7 @@ function tezgahKur({ simdi, kayit = {}, hedefler = [] }) {
   sahte('ansible/template-preflight.cjs', {
     assertRegistryPlaybook: async () => {},
     assertTemplateAcceptsExtraVars: async () => {},
-    BEKLENEN_PLAYBOOK: {}
+    BEKLENEN_PLAYBOOK: Object.fromEntries(Object.keys(SABLON).map((k) => [k, `${k}.yml`]))
   });
   sahte('ansible/runner.cjs', awx.runner);
 
@@ -223,6 +257,7 @@ function tezgahKur({ simdi, kayit = {}, hedefler = [] }) {
   };
   return {
     db,
+    awx,
     poller,
     tur,
     /** Sanal saati verilen ana getirir. */

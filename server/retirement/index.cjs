@@ -2170,6 +2170,7 @@ function initRetirement(app) {
         });
       }
       const expectedPlaybook = require('../ansible/template-preflight.cjs').BEKLENEN_PLAYBOOK[key];
+      const kurtarma = require('./orphan-recovery.cjs');
 
       const [historyResult, bindingResult, eventResult, job] = await Promise.all([
         db().query(
@@ -2184,13 +2185,14 @@ function initRetirement(app) {
         ),
         db().query(
           `SELECT TOP 20 at, text FROM retirement_events
-             WHERE record_id = $1 AND kind = 'error' ORDER BY at DESC, id DESC`,
-          [id]
+             WHERE record_id = $1 AND kind = 'error' AND (text LIKE $2 OR text LIKE $3)
+             ORDER BY at DESC, id DESC`,
+          [id, `%${kurtarma.yazilamadiOlay(kind, jobId)}%`, `%${kurtarma.belirsizOlay(kind)}%`]
         ),
         require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId)
       ]);
       const history = historyResult.rows?.[0] || null;
-      const karar = require('./orphan-recovery.cjs').validateRecovery({
+      const karar = kurtarma.validateRecovery({
         kind,
         target: t,
         record: rec,
