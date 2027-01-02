@@ -27,7 +27,8 @@ const ogeAnahtari = (host, gen, jvm) =>
 const sureAsti = (bas, ms) => bas && Date.now() - new Date(bas).getTime() > ms;
 const kimOf = (req) => M(req.session?.user?.username || 'unknown', 128);
 /** Baslatma, AWX'e istek gitmeden gecici sebeple dustu: sonraki turda yeniden denenir. */
-const istekGitmedi = (e) => yenidenDenenir(e) || e?.code === 'kayit_okunamadi';
+const istekGitmedi = (e) =>
+  yenidenDenenir(e) || ['kayit_okunamadi', 'limit_olculemedi'].includes(e?.code);
 
 const JVM_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HOST_RE_VARSAYILAN = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
@@ -234,14 +235,14 @@ function topluCekirdek(cfg) {
   // baslarsa is YARIM_KALDI olur.
   const istekGitti = new Set();
 
-  /** Istegi gitmeyen BASLATILIYOR oge siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
-  async function sirayaDon(o, alanlar = {}) {
+  /** Istegi gitmeyen oge `eski` durumundan siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
+  async function sirayaDon(o, alanlar = {}, eski = 'BASLATILIYOR') {
     const ek = ekOku(o);
     ek.ilkDeneme ||= new Date().toISOString();
     if (sureAsti(ek.ilkDeneme, TAKILI_MS)) {
       return false;
     }
-    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ...alanlar, ek: ekYaz(ek) });
+    await ogeDurum(o.id, [eski], 'BEKLIYOR', { ...alanlar, ek: ekYaz(ek) });
     return true;
   }
 

@@ -1199,7 +1199,7 @@ async function uygulaIlerlet(is, og) {
     }
     // Gecici sebep (limit ayari okunamadi, AWX'e istek gitmedi): siraya doner; 10 dk surerse asagidaki gibi duser.
     if (
-      (code === 'limit_olculemedi' || istekGitmedi(e)) &&
+      istekGitmedi(e) &&
       (await C.sirayaDon(o, { neden: M(`bekliyor, yeniden denenecek: ${mesaj}`, 1000) }))
     ) {
       return false;

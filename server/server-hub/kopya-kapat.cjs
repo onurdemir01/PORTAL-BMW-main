@@ -1314,7 +1314,7 @@ async function ogeBaslat(is, o) {
     ekBas.fixBaslama = new Date().toISOString();
   }
   const al = await db().query(
-    `UPDATE server_hub_toplu_ogeler SET durum = $4, baslama_at = SYSUTCDATETIME(), ek = $5
+    `UPDATE server_hub_toplu_ogeler SET durum = $4, baslama_at = SYSUTCDATETIME(), neden = NULL, ek = $5
       WHERE id = $1 AND durum = 'BEKLIYOR'
         AND EXISTS (SELECT 1 FROM server_hub_toplu_isler WHERE id = $2 AND durum = 'CALISIYOR' AND kira_id = $3)
         AND NOT EXISTS (SELECT 1 FROM server_hub_toplu_ogeler x WITH (UPDLOCK, HOLDLOCK)
@@ -1347,6 +1347,11 @@ async function ogeBaslat(is, o) {
         ),
         ek: durdurEki(o, ekBas, 'durdurma isteği belirsiz hatayla döndü')
       });
+      return;
+    }
+    // Gecici sebep (limit ayari okunamadi, AWX'e istek gitmedi): siraya doner; 10 dk surerse asagidaki gibi duser.
+    const bekle = { neden: M(`bekliyor, yeniden denenecek: ${mesaj}`, 1000) };
+    if (istekGitmedi(e) && (await C.sirayaDon(o, bekle, 'DURDURULUYOR'))) {
       return;
     }
     await ogeDurum(o.id, ['DURDURULUYOR'], 'FAIL', {

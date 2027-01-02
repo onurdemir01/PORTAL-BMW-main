@@ -34,6 +34,7 @@
 //   KK32 toplam JVM tavani (KAPAT_MAX) toplu iste: 400 limit, is acilmaz
 //   KK33 onizlemede bir grubun karari degisti: yalniz o grup DUSTU, oteki onaylanir (prod onayi kalan gruba gore)
 //   KK34 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
+//   KK35 durdurma istegi AWX'e gitmedi / limit ayari okunamadi: kopya yeniden denenir, 10 dk surerse grup duser
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -419,7 +420,8 @@ const OPSX = {
         throw Object.assign(new Error(h.message), {
           status: h.status || 409,
           code: h.code,
-          ...(h.belirsiz ? { launchBelirsiz: true } : {})
+          ...(h.belirsiz ? { launchBelirsiz: true } : {}),
+          ...(h.postOncesi ? { postOncesi: true } : {})
         });
       }
     }
@@ -1812,6 +1814,21 @@ function numaraDussun(kanca, isNo) {
   return sayac;
 }
 
+/** Acilan her isi basariyla bitirerek toplu isi sonuna kadar ilerletir. */
+async function isiBitir() {
+  for (let i = 0; i < 40 && sonIs().durum === 'CALISIYOR'; i += 1) {
+    const d = durdurmalar[durdurmalar.length - 1];
+    const l = sonLaunch();
+    if (d && !AWX.has(d.jobId)) {
+      await durdurmaBitir();
+    } else if (l.key === 'server_hub_fix' && !AWX.has(l.jobId)) {
+      await fixBitir();
+    } else {
+      await K.tick();
+    }
+  }
+}
+
 test('KK34 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
   const isNo = (bul) => () => launchlar.find(bul)?.jobId;
   const NUMARALAR = {
@@ -1824,17 +1841,7 @@ test('KK34 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez
     sifirla();
     const sayac = kanca ? numaraDussun(kanca, no) : { dusen: 0 };
     await onayli();
-    for (let i = 0; i < 20 && sonIs().durum === 'CALISIYOR'; i += 1) {
-      const d = durdurmalar[0];
-      const l = sonLaunch();
-      if (d && !AWX.has(d.jobId)) {
-        await durdurmaBitir();
-      } else if (l.key === 'server_hub_fix' && !AWX.has(l.jobId)) {
-        await fixBitir();
-      } else {
-        await K.tick();
-      }
-    }
+    await isiBitir();
     return [sayac.dusen, olaylar, sonIs().durum, durumlar()];
   };
   const [, ...saglam] = await kos();
@@ -1843,6 +1850,65 @@ test('KK34 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez
     for (const [ad, no] of Object.entries(NUMARALAR)) {
       assert.deepEqual(await kos(kanca, no), [1, ...saglam], `${ad} / ${kanca}`);
     }
+  }
+});
+
+test('KK35 durdurma istegi AWX e gitmedi ya da limit ayari okunamadi: kopya yeniden denenir; 10 dk surerse yalniz o grup duser', async () => {
+  for (const hata of [
+    { status: 503, code: 'limit_olculemedi', message: 'limit ayari okunamadi' },
+    { status: 502, postOncesi: true, message: 'AWX erisilemedi' }
+  ]) {
+    const basla = async () => {
+      sifirla();
+      await onayli([CRM, PAY], TOPLU_PROD);
+      olaylar.length = 0;
+      durdurHata = (x) => (x.host === 'APP01' ? hata : null);
+      await K.tick();
+      await K.tick();
+      const o = oge('APP01', 'crm');
+      assert.deepEqual(
+        [o.durum, o.neden, olaylar],
+        ['BEKLIYOR', `bekliyor, yeniden denenecek: ${hata.message}`, []]
+      );
+      return o;
+    };
+    const o = await basla();
+    durdurHata = null;
+    await K.tick();
+    assert.deepEqual([o.durum, o.neden, olaylar], ['DURDURULUYOR', null, ['stop:APP01']]);
+    await isiBitir();
+    assert.equal(sonIs().durum, 'BITTI', hata.message);
+    assert.deepEqual([...new Set(Object.values(durumlar()))], ['KAPANDI'], hata.message);
+
+    const eski = await basla();
+    eski.ek = JSON.stringify({ ...JSON.parse(eski.ek), ilkDeneme: dkOnce(11) });
+    await K.tick();
+    assert.equal(eski.durum, 'FAIL', hata.message);
+    assert.ok(
+      eski.neden.startsWith(`durdurma başlatılamadı (JVM'e dokunulmadı): ${hata.message}`),
+      eski.neden
+    );
+    await K.tick();
+    assert.deepEqual(
+      [oge('APP02', 'crm').durum, oge('APP04', 'crm').durum, olaylar],
+      ['ATLANDI', 'ATLANDI', ['stop:PRD01']],
+      'oteki grup islenir'
+    );
+
+    // Istek havadayken iptal edildi: siraya donen kopya acikta kalmaz.
+    sifirla();
+    await onayli();
+    durdurHata = () => {
+      sonIs().durum = 'IPTAL_ISTENDI';
+      return hata;
+    };
+    await K.tick();
+    assert.equal(oge('APP01', 'crm').durum, 'BEKLIYOR');
+    await K.tick();
+    assert.deepEqual(
+      [sonIs().durum, ...Object.values(durumlar())],
+      ['IPTAL', 'IPTAL', 'IPTAL', 'IPTAL']
+    );
   }
 });
 
