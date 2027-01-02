@@ -123,7 +123,7 @@ test('24 saati dolan dump silinir; yeni dump, baska ad, dizin ve bag kalir', asy
   });
   ESKI_DUMPLAR.forEach((ad) => dosya(ad, 25));
   dosya('yeni_APP01_4242_20270101101500.hprof', 23);
-  for (const ad of ['notlar.txt', 'elle-alinan.hprof', 'yedek.zip']) {
+  for (const ad of ['notlar.txt', 'elle-alinan.hprof', 'ekip-heap-dump-yedek.zip']) {
     dosya(ad, 900);
   }
   fs.mkdirSync(path.join(stagingDir, 'dizin_APP01_1_20270101101500.hprof'));
@@ -136,9 +136,9 @@ test('24 saati dolan dump silinir; yeni dump, baska ad, dizin ve bag kalir', asy
   assert.deepEqual(fs.readdirSync(stagingDir).sort(), [
     'bag_APP01_1_20270101101500.hprof',
     'dizin_APP01_1_20270101101500.hprof',
+    'ekip-heap-dump-yedek.zip',
     'elle-alinan.hprof',
     'notlar.txt',
-    'yedek.zip',
     'yeni_APP01_4242_20270101101500.hprof'
   ]);
   assert.ok(fs.existsSync(disari));

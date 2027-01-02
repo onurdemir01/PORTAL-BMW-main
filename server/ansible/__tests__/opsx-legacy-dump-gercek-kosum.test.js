@@ -2,6 +2,7 @@
 // ansible-playbook ile. JDK, /proc ve yerel dump dizini gecici dizine cevrilir; kullanici degistirilmez.
 //   GD1 kesif: bir sunucu yanit vermezse otekilerin JVM listesi yayinlanir, yanit vermeyenin adi yazilir
 //   GD2 dump: otekilerin dosyasi yayinlanir; kopyalanamayan ve yarim kalan dump sebebiyle raporlanir
+//   GD2b hepsi alindi ama bir sunucu yanit vermediyse genel durum "ok" degil
 //   GD3 yerel dizinde dosya kalmaz (basarili, kopyalanamayan, yarim kalan)
 'use strict';
 
@@ -57,27 +58,30 @@ before(async () => {
       }
     }
   });
-  const dump = (dump_type) => ({
+  const dump = (ad, dump_type, pid_map) => ({
     playbook: `${DIZIN}/opsx_legacy_dump.yml`,
     ev: {
       ansible_become: false,
       application: 'ornek',
       dump_type,
-      staging_dir: ortakDizin(dump_type),
-      pid_map: {
-        ORAPPT01: [jvm('111', '7'), jvm('333', '7'), jvm('444', '7')],
-        ORAPPT02: [jvm('222', '8')],
-        ORAPPT03: [jvm('111', '7')]
-      }
+      staging_dir: ortakDizin(ad),
+      pid_map
     }
   });
+  const karisik = {
+    ORAPPT01: [jvm('111', '7'), jvm('333', '7'), jvm('444', '7')],
+    ORAPPT02: [jvm('222', '8')],
+    ORAPPT03: [jvm('111', '7')]
+  };
+  const iyi = Object.fromEntries(Object.keys(karisik).map((h) => [h, [jvm('111', '7')]]));
   kosular = await d.hepsiniOynat({
     kesif: {
       playbook: `${DIZIN}/opsx_legacy_jvm_discover.yml`,
       ev: { application: 'ornek' }
     },
-    heapdump: dump('heapdump'),
-    threaddump: dump('threaddump')
+    heapdump: dump('heapdump', 'heapdump', karisik),
+    threaddump: dump('threaddump', 'threaddump', karisik),
+    iyi: dump('iyi', 'threaddump', iyi)
   });
 });
 after(() => d?.kapat());
@@ -114,6 +118,19 @@ for (const tur of ['heapdump', 'threaddump']) {
     assert.deepEqual([overall_status, unreachable], ['partial', ['ORAPPT03']]);
   });
 }
+
+test('GD2b hepsi alindi, bir sunucu yanit vermedi: genel durum "partial"', ATLA, () => {
+  const { overall_status, results, unreachable } = extractOpsxDumpResult(kosular.iyi.yayin);
+  assert.deepEqual(
+    results.map((r) => [r.host, r.ok]),
+    [
+      ['ORAPPT01', true],
+      ['ORAPPT02', true]
+    ],
+    kosular.iyi.cikti
+  );
+  assert.deepEqual([overall_status, unreachable], ['partial', ['ORAPPT03']]);
+});
 
 test('GD3 yerel dizinde dosya kalmaz', ATLA, () => {
   for (const ad of ['yerel', 'yerel8']) {
