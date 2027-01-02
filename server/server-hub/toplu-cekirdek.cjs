@@ -220,13 +220,13 @@ function topluCekirdek(cfg) {
   const istekGitti = new Set();
 
   /** Istegi gitmeyen BASLATILIYOR oge siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
-  async function sirayaDon(o) {
+  async function sirayaDon(o, alanlar = {}) {
     const ek = JSON.parse(o.ek || '{}');
     ek.ilkDeneme ||= new Date().toISOString();
     if (sureAsti(ek.ilkDeneme, TAKILI_MS)) {
       return false;
     }
-    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ek: JSON.stringify(ek) });
+    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ...alanlar, ek: JSON.stringify(ek) });
     return true;
   }
 

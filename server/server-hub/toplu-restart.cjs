@@ -65,6 +65,8 @@ const {
   IN,
   iso,
   ogeAnahtari,
+  istekGitmedi,
+  TAKILI_MS,
   sureAsti,
   sozdeIstek,
   sinirliParalel,
@@ -93,7 +95,6 @@ const DIFF_MAX = 600;
 // Sonucu bilinmeyen restart ogesinin neden metninde HER ZAMAN bulunur; yetimRestartlar bununla arar.
 const BELIRSIZ_IZ = "AWX'te sürüyor olabilir";
 const YETIM_PENCERE_SAAT = 6;
-const TAKILI_MS = 10 * 60 * 1000;
 // Secimin taze degerlendirmeyle dogrulanmasi bu sure icinde basaramazsa ogeler DUSTU (is PLAN_HATA).
 const SECIM_ZAMAN_ASIMI_MS = 10 * 60 * 1000;
 const KILIT_PARALEL = 5;
@@ -1212,6 +1213,13 @@ async function uygulaIlerlet(is, og) {
       ) {
         await topluDurdur(is, o, 'restart isteği belirsiz hatayla döndü');
       }
+      return false;
+    }
+    // Gecici sebep (limit ayari okunamadi, AWX'e istek gitmedi): siraya doner; 10 dk surerse asagidaki gibi duser.
+    if (
+      (code === 'limit_olculemedi' || istekGitmedi(e)) &&
+      (await C.sirayaDon(o, { neden: M(`bekliyor, yeniden denenecek: ${mesaj}`, 1000) }))
+    ) {
       return false;
     }
     if (code === 'uretim' || code === 'standalone') {

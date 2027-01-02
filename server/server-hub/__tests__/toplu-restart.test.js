@@ -20,6 +20,7 @@
 //   TR7 kanit: surec baslangici degismedi -> FAIL; set_stats yok + is basarili + surec yeni -> KAPANDI;
 //       set_stats yok + is dustu -> FAIL; tarama sunucuyu yuklemedi -> FAIL
 //   TR8 OpsX reddi: uretim -> ATLANDI; sablon limit'i -> FAIL + kalanlar ATLANDI; kilit -> ATLANDI
+//   TR8b limit ayari bir an okunamadi / istek AWX'e gitmedi: oge yeniden denenir, 10 dk surerse duser
 //   TR9 iptal: suren JVM biter (restart + tarama), bekleyenler IPTAL, yeni restart yok, is IPTAL
 //   TR10 yeniden baslatma: kirasi dusmus is YARIM_KALDI, suren oge is numarasiyla YARIM_KALDI, launch YOK;
 //        kirasi canli baska surecin isine dokunulmaz
@@ -406,7 +407,8 @@ const OPSX = {
         throw Object.assign(new Error(h.message), {
           status: h.status || 409,
           code: h.code,
-          ...(h.belirsiz ? { launchBelirsiz: true } : {})
+          ...(h.belirsiz ? { launchBelirsiz: true } : {}),
+          ...(h.postOncesi ? { postOncesi: true } : {})
         });
       }
     }
@@ -1199,6 +1201,46 @@ test('TR8 OpsX reddi: uretim ATLANDI; sablon limiti FAIL + kalanlar ATLANDI; kil
   assert.ok(DB.ogeler.filter((o) => o.durum !== 'FAIL').every((o) => o.durum === 'ATLANDI'));
   await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
+});
+
+test('TR8b limit ayari okunamadi ya da istek AWX e gitmedi: oge yeniden denenir; 10 dk surerse duser', async () => {
+  const durumlariSay = (d) => DB.ogeler.filter((o) => o.durum === d).length;
+  for (const [hata, kalan] of [
+    [{ status: 503, code: 'limit_olculemedi', message: 'limit ayari okunamadi' }, 'ATLANDI'],
+    [{ status: 502, postOncesi: true, message: 'AWX erisilemedi' }, 'BEKLIYOR']
+  ]) {
+    const basla = async () => {
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      restartlar.length = 0;
+      restartHata = null;
+      AWX.clear();
+      filo();
+      await onayli();
+      restartHata = hata;
+      await T.tick();
+      await T.tick();
+      assert.equal(durumlariSay('BEKLIYOR'), 4, hata.message);
+      const o = DB.ogeler.find((x) => JSON.parse(x.ek).ilkDeneme);
+      assert.equal(o.neden, `bekliyor, yeniden denenecek: ${hata.message}`);
+      return o;
+    };
+    await basla();
+    restartHata = null;
+    await hepsiniBitir();
+    assert.equal(restartlar.length, 4, hata.message);
+    assert.deepEqual([DB.isler[0].durum, durumlariSay('KAPANDI')], ['BITTI', 4], hata.message);
+
+    const o = await basla();
+    o.ek = JSON.stringify({ ...JSON.parse(o.ek), ilkDeneme: new Date(Date.now() - 11 * 60000) });
+    await T.tick();
+    assert.deepEqual(
+      [o.durum, durumlariSay(kalan), restartlar.length],
+      ['FAIL', 3, 0],
+      hata.message
+    );
+    assert.equal(o.neden, `restart başlatılamadı (JVM'e dokunulmadı): ${hata.message}`);
+  }
 });
 
 test('TR9 iptal: suren JVM biter, bekleyenler IPTAL, yeni restart yok', async () => {
