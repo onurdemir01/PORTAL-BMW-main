@@ -58,7 +58,7 @@ function withFakeDb(fn, { rows } = {}) {
       ) ||
       /status = 'RUNNING' AND awx_server_id/.test(sql)
     ) {
-      return { rows: rows ?? [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] };
+      return { rows: rows ?? [{ awx_server_id: 1, awx_job_id: 42, basladi: new Date() }] };
     }
     if (/SELECT \* FROM scalex_operations WHERE awx_server_id/.test(sql)) {
       return { rows: [opRow] };
@@ -170,7 +170,7 @@ test('AWX okunamiyorsa TAZE is "bilinmiyor" yapilmaz (gecici kesinti kaybi olmas
       );
       assert.ok(!calls.some((c) => /'UNKNOWN'/.test(c.sql)));
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] }
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, basladi: new Date() }] }
   );
 });
 
@@ -180,7 +180,7 @@ test('AWX okunamiyorsa ve is COK ESKIYSE "bilinmiyor" isaretlenir (sonsuza dek R
     async (calls) => {
       await withFakeAwx(
         async () => {
-          throw new Error('AWX 404');
+          throw Object.assign(new Error('AWX 404'), { status: 404 });
         },
         async () => {
           const out = await reconciler.tick();
@@ -190,8 +190,50 @@ test('AWX okunamiyorsa ve is COK ESKIYSE "bilinmiyor" isaretlenir (sonsuza dek R
       const marked = calls.find((c) => /'UNKNOWN'/.test(c.sql));
       assert.ok(marked, 'eski ve okunamayan is isaretlenmeli');
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: eski }] }
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, basladi: eski }] }
   );
+});
+
+test('eski is, AWX art arda 10 tur okunamadan "bilinmiyor" yapilmaz; okunan tur sayaci sifirlar', async () => {
+  const eski = new Date(Date.now() - 48 * 3600 * 1000);
+  await withFakeDb(
+    async (calls) => {
+      let calisiyor = false;
+      await withFakeAwx(
+        async () => {
+          if (calisiyor) {
+            return { finished: false, status: 'running' };
+          }
+          throw Object.assign(new Error('AWX 502'), { status: 502 });
+        },
+        async () => {
+          const turla = async (n) => {
+            let son = null;
+            for (let i = 0; i < n; i += 1) {
+              son = await reconciler.tick();
+            }
+            return son.stale;
+          };
+          assert.equal(await turla(9), 0);
+          calisiyor = true;
+          assert.equal(await turla(1), 0);
+          calisiyor = false;
+          assert.equal(await turla(9), 0);
+          assert.ok(!calls.some((c) => /'UNKNOWN'/.test(c.sql)));
+          assert.equal(await turla(1), 1);
+        }
+      );
+    },
+    { rows: [{ awx_server_id: 1, awx_job_id: 77, basladi: eski }] }
+  );
+});
+
+test('isin yasi talebin acildigi andan degil basladigi andan sayilir', async () => {
+  await withFakeDb(async (calls) => {
+    await withFakeAwx(async () => ({ finished: false }), reconciler.tick);
+    const sorgu = calls.find((c) => /status = 'RUNNING' AND awx_server_id/.test(c.sql));
+    assert.match(sorgu.sql, /MIN\(COALESCE\(updated_at, created_at\)\) AS basladi/);
+  });
 });
 
 test("yalnizca `apply` aynaya yazar — `dry_run` cluster'a dokunmadigi icin kayit URETMEZ", async () => {

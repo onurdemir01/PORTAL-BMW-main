@@ -48,16 +48,23 @@ function getConfig() {
   };
 }
 
+// Yasi dolan is, AWX'ten art arda bu kadar tur okunamazsa kapatilir: tek bir ag hatasi calisan isi kayip gostermesin.
+const OKUNAMAYAN_TUR = 10;
+// "sunucu:is" -> art arda okunamayan tur sayisi
+const okunamayan = new Map();
+
 // Yarim kalmis islerin (serverId, jobId) ciftleri. Bir istek CLUSTER BASINA bir satir
 // urettigi icin DISTINCT sart — yoksa ayni is bes kez sorgulanirdi.
+// `basladi`: RUNNING'e gecis ani. created_at talebin acildigi andir; kesintisi gunler sonra olan zamanlanmis is onunla
+// basladigi anda "eski" sayilirdi.
 // SQL'deki `TOP 50` KATI TAVANDIR (HARD_TOP); `batchSize` bunun ICINDE kirpar.
 async function pendingJobs(limit) {
   const { rows } = await db.query(
-    `SELECT TOP 50 awx_server_id, awx_job_id, MIN(created_at) AS created_at
+    `SELECT TOP 50 awx_server_id, awx_job_id, MIN(COALESCE(updated_at, created_at)) AS basladi
        FROM scalex_operations
       WHERE status = 'RUNNING' AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL
       GROUP BY awx_server_id, awx_job_id
-      ORDER BY MIN(created_at) ASC`
+      ORDER BY MIN(COALESCE(updated_at, created_at)) ASC`
   );
   return rows.slice(0, Math.min(limit, HARD_TOP));
 }
@@ -444,11 +451,19 @@ async function tick() {
 
   let finalized = 0,
     stale = 0;
+  const anahtar = (j) => `${Number(j.awx_server_id)}:${Number(j.awx_job_id)}`;
+  const acik = new Set(jobs.map(anahtar));
+  for (const k of okunamayan.keys()) {
+    if (!acik.has(k)) {
+      okunamayan.delete(k);
+    }
+  }
   for (const j of jobs) {
     const serverId = Number(j.awx_server_id);
     const jobId = Number(j.awx_job_id);
     try {
       const status = await runner.getJobStatusOnServer(serverId, jobId);
+      okunamayan.delete(anahtar(j));
       if (!status?.finished) {
         continue;
       }
@@ -459,7 +474,9 @@ async function tick() {
       // AWX isi bulunamiyorsa (silinmis, temizlenmis) sonsuza dek beklemenin anlami
       // yok — ama YALNIZCA yeterince eskiyse. Gecici bir AWX kesintisinde taze
       // isleri "bilinmiyor" yapmak, calisan bir isi kayip ilan etmek olurdu.
-      const ageHours = j.created_at ? (Date.now() - new Date(j.created_at).getTime()) / 3600000 : 0;
+      const ageHours = j.basladi ? (Date.now() - new Date(j.basladi).getTime()) / 3600000 : 0;
+      const tur = (okunamayan.get(anahtar(j)) || 0) + 1;
+      okunamayan.set(anahtar(j), tur);
       // BAYT KAPISI REDDI KALICIDIR — BEKLEMEK ISE YARAMAZ.
       // AWX yaniti tavani asiyorsa bir sonraki turda da asacak. Yasi dolana kadar
       // beklemek, ayni dev yaniti her turda yeniden indirmeye calismak demekti:
@@ -471,7 +488,7 @@ async function tick() {
           `AWX yaniti portalin okuyabilecegi boyutu asiyor; isin sonucu AWX arayuzunden incelenmeli: ${e.message}`
         );
         stale++;
-      } else if (ageHours >= cfg.staleHours) {
+      } else if (ageHours >= cfg.staleHours && (e?.status === 404 || tur >= OKUNAMAYAN_TUR)) {
         await markStale(
           serverId,
           jobId,
