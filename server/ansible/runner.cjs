@@ -1442,12 +1442,12 @@ async function launchJob(templateId, extraVars = {}, limit = '', opts = {}) {
       degiskenler: extraVars,
       limit
     },
-    (belirsizAn) => launchJobAc(templateId, extraVars, limit, { ...opts, belirsizAn }),
+    (belirsiz) => launchJobAc(templateId, extraVars, limit, { ...opts, belirsiz }),
     async (jobId) => (await getJobStatus(jobId)).status
   );
 }
 
-async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici, belirsizAn }) {
+async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici, belirsiz }) {
   const { allowedIds } = getConfig();
   const id = Number(templateId);
 
@@ -1476,7 +1476,7 @@ async function launchJobAc(templateId, extraVars, limit, { kaynak, kullanici, be
         serverId: 'varsayilan',
         templateId: id,
         payload,
-        belirsizAn
+        belirsiz
       }
     );
   } catch (e) {
@@ -2078,10 +2078,10 @@ async function launchJobOnServer(
       degiskenler: extraVars,
       limit
     },
-    (belirsizAn) =>
+    (belirsiz) =>
       launchJobOnServerAc(serverId, templateId, extraVars, limit, requester, {
         ...opts,
-        belirsizAn
+        belirsiz
       }),
     (jobId) => isDurumuKisa(serverId, jobId)
   );
@@ -2093,7 +2093,7 @@ function kesinBaslamadi(e) {
 }
 
 /** POST /launch/. Yaniti gelmezse is AWX'te aranir (baslatma-sonucu.cjs). */
-function baslatmaIstegi(server, token, templateId, payload, { belirsizAn, gizliler = [] } = {}) {
+function baslatmaIstegi(server, token, templateId, payload, { belirsiz, gizliler = [] } = {}) {
   const yol = `/api/v2/job_templates/${templateId}/launch/`;
   const opts = gizliler.length ? { gizliler } : null;
   return bitir(() =>
@@ -2102,7 +2102,7 @@ function baslatmaIstegi(server, token, templateId, payload, { belirsizAn, gizlil
       serverId: server.id,
       templateId,
       payload,
-      belirsizAn
+      belirsiz
     })
   );
 }
@@ -2121,8 +2121,8 @@ async function launchJobOnServerAc(
   // `anketBellegi`: anket tanimi kisa sure hatirlansin (bkz. fillRequiredSurveyDefaults). Varsayilan kapali.
   // `kaynak` / `sablonAdi`: denetim kaydi (isTetiklemeDenetimi). `kullanici`: requester AWX'e gitmeyen
   // (bos {}) arka plan cagrilarinda denetime yazilacak kisi; verilmezse requester.
-  // `belirsizAn`: ayni istegin sonucu bilinmeyen onceki denemesi (baslatma-sonucu.cjs).
-  { anketBellegi = false, kaynak, sablonAdi, kullanici, belirsizAn }
+  // `belirsiz`: ayni istegin sonucu bilinmeyen onceki denemesi (baslatma-sonucu.cjs).
+  { anketBellegi = false, kaynak, sablonAdi, kullanici, belirsiz }
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -2156,7 +2156,7 @@ async function launchJobOnServerAc(
   };
   let data;
   try {
-    data = await baslatmaIstegi(server, token, id, payload, { belirsizAn });
+    data = await baslatmaIstegi(server, token, id, payload, { belirsiz });
   } catch (e) {
     isTetiklemeDenetimi({ ...denetim, hata: e });
     throw e;
@@ -4028,7 +4028,7 @@ function initAnsibleRunner(app) {
         degiskenler: secenek.extraVars,
         ek: secenek.resolvedLaunchOptions
       },
-      (belirsizAn) => ssIsiAc(server, templateId, { ...secenek, belirsizAn }),
+      (belirsiz) => ssIsiAc(server, templateId, { ...secenek, belirsiz }),
       (jobId) => isDurumuKisa(server.id, jobId)
     );
   }
@@ -4054,7 +4054,7 @@ function initAnsibleRunner(app) {
       kaynak = 'Self Servis Otomasyon',
       // Talep sahibinden farkli biri tetiklediyse (yeniden tetikleyen admin) denetime o yazilir.
       tetikleyen,
-      belirsizAn
+      belirsiz
     }
   ) {
     // postOncesi: Crypto Hub dogrudan yolu kilidi birakir.
@@ -4098,7 +4098,7 @@ function initAnsibleRunner(app) {
     };
     let data;
     try {
-      data = await baslatmaIstegi(server, token, templateId, payload, { belirsizAn, gizliler });
+      data = await baslatmaIstegi(server, token, templateId, payload, { belirsiz, gizliler });
     } catch (e) {
       isTetiklemeDenetimi({ ...denetim, hata: e });
       throw e;

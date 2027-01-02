@@ -9,20 +9,18 @@
 // Arka plan yurutuculeri `tekIs` VERMEZ: restart sonrasi dogrulama taramasi, restart'tan ONCE baslamis bir
 // taramaya baglanip eski durumu okurdu.
 //
-// Baslatma belirsiz kaldiysa (baslatma-sonucu.cjs) ikinci basis yeni is acmadan once o isi arar: istegin ani
-// `baslat(belirsizAn)` ile verilir.
+// Baslatma belirsiz kaldiysa (baslatma-sonucu.cjs) ikinci basis yeni is acmadan once o isi arar; ortak kapsamda
+// basan baskasi olsa da. Bulunan is ilk basanindir: kapsamin sahiplik kurali ona da uygulanir.
 //
 // Bellekte degisken degeri DURMAZ; yalniz surec basina rastgele anahtarla HMAC ozeti. Surec yeniden baslayinca bosalir.
 'use strict';
 
 const crypto = require('node:crypto');
-const { SUREN } = require('./baslatma-sonucu.cjs');
+const { SUREN, kisiAlani } = require('./baslatma-sonucu.cjs');
 
 const ANAHTAR = crypto.randomBytes(32);
 const TAVAN = 2000;
 const KAPSAMLAR = new Set(['kullanici', 'ortak', 'ortak-409']);
-// Ortak taramada kisiye gore degisen ama isi degistirmeyen alanlar.
-const KISI_ALANLARI = new Set(['requester', 'requester_name', 'requester_email']);
 
 // ozet -> { bekleyen: Promise, kim } | { jobId, kim } | { belirsizAn, kim }
 const kayitlar = new Map();
@@ -55,7 +53,7 @@ function ozet({ kapsam, kullanici, serverId, templateId, degiskenler, limit, ek 
     return null;
   }
   const d = ortak
-    ? Object.fromEntries(Object.entries(degiskenler || {}).filter(([ad]) => !KISI_ALANLARI.has(ad)))
+    ? Object.fromEntries(Object.entries(degiskenler || {}).filter(([ad]) => !kisiAlani(ad)))
     : degiskenler || {};
   return crypto
     .createHmac('sha256', ANAHTAR)
@@ -98,7 +96,8 @@ function sahibiDenetle(kapsam, sahip, kim) {
 
 /**
  * @param {object} istek        ozet() girdisi
- * @param {(belirsizAn?: number) => Promise<{jobId, status}>} baslat   isi gercekten acan islev
+ * @param {(belirsiz?: object) => Promise<{jobId, status}>} baslat   isi gercekten acan islev; `belirsiz` oldugu gibi
+ *   baslatma-sonucu.cjs'e gider
  * @param {(jobId: number) => Promise<string>} durumOku   AWX is durumu; okunamazsa is ENGELLENMEZ
  */
 async function tekIsBaslat(istek, baslat, durumOku) {
@@ -125,7 +124,13 @@ async function tekIsBaslat(istek, baslat, durumOku) {
         return { jobId: onceki.jobId, status: durum, mevcut: true };
       }
     }
-    return baslat(onceki?.belirsizAn);
+    return baslat(
+      onceki?.belirsizAn && {
+        an: onceki.belirsizAn,
+        kisisiz: istek.kapsam !== 'kullanici',
+        bulundu: () => sahibiDenetle(istek.kapsam, onceki.kim, kim)
+      }
+    );
   })();
   yerAc();
   kayitlar.set(k, { bekleyen, kim });
@@ -138,11 +143,14 @@ async function tekIsBaslat(istek, baslat, durumOku) {
     }
     return r;
   } catch (e) {
-    // 409: suren is hala kayitli kalmali; belirsiz: is acilmis olabilir; baska hata: is acilmadi.
-    if (e?.kod === 'is_suruyor') {
+    // 409 ya da onceki deneme hala bilinmiyor: yeni istek gitmedi, kayit ve sahibi degismez. Belirsiz: is acilmis
+    // olabilir. Baska hata: is acilmadi.
+    if (e?.kod === 'is_suruyor' || e?.oncekiBelirsiz) {
       kayitlar.set(k, onceki);
     } else if (e?.launchBelirsiz) {
-      kayitlar.set(k, { belirsizAn: onceki?.belirsizAn ?? an, kim });
+      // Ayni kisinin onceki denemesi de bulunamamisti: AWX onu gec gosterirse kacmasin, ilk an korunur.
+      const ilkAn = onceki?.kim === kim && onceki.belirsizAn;
+      kayitlar.set(k, { belirsizAn: ilkAn || an, kim });
     } else {
       kayitlar.delete(k);
     }

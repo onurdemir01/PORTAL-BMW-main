@@ -376,7 +376,7 @@ test("CHN13 runner poller kancasi: launchOncesi === 'crypto_hub_node' performSsL
   const ps = src.slice(psBas, src.indexOf('const jobId = data.id;', psBas));
   assert.match(
     ps,
-    /baslatmaIstegi\(server, token, templateId, payload, \{ belirsizAn, gizliler \}\)/,
+    /baslatmaIstegi\(server, token, templateId, payload, \{ belirsiz, gizliler \}\)/,
     'performSsLaunch gizlileri AWX istegine vermiyor'
   );
   const istek = src.slice(src.indexOf('function baslatmaIstegi('));

@@ -23,6 +23,8 @@ const ARAMA_MS = [1000, 3000, 6000];
 // AWX aramaya da yanit vermiyorsa kullanici bundan uzun bekletilmez.
 const ARAMA_SINIRI_MS = 20_000;
 const SUREN = new Set(['new', 'pending', 'waiting', 'running']);
+/** Istegi yapani anlatan degisken mi (requester, requester_name ...)? Isin ne yaptigini degistirmez. */
+const kisiAlani = (ad) => /^requester(_|$)/.test(ad);
 // Portal ile AWX saatlerinin kayma payi.
 const SAAT_PAYI_MS = 60_000;
 const BELIRSIZ_NOT = "İş AWX'te başlamış olabilir; AWX'ten kontrol etmeden yeniden başlatmayın.";
@@ -65,19 +67,27 @@ function degiskenler(ham) {
   }
 }
 
-/** AWX isin degiskenlerine sablonunkileri ekler, parola sorularini maskeler; gonderilenlerin hepsi AYNEN durmali. */
-function ayniIstek(is, payload) {
+/**
+ * AWX isin degiskenlerine sablonunkileri ekler, parola sorularini maskeler; gonderilenlerin hepsi AYNEN durmali.
+ * `kisisiz`: isi baskasi baslatmis olabilir, kisi alanlarinin yalniz varligi aranir.
+ */
+function ayniIstek(is, payload, kisisiz) {
   const giden = Object.entries(degiskenler(payload.extra_vars));
   const acilan = degiskenler(is.extra_vars);
   return (
     giden.length > 0 &&
     (!payload.limit || String(is.limit || '') === String(payload.limit)) &&
-    giden.every(([ad, v]) => acilan[ad] === '$encrypted$' || isDeepStrictEqual(acilan[ad], v))
+    giden.every(
+      ([ad, v]) =>
+        acilan[ad] === '$encrypted$' ||
+        isDeepStrictEqual(acilan[ad], v) ||
+        (kisisiz && kisiAlani(ad) && Object.hasOwn(acilan, ad))
+    )
   );
 }
 
 /** Sablonun `baslangic`tan beri acilmis, Portal'in tanimadigi, ayni istekle acilmis isleri (en yeni once). */
-async function adaylar({ getir, serverId, templateId, payload }, baslangic) {
+async function adaylar({ getir, serverId, templateId, payload }, baslangic, kisisiz = false) {
   const d = await getir(
     `/api/v2/job_templates/${Number(templateId)}/jobs/?order_by=-id&page_size=20`
   );
@@ -85,7 +95,7 @@ async function adaylar({ getir, serverId, templateId, payload }, baslangic) {
     (is) =>
       Date.parse(is?.created) >= baslangic - SAAT_PAYI_MS &&
       !acilanlar.has(`${serverId}:${is.id}`) &&
-      ayniIstek(is, payload)
+      ayniIstek(is, payload, kisisiz)
   );
 }
 
@@ -127,17 +137,20 @@ function yenidenDenenir(e) {
 /**
  * Is baslatma istegini gonderir; yaniti gelmezse isi AWX'te arar.
  * @param {() => Promise<object>} gonder  POST .../launch/ ya da .../relaunch/
- * @param {object|null} arama  { getir(yol), serverId, templateId, payload, belirsizAn }; null ise aranmaz, yalniz
- *   isaretlenir. `belirsizAn`: ayni istek daha once belirsiz kalmissa onun ani. O is suruyorsa yenisi acilmaz.
+ * @param {object|null} arama  { getir(yol), serverId, templateId, payload, belirsiz }; null ise aranmaz, yalniz
+ *   isaretlenir. `belirsiz`: ayni istegin sonucu bilinmeyen onceki denemesi (ayni-is.cjs), { an, kisisiz,
+ *   bulundu }. O is suruyorsa yenisi acilmaz; once `bulundu()` cagrilir, is paylasilamiyorsa FIRLATIR.
  */
 async function baslat(gonder, arama = null) {
   const baslangic = Date.now();
-  if (arama?.belirsizAn) {
-    const onceki = await adaylar(arama, arama.belirsizAn).catch((e) => {
-      throw belirsizIsaretle(e);
+  if (arama?.belirsiz) {
+    const { an, kisisiz, bulundu } = arama.belirsiz;
+    const onceki = await adaylar(arama, an, kisisiz).catch((e) => {
+      throw Object.assign(belirsizIsaretle(e), { oncekiBelirsiz: true });
     });
     const suren = onceki.find((is) => SUREN.has(is.status));
     if (suren) {
+      bulundu();
       // `mevcut` DENMEZ: ilk istek hatayla bitti, isin kaydi henuz yok.
       return sahiplen(arama, suren);
     }
@@ -184,4 +197,4 @@ async function zamanla(gonder, ara) {
   }
 }
 
-module.exports = { baslat, zamanla, yenidenDenenir, belirsizMi, SUREN, ARAMA_MS };
+module.exports = { baslat, zamanla, yenidenDenenir, belirsizMi, SUREN, kisiAlani, ARAMA_MS };

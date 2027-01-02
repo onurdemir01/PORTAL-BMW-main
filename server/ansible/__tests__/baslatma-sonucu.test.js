@@ -9,6 +9,7 @@
 //   BS8 zamanlama: yaniti gelmeyen istek benzersiz adiyla aranir; bulunamazsa "zamanlanmis olabilir"
 //   BS9 yeniden denenebilir hata: is kesin baslamadi VE sebep gecici
 //   BS10 isin ulasamadigi sunucular; okunamazsa bos liste (yalniz sebep metnini tamamlar)
+//   BS11 ortak taramada sonucu bilinmeyen is: baskasi basinca da ikinci is acilmaz, is ilk basanin kalir
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -304,4 +305,43 @@ test('BS10 isin ulasamadigi sunucular', async () => {
   AWX.kip = 'kes';
   assert.deepEqual(await runner.ulasilamayanHostlar(1, 77), []);
   assert.deepEqual(await runner.ulasilamayanHostlar(99, 77), [], 'tanimsiz AWX sunucusu');
+});
+
+test('BS11 ortak taramada sonucu bilinmeyen is baskasi basinca da bir kez kosar', async () => {
+  const veli = { username: 'veli', displayName: 'Veli', mail: 'veli@ornek.invalid' };
+  const belirsiz = (e) => e.launchBelirsiz === true;
+  // Is acilir, o sirada AWX listesi de okunamaz.
+  const belirsizKalan = async (tekIs, taban, degiskenler) => {
+    Object.assign(AWX, { kip: 'kapali', taban, isler: [], istekler: [] });
+    const bas = (kim) => runner.launchJobOnServer(1, 55, degiskenler, '', kim, { tekIs });
+    await assert.rejects(() => bas(ali), belirsiz);
+    return bas;
+  };
+
+  // Ciktisi baslatana ozel tarama: AWX okunamazken basan, isi ustlenmis olmaz.
+  const ozel = await belirsizKalan('ortak-409', 9501, { choise: 'a' });
+  await assert.rejects(() => ozel(veli), belirsiz);
+  AWX.kip = '';
+  await assert.rejects(
+    () => ozel(veli),
+    (e) => e.status === 409 && !/9501|ali/i.test(e.message)
+  );
+  assert.equal((await ozel(ali)).jobId, 9501);
+  assert.equal(say('/launch/'), 1);
+
+  // Herkese acik tarama paylasilir; degiskensiz (tum filo) olsa da.
+  const acik = await belirsizKalan('ortak', 9601, {});
+  AWX.kip = '';
+  assert.equal((await acik(veli)).jobId, 9601);
+  assert.equal(say('/launch/'), 1);
+
+  // Is bitmisse ya da AWX'te elle acilmis baska bir is suruyorsa yeni is acilir.
+  const bitti = await belirsizKalan('ortak-409', 9701, { choise: 'b' });
+  AWX.kip = '';
+  AWX.isler[0].status = 'successful';
+  assert.equal((await bitti(veli)).jobId, 9702);
+  const elle = await belirsizKalan('ortak-409', 9801, {});
+  AWX.kip = '';
+  AWX.isler[0].extra_vars = '{"sablondan":1}';
+  assert.equal((await elle(veli)).jobId, 9802);
 });
