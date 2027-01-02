@@ -2474,6 +2474,7 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   );
   assert.match(await T.topluKilidi('XNP01', 7, 'a1'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('XNP01', 7, 'a2'), null, 'calistirilmayan kilitlememeli');
+  assert.equal(katman.xmlRezervasyon('XNP01', 7), null, 'ayni host XML dosyasina ikinci is');
 
   const sifirla = () => {
     DB.isler.length = 0;

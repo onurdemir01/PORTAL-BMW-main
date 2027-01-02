@@ -930,7 +930,7 @@
     "okuyanlar": [
       {
         "ad": "Toplu Auto-Start sekmesi (durum, liste)",
-        "dosya": "server/server-hub/toplu-autostart.cjs:1511"
+        "dosya": "server/server-hub/toplu-autostart.cjs:1513"
       },
       {
         "ad": "Toplu Restart sekmesi (durum, liste)",

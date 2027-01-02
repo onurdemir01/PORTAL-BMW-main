@@ -46,6 +46,8 @@ const AUTOSTART_EYLEMLERI = new Set(['jboss_autostart_on', 'jboss_autostart_off'
 // "Domain kapali (host XML)", toplu-autostart.cjs; tek toplu iste CLI ogeleriyle karismaz).
 const XML_KAPAT_EYLEMI = 'jboss_autostart_xml_off';
 const XML_KAPAT_MAX = 200;
+// Baslatma yaniti kaybolan host XML isi AWX'te kosuyor olabilir: rezervasyonu bu kadar tutulur.
+const XML_BELIRSIZ_MS = 10 * 60 * 1000;
 /** Eylemin yazdigi auto-start degeri ('true' | 'false'); auto-start eylemi degilse null. */
 const hedefOf = (action) => {
   if (action === 'jboss_autostart_on') {
@@ -257,7 +259,8 @@ function kur({ simdi = Date.now } = {}) {
   // HOST XML ISI sunucu + nesil basina TEK (inceleme 2026-11-15 F1/F2): ayni host XML dosyasini iki is ayni anda
   // yazmasin. JVM kilidi yetmez (domain dugmesi {A,B} surerken satir dugmesi C ayni dosyayi yazardi) ve JVM basina
   // await'li kilit dongusu iki istegi araya sokabilirdi; bu rezervasyon istegin EN BASINDA, await'ten once alinir.
-  const rezerveXml = new Set();
+  // Deger: hangi ana kadar (launch suresince Infinity).
+  const rezerveXml = new Map();
   const xmlAnahtar = (host, gen) => `${String(host || '').toUpperCase()}|${Number(gen)}`;
   const anahtar = (host, gen, jvm) =>
     `${String(host || '').toUpperCase()}|${Number(gen)}|${String(jvm || '')
@@ -535,14 +538,15 @@ function kur({ simdi = Date.now } = {}) {
     return null;
   }
 
-  /** Host XML istegi icin sunucu + nesil rezervasyonu (senkron). Doluysa null, degilse birak(). */
+  /** Host XML istegi icin sunucu + nesil rezervasyonu (senkron). Doluysa null, degilse birak(belirsiz). */
   function xmlRezervasyon(host, gen) {
     const ak = xmlAnahtar(host, gen);
-    if (rezerveXml.has(ak)) {
+    if (rezerveXml.get(ak) > simdi()) {
       return null;
     }
-    rezerveXml.add(ak);
-    return () => rezerveXml.delete(ak);
+    rezerveXml.set(ak, Infinity);
+    return (belirsiz = false) =>
+      belirsiz ? rezerveXml.set(ak, simdi() + XML_BELIRSIZ_MS) : rezerveXml.delete(ak);
   }
 
   /** Is baslatilirken (launch suresince) ayni JVM'e ikinci istek gelmesin. Donus: birak(). */

@@ -1287,11 +1287,12 @@ async function uygulaIlerlet(is, og) {
   let liste = bekleyen.filter((o) => parcaAnahtari(o) === pk).slice(0, n);
   const as = autoStart();
   // HOST XML: ayni dosyaya iki is olmasin - rezervasyon (tek satir /jvm-autostart-xml ile ayni) await'ten ONCE alinir;
-  // doluysa bu tick beklenir (birkac saniyelik baslatma).
+  // doluysa bu tick beklenir (baslatma suresince; baslatma sonucu belirsizse 10 dk).
   const birakXml = xml && as ? as.xmlRezervasyon(host, gen) : () => {};
   if (!birakXml) {
     return false;
   }
+  let belirsiz = false;
   try {
     if (xml && _d.xmlIsKilidi) {
       const xk = await _d.xmlIsKilidi(host, gen);
@@ -1369,6 +1370,7 @@ async function uygulaIlerlet(is, og) {
         if (e?.launchBelirsiz === true) {
           // Launch istegi belirsiz hatayla dondu (zaman asimi / 5xx / baglanti): is AWX'te olusmus olabilir.
           // "Baslatilamadi" DENMEZ; parca YARIM_KALDI, toplu is DURUR.
+          belirsiz = true;
           await db().query(
             `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 3)})`,
             [
@@ -1412,7 +1414,7 @@ async function uygulaIlerlet(is, og) {
     }
     return false;
   } finally {
-    birakXml();
+    birakXml(belirsiz);
   }
 }
 
