@@ -1977,7 +1977,7 @@ function initRetirement(app) {
       liste = hazir.liste;
       await db().query(
         `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'stopped'`,
-        [JSON.stringify(liste).slice(0, 60000), tid]
+        [JSON.stringify(liste), tid]
       );
       await addEvent(
         id,
@@ -2098,11 +2098,7 @@ function initRetirement(app) {
             }));
             await db().query(
               `UPDATE retirement_targets SET web_json = $1, web_result_json = $2, updated_at = GETUTCDATE() WHERE id = $3 AND status = 'stopped'`,
-              [
-                JSON.stringify(birlesik),
-                JSON.stringify(webTekille([...mevcut, ...ek]).liste).slice(0, 60000),
-                t.id
-              ]
+              [JSON.stringify(birlesik), JSON.stringify(webTekille([...mevcut, ...ek]).liste), t.id]
             );
           }
         } else if (DUZENLENIR.has(t.status)) {
@@ -2121,13 +2117,7 @@ function initRetirement(app) {
               const mevcut = Array.isArray(t.webSonuc) ? t.webSonuc : [];
               await db().query(
                 `UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2 AND status = 'stop_scheduled'`,
-                [
-                  JSON.stringify(webTekille([...mevcut, ...webDondur(eklenen)]).liste).slice(
-                    0,
-                    60000
-                  ),
-                  t.id
-                ]
+                [JSON.stringify(webTekille([...mevcut, ...webDondur(eklenen)]).liste), t.id]
               );
             }
           }

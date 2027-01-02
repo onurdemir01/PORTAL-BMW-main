@@ -5,7 +5,7 @@
 //   WK-U2 durum matrisi: degisiklik yok / silinmis / is suruyor / durdurulmus / zamanlanmis STOP / duzenlenebilir /
 //         dokunulmayan durum; kesifte olmayan hedef
 //   WK-U3 uygula: durdurulmusa web_json + 'skip' sonucu, zamanlanmis STOP'a web_json + 'pending' sonucu,
-//         duzenlenebilire yalniz web_json (kosullu yazim); olay ozeti
+//         duzenlenebilire yalniz web_json (kosullu yazim); uzun sonuc listesi kesilmez; olay ozeti
 'use strict';
 
 const { test, beforeEach } = require('node:test');
@@ -211,12 +211,16 @@ test('WK-U2 hedef durumuna gore karar', async () => {
 });
 
 test('WK-U3 uygula: duruma gore yazimlar ve olay', async () => {
+  const message = 'x'.repeat(70000);
   kur([
     [
       'stopped',
-      { web_result_json: JSON.stringify([{ ...ESKI, status: 'ok', jobId: 9, message: null }]) }
+      { web_result_json: JSON.stringify([{ ...ESKI, status: 'ok', jobId: 9, message }]) }
     ],
-    ['stop_scheduled'],
+    [
+      'stop_scheduled',
+      { web_result_json: JSON.stringify([{ ...ESKI, status: 'pending', jobId: null, message }]) }
+    ],
     ['planned']
   ]);
   const r = await istek('/37/web-kesif', { uygula: true });
@@ -245,7 +249,10 @@ test('WK-U3 uygula: duruma gore yazimlar ve olay', async () => {
   );
   assert.deepEqual(
     JSON.parse(zamanliSonuc.params[0]).map((w) => [w.host, w.status]),
-    [['ORJEXW02', 'pending']]
+    [
+      ['ORJEXW01', 'pending'],
+      ['ORJEXW02', 'pending']
+    ]
   );
   assert.equal(planli.params[2], 'planned');
   assert.equal(D.yazim.length, 4, 'duzenlenebilir hedefe web sonucu yazildi');
