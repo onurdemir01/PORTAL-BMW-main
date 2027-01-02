@@ -1257,6 +1257,7 @@ test('N18 launchOncesiDegerEkle: mutlu yol, her ret ayri, hata metninde deger yo
       'bekleyen pakette deger var (beklenmiyor)',
       (t) => delete t.pendingLaunch.extraVars.crypto_hub_node_yeni_b64
     ],
+    ['kayit okunamadi', (_t, d) => (d.query = () => Promise.reject(new Error('DB yok')))],
     ['kayit yok', (_t, d) => (d.satir = null)],
     ['talep kapanmis', (_t, d) => (d.satir.kapandi_at = new Date())],
     ['kayit uyusmuyor', (_t, d) => (d.satir.tenant_key = 'metaco_gar_test')],
