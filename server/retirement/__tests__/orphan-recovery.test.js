@@ -59,8 +59,6 @@ const base = {
 test('OR1 tam server/template/hedef/eylem/zaman kaniti orphan STOP job ID baglar', () => {
   assert.deepEqual(validateRecovery(base), {
     ok: true,
-    field: 'last_job_id',
-    status: 'stopping',
     jobId: 900
   });
 });
@@ -114,9 +112,9 @@ test('OR3 yanlis server/template/hedef/eylem/zaman ve plan fail-closed reddedili
 });
 
 test('OR4 DELETE ve geri alma yalniz tek hedefi ve baska hedefte kullanilmamis job IDyi kabul eder', () => {
-  for (const [kind, status, ad, field] of [
-    ['delete', 'deleting', 'DELETE', 'delete_job_id'],
-    ['rollback', 'rolling_back', 'GERI AL', 'rollback_job_id']
+  for (const [kind, status, ad] of [
+    ['delete', 'deleting', 'DELETE'],
+    ['rollback', 'rolling_back', 'GERI AL']
   ]) {
     const playbook = `app_retirement_${kind}.yml`;
     const istek = {
@@ -133,7 +131,7 @@ test('OR4 DELETE ve geri alma yalniz tek hedefi ve baska hedefte kullanilmamis j
         }
       ]
     };
-    assert.deepEqual(validateRecovery(istek), { ok: true, field, status, jobId: 900 });
+    assert.deepEqual(validateRecovery(istek), { ok: true, jobId: 900 });
     // Ayni kayitta, kimligi birebir ayni ikinci satir bile ortak is kullanamaz (o kural yalniz toplu STOP'ta).
     const baska = { id: 8, record_id: 3, host: 'ORJBOP01', app_name: 'CRM', jboss_gen: 7 };
     const existingBindings = [{ ...baska, app_path: '/app' }];
@@ -162,10 +160,13 @@ test('OR5 route yalniz ID baglar; yeni AWX launch veya claim reset cagirmaz', ()
   const route = src.slice(start, end);
   assert.match(route, /validateRecovery/);
   assert.match(route, /FROM retirement_events/);
-  assert.match(route, /AND \$\{karar\.field\} IS NULL/);
-  assert.match(route, /NOT EXISTS/);
-  assert.match(route, /WITH \(UPDLOCK, HOLDLOCK\)/);
-  assert.match(route, /\$5 <> 'stop' OR record_id <> \$3/);
+  assert.match(route, /numaraBagla/);
+  const kaynak = fs.readFileSync(path.join(__dirname, '..', 'orphan-recovery.cjs'), 'utf8');
+  const bagla = kaynak.slice(kaynak.indexOf('async function numaraBagla'));
+  assert.match(bagla, /AND \$\{alan\} IS NULL/);
+  assert.match(bagla, /NOT EXISTS/);
+  assert.match(bagla, /WITH \(UPDLOCK, HOLDLOCK\)/);
+  assert.match(bagla, /\$5 <> 'stop' OR record_id <> \$3/);
   assert.doesNotMatch(
     route,
     esnek(/launchJob|\blaunch\(|status = 'stop_scheduled'|status = 'stopped'/)

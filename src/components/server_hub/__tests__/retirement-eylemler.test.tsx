@@ -911,6 +911,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     await tazele();
     const pencere = await screen.findByRole('dialog', { name: 'Mevcut AWX işini uzlaştır' });
     expect(pencere).toHaveTextContent('ORPOSWEBAPI @ ORJEXP01 · STOP');
+    expect(pencere).toHaveTextContent('job yok Bu işlem yeni iş başlatmaz');
     expect(toastM.error).not.toHaveBeenCalledWith('job yok');
     const alan = within(pencere).getByRole('spinbutton', { name: 'AWX job ID' });
     fireEvent.change(alan, { target: { value: '0' } });

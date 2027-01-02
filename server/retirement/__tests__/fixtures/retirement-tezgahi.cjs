@@ -147,16 +147,31 @@ function sonuc({ anahtar, ev }, kod) {
   };
   return { [`${anahtar}_result`]: ortak };
 }
-function awxKur() {
+function awxKur(smartNo, hedefler) {
   const isler = [];
   // Hedeflerin kurulurken bitmis STOP on kontrolu (last_job_id: 50).
-  const onKontrol = { id: 50, anahtar: 'app_retirement_stop', ev: { plan_only: true } };
+  const onKontrol = {
+    id: 50,
+    anahtar: 'app_retirement_stop',
+    ev: {
+      plan_only: true,
+      smart_no: smartNo,
+      rt_hedefler: hedefler.map((h) => ({
+        host: h.host,
+        application: h.app_name,
+        jboss_gen: '7',
+        app_path: ''
+      }))
+    }
+  };
   const awx = {
     isler,
     /** Baslatma: 'kesin' is acilmaz; 'yanitsiz' is acilir ama yanit gelmez; 'acilmadi' yanit da is de yok. */
     baslatma: () => null,
     /** Isin sonuc kodu (OK / FAIL / SKIP); null: is suruyor. */
-    kod: () => 'OK'
+    kod: () => 'OK',
+    /** AWX'in is listesi yaniti (yeniden eskiye); test kisaltir, bozar ya da firlatir. */
+    liste: (l) => l
   };
   awx.runner = {
     redactSecrets: (s) => s,
@@ -193,7 +208,14 @@ function awxKur() {
         extraVarsHam: JSON.stringify(is.ev)
       };
     },
-    getJobOutputOnServer: async () => ({ output: '' })
+    getJobOutputOnServer: async () => ({ output: '' }),
+    listTemplateJobsOnServer: async (_sunucu, sablon, { enAzId }) =>
+      awx.liste(
+        [onKontrol, ...isler]
+          .filter((i) => SABLON[i.anahtar] === sablon && i.id >= enAzId)
+          .map((i) => ({ id: i.id, status: 'successful', extraVarsHam: JSON.stringify(i.ev) }))
+          .reverse()
+      )
   };
   return awx;
 }
@@ -217,7 +239,7 @@ function tezgahKur({ simdi, kayit = {}, hedefler = [], oco = [] }) {
     }
   }
   const db = dbKur();
-  const awx = awxKur();
+  const awx = awxKur(kayit.smart_no ?? 'S1', hedefler);
   mock.timers.enable({ apis: ['Date'], now: Date.parse(simdi) });
   sahte('db/index.cjs', { query: db.query, transaction: db.transaction });
   sahte('auth/index.cjs', { requireAuth: gec, requireAdmin: gec });

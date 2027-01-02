@@ -1845,6 +1845,15 @@ function initRetirement(app) {
     delete: DELETE_REGISTRY_KEY,
     rollback: ROLLBACK_REGISTRY_KEY
   });
+  /** Adimin AWX sablonunda `enAzId`den (dahil) beri acilan isler. Hata FIRLATIR. */
+  const adimIsleri = async (kind, enAzId) => {
+    const kayit = await require('../ansible/kayit-kesin.cjs').kayitKesin(TAZELE_KEY[kind]);
+    return require('../ansible/runner.cjs').listTemplateJobsOnServer(
+      kayit?.awxServerId == null ? 0 : Number(kayit.awxServerId),
+      kayit && require('../ansible/playbook-registry.cjs').getEffectiveTemplateId(kayit),
+      { enAzId, pageSize: 200 }
+    );
+  };
   const TAZELE_STATS = Object.freeze({
     stop: 'app_retirement_stop_result',
     delete: 'app_retirement_delete_result',
@@ -2297,17 +2306,12 @@ function initRetirement(app) {
         return res.status(409).json({ ok: false, message: karar.reason });
       }
 
-      const yaz = await db().query(
-        `UPDATE retirement_targets SET ${karar.field} = $1, updated_at = GETUTCDATE()
-          WHERE id = $2 AND record_id = $3 AND status = $4 AND ${karar.field} IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM retirement_targets WITH (UPDLOCK, HOLDLOCK)
-               WHERE id <> $2 AND (last_job_id = $1 OR delete_job_id = $1 OR rollback_job_id = $1)
-                 AND ($5 <> 'stop' OR record_id <> $3)
-            )`,
-        [karar.jobId, tid, id, karar.status, kind]
-      );
-      if (!yaz.rowCount) {
+      const baglandi = await kurtarma.numaraBagla(db(), kind, {
+        tid,
+        recordId: id,
+        jobId: karar.jobId
+      });
+      if (!baglandi) {
         return res.status(409).json({ ok: false, message: HEDEF_DEGISTI });
       }
       await addEvent(
@@ -2361,17 +2365,38 @@ function initRetirement(app) {
         `SELECT ${adim.alan} AS job_id FROM retirement_targets WHERE id = $1`,
         [tid]
       );
-      const jobId = Number(row.rows?.[0]?.job_id);
+      let jobId = Number(row.rows?.[0]?.job_id);
       if (!Number.isInteger(jobId) || jobId <= 0) {
-        return res.status(400).json({
-          ok: false,
-          message:
-            `Hedef "${t.status}" durumunda ama iş numarası yok (${adim.alan} boş) — işin AWX'te ` +
-            `başlayıp başlamadığı doğrulanamıyor ve otomatik tekrar başlatılmaz. AWX iş geçmişini ` +
-            `hedef, template ve zamanla eşleştirip Portal yöneticisiyle uzlaştırın.`,
-          jobMissing: true,
-          uncertainLaunch: true
+        const [s] = await kurtarma.sahipsizCoz({
+          db: db(),
+          isler: adimIsleri,
+          olay: (rid, kind, text) => addEvent(rid, req.session?.user?.username, kind, text),
+          tid
         });
+        if (s?.sonuc === 'bekle') {
+          return res.json({ ok: true, degisti: false, message: s.mesaj });
+        }
+        if (s?.sonuc === 'serbest') {
+          return res.json({
+            ok: true,
+            degisti: true,
+            from: t.status,
+            to: s.durum,
+            message: s.mesaj,
+            record: await loadRecord(id)
+          });
+        }
+        if (s?.sonuc !== 'bagli') {
+          return res.status(409).json({
+            ok: false,
+            message:
+              `İş numarası yok; işin AWX'te başlayıp başlamadığı doğrulanamıyor${s ? ` (${s.mesaj})` : ''}. ` +
+              'Aynı işlem otomatik tekrar başlatılmaz.',
+            jobMissing: true,
+            uncertainLaunch: true
+          });
+        }
+        jobId = s.jobId;
       }
 
       // Kayit okunamazsa FIRLATIR (424): sunucu numarasi 0 sanilip is yanlis AWX'ten okunmaz.
@@ -3034,7 +3059,8 @@ function initRetirement(app) {
         );
         // awxServerId: ekran isi kendi izleyebilsin (yeniden deneme onayindan sonra "basladi #is").
         return { ...j, awxServerId: serverId };
-      }
+      },
+      adimIsleri
     );
   } catch (e) {
     console.warn('[Retirement] poller baslatilamadi:', e.message);

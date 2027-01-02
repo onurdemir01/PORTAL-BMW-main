@@ -19,6 +19,14 @@
 //   IT14 onaylanan STOP'un yaniti gelmedi / numarasi yazilamadi: ikinci is yok; uzlastir her hedefi baglar
 //   IT15 baska sekmedeki zamanlama ya da on kontrol, baslamis STOP'un kaydini ezmez
 //   IT16 web adimi listeyi her isten sonra yazar; yaniti gelmeyen vhost isi kendiliginden yinelenmez
+// Is numarasiz kalan hedefi Portal 10 dk sonra kendisi cozer (STOP, DELETE ve GERI AL ayni kural):
+//   IT17 is AWX'te varsa baglanir; liste okunamadi / eksik / anlasilmadiysa "is yok" sayilmaz
+//   IT18 is AWX'te yoksa hedef serbest kalir ve bir kez daha baslar; geri alma "stopped"a donmez
+//   IT19 birden cok is uyuyorsa ya da is baska hedefe bagliysa hicbir sey yazilmaz
+//   IT20 araya giren baska yazim aramayi yalniz geciktirir; ikinci is acilmaz
+//   IT21 Portal sahiplenmeden hemen sonra kapandi (olay yok); penceresi olmayan STOP onaya doner
+//   IT22 toplu STOP birlikte baglanir ya da birlikte yeniden baslar
+//   IT23 iptal edilmis kayitta da cozulur; yeniden baslatilan hedefin taze sahiplenmesi birakilmaz
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -85,7 +93,9 @@ test('IT2 zamanlanmis STOP yaniti gelmedi: ikinci is ve vhost isi yok; uzlastir 
     assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['stopping', null]);
   }
   assert.deepEqual(z.isler('server_hub_fix'), [], 'STOP basladi mi bilinmiyorken vhost kapatildi');
-  assert.equal((await z.istek('POST', '/1/targets/1/refresh-status')).b.jobMissing, true);
+  const bekle = await z.istek('POST', '/1/targets/1/refresh-status');
+  assert.deepEqual([bekle.kod, bekle.b.degisti], [200, false]);
+  assert.match(bekle.b.message, /AWX'te aranıyor; 8 dk sonra/);
 
   // Olay, sonradan yazilan baska hatalarin arkasinda kalsa da bulunur.
   for (let i = 0; i < 25; i++) {
@@ -143,7 +153,7 @@ test('IT4 silme kesin baslamadi: hedef "stopped"a doner, ayni gece sonraki tur b
 test('IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar, sonuc okunur', async () => {
   z = tezgahKur({ simdi: SIMDI, hedefler: [silinecek()] });
   z.awx.baslatma = baslatma('app_retirement_delete', 'yanitsiz');
-  await z.geceler(2);
+  await z.geceler(1);
   assert.equal(z.isler('app_retirement_delete').length, 1, 'ikinci silme isi acildi');
   assert.deepEqual([z.hedef(1).status, z.hedef(1).delete_job_id], ['deleting', null]);
 
@@ -234,11 +244,10 @@ test('IT8 geri alma yaniti gelmedi: silinmez, ikinci is yok; uzlastir isi baglar
   z.awx.baslatma = baslatma('app_retirement_rollback', 'yanitsiz');
   assert.equal((await geriAl()).kod, 424);
   assert.deepEqual([z.hedef(1).status, z.hedef(1).rollback_job_id], ['rolling_back', null]);
-  await z.geceler(2);
+  await z.tur(3);
   assert.deepEqual(z.isler('app_retirement_delete'), [], 'geri alinan hedef silindi');
   assert.equal((await geriAl()).kod, 409);
   assert.equal(z.isler('app_retirement_rollback').length, 1, 'ikinci geri alma isi acildi');
-  assert.equal((await uc('refresh-status')).b.jobMissing, true);
 
   const is = z.awx.isler.filter((i) => i.anahtar === 'app_retirement_rollback').map((i) => i.id);
   assert.equal((await uzlastir(1, is[0])).kod, 409, 'on kontrol isi geri alma yerine baglandi');
@@ -455,4 +464,217 @@ test('IT16 web adimi listeyi her isten sonra yazar; yaniti gelmeyen vhost isi yi
   await geriAl();
   await z.tur();
   assert.deepEqual(durumlar(1), ['restored', 'restored', 'restored']);
+});
+
+// Uc adim ayni kuralla cozulur. `serbest`: is hic acilmamissa durum; `son`: is bitince durum.
+const beklemesiz = (ek = {}) => silinecek({ delete_now_at: SIMDI, ...ek });
+const ADIMLAR = [
+  {
+    ad: 'STOP',
+    sablon: 'app_retirement_stop',
+    alan: 'last_job_id',
+    hedef: zamanli,
+    basla: () => z.tur(),
+    suren: 'stopping',
+    serbest: 'stop_scheduled',
+    son: 'stopped'
+  },
+  {
+    ad: 'DELETE',
+    sablon: 'app_retirement_delete',
+    alan: 'delete_job_id',
+    hedef: beklemesiz,
+    basla: () => z.tur(2),
+    suren: 'deleting',
+    serbest: 'stopped',
+    son: 'deleted'
+  },
+  {
+    ad: 'GERI AL',
+    sablon: 'app_retirement_rollback',
+    alan: 'rollback_job_id',
+    hedef: silinecek,
+    basla: () => geriAl(),
+    suren: 'rolling_back',
+    serbest: 'rollback_failed',
+    son: 'active'
+  }
+];
+const [STOP, DELETE] = ADIMLAR;
+/** Baslatmasi 'yanitsiz' / 'acilmadi' kalan hedefler; sonraki baslatmalar calisir. */
+const numarasizKal = async (a, hata, hedefler = [a.hedef()]) => {
+  z = tezgahKur({ simdi: SIMDI, hedefler });
+  z.awx.baslatma = baslatma(a.sablon, hata);
+  await a.basla();
+  z.awx.baslatma = () => null;
+  numarasiz(a);
+};
+const numarasiz = (a, id = 1) =>
+  assert.deepEqual([z.hedef(id).status, z.hedef(id)[a.alan]], [a.suren, null], a.ad);
+const isEkle = (sablon, ev) =>
+  z.awx.isler.push({
+    id: 100 + z.awx.isler.length,
+    anahtar: sablon,
+    ev: { plan_only: false, smart_no: 'S1', jboss_gen: '7', app_path: '', ...ev }
+  });
+const dakika = (n) => z.saat(new Date(Date.now() + n * 60000).toISOString());
+
+for (const a of ADIMLAR) {
+  test(`IT17 ${a.ad} numarasiz kaldi: is AWX'te bulunup baglanir; okunamayan liste "is yok" sayilmaz`, async () => {
+    await numarasizKal(a, 'yanitsiz');
+    await z.tur(9);
+    numarasiz(a);
+    const bekle = await uc('refresh-status');
+    assert.deepEqual([bekle.kod, bekle.b.degisti], [200, false]);
+    assert.match(bekle.b.message, /AWX'te aranıyor; 1 dk sonra/);
+
+    const bozuk = [
+      () => {
+        throw new Error('AWX yanit vermedi');
+      },
+      () => [],
+      // Sayfa dolu: en eskiler (on kontrol) sigmadi.
+      (l) => l.slice(0, -1),
+      (l) => l.map((is) => ({ ...is, extraVarsHam: undefined }))
+    ];
+    for (const liste of bozuk) {
+      z.awx.liste = liste;
+      await z.tur();
+      const red = await uc('refresh-status');
+      assert.deepEqual([red.kod, red.b.jobMissing], [409, true]);
+      assert.match(red.b.message, /başlayıp başlamadığı doğrulanamıyor \(.+\)/);
+      numarasiz(a);
+    }
+
+    z.awx.liste = (l) => l;
+    await z.tur();
+    assert.equal(z.hedef(1).status, a.son);
+    assert.equal(z.isler(a.sablon).length, 1, 'ikinci is acildi');
+  });
+
+  test(`IT18 ${a.ad} numarasiz kaldi, AWX'te is yok: hedef serbest kalir`, async () => {
+    await numarasizKal(a, 'acilmadi');
+    isEkle(a.sablon, { target_host: 'ORJBOP09', application: 'CRM' });
+    isEkle(a.sablon, { target_host: 'ORJBOP01', application: 'CRM', smart_no: 'S2' });
+    await z.tur(9);
+    numarasiz(a);
+    dakika(1);
+    const y = await uc('refresh-status');
+    assert.deepEqual([y.kod, y.b.from, y.b.to], [200, a.suren, a.serbest]);
+    assert.equal(y.b.record.targets[0].status, a.serbest);
+    assert.ok(z.olaylar().some((o) => o.endsWith(`hedef "${a.serbest}" durumuna döndü.`)));
+
+    await z.tur(4);
+    const acilan = z.isler(a.sablon).slice(2);
+    if (a.ad === 'GERI AL') {
+      await z.geceler(2);
+      assert.deepEqual([z.hedef(1).status, acilan], ['rollback_failed', []]);
+      assert.deepEqual(z.isler('app_retirement_delete'), [], 'geri alinan hedef silindi');
+      await geriAl();
+      await z.tur();
+      assert.equal(z.hedef(1).status, 'active', 'yeni on kontrolle yeniden denenemedi');
+    } else {
+      assert.deepEqual([z.hedef(1).status, acilan], [a.son, ['ORJBOP01']]);
+    }
+  });
+
+  test(`IT19 ${a.ad} numarasiz kaldi: is tek degilse ya da baska hedefe bagliysa baglanmaz`, async () => {
+    await numarasizKal(a, 'yanitsiz');
+    const is = z.awx.isler.at(-1);
+    // Ayni is AWX'ten elle de baslatilmis.
+    isEkle(a.sablon, is.ev);
+    await z.tur(11);
+    numarasiz(a);
+    const red = await uc('refresh-status');
+    assert.equal(red.kod, 409);
+    assert.match(red.b.message, new RegExp(`#${is.id + 1}, #${is.id}`));
+
+    z.awx.isler.pop();
+    z.db.ekle('retirement_records', { id: 2, app: 'CRM', smart_no: 'S1', requested_by: 'adm1' });
+    const { host, app_name } = PROD;
+    const baska = { id: 9, record_id: 2, host, app_name, jboss_gen: 7, status: a.son };
+    z.db.ekle('retirement_targets', { ...baska, [a.alan]: is.id });
+    await z.tur();
+    numarasiz(a);
+    assert.match((await uc('refresh-status')).b.message, /başka bir hedefe ait/);
+
+    // Onceki donemin isi (on kontrolden once) aday degildir.
+    z.db.ham.exec('DELETE FROM retirement_targets WHERE id = 9');
+    const eski = { id: 40, status: 'successful', extraVarsHam: JSON.stringify(is.ev) };
+    z.awx.liste = (l) => [...l, eski];
+    // "Durumu tazele" isi baglar ve sonucunu ayni istekte yazar.
+    const son = await uc('refresh-status');
+    assert.deepEqual([son.kod, son.b.to], [200, a.son]);
+    assert.deepEqual([z.hedef(1).status, z.hedef(1)[a.alan]], [a.son, is.id]);
+  });
+}
+
+test('IT20 araya giren vhost sonucu aramayi geciktirir ama is yine bulunur', async () => {
+  const web = JSON.stringify([vhost({ status: 'running', jobId: 50 })]);
+  z = tezgahKur({ simdi: SIMDI, hedefler: [beklemesiz({ web_result_json: web })] });
+  z.awx.baslatma = baslatma('app_retirement_delete', 'yanitsiz');
+  z.awx.kod = (is) => (is.id === 50 ? null : 'OK');
+  await z.tur(10);
+  numarasiz(DELETE);
+  z.awx.kod = () => 'OK';
+  await z.tur();
+  assert.equal(z.hedef(1).updated_at.getTime(), Date.now(), 'vhost sonucu yazilmadi');
+  await z.tur(9);
+  numarasiz(DELETE);
+  await z.tur();
+  assert.equal(z.hedef(1).status, 'deleted');
+  assert.equal(z.isler('app_retirement_delete').length, 1, 'ikinci silme isi acildi');
+});
+
+test('IT21 Portal sahiplenmeden hemen sonra kapandi: olay yokken de cozulur', async () => {
+  const kalan = { status: 'stopping', last_job_id: null, updated_at: '2027-01-04T08:30:00.000Z' };
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [zamanli(kalan), onayli({ ...kalan, host: 'ORJBOP02' })]
+  });
+  // "Simdi calistir": penceresi yok, yeniden onay ister. Tazeleme yalniz istenen hedefi cozer.
+  assert.equal((await uc('refresh-status', 2)).b.to, 'planned');
+  assert.deepEqual([z.hedef(2).status, z.hedef(2).last_job_id], ['planned', 50]);
+  numarasiz(STOP);
+  await z.tur();
+  assert.deepEqual(z.isler('app_retirement_stop'), ['ORJBOP01']);
+  assert.equal(z.hedef(1).status, 'stopped');
+  assert.equal((await onayla(2)).kod, 200);
+  await z.tur();
+  assert.equal(z.hedef(2).status, 'stopped');
+});
+
+test('IT22 toplu STOP numarasiz kaldi: hepsi ayni ise baglanir ya da yine tek iste baslar', async () => {
+  for (const [hata, isNo] of [
+    ['yanitsiz', 100],
+    ['acilmadi', 100]
+  ]) {
+    await numarasizKal(STOP, hata, [zamanli(), zamanli({ host: 'ORJBOP02', app_name: 'CRM-WS' })]);
+    await z.tur(10);
+    for (const id of [1, 2]) {
+      assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['stopped', isNo], hata);
+    }
+    assert.equal(z.tumIsler('app_retirement_stop'), 1, hata);
+    if (hata === 'yanitsiz') {
+      z.kapat();
+    }
+  }
+});
+
+test('IT23 iptal edilmis kayitta da cozulur; taze sahiplenme birakilmaz', async () => {
+  await numarasizKal(DELETE, 'acilmadi');
+  z.db.ham.exec("UPDATE retirement_records SET status = 'cancelled'");
+  dakika(10);
+  // Liste okunurken zamanlayici hedefi serbest birakip yeniden baslatti: bu claim artik onun.
+  z.awx.liste = (l) => {
+    z.db.ham.exec('UPDATE retirement_targets SET updated_at = SIMDI()');
+    return l;
+  };
+  assert.equal((await uc('refresh-status')).kod, 409);
+  numarasiz(DELETE);
+
+  z.awx.liste = (l) => l;
+  await z.tur(11);
+  assert.equal(z.hedef(1).status, 'stopped');
+  assert.deepEqual(z.isler('app_retirement_delete'), [], 'iptal edilmis kayitta silme basladi');
 });

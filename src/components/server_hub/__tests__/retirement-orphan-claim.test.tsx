@@ -60,6 +60,7 @@ describe('Retirement orphan claim gorunurlugu', () => {
   test('RO3 STOP claim var ama job ID yoksa ayni fail-closed uyari kullanilir', () => {
     render(<RetirementCanli targets={[hedef('stopping')]} />);
     expect(screen.getByRole('alert').textContent).toMatch(/otomatik yeniden başlatılmaz/i);
+    expect(screen.getByRole('alert').textContent).toMatch(/10 dk sonra işi AWX’te arar/);
     expect(screen.queryByText(/JBoss STOP.*çalışıyor/)).toBeNull();
   });
 

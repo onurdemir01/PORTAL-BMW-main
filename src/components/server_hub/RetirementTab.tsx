@@ -2289,7 +2289,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
   // HEDEFI KAYITTAN CIKAR (2026-10-13): istem disi kayda giren (ornegin JBoss 8) ve henuz dokunulmamis hedef.
   const [cikarSor, setCikarSor] = useState<RtTarget | null>(null);
   const [cikarNeden, setCikarNeden] = useState('');
-  const [uzlastir, setUzlastir] = useState<RtTarget | null>(null);
+  const [uzlastir, setUzlastir] = useState<(RtTarget & { sebep?: string }) | null>(null);
   const [uzlastirJob, setUzlastirJob] = useState('');
   const cikarilabilir = (t: RtTarget) =>
     ['pending', 'planned', 'failed', 'stop_scheduled', 'active'].includes(t.status) &&
@@ -2934,7 +2934,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       const r = await retirementApi.refreshStatus(id, t.id);
       if (!r.ok) {
         if (r.jobMissing && orphanUzlastirilabilir(t)) {
-          setUzlastir(t);
+          setUzlastir({ ...t, sebep: r.message });
           setUzlastirJob('');
         } else {
           toast.error(r.message || 'Durum tazelenemedi.');
@@ -3229,9 +3229,9 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
             className="rounded-lg border px-3 py-2"
             style={{ borderColor: 'var(--status-warning)', background: 'var(--status-warning-bg)' }}
           >
-            Portal job ID’yi kaydedemediği için işin başlayıp başlamadığı bilinmiyor. Bu işlem{' '}
-            <b>yeni iş başlatmaz</b>. Yalnız Portal iş geçmişi ve AWX metadata’sı server, template,
-            eylem, hedef ve launch zamanında tam eşleşirse mevcut job ID bağlanır.
+            {uzlastir?.sebep} Bu işlem <b>yeni iş başlatmaz</b>. Yalnız Portal iş geçmişi ve AWX
+            metadata’sı server, template, eylem, hedef ve launch zamanında tam eşleşirse mevcut job
+            ID bağlanır.
           </div>
           <div>
             <b>{uzlastir?.appName}</b> @ <span className="font-mono">{uzlastir?.host}</span> ·{' '}

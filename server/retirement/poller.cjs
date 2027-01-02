@@ -21,7 +21,7 @@
 'use strict';
 const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const { webTekille, webYaz } = require('./web-liste.cjs');
-const { belirsizOlay, yazilamadiOlay } = require('./orphan-recovery.cjs');
+const { belirsizOlay, yazilamadiOlay, sahipsizCoz } = require('./orphan-recovery.cjs');
 const { stopBitti } = require('./ayar.cjs');
 const {
   onKontrolIzinleri,
@@ -49,6 +49,7 @@ let _launch = null;
 // silmenin tutup tutmadigini gormez. (Ayni gerekce ScaleX uzlastiricisinda da yazili.)
 let _finalize = null;
 let _web = null;
+let _isler = null;
 let _ticking = false;
 // KUYRUK GORUNUMU (2026-10-12, kullanici: "isin queue'da bekledigini, ortalama ne kadar surede
 // tetiklenecegini, gercekten calismaya basladiysa buna dair bir ibare gormek istiyorum"):
@@ -86,6 +87,18 @@ async function olay(recordId, kind, text) {
     );
   } catch (e) {
     console.warn('[Retirement poller] olay yazilamadi:', e.message);
+  }
+}
+
+/** Is numarasiz kalan hedefler; karar verilemeyen sonraki tura kalir. */
+async function sahipsizTick() {
+  if (typeof _isler !== 'function') {
+    return;
+  }
+  for (const s of await sahipsizCoz({ db, isler: _isler, olay })) {
+    if (s.sonuc === 'belirsiz') {
+      console.warn(`[Retirement poller] ${s.hedef}: numarasiz is cozulemedi:`, s.mesaj);
+    }
   }
 }
 
@@ -883,6 +896,8 @@ async function tick(now = new Date()) {
     return { skipped: 'launcher yok' };
   }
   _sonTur = now.getTime();
+  // Once: serbest kalan hedef ayni turda yeniden baslatilabilsin (pencere / silme saati kacmasin).
+  await sahipsizTick();
   const s = await stopTick(now);
   // On kontrol sonuclari silmeden ONCE okunur: biten silme on kontrolu ayni turda silmeye donusebilsin.
   const ok = await onKontrolTick();
@@ -908,10 +923,11 @@ async function tick(now = new Date()) {
   return { stop: s, onKontrol: ok, delete: d, finalize: f, web: w, webSonuc: ws };
 }
 
-function startPoller(launch, finalize, web) {
+function startPoller(launch, finalize, web, isler) {
   _launch = launch;
   _finalize = finalize || null;
   _web = web || null;
+  _isler = isler || null;
   if (_timer) {
     return;
   }

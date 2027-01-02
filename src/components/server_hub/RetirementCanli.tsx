@@ -304,7 +304,7 @@ export default function RetirementCanli({
         {aktif && <Doner />} {baslik}
         <span className="font-normal text-[11px]" style={{ color: 'var(--text-secondary)' }}>
           — birkaç saniyede bir kendiliğinden tazelenir
-          {belirsizVar ? '; belirsiz işler operatör uzlaştırması gerektirir' : ''}
+          {belirsizVar ? '; numarası alınamayan iş AWX’te aranır' : ''}
         </span>
       </div>
       {izlenen.map((t) => {
@@ -389,9 +389,9 @@ export default function RetirementCanli({
                 className="text-[11px] font-semibold"
                 style={{ color: 'var(--status-warning-text)' }}
               >
-                {IS_ADI[t.status]} claim’i var fakat iş numarası yazılamadı; AWX başlangıç sonucu
-                doğrulanamıyor. Aynı dış işlem otomatik yeniden başlatılmaz; operatör AWX geçmişiyle
-                uzlaştırmalıdır.
+                {IS_ADI[t.status]} başlatıldı ama iş numarası alınamadı; AWX başlangıç sonucu
+                doğrulanamıyor. Portal 10 dk sonra işi AWX’te arar: bulursa bağlar, açılmamışsa
+                hedefi serbest bırakır. O zamana kadar aynı işlem otomatik yeniden başlatılmaz.
               </div>
             )}
             {sirada && (
