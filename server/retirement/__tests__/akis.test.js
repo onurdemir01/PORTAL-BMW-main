@@ -34,7 +34,7 @@ const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 test('AK1 KALAN GUN: tarih yoksa null (0 gun DEGIL)', () => {
   // `kalanGun` saf fonksiyon; burada kaynak duzeyinde sozlesmesi kilitlenir.
   assert.match(SRC, /export function kalanGun\(/, 'kalanGun ihrac edilmiyor');
-  assert.match(SRC, esnek(/if \(!effectiveDeleteAt\) return null;/), 'tarih yoksa null donmuyor');
+  assert.match(SRC, esnek(/if \(!silmeGunu\) return null;/), 'tarih yoksa null donmuyor');
   // "0 gun" ile "tarih yok" ekranda da AYRI yazilmali
   assert.match(SRC, /tarih YOK — STOP yapılınca/, 'tarih yok hali ekranda ayrilmiyor');
   assert.match(SRC, /silme BUGÜN/, 'bugun hali ayri yazilmiyor');

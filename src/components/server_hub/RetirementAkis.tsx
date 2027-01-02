@@ -44,11 +44,11 @@ interface Asama {
 }
 
 /** Silme gunune kalan gun. `null` = tarih YOK (stop yapilmamis) - "0 gun" DEMEK DEGIL. */
-export function kalanGun(effectiveDeleteAt: string | null, bugun = new Date()): number | null {
-  if (!effectiveDeleteAt) {
+export function kalanGun(silmeGunu: string | null | undefined, bugun = new Date()): number | null {
+  if (!silmeGunu) {
     return null;
   }
-  const hedef = new Date(`${effectiveDeleteAt}T00:00:00Z`).getTime();
+  const hedef = new Date(`${silmeGunu}T00:00:00Z`).getTime();
   if (!Number.isFinite(hedef)) {
     return null;
   }
@@ -153,8 +153,9 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
           .filter(Boolean)
           .join(' · ');
 
-  // ── Bekleme + DELETE
-  const kg = kalanGun(rec.effectiveDeleteAt, bugun);
+  // ── Bekleme + DELETE. Tarih HEDEFIN kendisininkidir: kayittaki baska bir hedefin STOP'undan sayilmaz.
+  const silmeGunu = t.silme?.gun ?? null;
+  const kg = kalanGun(silmeGunu, bugun);
   const beklemeDurum: Durum = silindi
     ? 'bitti'
     : geriAlindi
@@ -168,20 +169,20 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
         : 'bekliyor';
   // SILME SAATI (2026-10-08): DELETE gunun herhangi bir saatinde degil, 23:00 (TR)'den
   // sonraki ilk turda baslar; kacirilan pencere ertesi geceye kalir. Admin "beklemeyi
-  // atla" saati atlar. Saat sunucudan gelir (deleteAt), burada tahmin edilmez.
-  const saat = rec.deleteAt?.saat || '23:00';
+  // atla" saati atlar. Saat sunucudan gelir, burada tahmin edilmez.
+  const saat = t.silme?.saat || rec.deleteAt?.saat || '23:00';
   const beklemeBilgi = geriAlindi
     ? 'geri alındı — silme devre dışı'
-    : rec.deleteNowAt && !silindi
+    : t.deleteNowAt && !silindi
       ? `admin beklemeyi atladı — ${saat} beklenmez, zamanlayıcının ilk turunda başlar`
-      : rec.effectiveDeleteAt
+      : silmeGunu
         ? kg === null
           ? 'tarih okunamadı'
           : kg > 0
-            ? `${kg} gün kaldı — silme ${fmtDate(rec.effectiveDeleteAt)} ${saat}`
+            ? `${kg} gün kaldı — silme ${fmtDate(silmeGunu)} ${saat}`
             : kg === 0
-              ? `silme BUGÜN ${saat}'te (${fmtDate(rec.effectiveDeleteAt)})`
-              : `silme günü geçti (${fmtDate(rec.effectiveDeleteAt)}) — sıradaki ${saat} penceresinde`
+              ? `silme BUGÜN ${saat}'te (${fmtDate(silmeGunu)})`
+              : `silme günü geçti (${fmtDate(silmeGunu)}) — sıradaki ${saat} penceresinde`
         : `tarih YOK — STOP yapılınca ${rec.deleteAfterDays} gün sonrası, ${saat}`;
 
   const delDurum: Durum =

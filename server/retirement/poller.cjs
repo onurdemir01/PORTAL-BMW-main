@@ -31,6 +31,7 @@ const {
 const db = require('../db/index.cjs');
 const {
   stopZamani,
+  hedefSilmeBilgisi,
   etkinSilmeGunu,
   silmeZamaniGeldi,
   silmeOnKontrolZamaniGeldi,
@@ -248,7 +249,7 @@ async function deleteTick(now) {
   const { rows } = await db.query(
     `SELECT t.id, t.record_id, t.host, t.app_name, t.jboss_gen, t.app_path, t.env, t.delete_onkontrol_json,
             r.smart_no, r.planned_delete_at, r.stop_at, r.delete_after_days, r.delete_now_at,
-            t.delete_now_at AS hedef_delete_now_at
+            t.stopped_at, t.delete_now_at AS hedef_delete_now_at
        FROM retirement_targets t
        JOIN retirement_records r ON r.id = t.record_id
       WHERE t.status = 'stopped' AND t.deleted_at IS NULL AND r.status NOT IN ('cancelled', 'deleted')`
@@ -257,16 +258,13 @@ async function deleteTick(now) {
   let planlanan = 0;
   const tazeDk = silmePlanTazeDk();
   for (const t of rows || []) {
-    const bilgi = {
-      plannedDeleteAt: t.planned_delete_at,
-      stopAt: t.stop_at,
-      deleteAfterDays: t.delete_after_days,
-      // ADMIN "beklemeyi atla": 23:00 kuralini atlar (bkz. schedule.cjs madde 3).
-      deleteNowAt: t.delete_now_at
-    };
-    // HEDEF BASINA "beklemeyi atla" (2026-10-12): yalniz bu hedef icin tarih ve 23:00 beklenmez.
-    const atla = !!t.hedef_delete_now_at;
-    if (!atla && !silmeOnKontrolZamaniGeldi(bilgi, now)) {
+    // HEDEFIN KENDI STOP'u ve gecerli "beklemeyi atla" damgasi (bkz. schedule.cjs madde 4).
+    const bilgi = hedefSilmeBilgisi(t, {
+      status: 'stopped',
+      stopped_at: t.stopped_at,
+      delete_now_at: t.hedef_delete_now_at
+    });
+    if (!silmeOnKontrolZamaniGeldi(bilgi, now)) {
       continue;
     }
     const plan = onKontrolOku(t.delete_onkontrol_json);
@@ -283,7 +281,7 @@ async function deleteTick(now) {
       }
       continue;
     }
-    if (!atla && !silmeZamaniGeldi(bilgi, now)) {
+    if (!silmeZamaniGeldi(bilgi, now)) {
       continue;
     }
     const claim = await db.query(
@@ -336,7 +334,7 @@ async function deleteTick(now) {
       await olay(
         t.record_id,
         'delete',
-        `${t.app_name} @ ${t.host}: silme tarihi geldi (${etkinSilmeGunu(bilgi)}), DELETE isi #${r?.jobId ?? '?'} - on kontrol #${plan.jobId} listesiyle (${izinler.length - 1} islem)`
+        `${t.app_name} @ ${t.host}: ${bilgi.deleteNowAt ? 'bekleme admin tarafindan atlandi' : 'silme tarihi geldi'} (${etkinSilmeGunu(bilgi)}), DELETE isi #${r?.jobId ?? '?'} - on kontrol #${plan.jobId} listesiyle (${izinler.length - 1} islem)`
       );
       kosan += 1;
     } catch (e) {
@@ -555,8 +553,8 @@ async function finalizeAdim(adim, recordId = null) {
         `${t.app_name} @ ${t.host}: ${o.message || adim.basarili}`
       );
       if (adim.kind === 'stop') {
-        // STOP'ta kayit 'stopped' olur ve stop_at ILK stop'ta yazilir - silme tarihi
-        // buradan sayilir (bkz. schedule.etkinSilmeGunu).
+        // STOP'ta kayit 'stopped' olur; stop_at kaydin ILK stop'udur. Silme tarihi bundan DEGIL
+        // hedefin kendi stopped_at'inden sayilir (bkz. schedule.hedefSilmeBilgisi).
         await db.query(
           `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), updated_at = GETUTCDATE() WHERE id = $1`,
           [t.record_id]

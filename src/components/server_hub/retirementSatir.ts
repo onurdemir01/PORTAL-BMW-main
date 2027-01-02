@@ -1,6 +1,6 @@
 // src/components/server_hub/retirementSatir.ts — Retirement hedef satirinin SAF yardimcilari (2026-10-26).
 // Bilesen yok, yan etki yok: vitest dogrudan cagirir (retirement-satir.test.ts RS1-RS4; sonucAyir RS3).
-import type { RtIsAdim, RtTarget, RtWeb2 } from '@/api/retirementApi';
+import type { RtIsAdim, RtRecord, RtTarget, RtWeb2 } from '@/api/retirementApi';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
 import { kalanGun } from './RetirementAkis';
 
@@ -33,11 +33,27 @@ export interface SatirBaglami {
   /** Kayit iptal ya da silinmis: birincil eylem yok (retirementAdimi 'yok'). */
   kayitKapali: boolean;
   kayitIptal: boolean;
-  effectiveDeleteAt: string | null;
-  saat: string;
-  /** Kayit duzeyinde "beklemeyi atla" ani. */
-  kayitAtladi?: string | null;
   bugun?: Date;
+}
+
+/** STOP onayinda "bu hedef ne zaman silinecek?". Silme ek onay istemez; tarih STOP'tan ONCE gorunur.
+ *  Kaydin kesin tarihi gecmisse sure STOP'tan sayilir (sunucu: schedule.cjs kesinGun). */
+export function stopSonrasiSilme(
+  rec: Pick<RtRecord, 'plannedDeleteAt' | 'deleteAfterDays' | 'deleteAt'>,
+  bugun = new Date()
+): { metin: string; ton: 'notr' | 'uyari' } {
+  const saat = rec.deleteAt?.saat || '23:00';
+  const kg = kalanGun(rec.plannedDeleteAt, bugun);
+  if (kg === null || kg < 0) {
+    const gecti = kg === null ? '' : `kayıttaki ${fmtDate(rec.plannedDeleteAt)} tarihi geçti; `;
+    return { metin: `${gecti}STOP’tan ${rec.deleteAfterDays} gün sonra, ${saat}`, ton: 'notr' };
+  }
+  return kg === 0
+    ? { metin: `BUGÜN ${saat} — kaydı açanın belirlediği tarih`, ton: 'uyari' }
+    : {
+        metin: `${fmtDate(rec.plannedDeleteAt)} ${saat} (${kg} gün sonra) — kaydı açanın belirlediği tarih`,
+        ton: 'notr'
+      };
 }
 
 /** "Sıradaki: ..." satiri: hedefin durumundan bir sonraki adim (ya da neyi bekledigi). Bos metin donmez. */
@@ -83,23 +99,23 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
       if (web.some((w) => w.status === 'failed' || w.status === 'skip')) {
         return { metin: 'Sıradaki: web adımını yeniden deneyin', ton: 'aksan' };
       }
-      if (t.deleteNowAt || k.kayitAtladi) {
+      if (t.deleteNowAt) {
         return { metin: 'Silme sırada — zamanlayıcının ilk turunda', ton: 'uyari' };
       }
-      const kg = kalanGun(k.effectiveDeleteAt, k.bugun);
-      if (kg === null) {
+      const kg = kalanGun(t.silme?.gun, k.bugun);
+      if (!t.silme || kg === null) {
         return { metin: 'Silme tarihi yok', ton: 'notr' };
       }
       if (kg > 0) {
         return {
-          metin: `Silme ${fmtDate(k.effectiveDeleteAt)} ${k.saat} · ${kg} gün kaldı`,
+          metin: `Silme ${fmtDate(t.silme.gun)} ${t.silme.saat} · ${kg} gün kaldı`,
           ton: 'notr'
         };
       }
       if (kg === 0) {
-        return { metin: `Silme BUGÜN ${k.saat}`, ton: 'uyari' };
+        return { metin: `Silme BUGÜN ${t.silme.saat}`, ton: 'uyari' };
       }
-      return { metin: `Silme günü geçti — sıradaki ${k.saat} turunda`, ton: 'notr' };
+      return { metin: `Silme günü geçti — sıradaki ${t.silme.saat} turunda`, ton: 'notr' };
     }
     case 'deleted':
       return { metin: `Silindi · ${fmtDateTime(t.deletedAt)}`, ton: 'notr' };
