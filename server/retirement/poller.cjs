@@ -20,7 +20,7 @@
 // ve kayit ile AWX arasinda ayrisma riski dogurur (ayni gerekce ScaleX'te de yazili).
 'use strict';
 const { tekrarDene } = require('../util/tekrar-dene.cjs');
-const { webTekille } = require('./web-liste.cjs');
+const { webTekille, webYaz } = require('./web-liste.cjs');
 const { belirsizOlay, yazilamadiOlay } = require('./orphan-recovery.cjs');
 const {
   onKontrolIzinleri,
@@ -193,8 +193,15 @@ async function stopTick(now) {
       });
     } catch (e) {
       if (e.launchBelirsiz === true) {
-        // Is acilmis olabilir: claim kalir (ikinci is acilmaz), numara uzlastirma ile baglanir.
-        await olay(t.record_id, 'error', `${etiket}: ${belirsizOlay('stop')} — ${e.message}`);
+        // Is acilmis olabilir: claim kalir (ikinci is acilmaz), numara uzlastirma ile baglanir (olayi hedefin
+        // kendi adiyla arar).
+        for (const x of alinan) {
+          await olay(
+            t.record_id,
+            'error',
+            `${x.app_name} @ ${x.host}: ${belirsizOlay('stop')} — ${e.message}`
+          );
+        }
         continue;
       }
       // Is KESIN baslamadi: hedef onaylanan on kontroluyle kuyruga doner, pencere icinde sonraki tur dener.
@@ -234,11 +241,13 @@ async function stopTick(now) {
         `[Retirement poller] STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi; claim korunuyor:`,
         e.message
       );
-      await olay(
-        t.record_id,
-        'error',
-        `${etiket}: ${yazilamadiOlay('stop', r?.jobId)} — ${e.message}`
-      );
+      for (const x of alinan) {
+        await olay(
+          t.record_id,
+          'error',
+          `${x.app_name} @ ${x.host}: ${yazilamadiOlay('stop', r?.jobId)} — ${e.message}`
+        );
+      }
     }
   }
   return { kosan, gecen };
@@ -728,7 +737,6 @@ async function webTick(recordId = null) {
         w.status = 'running';
         w.basladi = new Date().toISOString();
         w.message = `is #${w.jobId ?? '?'}`;
-        degisti = true;
         kosan += 1;
         await olay(
           t.record_id,
@@ -736,20 +744,28 @@ async function webTick(recordId = null) {
           `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma isi #${w.jobId ?? '?'}`
         );
       } catch (e) {
-        // 'pending' KALIR: bir sonraki tick tekrar dener. 'failed' yazmak, hic
-        // denenmemis bir kaldirmayi basarisiz gostermek olurdu.
+        const belirsiz = e.launchBelirsiz === true;
         await olay(
           t.record_id,
           'error',
-          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi baslatilamadi — ${e.message}`
+          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi ${belirsiz ? 'baslatma sonucu bilinmiyor' : 'baslatilamadi'} — ${e.message}`
         );
+        if (!belirsiz) {
+          // 'pending' KALIR: bir sonraki tick tekrar dener. 'failed' yazmak, hic
+          // denenmemis bir kaldirmayi basarisiz gostermek olurdu.
+          continue;
+        }
+        // Is acilmis olabilir: kendiliginden ikincisi acilmaz, "web adimini yeniden dene" ile karar verilir.
+        // Numarasiz 'failed' = vhost kapanmis OLABILIR; geri alma onu da acmayi dener.
+        w.status = 'failed';
+        w.jobId = null;
+        w.message = e.message;
       }
+      await webYaz(db, t.id, liste);
+      degisti = false;
     }
     if (degisti) {
-      await db.query(
-        `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id]
-      );
+      await webYaz(db, t.id, liste);
     }
   }
   return { kosan, elle };

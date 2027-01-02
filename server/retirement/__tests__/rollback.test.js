@@ -303,10 +303,6 @@ test('GA10 vhost geri acma YAPILMAYANI basari saymaz; ekran durumlari eksiksiz',
   assert.ok(w.length > 0, 'webGeriAl bulunamadi');
   // Kaldirilmamis ('manual'/'failed') girdide geri acilacak bir sey YOK
   assert.match(w, /if \(!geriAcilir\(w\)\)/, 'yalniz gercekten kaldirilmis vhost geri acilmiyor');
-  assert.match(
-    IDX_SRC,
-    /geriAcilir = \(w\) => \['ok', 'restore_failed', 'restore_manual'\]\.includes/
-  );
   assert.match(w, /APACHE_URUN_GERI/, 'urun kontrolu yok - NGINX icin apache eylemi cagrilirdi');
   // Template tanimsizsa SESSIZ gecmez
   assert.match(w, /restore_manual/, 'template yoksa durum isaretlenmiyor');

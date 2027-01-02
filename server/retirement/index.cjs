@@ -299,8 +299,10 @@ const stopListesi = (h) =>
 // ortada geri acilacak bir sey YOK; onlari "geri acildi" saymak, yapilmayan bir isi
 // basari gostermek olurdu. Sebebi girdide yazili kalir.
 const APACHE_URUN_GERI = new Set(['RHA', 'IHS', 'APACHE', 'IBMIHS']);
-/** Geri acilacak vhost: kaldirilmis ya da onceki geri acma sonuc vermemis. */
-const geriAcilir = (w) => ['ok', 'restore_failed', 'restore_manual'].includes(w.status);
+/** Geri acilacak vhost: kaldirilmis, onceki geri acma sonuc vermemis ya da kaldirma isinin yaniti gelmemis. */
+const geriAcilir = (w) =>
+  ['ok', 'restore_failed', 'restore_manual'].includes(w.status) ||
+  (w.status === 'failed' && w.jobId == null);
 // Ayni hedefte iki geri acma ust uste binmez (cift tik, iki sekme).
 const geriAcilan = new Set();
 
@@ -437,20 +439,28 @@ async function vhostlariGeriAc(id, tid, username) {
   return ozet;
 }
 
+/** Hedef basina hata olayi: uzlastirma, olayda hedefin adini ve sunucusunu arar. */
+async function hataOlayi(req, id, hedefler, metin) {
+  for (const h of hedefler) {
+    await addEvent(id, req.session?.user?.username, 'error', `${h.appName} @ ${h.host}: ${metin}`);
+  }
+}
+
 /**
- * Baslamis isin numarasini yazar. Yazilamazsa hedef gecis durumunda numarasiz kalir; olay, isin "Durumu tazele"
- * uzerinden baglanabilmesi icin yazilir.
+ * Baslamis isin numarasini hedeflere yazar (`yaz(hedef)`). Yazilamayan hedef gecis durumunda numarasiz kalir; olay,
+ * isin "Durumu tazele" uzerinden baglanabilmesi icin yazilir.
  */
-async function numaraYaz(yaz, { req, id, kind, jobId, etiket }) {
-  try {
-    await tekrarDene(yaz);
-  } catch (e) {
-    await addEvent(
-      id,
-      req.session?.user?.username,
-      'error',
-      `${etiket}: ${kurtarma.yazilamadiOlay(kind, jobId)} — ${e.message}`
-    );
+async function numaraYaz(req, id, kind, jobId, hedefler, yaz) {
+  let eksik = false;
+  for (const h of hedefler) {
+    try {
+      await tekrarDene(() => yaz(h));
+    } catch (e) {
+      eksik = true;
+      await hataOlayi(req, id, [h], `${kurtarma.yazilamadiOlay(kind, jobId)} — ${e.message}`);
+    }
+  }
+  if (eksik) {
     throw Object.assign(
       new Error(
         `İş #${jobId} AWX'te başladı ama kaydı yazılamadı; yeniden başlatmayın, "Durumu tazele" ile bağlayın.`
@@ -1501,6 +1511,22 @@ function initRetirement(app) {
       const etiket = coklu
         ? `${t.appName} @ ${hedefler.map((h) => h.host).join(', ')}`
         : `${t.appName} @ ${t.host}`;
+      // ONCE SAHIPLEN: hedef onaydan yalniz BIR kez cikar; cift tik / ikinci sekme 0 satir gorur, ikinci STOP isi
+      // acilmaz. Toplu secimde hepsi ya da hicbiri. Web listesi ayni yazimda dondurulur.
+      const sahiplen = (alanlar, degerler) =>
+        db().transaction(async (tx) => {
+          for (const h of hedefler) {
+            const y = await tx.query(
+              `UPDATE retirement_targets SET ${alanlar}, web_result_json = $1, updated_at = GETUTCDATE()
+                WHERE id = $2 AND status = 'planned'`,
+              [stopListesi(h), h.id, ...degerler]
+            );
+            if (!y.rowCount) {
+              throw Object.assign(new Error(HEDEF_DEGISTI), { status: 409 });
+            }
+          }
+        });
+      let pencereSonu = null;
       // ── OCO PENCERESINE ZAMANLAMA (kullanici karari 2026-10-06) ─────────────────
       // "Production icin OCO talebi girisi zorunlu olacak, OCO'daki tarih ve saate gore
       //  uygulama stop adimi baslar."
@@ -1543,21 +1569,14 @@ function initRetirement(app) {
           // kaydi Portal tutuyor, iptal ve gorunurluk burada. TOPLU secimde hedeflerin
           // HEPSI AYNI ana zamanlanir; poller ayni kayit + ayni anda dolan hedefleri yine
           // TEK iste baslatir (tek SCC maili).
-          for (const h of hedefler) {
-            await db().query(
-              `UPDATE retirement_targets SET status = 'stop_scheduled', scheduled_at = $1, window_end = $2, plan_text = $3, updated_at = GETUTCDATE() WHERE id = $4`,
-              [
-                plan.runAt,
-                w.windowEnd,
-                `OCO ${rec.ocoNo} penceresine zamanlandi: ${plan.text}`.slice(0, 1000),
-                h.id
-              ]
-            );
-            await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-              stopListesi(h),
-              h.id
-            ]);
-          }
+          await sahiplen(
+            "status = 'stop_scheduled', scheduled_at = $3, window_end = $4, plan_text = $5",
+            [
+              plan.runAt,
+              w.windowEnd,
+              `OCO ${rec.ocoNo} penceresine zamanlandi: ${plan.text}`.slice(0, 1000)
+            ]
+          );
           await addEvent(
             id,
             req.session?.user?.username,
@@ -1577,27 +1596,7 @@ function initRetirement(app) {
         // Buraya: pencere ACIK. Normal launch
         // asagida kosar. Gercek pencere sonu yazilir: poller window_end'i yalniz
         // 'stop_scheduled' hedefte okur, burada iz ve ekran icin.
-        for (const h of hedefler) {
-          await db().query(
-            `UPDATE retirement_targets SET window_end = $1, web_result_json = $2 WHERE id = $3`,
-            [w.windowEnd, stopListesi(h), h.id]
-          );
-        }
-      }
-      if (simdi && t.env === 'PROD') {
-        // OCO'suz simdi kosu IZ BIRAKIR ("baslatiliyor": launch asagida, dusebilir; is no 'stop' olayinda).
-        for (const h of hedefler) {
-          await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-            stopListesi(h),
-            h.id
-          ]);
-        }
-        await addEvent(
-          id,
-          req.session?.user?.username,
-          'simdi_calistir',
-          `${etiket}: ADMIN - Simdi calistir, OCO'ya bakilmadi; STOP simdi baslatiliyor`
-        );
+        pencereSonu = w.windowEnd;
       }
 
       const scc = await sccAyar();
@@ -1641,31 +1640,65 @@ function initRetirement(app) {
         oco_no: rec.ocoNo || '',
         requested_by: req.session?.user?.username || 'Portal'
       };
-      // TEST/QA HEDEFLERI OCO KAPISINA GIRMEZ: listeyi orada donduramadik, burada donduruyoruz.
-      if (confirmed && t.env !== 'PROD') {
-        for (const h of hedefler) {
-          await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-            stopListesi(h),
-            h.id
-          ]);
-        }
+      if (confirmed) {
+        await sahiplen(
+          "status = 'stopping', last_job_id = NULL, window_end = COALESCE($3, window_end)",
+          [pencereSonu]
+        );
       }
-      const r = await launch(
-        req,
-        `Retirement: ${confirmed ? 'STOP' : 'plan'} ${etiket}`,
-        extraVars,
-        { op: confirmed ? 'stop' : 'plan', id, tid: coklu ? tids : tids[0] }
-      );
+      if (simdi && t.env === 'PROD') {
+        // OCO'suz simdi kosu IZ BIRAKIR ("baslatiliyor": launch asagida, dusebilir; is no 'stop' olayinda).
+        await addEvent(
+          id,
+          req.session?.user?.username,
+          'simdi_calistir',
+          `${etiket}: ADMIN - Simdi calistir, OCO'ya bakilmadi; STOP simdi baslatiliyor`
+        );
+      }
+      let r;
+      try {
+        r = await launch(req, `Retirement: ${confirmed ? 'STOP' : 'plan'} ${etiket}`, extraVars, {
+          op: confirmed ? 'stop' : 'plan',
+          id,
+          tid: coklu ? tids : tids[0]
+        });
+      } catch (e) {
+        if (confirmed && e.launchBelirsiz === true) {
+          // Is acilmis olabilir: hedef 'stopping' kalir, numara uzlastirma ile baglanir.
+          await hataOlayi(req, id, hedefler, `${kurtarma.belirsizOlay('stop')} — ${e.message}`);
+        } else if (confirmed) {
+          // Kesin baslamadi: on kontrol numarasiyla birlikte onaya doner (izin listesi o numaraya bagli).
+          for (const h of hedefler) {
+            await tekrarDene(() =>
+              db().query(
+                `UPDATE retirement_targets SET status = 'planned', last_job_id = $1, updated_at = GETUTCDATE()
+                  WHERE id = $2 AND status = 'stopping' AND last_job_id IS NULL`,
+                [h.lastJobId, h.id]
+              )
+            );
+          }
+        }
+        throw e;
+      }
       // Toplu iste TUM hedefler ayni is numarasini tasir; job-status her hedefi kendi
       // sonucuyla (sunucu adiyla) sonuclandirir.
-      // Yeni on kontrol eski izin listesini GECERSIZ kilar (sonuc gelince yenisi yazilir).
-      for (const h of hedefler) {
-        await db().query(
-          confirmed
-            ? `UPDATE retirement_targets SET status = $1, last_job_id = $2, updated_at = GETUTCDATE() WHERE id = $3`
-            : `UPDATE retirement_targets SET status = $1, last_job_id = $2, stop_izin_json = NULL, updated_at = GETUTCDATE() WHERE id = $3`,
-          [confirmed ? 'stopping' : 'planning', r.jobId, h.id]
+      if (confirmed) {
+        await numaraYaz(req, id, 'stop', r.jobId, hedefler, (h) =>
+          db().query(
+            `UPDATE retirement_targets SET last_job_id = $1, updated_at = GETUTCDATE()
+              WHERE id = $2 AND status = 'stopping' AND last_job_id IS NULL`,
+            [r.jobId, h.id]
+          )
         );
+      } else {
+        // Yeni on kontrol eski izin listesini GECERSIZ kilar (sonuc gelince yenisi yazilir). Bu arada baska sekmede
+        // onaylanan STOP'un durumu EZILMEZ.
+        for (const h of hedefler) {
+          await db().query(
+            `UPDATE retirement_targets SET status = $1, last_job_id = $2, stop_izin_json = NULL, updated_at = GETUTCDATE() WHERE id = $3 AND status = $4`,
+            ['planning', r.jobId, h.id, h.status]
+          );
+        }
       }
       if (rec.status === 'open' && confirmed) {
         await db().query(
@@ -2596,12 +2629,7 @@ function initRetirement(app) {
       } catch (e) {
         if (confirmed && e.launchBelirsiz === true) {
           // Is acilmis olabilir: hedef 'rolling_back' kalir (silme alamaz), numara uzlastirma ile baglanir.
-          await addEvent(
-            id,
-            req.session?.user?.username,
-            'error',
-            `${t.appName} @ ${t.host}: ${kurtarma.belirsizOlay('rollback')} — ${e.message}`
-          );
+          await hataOlayi(req, id, [t], `${kurtarma.belirsizOlay('rollback')} — ${e.message}`);
         } else if (confirmed) {
           await tekrarDene(() =>
             db().query(
@@ -2616,17 +2644,15 @@ function initRetirement(app) {
 
       if (confirmed) {
         // Durum launch'tan ONCE 'rolling_back' yapildi (claim); burada yalniz is numarasi yazilir.
-        await numaraYaz(
-          () =>
-            db().query(
-              `UPDATE retirement_targets SET rollback_job_id = $1, rollback_onkontrol_json = $3, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'rolling_back'`,
-              [
-                r.jobId,
-                tid,
-                JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null })
-              ]
-            ),
-          { req, id, kind: 'rollback', jobId: r.jobId, etiket: `${t.appName} @ ${t.host}` }
+        await numaraYaz(req, id, 'rollback', r.jobId, [t], () =>
+          db().query(
+            `UPDATE retirement_targets SET rollback_job_id = $1, rollback_onkontrol_json = $3, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'rolling_back'`,
+            [
+              r.jobId,
+              tid,
+              JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null })
+            ]
+          )
         );
         await addEvent(
           id,

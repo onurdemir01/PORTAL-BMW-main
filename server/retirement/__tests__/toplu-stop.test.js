@@ -96,11 +96,11 @@ test("TS4 toplu uc: kapilar HER hedefte ve HEPSI launch'tan ONCE; tek launch, tu
     1,
     'STOP isi birden fazla kez baslatiliyor'
   );
-  // On kontrolde ayrica eski izin listesi silinir (2026-10-22); iki bicimde de ayni is no yazilir.
+  // On kontrolde ayrica eski izin listesi silinir (2026-10-22). STOP'un yazimlari: is-takibi.test.js IT12.
   assert.match(
     uc,
     esnek(
-      /for \(const h of hedefler\)\s*await db\(\)\.query\(\s*confirmed\s*\? `UPDATE retirement_targets SET status = \$1, last_job_id = \$2[^`]*`\s*: `UPDATE retirement_targets SET status = \$1, last_job_id = \$2, stop_izin_json = NULL/
+      /for \(const h of hedefler\)\s*await db\(\)\.query\(\s*`UPDATE retirement_targets SET status = \$1, last_job_id = \$2, stop_izin_json = NULL/
     ),
     'hedeflere ayni is no yazilmiyor'
   );

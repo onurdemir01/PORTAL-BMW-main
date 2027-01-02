@@ -756,6 +756,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
   setMockModule(
     '../db/index.cjs',
     {
+      transaction: async (work) => work({ query: async () => ({ rows: [], rowCount: 1 }) }),
       query: async (sqlText, params = []) => {
         if (sqlText.includes('FROM retirement_records ORDER BY')) {
           return { rows: [{ ...recordRow, n_targets: 2, n_stopped: 1 }] };

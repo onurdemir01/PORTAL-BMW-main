@@ -2606,6 +2606,8 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
         : await retirementApi.stop(id, ts[0].id, confirmed, simdiCalistir);
       if (!r.ok) {
         toast.error(r.message || 'İş başlatılamadı.');
+        // Yaniti gelmeyen is baslamis olabilir, hedef baska sekmede degismis olabilir: eski dugme ekranda kalmasin.
+        await load();
         return;
       }
       if (r.sccWarning) {
@@ -2740,6 +2742,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       const r = await retirementApi.rollback(id, t.id, confirmed, onKontrolJobId);
       if (!r.ok) {
         toast.error(r.message || 'İş başlatılamadı.');
+        await load();
         return false;
       }
       if (!confirmed) {

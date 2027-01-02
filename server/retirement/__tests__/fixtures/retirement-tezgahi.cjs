@@ -108,13 +108,30 @@ function dbKur() {
     }
     return { rows: [], rowCount: Number(ham.prepare(metin).run(...degerler).changes) };
   };
+  // Tek baglanti: islemler sirayla kosar; hata verilirse yazdiklari geri alinir.
+  let sira = Promise.resolve();
+  const transaction = (work) => {
+    const islem = sira.then(async () => {
+      ham.exec('BEGIN');
+      try {
+        const s = await work({ query });
+        ham.exec('COMMIT');
+        return s;
+      } catch (e) {
+        ham.exec('ROLLBACK');
+        throw e;
+      }
+    });
+    sira = islem.catch(() => {});
+    return islem;
+  };
   const ekle = (tablo, satir) => {
     const k = Object.keys(satir);
     ham
       .prepare(`INSERT INTO ${tablo} (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`)
       .run(...Object.values(satir).map(yaz));
   };
-  return Object.assign(db, { query, ekle });
+  return Object.assign(db, { query, transaction, ekle });
 }
 
 // ── AWX: is hemen biter; sonuc satirinin bicimi playbook'unkiyle aynidir ─────────────
@@ -188,8 +205,11 @@ const sahte = (rel, exports) => {
 };
 const gec = (_req, _res, next) => next();
 
-/** `simdi`: sanal saat (ISO). `kayit` / `hedefler`: tablo satirlari (DB adlariyla); verilmeyen alan varsayilanda. */
-function tezgahKur({ simdi, kayit = {}, hedefler = [] }) {
+/**
+ * `simdi`: sanal saat (ISO). `kayit` / `hedefler`: tablo satirlari (DB adlariyla); verilmeyen alan varsayilanda.
+ * `oco`: [baslangic, bitis] (ISO) - OCO kaydindaki kesinti penceresi.
+ */
+function tezgahKur({ simdi, kayit = {}, hedefler = [], oco = [] }) {
   // poller.cjs db'yi dosya basinda baglar: her tezgah taze modul ister.
   for (const k of Object.keys(require.cache)) {
     if (k.startsWith(SERVER + path.sep) && !k.includes(`${path.sep}__tests__${path.sep}`)) {
@@ -199,7 +219,7 @@ function tezgahKur({ simdi, kayit = {}, hedefler = [] }) {
   const db = dbKur();
   const awx = awxKur();
   mock.timers.enable({ apis: ['Date'], now: Date.parse(simdi) });
-  sahte('db/index.cjs', { query: db.query });
+  sahte('db/index.cjs', { query: db.query, transaction: db.transaction });
   sahte('auth/index.cjs', { requireAuth: gec, requireAdmin: gec });
   sahte('auth/visibility.cjs', {
     requireVisible: () => gec,
@@ -218,6 +238,18 @@ function tezgahKur({ simdi, kayit = {}, hedefler = [] }) {
     BEKLENEN_PLAYBOOK: Object.fromEntries(Object.keys(SABLON).map((k) => [k, `${k}.yml`]))
   });
   sahte('ansible/runner.cjs', awx.runner);
+  const [PlannedStartDate, PlannedEndDate] = oco.map((t) => `/Date(${Date.parse(t)})/`);
+  sahte('oco/client.cjs', {
+    getChangeOrder: async () => {
+      // Dis servis: yaniti gelene kadar baska istekler ilerler.
+      await new Promise((r) => setTimeout(r, 5));
+      return {
+        payload: {
+          GetChangeOrderByWfInstanceIdResult: { Result: { PlannedStartDate, PlannedEndDate } }
+        }
+      };
+    }
+  });
 
   let router = null;
   require(path.join(SERVER, 'retirement', 'index.cjs')).initRetirement({

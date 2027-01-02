@@ -5,7 +5,7 @@
 // (fixtures/retirement-tezgahi.cjs).
 //   IT1 zamanlanmis STOP kesin baslamadi: hedef onaylanan on kontroluyle kuyruga doner, sonraki tur baslatir
 //   IT2 zamanlanmis STOP'un yaniti gelmedi: ikinci is yok, vhost kapatilmaz; uzlastir isi baglar
-//   IT3 is basladi, numarasi yazilamadi: yazim yeniden denenir
+//   IT3 is basladi, numarasi yazilamadi: yazim yeniden denenir; olmazsa uzlastir baglar
 //   IT4 silme kesin baslamadi: hedef "stopped"a doner, ayni gece sonraki tur baslatir
 //   IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar
 //   IT6 geri almada vhost listesi her isten sonra yazilir; yazilamazsa yeni is acilmaz
@@ -14,6 +14,11 @@
 //   IT9 geri alma kesin baslamadi / numarasi yazilamadi
 //   IT10 geri al + yeniden STOP vhost'u yine kapatir; yarim STOP'un kapattigi vhost'a ikinci is acilmaz
 //   IT11 sonuc okunurken liste degistiyse ezilmez
+//   IT12 ayni hedefi iki sekmeden onaylamak tek STOP isi acar; toplu secimde hepsi ya da hicbiri
+//   IT13 onaylanan STOP kesin baslamadi: hedef on kontroluyle onaya doner
+//   IT14 onaylanan STOP'un yaniti gelmedi / numarasi yazilamadi: ikinci is yok; uzlastir her hedefi baglar
+//   IT15 baska sekmedeki zamanlama ya da on kontrol, baslamis STOP'un kaydini ezmez
+//   IT16 web adimi listeyi her isten sonra yazar; yaniti gelmeyen vhost isi kendiliginden yinelenmez
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -71,7 +76,7 @@ test('IT1 zamanlanmis STOP kesin baslamadi: hedef on kontroluyle kuyruga doner, 
 test('IT2 zamanlanmis STOP yaniti gelmedi: ikinci is ve vhost isi yok; uzlastir toplu isi baglar', async () => {
   z = tezgahKur({
     simdi: SIMDI,
-    hedefler: [zamanli(), zamanli({ host: 'ORJBOP02', web_result_json: null })]
+    hedefler: [zamanli(), zamanli({ host: 'ORJBOP02', app_name: 'CRM-WS', web_result_json: null })]
   });
   z.awx.baslatma = baslatma('app_retirement_stop', 'yanitsiz');
   await z.tur(3);
@@ -95,11 +100,25 @@ test('IT2 zamanlanmis STOP yaniti gelmedi: ikinci is ve vhost isi yok; uzlastir 
   assert.deepEqual(z.isler('server_hub_fix'), ['ORJBOW01']);
 });
 
-test('IT3 is basladi, numarasi ilk denemelerde yazilamadi: yazim yeniden denenir', async () => {
-  z = tezgahKur({ simdi: SIMDI, hedefler: [zamanli()] });
+test('IT3 is basladi, numarasi yazilamadi: yazim yeniden denenir, olmazsa uzlastir toplu isi baglar', async () => {
+  const hedefler = [zamanli(), zamanli({ host: 'ORJBOP02', app_name: 'CRM-WS' })];
+  z = tezgahKur({ simdi: SIMDI, hedefler });
   z.db.dusur = dusur(/SET last_job_id = /, 2);
   await z.tur();
-  assert.deepEqual([z.hedef(1).status, z.hedef(1).last_job_id], ['stopped', 100]);
+  for (const id of [1, 2]) {
+    assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['stopped', 100]);
+  }
+  z.kapat();
+
+  z = tezgahKur({ simdi: SIMDI, hedefler });
+  z.db.dusur = dusur(/SET last_job_id = /, 3);
+  await z.tur();
+  for (const id of [1, 2]) {
+    assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['stopping', null]);
+    assert.equal((await uzlastir(id, 100)).kod, 200);
+  }
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(2).status], ['stopped', 'stopped']);
 });
 
 const silinecek = (ek = {}) => ({
@@ -315,4 +334,125 @@ test('IT11 sonuc okunurken liste degistiyse yeni is numarasi ezilmez, sonuc sonr
   await z.tur();
   assert.deepEqual(durumlar(1), ['restoring', 'restoring']);
   assert.ok(!z.olaylar().some((o) => /geri acma/.test(o)), 'yazilmayan sonuc olaya dustu');
+});
+
+const onayli = (ek = {}) => ({ ...PROD, status: 'planned', ...ek });
+const onayla = (id, ek = {}) => uc('stop', id, { confirmed: true, simdiCalistir: true, ...ek });
+const onaylaToplu = (...tids) =>
+  z.istek('POST', '/1/stop-toplu', { tids, confirmed: true, simdiCalistir: true });
+const ikinci = { host: 'ORJBOP02', app_name: 'CRM-WS', web_json: '[]' };
+
+test('IT12 iki sekmeden onay tek STOP isi acar; toplu secimde hepsi ya da hicbiri', async () => {
+  z = tezgahKur({ simdi: SIMDI, hedefler: [onayli(), onayli(ikinci)] });
+  const [a, b] = await Promise.all([onayla(1), onaylaToplu(2, 1)]);
+  assert.deepEqual([a.kod, b.kod], [200, 409]);
+  assert.match(b.b.message, /Hedef bu arada değişti/);
+  assert.deepEqual(z.isler('app_retirement_stop'), ['ORJBOP01']);
+  assert.deepEqual([z.hedef(1).last_job_id, z.hedef(2).status], [100, 'planned']);
+  assert.equal((await onayla(2)).kod, 200);
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(2).status], ['stopped', 'stopped']);
+  assert.equal(z.isler('server_hub_fix').length, 1);
+});
+
+test('IT13 onaylanan STOP kesin baslamadi: hedef on kontroluyle onaya doner, yeniden onaylanir', async () => {
+  z = tezgahKur({ simdi: SIMDI, hedefler: [onayli(), onayli(ikinci)] });
+  z.awx.baslatma = baslatma('app_retirement_stop', 'kesin', 1);
+  z.db.dusur = dusur(/SET status = 'planned'/, 2);
+  assert.notEqual((await onaylaToplu(1, 2)).kod, 200);
+  for (const id of [1, 2]) {
+    assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['planned', 50]);
+  }
+  await z.tur();
+  assert.deepEqual(z.isler('server_hub_fix'), [], 'STOP baslamadan vhost kapatildi');
+  assert.equal((await onaylaToplu(1, 2)).kod, 200);
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(2).status], ['stopped', 'stopped']);
+});
+
+test('IT14 onaylanan STOP yaniti gelmedi ya da numarasi yazilamadi: ikinci is yok; uzlastir baglar', async () => {
+  z = tezgahKur({ simdi: SIMDI, hedefler: [onayli(), onayli(ikinci)] });
+  z.awx.baslatma = baslatma('app_retirement_stop', 'yanitsiz');
+  assert.equal((await onaylaToplu(1, 2)).kod, 424);
+  await z.tur();
+  for (const id of [1, 2]) {
+    assert.deepEqual([z.hedef(id).status, z.hedef(id).last_job_id], ['stopping', null]);
+    assert.equal((await onayla(id)).kod, 409);
+  }
+  assert.deepEqual(z.isler('server_hub_fix'), [], 'STOP basladi mi bilinmiyorken vhost kapatildi');
+  for (const id of [1, 2]) {
+    assert.equal((await uzlastir(id, 100)).kod, 200);
+  }
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(2).status], ['stopped', 'stopped']);
+  z.kapat();
+
+  z = tezgahKur({ simdi: SIMDI, hedefler: [onayli(), onayli(ikinci)] });
+  // Yalniz ilk hedefin numarasi yazilamaz; ikincisi yazilir.
+  let kalan = 3;
+  z.db.dusur = (sql, p) => /SET last_job_id = /.test(sql) && p[1] === 1 && kalan-- > 0;
+  const y = await onaylaToplu(1, 2);
+  assert.equal(y.kod, 424);
+  assert.match(y.b.message, /başladı ama kaydı yazılamadı/);
+  assert.deepEqual([z.hedef(1).last_job_id, z.hedef(2).last_job_id], [null, 100]);
+  assert.equal((await uzlastir(1, 100)).kod, 200);
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(2).status], ['stopped', 'stopped']);
+  assert.equal(z.tumIsler('app_retirement_stop'), 1);
+});
+
+test('IT15 baska sekmedeki zamanlama ya da on kontrol, baslamis STOP kaydini ezmez', async () => {
+  const oco = ['2027-01-04T20:00:00Z', '2027-01-04T23:00:00Z'];
+  z = tezgahKur({ simdi: SIMDI, kayit: { oco_no: 'OCO1' }, hedefler: [onayli()], oco });
+  const [a, b] = await Promise.all([onayla(1), onayla(1, { simdiCalistir: false })]);
+  assert.deepEqual([a.kod, b.kod], [200, 409]);
+  z.saat(oco[0]);
+  await z.tur(2);
+  assert.deepEqual(z.isler('app_retirement_stop'), ['ORJBOP01'], 'pencerede ikinci STOP acildi');
+  assert.equal(z.hedef(1).status, 'stopped');
+  z.kapat();
+
+  // Yalniz zamanlama: hedef pencerede bir kez durdurulur, web listesi dondurulmustur.
+  z = tezgahKur({ simdi: SIMDI, kayit: { oco_no: 'OCO1' }, hedefler: [onayli()], oco });
+  assert.equal((await onayla(1, { simdiCalistir: false })).b.scheduled, true);
+  assert.deepEqual([z.hedef(1).status, durumlar(1)], ['stop_scheduled', ['pending']]);
+  z.saat(oco[0]);
+  await z.tur(2);
+  assert.deepEqual([z.hedef(1).status, durumlar(1)], ['stopped', ['ok']]);
+  z.kapat();
+
+  // Pencere acikken onay beklemez; pencere sonu kayda gecer.
+  z = tezgahKur({ simdi: oco[0], kayit: { oco_no: 'OCO1' }, hedefler: [onayli()], oco });
+  assert.equal((await onayla(1, { simdiCalistir: false })).b.jobId, 100);
+  assert.equal(z.hedef(1).window_end.toISOString(), new Date(oco[1]).toISOString());
+  z.kapat();
+
+  z = tezgahKur({ simdi: SIMDI, hedefler: [onayli()] });
+  const [c, d] = await Promise.all([onayla(1), uc('stop', 1, { confirmed: false })]);
+  assert.deepEqual([c.kod, d.kod], [200, 200]);
+  assert.deepEqual([z.hedef(1).status, z.hedef(1).last_job_id], ['stopping', c.b.jobId]);
+});
+
+test('IT16 web adimi listeyi her isten sonra yazar; yaniti gelmeyen vhost isi yinelenmez', async () => {
+  const isSayisi = (i) =>
+    z.awx.isler.filter((is) => is.ev.server_name === `crm${i}.ornek.invalid`).length;
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [silinecek({ web_result_json: vhostlar('pending', 'pending', 'pending') })]
+  });
+  // Ilk isin yazimi bir kez duser, yeniden denenir; ikinci isin yazimi hic gecmez.
+  let yazim = 0;
+  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [1, 3, 4, 5].includes(++yazim);
+  await assert.rejects(z.tur());
+  assert.deepEqual(durumlar(1), ['running', 'pending', 'pending']);
+  z.awx.baslatma = (is) => (is.ev.server_name === 'crm2.ornek.invalid' ? 'yanitsiz' : null);
+  await z.tur(3);
+  assert.deepEqual(durumlar(1), ['ok', 'ok', 'failed']);
+  assert.deepEqual([isSayisi(0), isSayisi(1), isSayisi(2)], [1, 2, 1]);
+
+  // Yaniti gelmeyen is vhost'u kapatmis olabilir: geri alma onu da acar.
+  z.awx.baslatma = () => null;
+  await geriAl();
+  await z.tur();
+  assert.deepEqual(durumlar(1), ['restored', 'restored', 'restored']);
 });

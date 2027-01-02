@@ -388,9 +388,13 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
     pencere = await pencereyiAc();
     fireEvent.click(within(pencere).getByRole('radio', { name: /Şimdi çalıştır/ }));
     api.stop.mockResolvedValueOnce({ ok: false, message: 'OCO penceresi kapandı' });
+    const okuma = api.get.mock.calls.length;
     fireEvent.click(dugme(pencere, 'Onayla ve durdur'));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('OCO penceresi kapandı'));
     expect(api.stop).toHaveBeenLastCalledWith(37, 1, true, true);
+    // Redden sonra hedefin guncel hali okunur (baska sekmede baslamis olabilir).
+    await waitFor(() => expect(api.get.mock.calls).toHaveLength(okuma + 1));
+    await waitFor(() => expect(dugme(satir(tablo, 1), /Sonucu gör ve onayla/)).toBeEnabled());
 
     // Pencere her acilista varsayilana (OCO) doner.
     pencere = await pencereyiAc();
@@ -521,11 +525,14 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     );
     expect(screen.queryByRole('dialog', { name: 'Geri aktif et' })).toBeNull();
 
-    // Red ve istisna: is izlenmez.
+    // Red ve istisna: is izlenmez; redden sonra hedefin guncel hali okunur.
     const isSayisi = izle.addJob.mock.calls.length;
+    const okuma = api.get.mock.calls.length;
     api.rollback.mockResolvedValueOnce({ ok: false, message: 'Hedef kilitli' });
     fireEvent.click(dugme(satir(tablo, 1), /Geri aktif et/));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('Hedef kilitli'));
+    await waitFor(() => expect(dugme(satir(tablo, 1), /Geri aktif et/)).toBeEnabled());
+    expect(api.get.mock.calls).toHaveLength(okuma + 1);
     api.rollback.mockRejectedValueOnce(new Error('ağ yok'));
     fireEvent.click(dugme(satir(tablo, 1), /Geri aktif et/));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ağ yok'));
