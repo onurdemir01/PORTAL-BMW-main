@@ -15,6 +15,8 @@
 //   UK11 namespace listesi kisitliyi gostermez, namespace sayisindan bagimsiz tek sorgu
 //   UK13 onay sonrasi yeniden sorulacak kisit kapsami talepte
 //   UK12 envanter okunamazsa (havuz yok / sorgu dustu) liste bos degil 503
+//   UK14 yanit vermeyen sunucu kesifte ve dump sonucunda adiyla soylenir (eski playbook'ta alan yok)
+//   UK15 sonuc yayinlamayan is: AWX'in ulasamadigi sunucular mesaja eklenir
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -59,7 +61,9 @@ const sifirla = () =>
     kisitOkunamaz: false,
     kisitSorgusu: 0,
     envanter: (items) => ({ items, source: 'openshift_inventory' }),
-    sonIs: 500
+    sonIs: 500,
+    isDurumu: 'successful',
+    kapali: []
   });
 sifirla();
 beforeEach(sifirla);
@@ -134,6 +138,7 @@ before(async () => {
     getPool: inventoryDb.getPool,
     launch: runner.launchJobOnServer,
     durum: runner.getJobStatusOnServer,
+    kapali: runner.ulasilamayanHostlar,
     getByKey: registry.getByKey,
     sablon: registry.getEffectiveTemplateId,
     preflight: preflight.assertTemplateAcceptsExtraVars,
@@ -149,11 +154,12 @@ before(async () => {
     return { jobId: D.sonIs, status: 'pending' };
   };
   runner.getJobStatusOnServer = async (_sunucu, is) => ({
-    status: 'successful',
+    status: D.isDurumu,
     finished: '2026-12-22T10:00:00Z',
     failed: false,
     artifacts: D.durum.get(is) || {}
   });
+  runner.ulasilamayanHostlar = async () => D.kapali;
   registry.getByKey = async (k) => ({ key: k, enabled: true, awxServerId: SUNUCU });
   registry.getEffectiveTemplateId = () => 600;
   preflight.assertTemplateAcceptsExtraVars = async () => {};
@@ -187,7 +193,8 @@ after(() => {
   inventoryDb.getPool = asil.getPool;
   Object.assign(runner, {
     launchJobOnServer: asil.launch,
-    getJobStatusOnServer: asil.durum
+    getJobStatusOnServer: asil.durum,
+    ulasilamayanHostlar: asil.kapali
   });
   Object.assign(registry, { getByKey: asil.getByKey, getEffectiveTemplateId: asil.sablon });
   preflight.assertTemplateAcceptsExtraVars = asil.preflight;
@@ -403,6 +410,45 @@ test('UK7 dump: PID yalniz bu kullanicinin bu uygulama icin actigi kesiften', as
 
   assert.deepEqual(await dene(veli, dump('KART', '11', k)), [200, '']);
   assert.deepEqual(D.isler.at(-1).extraVars.pid_map, { APP01: [{ pid: '11', jbossMajor: '8' }] });
+});
+
+test('UK14 yanit vermeyen sunucu kesifte ve dump sonucunda adiyla soylenir', async () => {
+  const k = await kesif(veli, 'KART', surec('KART-T', '11'));
+  const kesifYolu = `/api/opsx/legacy/jvm/${k.serverId}/${k.jobId}/status`;
+  assert.deepEqual((await istek(veli, kesifYolu)).body.uyarilar, [], 'eski playbook: alan yok');
+  D.durum.get(k.jobId).opsx_jvm_result.unreachable = ['APP02'];
+  const r = await istek(veli, kesifYolu);
+  assert.deepEqual(
+    r.body.jvms.map((j) => j.pid),
+    ['11']
+  );
+  assert.deepEqual(r.body.uyarilar, ["APP02: Sunucudan yanıt alınamadı. JVM'leri listede yok."]);
+
+  const d = await istek(veli, '/api/opsx/dump/legacy', dump('KART', '11', k));
+  assert.equal(d.status, 200, d.metin);
+  const dumpYolu = `/api/opsx/dump/${SUNUCU}/${d.body.jobId}/status`;
+  const alinan = { host: 'APP01', pid: '11', ok: false, error: 'disk dolu' };
+  D.durum.set(d.body.jobId, { opsx_dump_result: { overall_status: 'failed', results: [alinan] } });
+  assert.deepEqual((await istek(veli, dumpYolu)).body.results, [alinan], 'eski playbook: alan yok');
+  D.durum.get(d.body.jobId).opsx_dump_result.unreachable = ['APP02'];
+  assert.deepEqual((await istek(veli, dumpYolu)).body.results, [
+    alinan,
+    { host: 'APP02', ok: false, error: 'Sunucudan yanıt alınamadı.' }
+  ]);
+});
+
+test("UK15 sonuc yayinlamayan is: AWX'in ulasamadigi sunucular mesaja eklenir", async () => {
+  const k = await kesif(veli, 'KART');
+  D.durum.delete(k.jobId);
+  D.isDurumu = 'failed';
+  const yol = `/api/opsx/legacy/jvm/${k.serverId}/${k.jobId}/status`;
+  const asilMetin = 'JVM listesi alınamadı (iş başarısız oldu).';
+  assert.equal((await istek(veli, yol)).body.message, asilMetin);
+  D.kapali = ['APP01', 'APP02'];
+  assert.equal(
+    (await istek(veli, yol)).body.message,
+    `${asilMetin} Ulaşılamayan sunucu: APP01, APP02.`
+  );
 });
 
 test('UK8 FileX sonucu: kapali uygulamanin klasoru yok; saklanan cevap degismez', async () => {

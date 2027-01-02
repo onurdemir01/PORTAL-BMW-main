@@ -1558,6 +1558,8 @@ function initOpsX(app) {
   // ama LogX'in logx_v2_requests/logx_v2_jobs state-machine'ine BAGLANMADAN, kendi tek
   // tablolu mekanizmasiyla (server/opsx/downloads.cjs).
   const DUMP_TYPES = new Set(['threaddump', 'heapdump']);
+  // Legacy playbook'unun `unreachable` listesindeki sunucu.
+  const YANIT_YOK = 'Sunucudan yanıt alınamadı.';
 
   // JBoss majorune gore izin verilen kurulum yolu (opsx_legacy_jvm_discover.yml'de
   // SABIT olarak tanimli /usr/jboss/ (7) ve /usr/jboss8/ (8) ile eslesir — kullanicinin
@@ -1617,10 +1619,12 @@ function initOpsX(app) {
         }
         const raw = cikar(statusInfo.artifacts);
         if (!raw) {
+          const metin = statusInfo.status === 'successful' ? bosBasarili : bosBasarisiz;
+          const kapali = await runner.ulasilamayanHostlar(serverId, jobId);
           return res.json({
             ok: true,
             status: statusInfo.status,
-            message: statusInfo.status === 'successful' ? bosBasarili : bosBasarisiz
+            message: kapali.length ? `${metin} Ulaşılamayan sunucu: ${kapali.join(', ')}.` : metin
           });
         }
         res.json({
@@ -1712,7 +1716,8 @@ function initOpsX(app) {
     bosBasarisiz: 'JVM listesi alınamadı (iş başarısız oldu).',
     govde: async (raw, { reqUser }) => {
       const { gorunen, uyarilar } = await jvmKapisi.surecler(raw.results || [], reqUser);
-      return { jvms: gorunen, uyarilar };
+      const kapali = (raw.unreachable || []).map((h) => `${h}: ${YANIT_YOK} JVM'leri listede yok.`);
+      return { jvms: gorunen, uyarilar: [...kapali, ...uyarilar] };
     }
   });
 
@@ -2263,6 +2268,9 @@ function initOpsX(app) {
           results.push(r);
         }
       }
+      for (const host of dumpResult.unreachable || []) {
+        results.push({ host, ok: false, error: YANIT_YOK });
+      }
       return { results };
     }
   });
@@ -2272,6 +2280,7 @@ function initOpsX(app) {
     await require('./downloads.cjs').handleDownloadRoute(req, res);
   });
 
+  require('./downloads.cjs').temizligiBaslat();
   console.log('[OpsX] endpoints mounted at /api/opsx');
 }
 

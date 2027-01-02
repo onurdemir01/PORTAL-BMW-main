@@ -1197,6 +1197,11 @@ const OpsXWizardPage: React.FC = () => {
             {dumpJob && (
               <div className="w-full text-left bg-[var(--bg-elevated)] rounded-xl p-3 space-y-2">
                 <div className="text-xs font-medium text-[var(--text-muted)]">Dump Sonuçları</div>
+                {dumpStatus?.results?.some((r) => r.downloadToken) && (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Dosyalar 24 saat sonra silinir.
+                  </p>
+                )}
                 {dumpStatus?.results && dumpStatus.results.length > 0 ? (
                   dumpStatus.results.map((r, i) => (
                     <div

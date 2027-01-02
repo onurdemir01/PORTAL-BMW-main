@@ -8,6 +8,7 @@
 //   BS7 yeniden calistirma (relaunch) ve varsayilan AWX yolu ayni kurala uyar
 //   BS8 zamanlama: yaniti gelmeyen istek benzersiz adiyla aranir; bulunamazsa "zamanlanmis olabilir"
 //   BS9 yeniden denenebilir hata: is kesin baslamadi VE sebep gecici
+//   BS10 isin ulasamadigi sunucular; okunamazsa bos liste (yalniz sebep metnini tamamlar)
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -45,6 +46,15 @@ const awx = http.createServer((q, s) => {
     }
     if (yol.endsWith('/survey_spec/')) {
       return json(404, {});
+    }
+    if (yol === '/api/v2/jobs/77/job_host_summaries/') {
+      const enAz = Number(new URL(q.url, 'http://awx').searchParams.get('dark__gt') ?? -1);
+      const ozet = [
+        { host_name: 'APP01', dark: 0 },
+        { host_name: 'APP02', dark: 1 },
+        { host_name: 'APP03', dark: 2 }
+      ];
+      return json(200, { results: ozet.filter((h) => h.dark > enAz) });
     }
     if (yol.endsWith('/relaunch/')) {
       return q.socket.destroy();
@@ -292,4 +302,11 @@ test('BS9 yeniden denenebilir hata', () => {
   ]) {
     assert.equal(sonuc.yenidenDenenir(Object.assign(new Error('x'), ek)), beklenen);
   }
+});
+
+test('BS10 isin ulasamadigi sunucular', async () => {
+  assert.deepEqual(await runner.ulasilamayanHostlar(1, 77), ['APP02', 'APP03']);
+  AWX.kip = 'kes';
+  assert.deepEqual(await runner.ulasilamayanHostlar(1, 77), []);
+  assert.deepEqual(await runner.ulasilamayanHostlar(99, 77), [], 'tanimsiz AWX sunucusu');
 });

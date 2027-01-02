@@ -2302,6 +2302,19 @@ async function getJobStatusOnServer(serverId, jobId, opts = null) {
   };
 }
 
+/** Isin ulasamadigi sunucularin adlari. Yalniz sebep metnini tamamlar: okunamazsa bos liste. */
+async function ulasilamayanHostlar(serverId, jobId) {
+  const server = getServerById(serverId);
+  const yol = `/api/v2/jobs/${Number(jobId)}/job_host_summaries/?dark__gt=0&page_size=50`;
+  try {
+    const d = await awxRequestToServer(server, await getTokenForServer(server), 'GET', yol);
+    return (d?.results || []).map((h) => h.host_name).filter(Boolean);
+  } catch (e) {
+    console.warn(`[AWX] ulasilamayan sunucular okunamadi (job ${Number(jobId)}): ${e.message}`);
+    return [];
+  }
+}
+
 /**
  * Job stdout'u: her cagri metnin TAMAMINI ceker.
  *
@@ -7901,6 +7914,7 @@ module.exports = {
   // LogX v2 coklu-sunucu sarmalayicilari:
   launchJobOnServer,
   getJobStatusOnServer,
+  ulasilamayanHostlar,
   getJobOutputOnServer,
   cancelJobOnServer,
   getJobStateOnServer,

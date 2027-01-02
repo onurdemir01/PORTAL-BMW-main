@@ -158,7 +158,8 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     '../opsx/downloads.cjs',
     {
       stagingRoot: () => '/sw/BMW_PORTAL/opsx/dumps',
-      issueDownloadToken: async () => ({ token: SAHTE_DL_TOK, expiresInMinutes: 15 }),
+      temizligiBaslat: () => {},
+      issueDownloadToken: async () => ({ token: SAHTE_DL_TOK }),
       getDownloadByToken: async () => null,
       isUnderStagingRoot: () => false,
       safeDownloadName: (n) => n || 'dump.tar.gz'

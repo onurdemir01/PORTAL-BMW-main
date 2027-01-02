@@ -324,6 +324,7 @@ describe('OpsXWizardPage akislar', () => {
     expect(indir.getAttribute('href')).toBe(`/indir/${INDIRME}`);
     expect(screen.getByText('APP01 · PID 4242')).toBeTruthy();
     expect(screen.getByText(/jstack yok/)).toBeTruthy();
+    expect(screen.getByText('Dosyalar 24 saat sonra silinir.')).toBeTruthy();
     expect(screen.queryByText(/"operation"/), 'dump akisinda ham govde gosterildi').toBeNull();
   });
 
