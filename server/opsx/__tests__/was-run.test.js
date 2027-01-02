@@ -1583,6 +1583,23 @@ test('W29 gecmis yazimi basarisiz: sahip islem kaydindan bulunur; ikisi de yazil
   assert.ok(d.opsRecordMissing, 'denetimde kayit eksigi yazmiyor');
 });
 
+test('W29b iki kaydin yazimi da bir kez duser: yeniden denenir, ikisi de yazilir', async () => {
+  const k = await kesifYap(ALI);
+  const dusen = [/^INSERT INTO ansible_job_history/, /^INSERT INTO opsx_was_ops/];
+  S.failDb = {
+    test: (sql) => {
+      const i = dusen.findIndex((d) => d.test(sql));
+      return i >= 0 && dusen.splice(i, 1).length === 1;
+    }
+  };
+  const run = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { operation: 'stop' }));
+  S.failDb = null;
+  assert.equal(run.status, 200, run.raw);
+  assert.equal(dusen.length, 0);
+  const d = JSON.parse(S.audits.find((x) => x.action === 'opsx_was_operation').detail);
+  assert.deepEqual([d.historyMissing, d.opsRecordMissing], [undefined, undefined]);
+});
+
 test('W30 yayinlanan sonuc baska istege aitse OLCULEMEDI (basarili sayilmaz)', async () => {
   const k = await kesifYap(ALI);
   const run = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { operation: 'stop' }));
