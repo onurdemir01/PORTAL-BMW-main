@@ -42,12 +42,14 @@ sahte('audit/index.cjs', {
 sahte('auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
 sahte('scalex/reconciler.cjs', { startReconciler() {} });
-const AWX = { iptal: [] };
+const AWX = { iptal: [], bitmis: false };
 sahte('ansible/runner.cjs', {
   getJobStatusOnServer: async () => ({ status: 'running' }),
   cancelJobOnServer: async (...a) => {
     AWX.iptal.push(a);
-    return { canceled: true, alreadyTerminal: false };
+    return AWX.bitmis
+      ? { canceled: false, alreadyTerminal: true }
+      : { canceled: true, alreadyTerminal: false };
   },
   getServers: () => [],
   getServerById: () => null
@@ -86,7 +88,7 @@ after(() => srv.close());
 beforeEach((t) => {
   denetim.length = 0;
   Object.assign(DB, { sahip: 'ornekkisi', islem: true, yazim: [] });
-  AWX.iptal = [];
+  Object.assign(AWX, { iptal: [], bitmis: false });
   t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'error', () => {});
 });
@@ -169,6 +171,13 @@ test('DO2 /cancel: sahiplik, ScaleX disi is, iptal', async () => {
   assert.deepEqual(AWX.iptal[0], [2, 900]);
   assert.match(DB.yazim[0].s, /SET status = 'CANCELLED'.*AND status = 'RUNNING'/);
   assert.deepEqual(denetim.at(-1), { olay: 'scalex_cancel', detay: { serverId: 2, jobId: 900 } });
+
+  // Is iptalden once bitmis: sonucu islenecek, satir "iptal edildi" yazilmaz.
+  Object.assign(AWX, { bitmis: true });
+  DB.yazim = [];
+  r = await istek('/cancel/2/900', { method: 'POST' });
+  assert.deepEqual([r.status, r.body.alreadyTerminal], [200, true]);
+  assert.deepEqual(DB.yazim, []);
 });
 
 test('DO3 /oco-schedules/:id/update: denetimler, yeni OCO penceresi, yalniz bekleyen kayit', async (t) => {

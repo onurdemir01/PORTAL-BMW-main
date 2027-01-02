@@ -434,7 +434,9 @@ function withLockDb(fn, { locked, activeOps }) {
       return { rows: locked };
     }
     if (/FROM scalex_operations\s+WHERE action = 'restore'/.test(sql)) {
-      return { rows: activeOps };
+      return {
+        rows: activeOps.map((r) => ({ status: 'RUNNING', created_at: new Date(), ...r }))
+      };
     }
     return { rows: [], rowCount: 1 };
   };
@@ -443,13 +445,13 @@ function withLockDb(fn, { locked, activeOps }) {
   });
 }
 
-const lockedRow = (app) => ({
+const lockedRow = (app, yasDk = 60) => ({
   env: 'prod',
   tenant: 'ark',
   cluster_name: 'c1',
   namespace: 'odeme',
   app_name: app,
-  updated_at: new Date()
+  updated_at: new Date(Date.now() - yasDk * 60 * 1000)
 });
 
 test('kilit: CALISAN bir geri alma isi varsa satira DOKUNULMAZ', async () => {
@@ -487,6 +489,36 @@ test('kilit: karsiliginda is YOKSA yetim sayilip birakilir', async () => {
     },
     { locked: [lockedRow('odeme-api')], activeOps: [] }
   );
+});
+
+test('kilit: kaydi henuz yazilmamis TAZE kilit yetim sayilmaz; istegi reddedilmisse hemen birakilir', async () => {
+  // Kilit kapilardan (OCO, Smart) ve AWX'ten ONCE alinir; islem satiri en son yazilir. Uzlastirici tam arada gecerse
+  // kilidi birakmamali: ayni hedefe ikinci bir islem baslardi.
+  const turla = async (yasDk, activeOps) => {
+    let birakilan;
+    await withLockDb(
+      async () => {
+        birakilan = (await reconciler.releaseOrphanRestoreLocks()).releasedLocks;
+      },
+      { locked: [lockedRow('odeme-api', yasDk)], activeOps }
+    );
+    return birakilan;
+  };
+  const islem = (ek) => ({
+    env: 'prod',
+    tenant: 'ark',
+    cluster_name: 'c1',
+    namespace: 'odeme',
+    app_names_json: JSON.stringify(['odeme-api']),
+    status: 'CANCELLED',
+    ...ek
+  });
+  assert.equal(await turla(1, []), 0, 'kaydi yazilmakta olan istegin kilidi birakildi');
+  // Ayni hedefin ONCEKI denemesi bu kilidin kaydi degildir.
+  const onceki = islem({ created_at: new Date(Date.now() - 4 * 60 * 1000) });
+  assert.equal(await turla(1, [onceki]), 0, 'onceki denemenin kaydi taze kilidi dusurdu');
+  // Kilitten SONRA yazilmis ve kapanmis kayit: istek reddedildi, kilit bekletilmez.
+  assert.equal(await turla(1, [islem()]), 1, 'reddedilen istegin kilidi asili kaldi');
 });
 
 test("kilit: ayni namespace'te BASKA bir uygulamanin isi kilidi korumaz", async () => {

@@ -2483,3 +2483,139 @@ test('KM31 yetki / sahiplik reddi 409 + asil kodla ekrana ulasir; is baslamaz, d
   sim.ayar.kullanici = null;
   assert.equal((await sim.istek('GET', `/api/scalex/run/${serverId}/${jobId}/status`)).status, 401);
 });
+
+// ── BASLAYAN ISIN KAYDI KAYBOLMAZ (2027-01-02) ───────────────────────────────
+const KAYIT_YAZIMI = /^INSERT INTO scalex_operations/;
+/** `kosul`a uyan kayit yazimlarinin ilk `kez` tanesi duser. */
+const kayitYazimiDussun = (kez, kosul = () => true) => {
+  let kalan = kez;
+  sim.ayar.dbHatasi = (sql, p) => {
+    if (!KAYIT_YAZIMI.test(sql) || !kosul(p) || kalan <= 0) {
+      return null;
+    }
+    kalan -= 1;
+    return new Error('baglanti koptu (test)');
+  };
+};
+
+test('KM32 baslayan isin kaydi: gecici hata yinelenir; kalici hatada ne acildigi ve yinelenmemesi soylenir', async (t) => {
+  sim.konsoluSustur(t);
+  const clusters = ['c1', 'c2'];
+  sim.smartKipi('oco_only');
+
+  // Ikinci cluster'in satiri bir kez dusuyor: is iki satirla, tam kayitli.
+  kayitYazimiDussun(1, (p) => p[4] === 'c2');
+  let r = await sim.calistir({ ocoNumber: OCO_NO, clusters });
+  assert.equal(r.status, 200, r.metin);
+  const kayitli = () => sim.islemler().map((x) => [x.cluster_name, x.status]);
+  assert.deepEqual(kayitli(), [
+    ['c1', 'RUNNING'],
+    ['c2', 'RUNNING']
+  ]);
+
+  // Veritabani yazmiyor: is basladi; genel hata yerine is numarasi ve "yinelemeyin".
+  sim.sifirla();
+  sim.smartKipi('oco_only');
+  kayitYazimiDussun(Infinity);
+  r = await sim.calistir({ ocoNumber: OCO_NO });
+  assert.equal(r.status, 424, r.metin);
+  assert.equal(r.json.code, 'scalex_kayit_yazilamadi');
+  const [isNo] = [...sim.kayit.isler.keys()];
+  assert.match(r.json.message, new RegExp(`İş #${isNo} AWX'te başladı.*yinelemeyin`));
+  assert.equal(sim.baslatmalar().length, 1, 'kayit yazilamayinca is ikinci kez baslatildi');
+
+  // Zamanlama ve Smart onayi da acildiktan SONRA yazilir: ikisi de adiyla soylenir.
+  sim.sifirla();
+  sim.smartKipi('oco_only');
+  sim.ayar.oco = 'once';
+  kayitYazimiDussun(Infinity);
+  r = await sim.calistir({ ocoNumber: OCO_NO, ocoAction: 'schedule' });
+  assert.equal(r.status, 424, r.metin);
+  assert.match(r.json.message, new RegExp(`Zamanlama #${sim.kayit.ocoKayitlari[0].id} kuruldu`));
+
+  sim.sifirla();
+  sim.ayar.ozellestirme = { smartApproval: { ...sim.SMART_HAZIR } };
+  kayitYazimiDussun(Infinity);
+  r = await sim.calistir({ ocoNumber: OCO_NO });
+  assert.equal(r.status, 424, r.metin);
+  assert.match(r.json.message, new RegExp(`Smart onayı #${sim.kayit.biletler[0].id} açıldı`));
+});
+
+test('KM33 cift basis: iki istek de ayni ise baglanir, isin cluster basina TEK satiri olur', async (t) => {
+  sim.konsoluSustur(t);
+  sim.smartKipi('oco_only');
+  sim.ayar.awx.gecikmeMs = 20;
+  const istek = { ocoNumber: OCO_NO, clusters: ['c1', 'c2'] };
+  const [a, b] = await Promise.all([sim.calistir(istek), sim.calistir(istek)]);
+  assert.deepEqual([a.status, b.status], [200, 200], a.metin + b.metin);
+  assert.equal(a.json.jobId, b.json.jobId, 'cift basis iki is acti');
+  assert.equal(sim.baslatmalar().length, 1);
+  assert.deepEqual(
+    sim.islemler().map((x) => x.cluster_name),
+    ['c1', 'c2'],
+    'ayni is gecmiste iki kez gorunur'
+  );
+});
+
+test('KM34 toplu geri alma: bir grubun hatasi daha once baslayan gruplari gizlemez', async (t) => {
+  sim.konsoluSustur(t);
+  const topluGeriAl = () =>
+    sim.istek('POST', '/api/scalex/restore-all', { env: 'prod', tenant: 't1', reason: 'INC-12' });
+  const kurgu = () => {
+    sim.sifirla();
+    sim.smartKipi('oco_only');
+    sim.durdurulmusEkle({ namespace: 'odeme', appName: 'api' });
+    sim.durdurulmusEkle({ namespace: 'kredi', appName: 'worker' });
+  };
+  kurgu();
+  kayitYazimiDussun(Infinity, (p) => p[5] === 'kredi');
+  let r = await topluGeriAl();
+  assert.equal(r.status, 200, r.metin);
+  assert.deepEqual(
+    r.json.launched.map((g) => g.namespace),
+    ['odeme'],
+    'baslayan grup yanitta yok'
+  );
+  assert.equal(r.json.blocked.length, 1);
+  assert.equal(r.json.blocked[0].namespace, 'kredi');
+  assert.match(r.json.blocked[0].message, /AWX'te başladı ama ScaleX kaydı yazılamadı/);
+  assert.equal(sim.denetimde('scalex_restore_all').length, 1, 'toplu geri alma iz birakmadi');
+
+  // Ilk grup dustuyse baska is baslatilmaz; hata oldugu gibi doner.
+  kurgu();
+  kayitYazimiDussun(Infinity);
+  r = await topluGeriAl();
+  assert.equal(r.status, 424, r.metin);
+  assert.equal(r.json.code, 'scalex_kayit_yazilamadi');
+  assert.equal(sim.baslatmalar().length, 1, 'ilk grubun kaydi yazilamamisken sonraki grup basladi');
+});
+
+test('KM35 iptal istenirken biten is: sonucu yine islenir, durdurulan uygulama listeye girer', async (t) => {
+  sim.konsoluSustur(t);
+  sim.smartKipi('oco_only');
+  const r = await sim.calistir({ ocoNumber: OCO_NO });
+  const { serverId, jobId } = r.json;
+  const iptalEt = () => sim.istek('POST', `/api/scalex/cancel/${serverId}/${jobId}`, {});
+  sim.isiBitir(jobId, {
+    targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }]
+  });
+  const gec = await iptalEt();
+  assert.equal(gec.status, 200, gec.metin);
+  assert.deepEqual([gec.json.canceled, gec.json.alreadyTerminal], [false, true]);
+  assert.equal(sim.islemler('RUNNING').length, 1, 'biten is "iptal edildi" yazildi');
+  await sim.reconciler.tick();
+  assert.equal(sim.islemler('FINISHED').length, 1);
+  assert.deepEqual(
+    [...sim.kayit.ayna.values()].map((a) => a.appName),
+    ['api'],
+    'durdurulan uygulama "Su an durdurulmus"a dusmedi'
+  );
+
+  // Suren isin iptali eskisi gibi: satir CANCELLED.
+  sim.sifirla();
+  sim.smartKipi('oco_only');
+  const suren = (await sim.calistir({ ocoNumber: OCO_NO })).json;
+  const ip = await sim.istek('POST', `/api/scalex/cancel/${suren.serverId}/${suren.jobId}`, {});
+  assert.equal(ip.json.canceled, true, ip.metin);
+  assert.equal(sim.islemler('CANCELLED').length, 1);
+});

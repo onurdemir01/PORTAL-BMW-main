@@ -108,6 +108,8 @@ function varsayilanAyar() {
     ozellestirme: null,
     smartBaglanti: true,
     smartHatasi: null,
+    // (sql, parametreler) => Error | null : portal veritabaninin o sorguda verdigi hata.
+    dbHatasi: null,
     // kullanici adi -> tercih nesnesi
     tercihler: {},
     // OCO servisinin o numara icin ne dedigi:
@@ -292,16 +294,18 @@ const UZLASTIRICI_SORGULARI = [
     }
   ],
   [
-    /^SELECT env, tenant, cluster_name, namespace, app_names_json FROM scalex_operations WHERE action = 'restore' AND status IN \('RUNNING', 'PENDING_APPROVAL'\)$/,
+    /^SELECT env, tenant, cluster_name, namespace, app_names_json, status, created_at FROM scalex_operations WHERE action = 'restore' AND \(status IN \('RUNNING', 'PENDING_APPROVAL'\) OR created_at > DATEADD\(MINUTE, -10, GETUTCDATE\(\)\)\)$/,
     () => ({
       rows: sim.kayit.islemler
-        .filter((r) => r.action === 'restore' && ['RUNNING', 'PENDING_APPROVAL'].includes(r.status))
+        .filter((r) => r.action === 'restore')
         .map((r) => ({
           env: r.env,
           tenant: r.tenant,
           cluster_name: r.cluster_name,
           namespace: r.namespace,
-          app_names_json: r.app_names_json
+          app_names_json: r.app_names_json,
+          status: r.status,
+          created_at: r.created_at
         }))
     })
   ]
@@ -309,7 +313,7 @@ const UZLASTIRICI_SORGULARI = [
 
 const SORGULAR = [
   [
-    /^INSERT INTO scalex_operations \(request_key, username, env, tenant, cluster_name, namespace, action, execution_mode, target_replicas, app_names_json, awx_server_id, awx_job_id, status, oco_number, reason, smart_ticket_id, approval_state, username_groups\) VALUES/,
+    /^INSERT INTO scalex_operations \(request_key, username, env, tenant, cluster_name, namespace, action, execution_mode, target_replicas, app_names_json, awx_server_id, awx_job_id, status, oco_number, reason, smart_ticket_id, approval_state, username_groups\) SELECT \$1,.*,\$18 WHERE NOT EXISTS \(SELECT 1 FROM scalex_operations WITH \(UPDLOCK, HOLDLOCK\) WHERE awx_server_id = \$11 AND awx_job_id = \$12 AND cluster_name = \$5\)$/,
     (p) => {
       const [
         request_key,
@@ -331,6 +335,17 @@ const SORGULAR = [
         approval_state,
         username_groups
       ] = p;
+      if (
+        awx_job_id != null &&
+        sim.kayit.islemler.some(
+          (r) =>
+            Number(r.awx_server_id) === Number(awx_server_id) &&
+            Number(r.awx_job_id) === Number(awx_job_id) &&
+            r.cluster_name === cluster_name
+        )
+      ) {
+        return { rows: [], rowCount: 0 };
+      }
       sim.kayit.islemler.push({
         id: yeniId(),
         request_key,
@@ -425,6 +440,28 @@ const SORGULAR = [
     })
   ],
   [
+    /^SELECT TOP 1 id FROM scalex_operations WHERE awx_server_id = \$1 AND awx_job_id = \$2$/,
+    (p) => ({
+      rows: sim.kayit.islemler
+        .filter(
+          (r) => Number(r.awx_server_id) === Number(p[0]) && Number(r.awx_job_id) === Number(p[1])
+        )
+        .slice(0, 1)
+        .map((r) => ({ id: r.id }))
+    })
+  ],
+  [
+    /^UPDATE scalex_operations SET status = 'CANCELLED', updated_at = GETUTCDATE\(\) WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND status = 'RUNNING'$/,
+    (p) =>
+      guncelle(
+        (r) =>
+          Number(r.awx_server_id) === Number(p[0]) &&
+          Number(r.awx_job_id) === Number(p[1]) &&
+          r.status === 'RUNNING',
+        (r) => Object.assign(r, { status: 'CANCELLED' })
+      )
+  ],
+  [
     /^UPDATE scalex_operations SET status = 'FINISHED', overall_status = \$3, result_json = \$4, updated_at = GETUTCDATE\(\) WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND status = 'RUNNING'$/,
     (p) =>
       guncelle(
@@ -512,6 +549,10 @@ sahte('db/index.cjs', {
   },
   query: async (sql, params = []) => {
     const metin = duz(sql);
+    const ariza = sim.ayar.dbHatasi?.(metin, params);
+    if (ariza) {
+      throw ariza;
+    }
     for (const [desen, isle] of [...SORGULAR, ...AYAR_SORGULARI, ...UZLASTIRICI_SORGULARI]) {
       if (desen.test(metin)) {
         return isle(params);
@@ -1121,6 +1162,10 @@ function awxIstegi(req, res, govde) {
   m = /^\/api\/v2\/jobs\/(\d+)\/cancel\/$/.exec(p);
   if (req.method === 'POST' && m) {
     const is = sim.kayit.isler.get(Number(m[1]));
+    // GERCEK AWX gibi: bitmis is iptal edilemez.
+    if (is?.finished) {
+      return gonder(405, { detail: 'Method "POST" not allowed.' });
+    }
     if (is) {
       Object.assign(is, { status: 'canceled', iptal: true });
     }

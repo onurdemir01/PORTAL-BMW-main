@@ -348,9 +348,16 @@ async function adoptScheduledLaunches(cfg) {
 // yoksa kilit yetimdir. Bir zaman esigi ya uzun bir isi erken serbest birakir ya da
 // asili kalmis bir kilidi gereksiz yere tutar.
 //
+// TEK ISTISNA: kilit islem kaydindan ONCE alinir; arada kapilar (OCO, Smart) ve AWX yaniti beklenir. Kaydi henuz
+// yazilmamis taze kilit yetim DEGILDIR: birakilsaydi ayni hedefe ikinci bir islem baslardi.
+//
 // Kesisim SQL'de DEGIL JS'te: `app_names_json` bir JSON dizi ve `OPENJSON` hem
 // uyumluluk seviyesi 130+ ister hem SARGable degildir (ayni gerekce:
 // server/logx/v2/restrictions.cjs).
+const KILIT_TAZE_MS = 5 * 60 * 1000;
+const SUREN_ISLEM = new Set(['RUNNING', 'PENDING_APPROVAL']);
+const an = (t) => new Date(t ?? 0).getTime() || 0;
+
 async function releaseOrphanRestoreLocks() {
   const state = require('./state.cjs');
   const locked = await state.listLockedRestores();
@@ -359,11 +366,14 @@ async function releaseOrphanRestoreLocks() {
   }
 
   const { rows } = await db.query(
-    `SELECT env, tenant, cluster_name, namespace, app_names_json
+    `SELECT env, tenant, cluster_name, namespace, app_names_json, status, created_at
        FROM scalex_operations
-      WHERE action = 'restore' AND status IN ('RUNNING', 'PENDING_APPROVAL')`
+      WHERE action = 'restore'
+        AND (status IN ('RUNNING', 'PENDING_APPROVAL') OR created_at > DATEADD(MINUTE, -10, GETUTCDATE()))`
   );
   const active = new Set();
+  // hedef -> son kaydinin acildigi an
+  const sonKayit = new Map();
   for (const r of rows) {
     let apps = [];
     // Bozuk JSON tum turu dusurmemeli: o satir icin "aktif is yok" varsaymak,
@@ -374,14 +384,20 @@ async function releaseOrphanRestoreLocks() {
       apps = [];
     }
     for (const app of Array.isArray(apps) ? apps : []) {
-      active.add([r.env, r.tenant, r.cluster_name, r.namespace, app].join('\u001f'));
+      const key = [r.env, r.tenant, r.cluster_name, r.namespace, app].join('\u001f');
+      if (SUREN_ISLEM.has(r.status)) {
+        active.add(key);
+      }
+      sonKayit.set(key, Math.max(sonKayit.get(key) || 0, an(r.created_at)));
     }
   }
 
   let releasedLocks = 0;
   for (const l of locked) {
     const key = [l.env, l.tenant, l.clusterName, l.namespace, l.appName].join('\u001f');
-    if (active.has(key)) {
+    const alindi = an(l.updatedAt);
+    const kaydiYok = (sonKayit.get(key) || 0) < alindi;
+    if (active.has(key) || (kaydiYok && Date.now() - alindi < KILIT_TAZE_MS)) {
       continue;
     }
     if (await state.unlockRestore(l)) {

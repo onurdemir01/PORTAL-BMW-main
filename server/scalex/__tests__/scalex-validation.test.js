@@ -480,13 +480,14 @@ test('C1 scalex_operations INSERT: yer tutucu sayisi = parametre sayisi', () => 
   const i = code.indexOf('INSERT INTO scalex_operations');
   assert.ok(i > 0);
   const stmt = code.slice(i, code.indexOf(');', i));
-  const cols = (stmt.match(/\(([^)]*)\)\s*\n?\s*VALUES/) || [])[1] || '';
+  const cols = (stmt.match(/\(([^)]*)\)\s*\n?\s*SELECT/) || [])[1] || '';
   const colCount = cols.split(',').filter((c) => c.trim()).length;
-  // VALUES listesinde her sutunun karsiligi var mi? Bir sutun SABIT deger de alabilir
+  // SELECT listesinde her sutunun karsiligi var mi? Bir sutun SABIT deger de alabilir
   // (`status` icin 'RUNNING'), o yuzden yer tutucu sayisi degil OGE sayisi olculur.
-  const values = (stmt.match(/VALUES\s*\(([^)]*)\)/) || [])[1] || '';
+  const values = (stmt.match(/\)\s*SELECT\s+([\s\S]*?)\s+WHERE NOT EXISTS/) || [])[1] || '';
   const valueCount = values.split(',').filter((v) => v.trim()).length;
-  assert.equal(valueCount, colCount, `sutun ${colCount} vs VALUES ogesi ${valueCount}`);
+  assert.ok(colCount > 0);
+  assert.equal(valueCount, colCount, `sutun ${colCount} vs SELECT ogesi ${valueCount}`);
   // Yer tutucular kesintisiz 1..N ve N = parametre dizisi uzunlugu olmali.
   const ph = maxParam(stmt);
   assert.equal(paramCount(stmt), ph, 'yer tutucular kesintisiz degil');
@@ -1185,11 +1186,13 @@ test('H15 kodun yazdigi her sutun semada VAR', () => {
   const cols =
     (codeOnly(INDEX)
       .slice(i, i + 500)
-      .match(/\(([^)]*)\)\s*\n?\s*VALUES/) || [])[1] || '';
-  for (const c of cols
+      .match(/\(([^)]*)\)\s*\n?\s*SELECT/) || [])[1] || '';
+  const sutunlar = cols
     .split(',')
     .map((x) => x.trim())
-    .filter(Boolean)) {
+    .filter(Boolean);
+  assert.ok(sutunlar.length > 10, 'sutun listesi okunamadi: bekci hicbir sey denetlemezdi');
+  for (const c of sutunlar) {
     assert.ok(new RegExp(`\\b${c}\\s`).test(ddl), `scalex_operations.${c} semada yok`);
   }
 });
@@ -1923,7 +1926,7 @@ test('N1 `/restore-all` ortak kapi govdesinden geciyor', () => {
   // Davranis: scalex-kapi-matrisi KM16.
   assert.match(
     body,
-    /for \(const g of groups\.values\(\)\) \{[\s\S]{0,700}resolveGatePolicy\(req, \{[^}]*action: 'restore'[^}]*namespace: g\.namespace/,
+    /const grubuGeriAl = async \(g\) => \{[\s\S]{0,700}resolveGatePolicy\(req, \{[^}]*action: 'restore'[^}]*namespace: g\.namespace/,
     'toplu geri alma kendi politikasini grup basina uretmiyor'
   );
 });
@@ -2108,17 +2111,7 @@ test('O5 kapsamsiz listeleme DENETIME yaziliyor', () => {
 // uzlastiricinin verdigi kararlar, aynanin degismesi, sapma tespiti, kesfin sonucu
 // ve baskasinin isine erisim denemesi denetim kaydinda HIC YOKTU.
 
-test('P1 isin GERCEK SONUCU denetime yaziliyor', () => {
-  const code = codeOnly(INDEX);
-  assert.match(code, /scalex_finalize/, 'is sonucu iz birakmiyor');
-  // `apply` kontrolunden ONCE olmali: "on kontrol kostu ve ne dedi" de denetlenebilir
-  // olmali. Sonra yazilsaydi dry_run calistirmalari hic iz birakmazdi.
-  const fin = code.slice(code.indexOf('async function finalizeOperation'));
-  assert.ok(
-    fin.indexOf('scalex_finalize') < fin.search(/parsed\??\.mode !== 'apply'/),
-    'sonuc izi `apply` kontrolunden SONRA — dry_run calistirmalari iz birakmaz'
-  );
-});
+// Isin gercek sonucunun (dry_run dahil) denetime yazilmasi: scalex-finalize-verified.test.js FZ9.
 
 test('P2 ayna degisikligi, kesif sonucu ve yetkisiz erisim denemesi denetime yaziliyor', () => {
   const code = codeOnly(INDEX);
