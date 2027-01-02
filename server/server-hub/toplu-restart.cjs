@@ -880,26 +880,6 @@ async function planIlerlet(is, og, iptalMi) {
 
 // ── UYGULAMA (tek tek) ───────────────────────────────────────────────────────────────────────────
 
-/** Ayni uygulamanin (ayni JVM adi ya da grubu) BEKLEYEN kopyalari atlanir (biri ayaga kalkmadi). */
-async function kopyalariAtla(is, o) {
-  const ek = ekOku(o);
-  const og = await ogeler(is.id);
-  for (const x of og) {
-    if (x.durum !== 'BEKLIYOR' || x.id === o.id) {
-      continue;
-    }
-    const xe = ekOku(x);
-    if (L(x.jvm) === L(o.jvm) || (ek.grp && xe.grp && ek.grp === xe.grp)) {
-      await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', {
-        neden: M(
-          `aynı uygulamanın kopyası ${o.host}/${o.jvm} restart'ta ayağa kalkmadı — bu kopya korunmak için çalıştırılmadı`,
-          1000
-        )
-      });
-    }
-  }
-}
-
 /**
  * Sonucu bilinmeyen restart: toplu is DURUR. Bekleyen ogeler ATLANDI, is hatasi yazilir; sonraki tick isi
  * BITTI_HATALI bitirir (YARIM_KALDI / FAIL). Kopyalar dahil hicbir JVM bu isten sonra baslatilmaz.
@@ -954,9 +934,8 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} bitti ama JVM STARTED olmadı (30 × 5 sn) — AWX çıktısına bakın; aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   // STARTED tek basina restart kaniti DEGIL: stop basarisiz + kill yapilmadiysa JVM hic durmadi, :start etkisiz
@@ -971,9 +950,8 @@ async function restartIsle(is, o) {
         `JVM durdurulamadı (stop_state=${ek.restart.stopState || '?'}, kill=${ek.restart.killResult || 'yok'}; iş #${o.awx_job_id}) — restart yapılmadı sayılır; AWX çıktısına bakın; aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   if (!giris && st.status !== 'successful') {
@@ -982,9 +960,8 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} ${st.status}; bu JVM için sonuç (set_stats ${STATS_KEY}) yok — host controller adı okunamamış olabilir; AWX çıktısına bakın`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   // STARTED ya da (eski playbook: set_stats yok, is basarili) -> dogrulama taramasi kaniti tamamlar.
@@ -997,11 +974,8 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} bitti (${startState || 'sonuç yok'}) ama doğrulama taraması başlatılamadı: ${e?.message} — sunucuyu elle tarayın`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: startState !== 'STARTED' })
     });
-    if (startState !== 'STARTED') {
-      await kopyalariAtla(is, o);
-    }
     return;
   }
   ek.taramaJob = { serverId: r.awxServerId, jobId: r.jobId };
@@ -1018,11 +992,9 @@ async function taramaIsle(is, o) {
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (sureAsti(ek.taramaBaslama || o.baslama_at, TARAMA_ZAMAN_ASIMI_MS)) {
       await ogeDurum(o.id, ['TARANIYOR'], 'FAIL', {
-        neden: `restart yapıldı (iş #${o.awx_job_id}) ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`
+        neden: `restart yapıldı (iş #${o.awx_job_id}) ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`,
+        ek: ekYaz({ ...ek, kalkmadi: !started })
       });
-      if (!started) {
-        await kopyalariAtla(is, o);
-      }
     }
     return;
   }
@@ -1038,11 +1010,9 @@ async function taramaIsle(is, o) {
       neden: M(
         `restart işi #${o.awx_job_id} (${ek.restart?.startState || 'sonuç yok'}) bitti ama doğrulama taraması #${tj.jobId} sunucuyu yüklemedi: ${yk} — sunucuyu yeniden tarayın`,
         1000
-      )
+      ),
+      ek: ekYaz({ ...ek, kalkmadi: !started })
     });
-    if (!started) {
-      await kopyalariAtla(is, o);
-    }
     return;
   }
   const j = (h.jvms || []).find((x) => x.name === o.jvm && Number(x.gen) === Number(o.gen));
@@ -1051,9 +1021,9 @@ async function taramaIsle(is, o) {
       neden: M(
         `restart sonrası taramada JVM ${j ? 'çalışmıyor' : 'yok'} (iş #${o.awx_job_id}) — aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
-      )
+      ),
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   const ps0 = ek.processStart == null ? null : Number(ek.processStart);
@@ -1132,7 +1102,24 @@ async function uygulaIlerlet(is, og) {
   if (is.durum !== 'CALISIYOR') {
     return true;
   }
-  const o = og.find((x) => x.durum === 'BEKLIYOR');
+  // KOPYA KORUMASI: ayni uygulamanin (ayni JVM adi ya da grubu) bir kopyasi ayaga kalkmadiysa (ek.kalkmadi, FAIL ile
+  // ayni yazimda) bekleyen kopyalari baslatilmaz. Kayitli sonuclardan okunur: okuma duserse bu tur restart yok.
+  const kalkmayan = og.filter((x) => ekOku(x).kalkmadi);
+  let o = null;
+  for (const x of og.filter((y) => y.durum === 'BEKLIYOR')) {
+    const { grp } = ekOku(x);
+    const k = kalkmayan.find((y) => L(y.jvm) === L(x.jvm) || (grp && grp === ekOku(y).grp));
+    if (k) {
+      await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', {
+        neden: M(
+          `aynı uygulamanın kopyası ${k.host}/${k.jvm} restart'ta ayağa kalkmadı — bu kopya korunmak için çalıştırılmadı`,
+          1000
+        )
+      });
+    } else {
+      o ||= x;
+    }
+  }
   if (!o) {
     return true;
   }

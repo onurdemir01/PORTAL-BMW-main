@@ -888,18 +888,23 @@ async function onayla(req, id, { prodOnay = false, onayAdi = null } = {}) {
 // ── UYGULAMA (tek tek) ───────────────────────────────────────────────────────────────────────────
 
 /**
- * o'nun kopya grubunun BEKLEYEN ogeleri atlanir (grup butun islenir). Toplu iste (2026-12-16, kullanici: "o grup
- * atlanir, devam") oteki gruplarin bekleyenlerine DOKUNULMAZ; sira sonraki gruba gecer. Tek grup isinde bu, isin
- * bekleyenlerinin hepsidir (onceki davranis).
+ * Siradaki oge. Grubun bir kopyasi islenemediyse (ek.grupAtla, o ogenin son durumuyla ayni yazimda) grubun bekleyenleri
+ * atlanir (grup butun islenir). Toplu iste (2026-12-16, kullanici: "o grup atlanir, devam") oteki gruplara DOKUNULMAZ.
  */
-async function kalanlariAtla(is, neden, o) {
-  const anahtar = grupAnahtari(o);
-  const bekleyen = (await ogeler(is.id)).filter(
-    (x) => x.durum === 'BEKLIYOR' && grupAnahtari(x) === anahtar
+async function siradaki(og) {
+  const atlanan = new Map(
+    og.filter((x) => ekOku(x).grupAtla).map((x) => [grupAnahtari(x), ekOku(x).grupAtla])
   );
-  for (const x of bekleyen) {
-    await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
+  let ilk = null;
+  for (const x of og.filter((y) => y.durum === 'BEKLIYOR')) {
+    const neden = atlanan.get(grupAnahtari(x));
+    if (neden) {
+      await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
+    } else {
+      ilk ||= x;
+    }
   }
+  return ilk;
 }
 
 /** ISIN butun bekleyenleri atlanir (yalniz sonucu bilinmeyen iste: topluDurdur; gruplar dahil HEPSI durur). */
@@ -930,19 +935,18 @@ async function fixBaslat(is, o, ek, eski) {
   const acilmadi = durdurulan
     ? 'JVM durduruldu ama auto-start işi açılmadı'
     : 'auto-start işi açılmadı (JVM’e dokunulmadı)';
-  const fail = async (neden, atlat) => {
-    await ogeDurum(o.id, [eski], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
-    if (atlat) {
-      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${neden}`, o);
-    }
-  };
+  const fail = (neden) =>
+    ogeDurum(o.id, [eski], 'FAIL', {
+      neden: M(neden, 1000),
+      ek: ekYaz(durdurulan ? { ...ek, grupAtla: `${o.host}/${o.jvm}: ${neden}` } : ek)
+    });
   // AWX'e istek gitmeden dusen adimi surenIsle sonraki turda yeniden dener; 10 dk olmazsa yalniz bu grup duser.
   const ilkDeneme = ek.fixBaslama;
   const sonraDene = (e) => {
     if (!sureAsti(ilkDeneme, TAKILI_MS)) {
       throw e;
     }
-    return fail(`${acilmadi}, 10 dakika denendi: ${M(e?.message, 700)}`, durdurulan);
+    return fail(`${acilmadi}, 10 dakika denendi: ${M(e?.message, 700)}`);
   };
   // Durdurulan kopyada tarama hala "calisiyor" der (durdurma taramaya yazmaz): yalniz calisma / "zaten" dallari
   // atlanir; canli kapi betikte (ps). Diger kapilar (bayat, yalniz envanter, tanimsiz, domain kapali) aynen.
@@ -963,7 +967,7 @@ async function fixBaslat(is, o, ek, eski) {
   const jk = sk || jvmAutoStartKapisi(j, { host: o.host, jvm: o.jvm, gen: o.gen, enable: false });
   if (jk) {
     const ne = durdurulan ? 'JVM durduruldu ama auto-start kapatılamadı' : 'auto-start kapatılmadı';
-    return fail(`${ne}: ${jk.message}`, durdurulan);
+    return fail(`${ne}: ${jk.message}`);
   }
   istekGitti.add(o.id);
   ek.fixBaslama = new Date().toISOString();
@@ -1005,7 +1009,7 @@ async function fixBaslat(is, o, ek, eski) {
       return;
     }
     istekGitti.delete(o.id);
-    return istekGitmedi(e) ? sonraDene(e) : fail(`${acilmadi}: ${mesaj}`, durdurulan);
+    return istekGitmedi(e) ? sonraDene(e) : fail(`${acilmadi}: ${mesaj}`);
   }
   if (as && typeof as.isKaydet === 'function') {
     as.isKaydet(r.awxServerId, r.jobId, {
@@ -1058,13 +1062,11 @@ async function durdurmaIsle(is, o) {
       : `durdurma kanıtı yok: iş #${o.awx_job_id} ${st.status}, bu JVM için set_stats ${STATS_KEY} girdisi yok (host controller adı okunamamış olabilir)`;
     await ogeDurum(o.id, ['DURDURULUYOR'], 'FAIL', {
       neden: M(`${neden} — auto-start'a dokunulmadı; grubun kalan kopyaları atlandı`, 1000),
-      ek: ekYaz(ek)
+      ek: ekYaz({
+        ...ek,
+        grupAtla: `${o.host}/${o.jvm} durdurulamadı — grubun kalan kopyaları korunmak için çalıştırılmadı`
+      })
     });
-    await kalanlariAtla(
-      is,
-      `${o.host}/${o.jvm} durdurulamadı — grubun kalan kopyaları korunmak için çalıştırılmadı`,
-      o
-    );
     return;
   }
   // Durdurma kanitlandi: ayni ogede auto-start adimi (kanittan ONCE asla).
@@ -1128,10 +1130,10 @@ async function fixIsle(is, o) {
           ? ' — JVM durduruldu ama auto-start açık kalmış olabilir; grubun kalan kopyaları atlandı'
           : '');
     }
-    await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
     if (calisiyor || durdurulan) {
-      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${M(neden, 300)}`, o);
+      ek.grupAtla = `${o.host}/${o.jvm}: ${M(neden, 300)}`;
     }
+    await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
     return;
   }
   let r;
@@ -1158,18 +1160,11 @@ async function taramaIsle(is, o) {
   // Durdurulan kopyanin durmasi + auto-start'i dogrulanamadiysa (KAPANMADI ya da tarama FAIL) grubun kalanlari
   // ATLANIR (fixIsle'deki durdurulan FAIL'i ile ayni kural; kullanici karari, grup butun islenir).
   const durdurulan = o.eylem === EYLEM.DURDUR && !ek.durdurmaGerekmedi;
-  const bitir = async (durum, neden, ekYeni) => {
-    const ok = await ogeDurum(o.id, ['TARANIYOR'], durum, {
-      neden: M(neden, 1000),
-      ...(ekYeni ? { ek: ekYaz(ekYeni) } : {})
-    });
-    if (ok && durdurulan) {
-      await kalanlariAtla(
-        is,
-        `${o.host}/${o.jvm} durduruldu ama doğrulanamadı (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
-        o
-      );
+  const bitir = async (durum, neden) => {
+    if (durdurulan) {
+      ek.grupAtla = `${o.host}/${o.jvm} durduruldu ama doğrulanamadı (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`;
     }
+    await ogeDurum(o.id, ['TARANIYOR'], durum, { neden: M(neden, 1000), ek: ekYaz(ek) });
   };
   const tj = ek.taramaJob || {};
   const st = await isDurumu(tj.serverId, tj.jobId);
@@ -1225,8 +1220,7 @@ async function taramaIsle(is, o) {
   }
   await bitir(
     'KAPANMADI',
-    `doğrulama taramasında: ${sorun.join(', ')} — yeniden denenmez; sunucuya bakın`,
-    ek
+    `doğrulama taramasında: ${sorun.join(', ')} — yeniden denenmez; sunucuya bakın`
   );
 }
 
@@ -1271,14 +1265,13 @@ async function ogeBaslat(is, o) {
   // karari "durdurma basarisizsa grubun kalan kopyalari ATLANIR" burada da gecerli (grup butun islenir; calisan
   // kopya ayaktayken digerlerinin auto-start'i kapatilmaz). grup:false yalniz hedefe zaten ulasilmis ogede.
   const atla = async (neden, { grup = o.eylem === EYLEM.DURDUR } = {}) => {
-    await ogeDurum(o.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
     if (grup) {
-      await kalanlariAtla(
-        is,
-        `${o.host}/${o.jvm} işlenmedi (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
-        o
-      );
+      ek.grupAtla = `${o.host}/${o.jvm} işlenmedi (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`;
     }
+    await ogeDurum(o.id, ['BEKLIYOR'], 'ATLANDI', {
+      neden: M(`atlandı: ${neden}`, 1000),
+      ek: ekYaz(ek)
+    });
   };
   if (ek.prod && ek.prodOnay !== true) {
     return atla('prod onayı yok', { grup: true });
@@ -1383,9 +1376,9 @@ async function ogeBaslat(is, o) {
       neden: M(
         `durdurma başlatılamadı (JVM'e dokunulmadı): ${mesaj} — auto-start'a dokunulmadı; grubun kalan kopyaları atlandı`,
         1000
-      )
+      ),
+      ek: ekYaz({ ...ekBas, grupAtla: `${o.host}/${o.jvm} durdurulamadı (${M(mesaj, 200)})` })
     });
-    await kalanlariAtla(is, `${o.host}/${o.jvm} durdurulamadı (${M(mesaj, 200)})`, o);
     return;
   }
   await ogeDurum(o.id, ['DURDURULUYOR'], 'DURDURULUYOR', {
@@ -1414,7 +1407,7 @@ async function uygulaIlerlet(is, og) {
   if (is.durum !== 'CALISIYOR') {
     return true;
   }
-  const o = og.find((x) => x.durum === 'BEKLIYOR');
+  const o = await siradaki(og);
   if (!o) {
     return true;
   }

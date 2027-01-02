@@ -11,13 +11,15 @@
 //   KK14 STOPPED / KILL_OK / KILL_YOK -> fix adimi
 //   KK15 betik "su an CALISIYOR" -> FAIL + kalanlar ATLANDI; yalniz auto-start ogesinin baska FAIL'i devam eder
 //   KK16 onizleme karari cevirdi / sunucu yuklenmedi -> DUSTU; oge oncesi cogunluk degisti -> ATLANDI; KK16b onay ani
-//   KK17 kilitler (baska is -> grup DUSTU; bu isin JVM kilidi; okunamazsa kendi kapisinda fail-closed)
+//   KK17 kilitler (baska is -> grup DUSTU; bu isin JVM kilidi; okunamazsa kendi kapisinda fail-closed); KK17b bekleyen
+//        oge yalniz is acikken kilitler
 //   KK18 belirsiz launch -> YARIM_KALDI + is durur + kilit; KK18b fix 20 dk -> FAIL + kilit AWX bitene kadar
 //   KK19 kira dustu -> YARIM_KALDI, yeniden kosma yok
 //   KK20 dogrulama taramasi: KAPANDI / KAPANMADI / yuklemedi FAIL
 //   KK21 OpsX envanterinde olmayan calisan kopya plandan duser + neden
 //   KK22 HTTP uclari ve yanit sekilleri; KK23 iptal; KK24 oge oncesi taze durum
 //   KK25 durdurulan kopyada auto-start istegi belirsiz: kilit durdurma isine dusmez, auto-start suresince kalir
+//   KK25b AWX'e istek gitmeden dusen auto-start adimi yeniden denenir; KK25c isi acilip numarasi yazilamayan denenmez
 //   KK26 prod sinifi olusturmadan sonra degisti: onizleme / onay / oge oncesi dusurur
 //   KK27 plandaki kapali kopya is sirasinda baslatildi: kalanlar ATLANDI (grup butun)
 // TOPLU (2026-12-16, kullanici: "Kopya Durumu sayfasinda toplu islem yapabilmek istiyorum"; kararlar: PROD da girsin,
@@ -25,7 +27,8 @@
 //   KK28 govde anahtarlar[]: bos / tekrar / anahtar ile birlikte / uygun olmayan grup 400 (grup adiyla), is acilmaz;
 //        ogeler grup grup (grup icinde once durdurulacak), her ogede kendi grubu
 //   KK29 PROD tek onay: kutu + "<n> PROD GRUP" birebir, olusturmada VE onayda; onizleme gruplarin birlesik sunuculari
-//   KK30 bir grubun durdurmasi basarisiz: YALNIZ o grubun kalanlari ATLANDI, sonraki grup islenir
+//   KK30 bir grubun durdurmasi basarisiz: YALNIZ o grubun kalanlari ATLANDI, sonraki grup islenir; KK30b sonraki
+//        okuma / yazma duserse de kalanlar baslatilmaz
 //   KK31 sonucu bilinmeyen durdurma: BUTUN is durur (oteki grubun ogeleri de ATLANDI)
 //   KK32 toplam JVM tavani (KAPAT_MAX) toplu iste: 400 limit, is acilmaz
 //   KK33 onizlemede bir grubun karari degisti: yalniz o grup DUSTU, oteki onaylanir (prod onayi kalan gruba gore)
@@ -821,13 +824,13 @@ test('KK13 durdurma kaniti yok: FAIL, auto-start isi ACILMAZ, grubun kalanlari A
       etiket
     );
     assert.match(oge('APP01', 'crm').neden, /auto-start'a dokunulmadı/);
+    await K.tick();
     assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'), `${etiket}: fix acilmamali`);
     assert.deepEqual(
       [oge('APP02', 'crm').durum, oge('APP04', 'crm').durum],
       ['ATLANDI', 'ATLANDI'],
       etiket
     );
-    await K.tick();
     assert.equal(sonIs().durum, 'BITTI_HATALI', etiket);
   }
 });
@@ -838,6 +841,7 @@ test('KK13b durdurma baslatilamadi (kesin ret): FAIL, auto-start yok, kalanlar A
   await K.tick();
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.match(oge('APP01', 'crm').neden, /durdurma başlatılamadı \(JVM'e dokunulmadı\)/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
 });
@@ -868,6 +872,7 @@ test('KK15 auto-start betigi "su an CALISIYOR": FAIL, kalanlar ATLANDI', async (
   await fixBitir('FAIL', 'crm su an CALISIYOR (ps) - FORCE yok', {});
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.match(oge('APP01', 'crm').neden, /durdurma kanıtlandı ama JVM yeniden çalışıyor/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   // Durdurulan kopyada auto-start CALISIYOR disi bir nedenle kapatilamadi: FAIL ve kalanlar yine ATLANDI.
   sifirla();
@@ -877,6 +882,7 @@ test('KK15 auto-start betigi "su an CALISIYOR": FAIL, kalanlar ATLANDI', async (
   await fixBitir('FAIL', 'jboss-cli hatasi');
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.match(oge('APP01', 'crm').neden, /JVM durduruldu ama auto-start açık kalmış olabilir/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   // Yalniz auto-start ogesinde baska FAIL: kalanlar DEVAM eder.
   sifirla();
@@ -926,6 +932,7 @@ test('KK16 onizleme taramasi karari cevirdi -> grup DUSTU; oge oncesi cogunluk d
   Object.assign(jvmBul('APP02', 'crm'), CALISIYOR);
   Object.assign(jvmBul('APP04', 'crm'), CALISIYOR);
   await K.tick();
+  await K.tick();
   assert.equal(durdurmalar.length, 0);
   assert.deepEqual(
     ['APP01', 'APP02', 'APP04'].map((h) => oge(h, 'crm').durum),
@@ -936,6 +943,7 @@ test('KK16 onizleme taramasi karari cevirdi -> grup DUSTU; oge oncesi cogunluk d
   sifirla();
   await onayli();
   Object.assign(jvmBul('APP02', 'crm'), CALISIYOR);
+  await K.tick();
   await K.tick();
   assert.equal(durdurmalar.length, 0);
   assert.deepEqual(
@@ -1010,11 +1018,11 @@ test('KK17 kilitler: baska islerin kilidi -> grup DUSTU; bu isin JVM kilidi; oku
   kilitler.set('APP01|8|crm', 'crm auto-start isi #5 suruyor');
   await K.tick();
   assert.match(oge('APP01', 'crm').neden, /^atlandı: crm auto-start isi #5/);
+  await K.tick();
   assert.equal(durdurmalar.length, 0);
   // Durdurulacak kopya calisir kaldi: grubun kalanlarinin auto-start'i kapatilmaz (kullanici karari).
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(oge('APP02', 'crm').neden, /APP01\/crm işlenmedi/);
-  await K.tick();
   assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
 });
 
@@ -1095,6 +1103,7 @@ test('KK20 dogrulama taramasi: durmus + auto-start false -> KAPANDI, degilse KAP
   await fixBitir('OK', 'ok', { sonra: { running: true } });
   assert.equal(oge('APP01', 'crm').durum, 'KAPANMADI');
   assert.match(oge('APP01', 'crm').neden, /yeniden çalışıyor/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(oge('APP02', 'crm').neden, /APP01\/crm durduruldu ama doğrulanamadı/);
   assert.equal(launchlar.filter((l) => l.key === 'server_hub_fix').length, 1);
@@ -1109,6 +1118,7 @@ test('KK20 dogrulama taramasi: durmus + auto-start false -> KAPANDI, degilse KAP
   await K.tick();
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.match(oge('APP01', 'crm').neden, /sunucuyu yüklemedi/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   // Yalniz auto-start ogeleri (calisan kopya envanterde yok, plandan dustu): KAPANMADI kalanlari durdurmaz.
   sifirla();
@@ -1269,6 +1279,8 @@ test('KK24 oge oncesi taze durum: baskasi durdurmussa yalniz auto-start; auto-st
   await K.tick();
   assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   assert.match(oge('APP02', 'crm').neden, /auto-start zaten kapalı/);
+  await K.tick();
+  assert.equal(oge('APP04', 'crm').durum, 'AS_KAPATILIYOR', 'hedefe ulasmis kopya grubu durdurmaz');
 });
 
 test('KK25 durdurulan kopyada auto-start istegi belirsiz: kilit durdurma isine dusmez, auto-start suresince kalir', async () => {
@@ -1343,9 +1355,9 @@ test('KK25b auto-start adimi AWX isteginden once duserse yeniden denenir; 10 dk 
     'JVM durduruldu ama auto-start işi açılmadı, 10 dakika denendi: zaman asimi'
   );
   assert.equal(await K.topluKilidi('APP01', 8, 'crm'), null);
-  assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   okumaHata = null;
   await K.tick();
+  assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.deepEqual(olaylar, ['stop:APP01', 'stop:PRD01'], 'oteki grup islenir');
 
   // Kesin ret yeniden denenmez.
@@ -1373,7 +1385,9 @@ test('KK25b auto-start adimi AWX isteginden once duserse yeniden denenir; 10 dk 
     oge('APP01', 'crm').neden,
     /^auto-start işi açılmadı \(JVM’e dokunulmadı\), 10 dakika/
   );
-  assert.equal(oge('APP02', 'crm').durum, 'BEKLIYOR', 'durdurulan kopya yok: grup surer');
+  okumaHata = null;
+  await K.tick();
+  assert.equal(oge('APP02', 'crm').durum, 'AS_KAPATILIYOR', 'durdurulan kopya yok: grup surer');
 });
 
 test('KK25c auto-start isi acildi ama numarasi yazilamadi: yeniden acilmaz, 10 dk sonra YARIM_KALDI', async () => {
@@ -1443,6 +1457,7 @@ test('KK27 plandaki kapali kopya is sirasinda baslatildi (grup hala azinlik): ka
   await K.tick();
   assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   assert.match(oge('APP02', 'crm').neden, /grup kararı değişti: kopya şimdi çalışıyor/);
+  await K.tick();
   assert.deepEqual([oge('APP04', 'crm').durum, oge('APP05', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
 });
@@ -1572,6 +1587,7 @@ test('KK30 toplu: bir grubun durdurmasi basarisiz -> yalniz o grubun kalanlari A
   assert.deepEqual(olaylar, ['stop:APP01']);
   await durdurmaBitir('NOT_STOPPED', 'KILL_FAIL');
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
+  await K.tick();
   assert.deepEqual(
     [oge('APP02', 'crm').durum, oge('APP04', 'crm').durum],
     ['ATLANDI', 'ATLANDI'],
@@ -1579,10 +1595,9 @@ test('KK30 toplu: bir grubun durdurmasi basarisiz -> yalniz o grubun kalanlari A
   );
   assert.deepEqual(
     ['PRD01', 'PRD02', 'PRD03'].map((h) => oge(h, 'pay').durum),
-    ['BEKLIYOR', 'BEKLIYOR', 'BEKLIYOR'],
-    'PAY grubuna dokunulmadi'
+    ['DURDURULUYOR', 'BEKLIYOR', 'BEKLIYOR'],
+    'PAY grubu islenir'
   );
-  await K.tick();
   assert.deepEqual(olaylar, ['stop:APP01', 'stop:PRD01'], 'sira sonraki gruba gecti');
   assert.deepEqual(
     [durdurmalar[1].host, durdurmalar[1].prodOnay, durdurmalar[1].application],
@@ -1601,6 +1616,24 @@ test('KK30 toplu: bir grubun durdurmasi basarisiz -> yalniz o grubun kalanlari A
   );
   assert.equal(sonIs().durum, 'BITTI_HATALI');
   assert.equal(sonIs().ok_sayisi, 3);
+});
+
+test('KK30b islenemeyen kopyadan sonraki okuma ya da yazma duserse grubun kalanlari yine baslatilmaz', async () => {
+  await onayli();
+  await K.tick();
+  AWX.set(durdurmalar[0].jobId, durdurmaSonucu('APP01', 'crm', 'NOT_STOPPED', 'KILL_FAIL'));
+  DB.dus = () => (oge('APP01', 'crm').durum === 'FAIL' ? 'zaman asimi' : null);
+  await K.tick();
+  assert.equal(oge('APP01', 'crm').durum, 'FAIL');
+  // Yalniz atlama yazimi duser (sahiplenme yazimi degil).
+  DB.dus = (q) =>
+    /^UPDATE server_hub_toplu_ogeler SET durum = \$2/.test(q) ? 'zaman asimi' : null;
+  await K.tick();
+  DB.dus = null;
+  await K.tick();
+  assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
+  assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
+  assert.equal(sonIs().durum, 'BITTI_HATALI');
 });
 
 test('KK31 toplu: sonucu bilinmeyen durdurma BUTUN isi durdurur (oteki grup da ATLANDI)', async () => {

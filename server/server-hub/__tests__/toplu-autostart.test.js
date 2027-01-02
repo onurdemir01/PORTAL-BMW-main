@@ -32,6 +32,7 @@
 //   TA15 ayrica: plan hostta ayni anda tek is (PLAN_HOST_PARALEL, inceleme B4)
 //   TA20 / TA20b sonucu belirsiz oge (BELIRSIZ_IZ) JVM'i AWX isi bitene kadar kilitler, "calistirilmadi" kilitlemez,
 //        yeni toplu iste secim dogrulamasinda duser (inceleme B1); TA21 karisik sirali secimde uygulama host host (B2)
+//   TA8b bekleyen oge yalniz toplu is acikken kilitler; TA18c istegi AWX'e gitmeyen parca yeniden denenir
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 

@@ -36,6 +36,8 @@
 //   TR19 onaylanmayan PLAN_HAZIR: 15 dk icinde dokunulmaz (kira dusse de YARIM_KALDI olmaz); sonra PLAN_ESKIDI,
 //        ogeler IPTAL, kilit kalkar
 //   TR20 ad kurali: envanter TEST + ad prod (ortam harfi P) -> 'OpsX'ten tek tek'
+//   TR21 is satiri ile ogeleri tek islemde yazilir; TR22 bekleyen oge yalniz toplu is acikken kilitler
+//   TR23 "ayaga kalkmadi" sayilan her sonuc kopyayi korur; TR24 sonraki okuma / yazma duserse de kopya baslatilmaz
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -1089,6 +1091,7 @@ test('TR6 basarisizlik: NOT_STARTED -> FAIL, kopyalar ATLANDI, digerleri devam, 
   await T.tick();
   assert.equal(oge(r1.host, 'crm').durum, 'FAIL');
   assert.match(oge(r1.host, 'crm').neden, /STARTED olmadı/);
+  await T.tick();
   const kopya = DB.ogeler.find((o) => o.jvm === 'crm' && o.host !== r1.host);
   assert.equal(kopya.durum, 'ATLANDI');
   assert.match(kopya.neden, /aynı uygulamanın kopyası/);
@@ -1568,9 +1571,9 @@ test('TR18 STARTED ama durdurma kaniti yok: FAIL durdurulamadi, kopyalar ATLANDI
     oge('APP01', 'crm').neden,
     /JVM durdurulamadı \(stop_state=NOT_STOPPED, kill=KILL_COKLU/
   );
-  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   assert.equal(launchlar.length, nL, 'durmamis JVM icin dogrulama taramasi acilmaz');
   await T.tick();
+  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   const r2 = restartlar[1];
   assert.equal(r2.jvm, 'pay');
   AWX.set(r2.jobId, {
@@ -1612,6 +1615,110 @@ test('TR19 PLAN_HAZIR: 15 dk icinde dokunulmaz; sonra PLAN_ESKIDI, ogeler IPTAL,
   assert.ok(denetimler.some((d) => d.op === 'toplu_restart_plan_eskidi' && d.id === id));
   await assert.rejects(T.onayla(istek(), id), (e) => e.status === 409);
   assert.equal(restartlar.length, 0);
+});
+
+test('TR23 kopya korumasi: ayaga kalkmadi sayilan her sonuc kopyayi korur, STARTED gorulduyse sira surer', async () => {
+  const bitti = (start, { stop = 'STOPPED', status = 'successful' } = {}) =>
+    AWX.set(restartlar[0].jobId, {
+      status,
+      artifacts: start && {
+        opsx_serverconfig_ops_result: {
+          APP01: [
+            { name: 'crm', jbossMajor: '8', stop_state: stop, kill_result: '', start_state: start }
+          ]
+        }
+      }
+    });
+  const taramada = async (start, yuklenen, jvm = {}) => {
+    bitti(start);
+    await T.tick();
+    A.hosts.find((h) => h.host === 'APP01').loadedAt += 10;
+    Object.assign(jvmBul('APP01', 'crm'), jvm);
+    AWX.set(launchlar[launchlar.length - 1].jobId, taramaSonucu(yuklenen));
+  };
+  const taramaBitmez = async (start) => {
+    bitti(start);
+    await T.tick();
+    const o = oge('APP01', 'crm');
+    o.ek = JSON.stringify({
+      ...JSON.parse(o.ek),
+      taramaBaslama: new Date(Date.now() - 61 * 60000)
+    });
+  };
+  const taramaAcilmaz = (start) => {
+    bitti(start);
+    launchHata = 'sablon yok';
+  };
+  const VAKALAR = [
+    ['NOT_STARTED', true, () => bitti('NOT_STARTED')],
+    ['durdurulamadi', true, () => bitti('STARTED', { stop: 'NOT_STOPPED' })],
+    ['is dustu, sonuc yok', true, () => bitti(null, { status: 'failed' })],
+    ['tarama acilmadi, sonuc yok', true, () => taramaAcilmaz(null)],
+    ['tarama acilmadi, STARTED', false, () => taramaAcilmaz('STARTED')],
+    ['tarama bitmedi, sonuc yok', true, () => taramaBitmez(null)],
+    ['tarama bitmedi, STARTED', false, () => taramaBitmez('STARTED')],
+    ['tarama yuklemedi, sonuc yok', true, () => taramada(null, [])],
+    ['tarama yuklemedi, STARTED', false, () => taramada('STARTED', [])],
+    ['taramada calismiyor', true, () => taramada('STARTED', ['APP01'], { running: false })],
+    ['surec degismedi', false, () => taramada('STARTED', ['APP01'])]
+  ];
+  for (const [ad, korunur, sonuclan] of VAKALAR) {
+    DB.isler.length = 0;
+    DB.ogeler.length = 0;
+    restartlar.length = 0;
+    filo();
+    await onayli(UC);
+    await T.tick();
+    await sonuclan();
+    await T.tick();
+    launchHata = null;
+    assert.equal(oge('APP01', 'crm').durum, 'FAIL', ad);
+    await T.tick();
+    assert.equal(oge('APP02', 'crm').durum === 'ATLANDI', korunur, ad);
+    assert.equal(restartlar.length, 2, `${ad}: sira surer`);
+  }
+  // Kopya: server-group ayni (ad farkli) ya da ad ayni (server-group farkli).
+  for (const [jvm, group, baslayan] of [
+    ['pay', 'crm_Group', ['crm']],
+    ['crm', 'baska_Group', ['crm', 'pay']]
+  ]) {
+    DB.isler.length = 0;
+    DB.ogeler.length = 0;
+    restartlar.length = 0;
+    filo();
+    jvmBul('APP02', jvm).group = group;
+    await onayli(UC);
+    await T.tick();
+    bitti('NOT_STARTED');
+    await T.tick();
+    await T.tick();
+    assert.equal(oge('APP02', jvm).durum, 'ATLANDI', group);
+    assert.deepEqual(
+      restartlar.map((r) => r.jvm),
+      baslayan
+    );
+  }
+});
+
+test('TR24 kopya korumasi: FAIL den sonraki okuma ya da yazma duserse kopya yine baslatilmaz', async () => {
+  await onayli(UC);
+  await T.tick();
+  AWX.set(restartlar[0].jobId, restartSonucu('APP01', 'crm', 8, 'NOT_STARTED'));
+  DB.dus = () => (oge('APP01', 'crm').durum === 'FAIL' ? 'zaman asimi' : null);
+  await T.tick();
+  assert.equal(oge('APP01', 'crm').durum, 'FAIL');
+  // Yalniz atlama yazimi duser (sahiplenme yazimi degil).
+  DB.dus = (q) =>
+    /^UPDATE server_hub_toplu_ogeler SET durum = \$2/.test(q) ? 'zaman asimi' : null;
+  await T.tick();
+  assert.equal(restartlar.length, 1, 'kopya atlanamadi: bu tur restart yok');
+  DB.dus = null;
+  await T.tick();
+  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
+  assert.deepEqual(
+    restartlar.map((r) => r.jvm),
+    ['crm', 'pay']
+  );
 });
 
 // Cekirdegin dort yazimi (uc modulde ortak): is satiri yazilip oge yazimi duserse JVM'ler kilitli kalirdi.
