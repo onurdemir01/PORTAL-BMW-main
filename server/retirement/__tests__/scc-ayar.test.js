@@ -1,4 +1,4 @@
-// server/retirement/__tests__/scc-ayar.test.js — SA1..SA6 (2026-10-08).
+// server/retirement/__tests__/scc-ayar.test.js — SA1..SA7 (2026-10-08).
 //
 // Kullanici: SCC bilgilendirme adresini (eskiden YALNIZ RETIREMENT_SCC_MAIL_TO ortam
 // degiskeni) "application retirement sayfasinda girmek istiyorum". Oncelik: ekran > ortam
@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
+const { tezgahKur } = require('./fixtures/retirement-tezgahi.cjs');
 
 function yukle(baslangic = null, { okumaHatasi = false } = {}) {
   const dbPath = require.resolve('../../db/index.cjs');
@@ -207,8 +208,50 @@ test('SA6 index.cjs adresi MODUL YUKLENIRKEN dondurmaz; her kullanim taze okur',
     'adres acilista donduruluyor - ekrandan girilen deger kullanilmaz'
   );
   assert.ok(
-    (idx.match(/await sccAyar\(\)/g) || []).length >= 4,
-    'STOP / zamanlanmis STOP / sonuclandirma / config taze okumuyor'
+    (idx.match(/await sccAyar\(\)/g) || []).length >= 3,
+    'STOP / zamanlanmis STOP / config taze okumuyor'
   );
   assert.match(idx, /router\.put\('\/config\/scc'/, 'kaydetme ucu yok');
+});
+
+test('SA7 damga yalniz PROD STOP bitince basilir; sonucu ekran, tazeleme ya da zamanlayici yazsin', async () => {
+  const bitir = {
+    ekran: (z, id) => z.istek('GET', `/1/targets/${id}/job-status/0/${z.hedef(id).last_job_id}`),
+    tazele: (z, id) => z.istek('POST', `/1/targets/${id}/refresh-status`),
+    zamanlayici: (z) => z.tur()
+  };
+  const hedefler = ['PROD', 'TEST', 'PROD', 'PROD'].map((env, i) => ({
+    host: `ORJBO${i}`,
+    app_name: 'CRM',
+    status: 'planned',
+    env
+  }));
+  for (const [yol, sonuclandir] of Object.entries(bitir)) {
+    const z = tezgahKur({ simdi: '2027-01-04T09:00:00.000Z', hedefler });
+    try {
+      const durdur = async (id) => {
+        const body = { confirmed: true, simdiCalistir: true };
+        assert.equal((await z.istek('POST', `/1/targets/${id}/stop`, body)).kod, 200);
+        await sonuclandir(z, id);
+        assert.equal(z.hedef(id).status, 'stopped', yol);
+        const { rows } = await z.db.query(
+          'SELECT stop_at, scc_notified_at FROM retirement_records'
+        );
+        assert.ok(rows[0].stop_at, yol);
+        return !!rows[0].scc_notified_at;
+      };
+      assert.equal(await durdur(1), false, `${yol}: adres yokken damga basildi`);
+      z.db.ekle('portal_config_blobs', {
+        name: 'retirement:scc',
+        data: JSON.stringify({ to: ['scc@ornek.invalid'], cc: [] })
+      });
+      assert.equal(await durdur(2), false, `${yol}: TEST STOP'u damga basti`);
+      assert.equal(await durdur(3), true, `${yol}: PROD STOP'u damga basmadi`);
+      await durdur(4);
+      const mailler = z.awx.isler.map((is) => is.ev.notify_scc);
+      assert.deepEqual(mailler, [false, false, true, false], yol);
+    } finally {
+      z.kapat();
+    }
+  }
 });

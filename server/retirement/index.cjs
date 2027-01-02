@@ -39,7 +39,7 @@ const HEDEF_DEGISTI = 'Hedef bu arada değişti; ekranı tazeleyip yeniden deney
 // SCC ADRESI ARTIK SABIT DEGIL (2026-10-08): ekrandan girilebiliyor, her kullanimda taze
 // okunur (kaydedilen deger yeniden baslatmadan bir sonraki STOP'ta gecerli). Oncelik ve
 // kaynak: server/retirement/ayar.cjs. Ortam degiskeni yedek olarak kalir.
-const { sccAyar, sccKaydet, sccGitmemeSebebi } = require('./ayar.cjs');
+const { sccAyar, sccKaydet, sccGitmemeSebebi, stopBitti } = require('./ayar.cjs');
 const {
   stopSonucu,
   stopKarari,
@@ -2451,6 +2451,9 @@ function initRetirement(app) {
             WHERE id = $3 AND status = $4`,
           [yeni, msg.slice(0, 1000), tid, t.status]
         );
+        if (yeni === 'stopped') {
+          await stopBitti(id, t.env);
+        }
       }
       await addEvent(
         id,
@@ -2727,7 +2730,7 @@ function initRetirement(app) {
       // SILME / GERI ALMA ON KONTROLU (2026-10-22): bu is hedefin silme ya da geri alma on kontrol isiyse
       // sonucu (liste + izinler) KENDI kaydina yazilir; hedef durumu ve STOP alanlari degismez.
       const hedefSatir = await db().query(
-        `SELECT host, delete_onkontrol_json, rollback_onkontrol_json FROM retirement_targets WHERE id = $1`,
+        `SELECT host, env, delete_onkontrol_json, rollback_onkontrol_json FROM retirement_targets WHERE id = $1`,
         [tid]
       );
       const hs = hedefSatir.rows?.[0] || {};
@@ -2803,10 +2806,7 @@ function initRetirement(app) {
               `UPDATE retirement_targets SET status = 'stopped', result_text = $1, detail_json = $2, stopped_at = GETUTCDATE(), updated_at = GETUTCDATE() WHERE id = $3`,
               [msg.slice(0, 1000), detailJson, tid]
             );
-            await db().query(
-              `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), scc_notified_at = CASE WHEN $2 = 1 THEN COALESCE(scc_notified_at, GETUTCDATE()) ELSE scc_notified_at END, updated_at = GETUTCDATE() WHERE id = $1`,
-              [id, (await sccAyar()).to ? 1 : 0]
-            );
+            await stopBitti(id, hs.env);
             const left = await db().query(
               `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status <> 'stopped' AND status <> 'skipped'`,
               [id]

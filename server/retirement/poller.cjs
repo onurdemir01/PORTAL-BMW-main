@@ -22,6 +22,7 @@
 const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const { webTekille, webYaz } = require('./web-liste.cjs');
 const { belirsizOlay, yazilamadiOlay } = require('./orphan-recovery.cjs');
+const { stopBitti } = require('./ayar.cjs');
 const {
   onKontrolIzinleri,
   onKontrolOku,
@@ -589,10 +590,7 @@ async function finalizeAdim(adim, recordId = null) {
       if (adim.kind === 'stop') {
         // STOP'ta kayit 'stopped' olur; stop_at kaydin ILK stop'udur. Silme tarihi bundan DEGIL
         // hedefin kendi stopped_at'inden sayilir (bkz. schedule.hedefSilmeBilgisi).
-        await db.query(
-          `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), updated_at = GETUTCDATE() WHERE id = $1`,
-          [t.record_id]
-        );
+        await stopBitti(t.record_id, t.env);
         const kalan = await db.query(
           `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status NOT IN ('stopped', 'deleting', 'deleted', 'skipped')`,
           [t.record_id]
