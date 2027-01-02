@@ -97,6 +97,7 @@ import {
   hedefteCanliIs,
   sonrakiAdim,
   stopSonrasiSilme,
+  vhostKapaliKaldi,
   webSonuclari
 } from './retirementSatir';
 import RetirementHedefAyrinti, { type AyrintiSekme } from './RetirementHedefAyrinti';
@@ -514,6 +515,12 @@ import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 // SM_BTN / smBtn retirementStil.ts'e tasindi (smBtn(true) metni --text-on-accent).
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
+/** Uzlastirma penceresinde adimin adi. */
+const UZLASTIRMA_ADI: Partial<Record<RtTarget['status'], string>> = {
+  stopping: 'STOP',
+  deleting: 'DELETE',
+  rolling_back: 'GERİ AL'
+};
 const INPUT = 'w-full px-2.5 py-1.5 text-xs border rounded-lg';
 const inputStyle: React.CSSProperties = {
   borderColor: 'var(--border)',
@@ -2870,7 +2877,9 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       // ISIN BASLADIGI GORUNUR: onaydan sonra is hemen baslatilir; baslayanlar is panelinde izlenir.
       // Baslamadiysa NEDEN ve ne kadar beklenecegi yazilir - sessiz bekleme yok.
       const nt = r.record?.targets.find((x) => x.id === t.id);
-      const kosan = (nt?.webSonuc || []).filter((w) => w.status === 'running' && w.jobId);
+      const kosan = (nt?.webSonuc || []).filter(
+        (w) => (w.status === 'running' || w.status === 'restoring') && w.jobId
+      );
       for (const w of kosan) {
         let bitti = false;
         addJob({
@@ -3218,12 +3227,12 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
             style={{ borderColor: 'var(--status-warning)', background: 'var(--status-warning-bg)' }}
           >
             Portal job ID’yi kaydedemediği için işin başlayıp başlamadığı bilinmiyor. Bu işlem{' '}
-            <b>yeni STOP/DELETE başlatmaz</b>. Yalnız Portal iş geçmişi ve AWX metadata’sı server,
-            template, eylem, hedef ve launch zamanında tam eşleşirse mevcut job ID bağlanır.
+            <b>yeni iş başlatmaz</b>. Yalnız Portal iş geçmişi ve AWX metadata’sı server, template,
+            eylem, hedef ve launch zamanında tam eşleşirse mevcut job ID bağlanır.
           </div>
           <div>
             <b>{uzlastir?.appName}</b> @ <span className="font-mono">{uzlastir?.host}</span> ·{' '}
-            {uzlastir?.status === 'deleting' ? 'DELETE' : 'STOP'}
+            {uzlastir && UZLASTIRMA_ADI[uzlastir.status]}
           </div>
           <label className="block font-semibold">
             <span>AWX job ID</span>
@@ -3842,6 +3851,19 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                                     adımını yeniden dene
                                   </button>
                                 )}
+                              {/* Geri alinan hedef: kapatilacak bir sey yok, onizleme istenmez; kapali kalan vhost acilir. */}
+                              {vhostKapaliKaldi(t) && (
+                                <button
+                                  disabled={busy != null}
+                                  onClick={() => webYeniden(t)}
+                                  className={TBL_BTN}
+                                  style={BTN_UYARI}
+                                  title="Kapalı kalan vhost’ları yeniden açar. Süren işlere dokunmaz"
+                                >
+                                  <ArrowPathIcon className="w-3.5 h-3.5" aria-hidden /> Web adımını
+                                  yeniden dene
+                                </button>
+                              )}
                               {/* GERI AL: durdurulmus ve HENUZ SILINMEMIS; 'rollback_failed' tekrar denemeye acik. On kontrol once. */}
                               {(t.status === 'stopped' ||
                                 t.status === 'rollback_failed' ||

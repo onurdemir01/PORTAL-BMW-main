@@ -12,7 +12,9 @@
 'use strict';
 
 const { isKaydiYaz } = require('../ansible/is-kaydi.cjs');
-const { webTekille, webYenidenDeneHazirla } = require('./web-liste.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
+const { webTekille, webYenidenDeneHazirla, webYaz } = require('./web-liste.cjs');
+const kurtarma = require('./orphan-recovery.cjs');
 
 const express = require('express');
 const { discover, searchApps } = require('./discover.cjs');
@@ -275,6 +277,18 @@ function webDondur(web) {
   }));
 }
 
+/**
+ * Onaylanan STOP'un web listesi: kesif bastan dondurulur, yoksa geri alinip yeniden durdurulan hedefte kapatma isi
+ * acilmazdi. Yarim kalan STOP'un kapattigi / kapatmakta oldugu vhost korunur: ikinci is acilmaz, geri alma onu acar.
+ */
+const stopListesi = (h) =>
+  JSON.stringify(
+    webTekille([
+      ...(h.webSonuc || []).filter((w) => w.status === 'running' || w.status === 'ok'),
+      ...webDondur(h.web)
+    ]).liste
+  );
+
 // STOP'ta kaldirilan vhost'lari GERI ACAR (2026-10-07).
 //
 // `apache_restore_vhost`, `apache_retire_vhost`un tersidir ve AYNI disiplini tasir:
@@ -285,8 +299,27 @@ function webDondur(web) {
 // ortada geri acilacak bir sey YOK; onlari "geri acildi" saymak, yapilmayan bir isi
 // basari gostermek olurdu. Sebebi girdide yazili kalir.
 const APACHE_URUN_GERI = new Set(['RHA', 'IHS', 'APACHE', 'IBMIHS']);
+/** Geri acilacak vhost: kaldirilmis ya da onceki geri acma sonuc vermemis. */
+const geriAcilir = (w) => ['ok', 'restore_failed', 'restore_manual'].includes(w.status);
+// Ayni hedefte iki geri acma ust uste binmez (cift tik, iki sekme).
+const geriAcilan = new Set();
 
 async function webGeriAl(id, tid, username) {
+  if (geriAcilan.has(tid)) {
+    return { denendi: 0, atlanan: 0, hata: 0, notlar: [], sebep: 'Bu iş şu an başlatılıyor.' };
+  }
+  geriAcilan.add(tid);
+  try {
+    return await vhostlariGeriAc(id, tid, username);
+  } catch (e) {
+    await addEvent(id, username, 'error', `vhost geri açma yarım kaldı: ${e.message}`);
+    throw e;
+  } finally {
+    geriAcilan.delete(tid);
+  }
+}
+
+async function vhostlariGeriAc(id, tid, username) {
   const ozet = { denendi: 0, atlanan: 0, hata: 0, notlar: [] };
   const { rows } = await db().query(
     `SELECT web_result_json FROM retirement_targets WHERE id = $1`,
@@ -316,7 +349,7 @@ async function webGeriAl(id, tid, username) {
   const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
 
   for (const w of liste) {
-    if (w.status !== 'ok') {
+    if (!geriAcilir(w)) {
       ozet.atlanan += 1;
       ozet.notlar.push(
         `${w.serverName || '?'}: kaldirilmamisti (${w.status}) — geri açılacak bir şey yok`
@@ -337,6 +370,8 @@ async function webGeriAl(id, tid, username) {
         w.message = `${kayitHatasi} vhost geri açılmadı — ELLE geri açılmalı.`;
       }
       ozet.hata += 1;
+      ozet.sebep = w.message;
+      await webYaz(db(), tid, liste);
       continue;
     }
     const extraVars = {
@@ -385,14 +420,12 @@ async function webGeriAl(id, tid, username) {
       ozet.denendi += 1;
     } catch (e) {
       w.status = 'restore_failed';
-      w.message = `geri açma başlatılamadı: ${e.message}`;
+      w.message = e.launchBelirsiz === true ? e.message : `geri açma başlatılamadı: ${e.message}`;
       ozet.hata += 1;
+      ozet.sebep = w.message;
     }
+    await webYaz(db(), tid, liste);
   }
-  await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-    JSON.stringify(liste),
-    tid
-  ]);
   if (ozet.denendi || ozet.hata) {
     await addEvent(
       id,
@@ -402,6 +435,29 @@ async function webGeriAl(id, tid, username) {
     );
   }
   return ozet;
+}
+
+/**
+ * Baslamis isin numarasini yazar. Yazilamazsa hedef gecis durumunda numarasiz kalir; olay, isin "Durumu tazele"
+ * uzerinden baglanabilmesi icin yazilir.
+ */
+async function numaraYaz(yaz, { req, id, kind, jobId, etiket }) {
+  try {
+    await tekrarDene(yaz);
+  } catch (e) {
+    await addEvent(
+      id,
+      req.session?.user?.username,
+      'error',
+      `${etiket}: ${kurtarma.yazilamadiOlay(kind, jobId)} — ${e.message}`
+    );
+    throw Object.assign(
+      new Error(
+        `İş #${jobId} AWX'te başladı ama kaydı yazılamadı; yeniden başlatmayın, "Durumu tazele" ile bağlayın.`
+      ),
+      { status: 424 }
+    );
+  }
 }
 
 // AWX (Server Hub ile ayni desen)
@@ -1498,7 +1554,7 @@ function initRetirement(app) {
               ]
             );
             await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-              JSON.stringify(webDondur(h.web)),
+              stopListesi(h),
               h.id
             ]);
           }
@@ -1524,7 +1580,7 @@ function initRetirement(app) {
         for (const h of hedefler) {
           await db().query(
             `UPDATE retirement_targets SET window_end = $1, web_result_json = $2 WHERE id = $3`,
-            [w.windowEnd, JSON.stringify(webDondur(h.web)), h.id]
+            [w.windowEnd, stopListesi(h), h.id]
           );
         }
       }
@@ -1532,7 +1588,7 @@ function initRetirement(app) {
         // OCO'suz simdi kosu IZ BIRAKIR ("baslatiliyor": launch asagida, dusebilir; is no 'stop' olayinda).
         for (const h of hedefler) {
           await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
-            JSON.stringify(webDondur(h.web)),
+            stopListesi(h),
             h.id
           ]);
         }
@@ -1585,15 +1641,13 @@ function initRetirement(app) {
         oco_no: rec.ocoNo || '',
         requested_by: req.session?.user?.username || 'Portal'
       };
-      // TEST/QA HEDEFLERI OCO KAPISINA GIRMEZ: listeyi orada donduramadik, burada
-      // donduruyoruz. `COALESCE` DEGIL kosullu yazim: PROD dalinda zaten yazildi, onu
-      // ikinci kez ezmek "pending" durumlarini sifirlardi.
+      // TEST/QA HEDEFLERI OCO KAPISINA GIRMEZ: listeyi orada donduramadik, burada donduruyoruz.
       if (confirmed && t.env !== 'PROD') {
         for (const h of hedefler) {
-          await db().query(
-            `UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2 AND web_result_json IS NULL`,
-            [JSON.stringify(webDondur(h.web)), h.id]
-          );
+          await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
+            stopListesi(h),
+            h.id
+          ]);
         }
       }
       const r = await launch(
@@ -1826,10 +1880,20 @@ function initRetirement(app) {
       if (!rec) {
         return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
       }
+      const t = rec.targets.find((x) => x.id === tid);
+      // GERI ALINAN HEDEF: kapali kalan vhost yeniden ACILIR. Geri alma gibi, iptal edilmis kayitta da acik.
+      if (t?.status === 'active' && (t.webSonuc || []).some(geriAcilir)) {
+        const ozet = await webGeriAl(id, tid, req.session?.user?.username);
+        if (!ozet.denendi) {
+          return res
+            .status(424)
+            .json({ ok: false, message: ozet.sebep || ozet.notlar.join(' · ') });
+        }
+        return res.json({ ok: true, basladi: ozet.denendi, record: await loadRecord(id) });
+      }
       if (rec.status === 'cancelled') {
         return res.status(400).json({ ok: false, message: 'Kayıt iptal edilmiş.' });
       }
-      const t = rec.targets.find((x) => x.id === tid);
       if (!t) {
         return res.status(400).json({ ok: false, message: 'Hedef yok.' });
       }
@@ -2142,15 +2206,7 @@ function initRetirement(app) {
       if (!t) {
         return res.status(400).json({ ok: false, message: 'Hedef yok.' });
       }
-      const kind = (() => {
-        if (t.status === 'stopping') {
-          return 'stop';
-        }
-        if (t.status === 'deleting') {
-          return 'delete';
-        }
-        return null;
-      })();
+      const kind = kurtarma.uzlastirmaAdimi(t.status);
       if (!kind) {
         return res
           .status(409)
@@ -2158,7 +2214,7 @@ function initRetirement(app) {
       }
 
       const reg = require('../ansible/playbook-registry.cjs');
-      const key = kind === 'stop' ? REGISTRY_KEY : DELETE_REGISTRY_KEY;
+      const key = TAZELE_KEY[kind];
       const registry = await require('../ansible/kayit-kesin.cjs').kayitKesin(key);
       const templateId =
         registry && registry.enabled !== false ? reg.getEffectiveTemplateId(registry) : null;
@@ -2170,7 +2226,6 @@ function initRetirement(app) {
         });
       }
       const expectedPlaybook = require('../ansible/template-preflight.cjs').BEKLENEN_PLAYBOOK[key];
-      const kurtarma = require('./orphan-recovery.cjs');
 
       const [historyResult, bindingResult, eventResult, job] = await Promise.all([
         db().query(
@@ -2180,7 +2235,8 @@ function initRetirement(app) {
         ),
         db().query(
           `SELECT id, record_id, host, app_name, jboss_gen, app_path
-             FROM retirement_targets WHERE last_job_id = $1 OR delete_job_id = $1`,
+             FROM retirement_targets
+            WHERE last_job_id = $1 OR delete_job_id = $1 OR rollback_job_id = $1`,
           [jobId]
         ),
         db().query(
@@ -2213,8 +2269,8 @@ function initRetirement(app) {
           WHERE id = $2 AND record_id = $3 AND status = $4 AND ${karar.field} IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM retirement_targets WITH (UPDLOCK, HOLDLOCK)
-               WHERE id <> $2 AND (last_job_id = $1 OR delete_job_id = $1)
-                 AND ($5 = 'delete' OR record_id <> $3)
+               WHERE id <> $2 AND (last_job_id = $1 OR delete_job_id = $1 OR rollback_job_id = $1)
+                 AND ($5 <> 'stop' OR record_id <> $3)
             )`,
         [karar.jobId, tid, id, karar.status, kind]
       );
@@ -2538,11 +2594,21 @@ function initRetirement(app) {
           ROLLBACK_REGISTRY_KEY
         );
       } catch (e) {
-        if (confirmed) {
-          await db().query(
-            `UPDATE retirement_targets SET status = $1, rollback_onkontrol_json = $2, updated_at = GETUTCDATE()
-              WHERE id = $3 AND status = 'rolling_back' AND rollback_job_id IS NULL AND rollback_onkontrol_json = $4`,
-            [t.status, hamOk, tid, kullanildi]
+        if (confirmed && e.launchBelirsiz === true) {
+          // Is acilmis olabilir: hedef 'rolling_back' kalir (silme alamaz), numara uzlastirma ile baglanir.
+          await addEvent(
+            id,
+            req.session?.user?.username,
+            'error',
+            `${t.appName} @ ${t.host}: ${kurtarma.belirsizOlay('rollback')} — ${e.message}`
+          );
+        } else if (confirmed) {
+          await tekrarDene(() =>
+            db().query(
+              `UPDATE retirement_targets SET status = $1, rollback_onkontrol_json = $2, updated_at = GETUTCDATE()
+                WHERE id = $3 AND status = 'rolling_back' AND rollback_job_id IS NULL AND rollback_onkontrol_json = $4`,
+              [t.status, hamOk, tid, kullanildi]
+            )
           );
         }
         throw e;
@@ -2550,13 +2616,17 @@ function initRetirement(app) {
 
       if (confirmed) {
         // Durum launch'tan ONCE 'rolling_back' yapildi (claim); burada yalniz is numarasi yazilir.
-        await db().query(
-          `UPDATE retirement_targets SET rollback_job_id = $1, rollback_onkontrol_json = $3, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'rolling_back'`,
-          [
-            r.jobId,
-            tid,
-            JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null })
-          ]
+        await numaraYaz(
+          () =>
+            db().query(
+              `UPDATE retirement_targets SET rollback_job_id = $1, rollback_onkontrol_json = $3, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'rolling_back'`,
+              [
+                r.jobId,
+                tid,
+                JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null })
+              ]
+            ),
+          { req, id, kind: 'rollback', jobId: r.jobId, etiket: `${t.appName} @ ${t.host}` }
         );
         await addEvent(
           id,
@@ -2568,7 +2638,13 @@ function initRetirement(app) {
         // apache_retire_vhost'un tersidir ve ayni disiplini tasir (yedek, apachectl -t,
         // gecmezse geri alma). NGINX hedefleri otomatik kaldirilmamisti ('manual'), geri
         // acilacak bir sey de yok - sessizce "geri acildi" demeyiz.
-        const web = await webGeriAl(id, tid, req.session?.user?.username);
+        // Geri alma isi basladi: vhost adiminin hatasi yaniti dusurmez.
+        const web = await webGeriAl(id, tid, req.session?.user?.username).catch((e) => ({
+          denendi: 0,
+          atlanan: 0,
+          hata: 1,
+          notlar: [e.message]
+        }));
         return res.json({ ok: true, ...r, planOnly: false, web });
       }
 

@@ -18,8 +18,17 @@ const ADIM = Object.freeze({
     dto: 'deleteJobId',
     onek: 'retirement: delete ',
     ad: 'DELETE'
+  },
+  rollback: {
+    durum: 'rolling_back',
+    alan: 'rollback_job_id',
+    dto: 'rollbackJobId',
+    onek: 'retirement: geri al ',
+    ad: 'GERI AL'
   }
 });
+/** Hedef durumu -> uzlastirilabilir adim; degilse null. */
+const uzlastirmaAdimi = (durum) => Object.keys(ADIM).find((k) => ADIM[k].durum === durum) || null;
 
 // Uzlastirma yalniz bu iki olaydan biri yazildiysa acilir; metni yazan da arayan da buradan alir.
 /** Is basladi ama numarasi hedefe yazilamadi. */
@@ -169,7 +178,7 @@ function validateRecovery({
     if (Number(row.id) === Number(target.id)) {
       return false;
     }
-    if (kind === 'delete' || Number(row.record_id) !== Number(target.recordId)) {
+    if (kind !== 'stop' || Number(row.record_id) !== Number(target.recordId)) {
       return true;
     }
     return !targetMatches(
@@ -187,6 +196,7 @@ function validateRecovery({
 
 module.exports = {
   validateRecovery,
+  uzlastirmaAdimi,
   parseParams,
   yazilamadiOlay,
   belirsizOlay,

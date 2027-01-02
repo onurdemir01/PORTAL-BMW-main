@@ -26,9 +26,11 @@ const ADIM_ETIKETI: Record<RtIsAdim, string> = {
   rollback_onkontrol: 'Geri alma ön kontrolü',
   rollback: 'Geri alma'
 };
-// Web girdisinde geri acma isi YALNIZ bu iki durumda: restore_manual / restore_failed'ta geri acma hic
-// baslamadi, jobId hala (basarili) kaldirma isidir (sunucu notu, is-ciktisi.cjs WEB_DURUMU).
+// Web girdisinde geri acma isi: bu iki durum ya da is isareti (sunucuIsi). Isaretsiz restore_manual /
+// restore_failed'ta geri acma hic baslamadi, jobId hala (basarili) kaldirma isidir (is-ciktisi.cjs WEB_DURUMU).
 const GERI_ACMA = new Set(['restoring', 'restored']);
+const geriAcmaIsi = (w: RtWeb2) =>
+  GERI_ACMA.has(w.status) || (w.jobId != null && w.sunucuIsi === w.jobId);
 
 /** Listede ve goruntuleyicide isin adi; web isinde ServerName (ipucu host). */
 export function isEtiketi(
@@ -43,7 +45,7 @@ export function isEtiketi(
     return { etiket: `Web #${(is.web ?? 0) + 1}` };
   }
   return {
-    etiket: `${GERI_ACMA.has(w.status) ? 'Web geri açma' : 'Web'}: ${w.serverName}`,
+    etiket: `${geriAcmaIsi(w) ? 'Web geri açma' : 'Web'}: ${w.serverName}`,
     ipucu: w.host
   };
 }

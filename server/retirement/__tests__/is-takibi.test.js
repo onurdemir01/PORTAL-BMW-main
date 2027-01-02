@@ -8,6 +8,12 @@
 //   IT3 is basladi, numarasi yazilamadi: yazim yeniden denenir
 //   IT4 silme kesin baslamadi: hedef "stopped"a doner, ayni gece sonraki tur baslatir
 //   IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar
+//   IT6 geri almada vhost listesi her isten sonra yazilir; yazilamazsa yeni is acilmaz
+//   IT7 vhost geri acma isinin sonucu okunur; acilamayan "web adimini yeniden dene" ile acilir
+//   IT8 geri almanin yaniti gelmedi: hedef "rolling_back" kalir, silinmez; uzlastir isi baglar
+//   IT9 geri alma kesin baslamadi / numarasi yazilamadi
+//   IT10 geri al + yeniden STOP vhost'u yine kapatir; yarim STOP'un kapattigi vhost'a ikinci is acilmaz
+//   IT11 sonuc okunurken liste degistiyse ezilmez
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -126,4 +132,187 @@ test('IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar, so
   assert.equal((await uzlastir(1, 101)).kod, 200);
   await z.tur();
   assert.equal(z.hedef(1).status, 'deleted');
+});
+
+const vhostlar = (...durumlar) =>
+  JSON.stringify(
+    durumlar.map((status, i) =>
+      vhost({
+        serverName: `crm${i}.ornek.invalid`,
+        confFile: `/etc/httpd/conf.d/crm${i}.conf`,
+        status
+      })
+    )
+  );
+const webler = (id) => JSON.parse(z.hedef(id).web_result_json);
+const durumlar = (id) => webler(id).map((w) => w.status);
+const uc = (ad, id = 1, body = {}) => z.istek('POST', `/1/targets/${id}/${ad}`, body);
+/** On kontrol + onay: ekrandaki "Geri aktif et". */
+const geriAl = async (id = 1) => {
+  const plan = await uc('rollback', id, { confirmed: false });
+  await z.tur();
+  return uc('rollback', id, { confirmed: true, onKontrolJobId: plan.b.jobId });
+};
+
+test('IT6 geri alma: vhost listesi her isten sonra yazilir; yazilamazsa yeni is acilmaz', async () => {
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [silinecek({ web_result_json: vhostlar('ok', 'ok', 'ok', 'ok') })]
+  });
+  let yazim = 0;
+  // Ilk yazim bir kez duser ve yeniden denenir; ucuncu isin yazimi hic gecmez.
+  z.db.dusur = (sql) => /SET web_result_json = /.test(sql) && [1, 4, 5, 6].includes(++yazim);
+  const y = await geriAl();
+  assert.deepEqual([y.kod, y.b.ok, y.b.web.hata], [200, true, 1], 'geri alma isi basladi');
+  assert.deepEqual(durumlar(1), ['restoring', 'restoring', 'ok', 'ok']);
+  assert.deepEqual(
+    webler(1).map((w) => w.jobId),
+    [102, 103, null, null]
+  );
+  assert.equal(z.isler('server_hub_fix').length, 3, 'liste yazilamazken yeni is acildi');
+  assert.ok(z.olaylar().some((o) => /vhost geri açma yarım kaldı/.test(o)));
+});
+
+test('IT7 vhost geri acma sonucu okunur; acilamayan vhost yeniden denenir', async () => {
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [silinecek({ web_result_json: vhostlar('ok', 'ok', 'ok', 'manual') })]
+  });
+  const kodlar = { 'crm1.ornek.invalid': 'FAIL', 'crm2.ornek.invalid': 'SKIP' };
+  z.awx.kod = (is) => kodlar[is.ev.server_name] || 'OK';
+  await geriAl();
+  await z.tur();
+  assert.equal(z.hedef(1).status, 'active');
+  assert.deepEqual(durumlar(1), ['restored', 'restore_failed', 'restore_manual', 'manual']);
+  assert.ok(z.olaylar().some((o) => /crm0.* vhost geri acma TAMAM/.test(o)));
+
+  // Geri alma iptal edilmis kayitta da acik; vhost'u da oyle.
+  z.db.ham.exec("UPDATE retirement_records SET status = 'cancelled'");
+  z.awx.kod = () => 'OK';
+  z.awx.baslatma = (is) => (is.ev.server_name === 'crm2.ornek.invalid' ? 'kesin' : null);
+  const y = await uc('web-retry');
+  assert.deepEqual([y.kod, y.b.basladi], [200, 1]);
+  await z.tur();
+  assert.deepEqual(durumlar(1), ['restored', 'restored', 'restore_failed', 'manual']);
+
+  const red = await uc('web-retry');
+  assert.equal(red.kod, 424, 'hicbir is baslamadi');
+  assert.match(red.b.message, /geri açma başlatılamadı/);
+  z.awx.baslatma = () => null;
+  const [a, b] = await Promise.all([uc('web-retry'), uc('web-retry')]);
+  assert.deepEqual([a.kod, b.kod], [200, 424], 'cift tik ikinci is acti');
+  await z.tur();
+  assert.deepEqual(durumlar(1), ['restored', 'restored', 'restored', 'manual']);
+  assert.equal(z.isler('server_hub_fix').length, 5);
+  assert.equal((await uc('web-retry')).kod, 400, 'acilacak vhost kalmadi');
+});
+
+test('IT8 geri alma yaniti gelmedi: silinmez, ikinci is yok; uzlastir isi baglar', async () => {
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [silinecek({ web_result_json: vhostlar('ok'), delete_now_at: SIMDI })]
+  });
+  z.awx.baslatma = baslatma('app_retirement_rollback', 'yanitsiz');
+  assert.equal((await geriAl()).kod, 424);
+  assert.deepEqual([z.hedef(1).status, z.hedef(1).rollback_job_id], ['rolling_back', null]);
+  await z.geceler(2);
+  assert.deepEqual(z.isler('app_retirement_delete'), [], 'geri alinan hedef silindi');
+  assert.equal((await geriAl()).kod, 409);
+  assert.equal(z.isler('app_retirement_rollback').length, 1, 'ikinci geri alma isi acildi');
+  assert.equal((await uc('refresh-status')).b.jobMissing, true);
+
+  const is = z.awx.isler.filter((i) => i.anahtar === 'app_retirement_rollback').map((i) => i.id);
+  assert.equal((await uzlastir(1, is[0])).kod, 409, 'on kontrol isi geri alma yerine baglandi');
+  assert.equal((await uzlastir(1, is[1])).kod, 200);
+  await z.tur();
+  assert.equal(z.hedef(1).status, 'active');
+
+  // Vhost'lar kapali kaldi: ayni dugme acar.
+  assert.deepEqual(durumlar(1), ['ok']);
+  assert.equal((await uc('web-retry')).b.basladi, 1);
+  await z.tur();
+  assert.deepEqual(durumlar(1), ['restored']);
+});
+
+test('IT9 geri alma kesin baslamadi: eski durum ve on kontrol doner; numara yazilamazsa uzlastir baglar', async () => {
+  z = tezgahKur({ simdi: SIMDI, hedefler: [silinecek()] });
+  z.awx.baslatma = baslatma('app_retirement_rollback', 'kesin', 1);
+  z.db.dusur = dusur(/SET status = \$1, rollback_onkontrol_json/, 2);
+  assert.notEqual((await geriAl()).kod, 200);
+  assert.equal(z.hedef(1).status, 'stopped');
+
+  // Ayni on kontrolle yeniden onaylanir; bu kez is baslar ama numarasi hic yazilamaz.
+  z.db.dusur = dusur(/SET rollback_job_id = /, 3);
+  const plan = z.awx.isler.find((i) => i.anahtar === 'app_retirement_rollback').id;
+  const y = await uc('rollback', 1, { confirmed: true, onKontrolJobId: plan });
+  assert.equal(y.kod, 424);
+  assert.match(y.b.message, /başladı ama kaydı yazılamadı/);
+  assert.deepEqual([z.hedef(1).status, z.hedef(1).rollback_job_id], ['rolling_back', null]);
+  const no = z.awx.isler.at(-1).id;
+  assert.equal((await uzlastir(1, no)).kod, 200);
+  await z.tur();
+  assert.deepEqual([z.hedef(1).status, z.hedef(1).rollback_job_id], ['active', no]);
+});
+
+test('IT10 geri al + yeniden STOP vhost isini yeniden acar; kapali vhost ikinci kez kapatilmaz', async () => {
+  const geriAlinmis = (ek) => ({
+    status: 'planned',
+    app_name: 'CRM',
+    web_json: JSON.stringify([WEB]),
+    web_result_json: JSON.stringify([vhost({ status: 'restored', jobId: 90 })]),
+    ...ek
+  });
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [
+      geriAlinmis({ host: 'ORJBOT01', env: 'TEST' }),
+      geriAlinmis({ host: 'ORJBOP01', env: 'PROD' }),
+      // Yarim kalan STOP: vhost'u kapatti / kapatiyor, sonra dustu.
+      geriAlinmis({
+        host: 'ORJBOT02',
+        env: 'TEST',
+        web_result_json: JSON.stringify([vhost({ status: 'ok', jobId: 91 })])
+      }),
+      geriAlinmis({
+        host: 'ORJBOT03',
+        env: 'TEST',
+        web_result_json: JSON.stringify([vhost({ status: 'running', jobId: 50 })])
+      })
+    ]
+  });
+  for (const id of [1, 2, 3, 4]) {
+    assert.equal((await uc('stop', id, { confirmed: true, simdiCalistir: true })).kod, 200);
+  }
+  await z.tur(2);
+  assert.deepEqual([durumlar(1), durumlar(2), durumlar(3)], [['ok'], ['ok'], ['ok']]);
+  assert.equal(z.isler('server_hub_fix').length, 2);
+  assert.deepEqual([webler(3)[0].jobId, webler(4)[0].jobId], [91, 50], 'ikinci is acildi');
+});
+
+test('IT11 sonuc okunurken liste degistiyse yeni is numarasi ezilmez, sonuc sonraki turda yazilir', async () => {
+  z = tezgahKur({
+    simdi: SIMDI,
+    hedefler: [
+      { ...PROD, status: 'active', web_result_json: vhostlar('restoring', 'restore_failed') }
+    ]
+  });
+  const kur = (i, ek) => {
+    const l = webler(1);
+    Object.assign(l[i], ek);
+    z.db.ham
+      .prepare('UPDATE retirement_targets SET web_result_json = ? WHERE id = 1')
+      .run(JSON.stringify(l));
+  };
+  kur(0, { jobId: 50 });
+  let arada = true;
+  z.awx.kod = () => {
+    if (arada) {
+      arada = false;
+      kur(1, { status: 'restoring', jobId: 50 });
+    }
+    return 'OK';
+  };
+  await z.tur();
+  assert.deepEqual(durumlar(1), ['restoring', 'restoring']);
+  assert.ok(!z.olaylar().some((o) => /geri acma/.test(o)), 'yazilmayan sonuc olaya dustu');
 });

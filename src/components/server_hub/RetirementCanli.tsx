@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import type { RtIsler, RtTarget, RtWeb2, RtZamanlayici } from '@/api/retirementApi';
 import { onKontrolSuruyor } from './RetirementOnKontrol';
-import { LINK, TON, WEB_DURUM } from './retirementStil';
+import { HEDEF_DURUM, LINK, TON, WEB_DURUM } from './retirementStil';
 import { gecisAdimi } from './retirementSatir';
 import type { IsIpucu } from './retirementCikti';
 
@@ -37,10 +37,13 @@ export function gecisBelirsiz(t: RtTarget): boolean {
   return GECIS.has(t.status) && !gecisJobId(t);
 }
 
-/** Kanitli job-ID uzlastirmasi yalniz poller'in gercek STOP/DELETE claim'leri icindir. */
+/** Kanitli job-ID uzlastirmasi yalniz gercek STOP / DELETE / geri alma claim'leri icindir. */
 export function orphanUzlastirilabilir(t: RtTarget): boolean {
-  return t.status === 'stopping' || t.status === 'deleting';
+  return t.status === 'stopping' || t.status === 'deleting' || t.status === 'rolling_back';
 }
+
+const vhostIsiBekliyor = (t: RtTarget): boolean =>
+  (t.webSonuc || []).some((w) => ['pending', 'running', 'restoring'].includes(w.status));
 
 /** SILME SIRADA (2026-10-12): beklemesi atlanmis ve henuz zamanlayicinin almadigi durdurulmus hedef.
  *  Zamanlayici aldiginda 'deleting' olur. */
@@ -50,11 +53,7 @@ export function silmeSirada(t: RtTarget): boolean {
 
 /** Bu hedefte izlenecek bir sey var mi (gecis durumu, sirada bekleyen silme ya da bekleyen/suren vhost isi)? */
 export function hedefAktif(t: RtTarget): boolean {
-  return (
-    (GECIS.has(t.status) && !gecisBelirsiz(t)) ||
-    silmeSirada(t) ||
-    (t.webSonuc || []).some((w) => w.status === 'pending' || w.status === 'running')
-  );
+  return (GECIS.has(t.status) && !gecisBelirsiz(t)) || silmeSirada(t) || vhostIsiBekliyor(t);
 }
 
 /** Spinner gercegiyle veri yenilemeyi ayir: claim sonrasi job ID yazimi kisa sure gecikebilir. */
@@ -62,12 +61,7 @@ export function hedefTazelenmeli(t: RtTarget): boolean {
   // SILME / GERI ALMA ON KONTROLU (2026-10-22) hedef durumunu degistirmez ('stopped' kalir): suren on
   // kontrol de canli tazeleme ister ki liste ve geri alma onay penceresi ekran kapanmadan dolsun.
   const okSuruyor = [t.silmeOnKontrol, t.geriAlOnKontrol].some((k) => onKontrolSuruyor(k));
-  return (
-    GECIS.has(t.status) ||
-    silmeSirada(t) ||
-    okSuruyor ||
-    (t.webSonuc || []).some((w) => w.status === 'pending' || w.status === 'running')
-  );
+  return GECIS.has(t.status) || silmeSirada(t) || okSuruyor || vhostIsiBekliyor(t);
 }
 
 // AWX is durumu -> ekran. Okunmamis (status yok) != calismiyor.
@@ -222,13 +216,14 @@ function WebCip({
   onCikti
 }: Readonly<{ w: RtWeb2; simdi: number; onCikti?: () => void }>) {
   const d = WEB_DURUM[w.status] || { etiket: w.status, ton: 'notr' as const };
+  const suruyor = w.status === 'running' || w.status === 'restoring';
   return (
     <div
       className="flex items-center gap-2 rounded-md border px-2 py-1 text-[11px]"
       style={{ borderColor: 'var(--border-subtle)' }}
       title={w.message || undefined}
     >
-      {w.status === 'running' ? (
+      {suruyor ? (
         <Doner />
       ) : (
         <span className="w-2 h-2 rounded-full" style={{ background: TON[d.ton].renk }} />
@@ -247,7 +242,7 @@ function WebCip({
       ) : null}
       {w.basladi && (
         <span style={{ color: 'var(--text-muted)' }}>
-          {w.status === 'running'
+          {suruyor
             ? sure(w.basladi, null, simdi)
             : w.bitti
               ? `${sure(w.basladi, w.bitti)} sürdü`
@@ -384,7 +379,7 @@ export default function RetirementCanli({
                     ? 'durduruldu'
                     : t.status === 'failed'
                       ? 'BAŞARISIZ'
-                      : t.status}
+                      : HEDEF_DURUM[t.status].label}
                 </span>
               )}
             </div>

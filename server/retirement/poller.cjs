@@ -764,14 +764,20 @@ async function webTick(recordId = null) {
 //   RESULT ... OK   -> 'ok'
 //   RESULT ... SKIP -> 'skip'  (yapilacak bir sey bulunmadi; "kaldirildi" DEGIL)
 //   diger / sonuc yok -> 'failed'  (set_stats yoksa ne yapildigi bilinmiyor)
+// GERI ACMA ('restoring') isleri de burada sonuclanir. SKIP orada "geri acildi" DEGIL: acilacak bir sey
+// bulunamadi, vhost'un acik oldugu kanitlanmadi - elle bakilir.
 // OKUNAMADI != BASARISIZ: AWX'e ulasilamazsa 'running' KALIR, sonraki tur tekrar bakar.
+const WEB_SONUCU = Object.freeze({
+  running: { is: 'kaldirma', ok: 'ok', skip: 'skip', hata: 'failed' },
+  restoring: { is: 'geri acma', ok: 'restored', skip: 'restore_manual', hata: 'restore_failed' }
+});
 async function webSonucTick(recordId = null) {
   if (typeof _finalize !== 'function') {
     return { kapanan: 0 };
   }
   const { rows } = await db.query(
     `SELECT id, record_id, app_name, web_result_json FROM retirement_targets
-      WHERE web_result_json IS NOT NULL AND web_result_json LIKE '%"running"%'${recordId == null ? '' : ' AND record_id = $1'}`,
+      WHERE web_result_json IS NOT NULL AND (web_result_json LIKE '%"running"%' OR web_result_json LIKE '%"restoring"%')${recordId == null ? '' : ' AND record_id = $1'}`,
     recordId == null ? [] : [recordId]
   );
   let kapanan = 0;
@@ -785,16 +791,17 @@ async function webSonucTick(recordId = null) {
     if (!Array.isArray(liste)) {
       continue;
     }
-    let degisti = false;
+    const olaylar = [];
     for (const w of liste) {
-      if (w.status !== 'running') {
+      const tur = Object.hasOwn(WEB_SONUCU, w.status) ? WEB_SONUCU[w.status] : null;
+      if (!tur) {
         continue;
       }
       // IZ BIRAKMADAN BEKLEMEK YOK: is numarasi yoksa sonuc hic okunamaz; okuma hatasi da
       // sessiz kalmamali - ekran "suruyor" derken sebebi logda olmali.
       if (!w.jobId) {
         console.warn(
-          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi 'running' ama is numarasi yok - sonuc okunamaz (elle kontrol)`
+          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi '${w.status}' ama is numarasi yok - sonuc okunamaz (elle kontrol)`
         );
         continue;
       }
@@ -810,38 +817,36 @@ async function webSonucTick(recordId = null) {
       if (!s?.terminal) {
         continue;
       }
-      w.status = (() => {
-        if (s.ok) {
-          return 'ok';
-        }
-        if (s.skip) {
-          return 'skip';
-        }
-        return 'failed';
-      })();
+      let metin = 'BASARISIZ';
+      w.status = tur.hata;
+      if (s.ok) {
+        metin = 'TAMAM';
+        w.status = tur.ok;
+      } else if (s.skip) {
+        metin = 'ATLANDI (yapilacak sey bulunmadi)';
+        w.status = tur.skip;
+      }
       w.bitti = new Date().toISOString();
       w.message = `is #${w.jobId}: ${s.message || ''}`.slice(0, 500);
-      degisti = true;
-      kapanan += 1;
-      await olay(
-        t.record_id,
-        w.status === 'failed' ? 'error' : 'web',
-        `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma ${(() => {
-          if (w.status === 'ok') {
-            return 'TAMAM';
-          }
-          if (w.status === 'skip') {
-            return 'ATLANDI (yapilacak sey bulunmadi)';
-          }
-          return 'BASARISIZ';
-        })()} - ${w.message}`
-      );
+      olaylar.push([
+        w.status === tur.hata ? 'error' : 'web',
+        `${t.app_name}: ${w.host} / ${w.serverName} vhost ${tur.is} ${metin} - ${w.message}`
+      ]);
     }
-    if (degisti) {
-      await db.query(
-        `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id]
-      );
+    if (!olaylar.length) {
+      continue;
+    }
+    // KOSULLU: AWX okunurken geri alma listeye yeni is yazmis olabilir; ezilmez, sonuc sonraki turda okunur.
+    const yaz = await db.query(
+      `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND web_result_json = $3`,
+      [JSON.stringify(liste), t.id, t.web_result_json]
+    );
+    if (!yaz.rowCount) {
+      continue;
+    }
+    kapanan += olaylar.length;
+    for (const o of olaylar) {
+      await olay(t.record_id, ...o);
     }
   }
   return { kapanan };

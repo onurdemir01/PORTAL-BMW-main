@@ -13,6 +13,7 @@
 //   RE7  beklemeyi atla: toplu ve hedef basina; uygulama adi yazilmadan dugme kapali
 //   RE7b her hedef kendi silme tarihini gosterir; baslik siradakini ve sonuncuyu, STOP onayi silme gununu soyler
 //   RE8  web adimini yeniden dene: onizleme plani, onay; is basladi / kuyrukta / baslatilamadi
+//   RE8b geri alinan hedefte kapali kalan vhost ayni dugmeyle acilir (onizleme yok); is izlenir
 //   RE9  durumu tazele: degisti / degismedi / red; job ID yok -> uzlastirma penceresi
 //   RE10 silme on kontrolu: is bitince liste penceresi; red ve istisna
 //   RE11 not ekle, kayittan cikar, ESC yalniz ustteki katmani kapatir
@@ -812,6 +813,44 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       fireEvent.click(dugme(pencere, 'Onayla ve yeniden dene'));
       await waitFor(() => expect(toastM[tur]).toHaveBeenCalledWith(metin));
     }
+  });
+
+  it('RE8b geri alınan hedefte kapalı kalan vhost aynı düğmeyle açılır; önizleme istenmez', async () => {
+    const t = (...w: ReturnType<typeof wsOk>[]) =>
+      hedef(1, { status: 'active', web: [WEB], webSonuc: w });
+    const tablo = await ac([t(wsOk('restore_failed', 509))], { status: 'cancelled' });
+    expect(satir(tablo, 1)).toHaveTextContent('Sıradaki: web adımını yeniden deneyin');
+    const dene = () => fireEvent.click(dugme(satir(tablo, 1), /Web adımını yeniden dene/));
+
+    api.webRetry.mockResolvedValueOnce({ ok: false, message: 'geri açma başlatılamadı: AWX' });
+    dene();
+    await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('geri açma başlatılamadı: AWX'));
+    expect(api.webRetryPlan).not.toHaveBeenCalled();
+
+    api.webRetry.mockResolvedValueOnce({
+      ok: true,
+      basladi: 1,
+      record: kayit([t({ ...wsOk('restoring', 1310) })])
+    });
+    await waitFor(() => expect(dugme(satir(tablo, 1), /Web adımını yeniden dene/)).toBeEnabled());
+    dene();
+    await waitFor(() =>
+      expect(toastM.success).toHaveBeenCalledWith(
+        '1 vhost işi başladı (#1310) — satırdaki ‘İş çıktısı’ndan izleyebilirsiniz.'
+      )
+    );
+    expect(basliklar()).toEqual(['Retirement: web adımı pos.ornek.invalid @ ORJEXW01']);
+    expect(
+      within(satir(tablo, 1)).queryByRole('button', { name: /Web adımını yeniden dene/ })
+    ).toBeNull();
+  });
+
+  it('RE8c iş numarası yazılamayan geri alma: durumu tazele uzlaştırma penceresini açar', async () => {
+    const tablo = await ac([hedef(1, { status: 'rolling_back' })]);
+    api.refreshStatus.mockResolvedValueOnce({ ok: false, jobMissing: true, message: 'job yok' });
+    fireEvent.click(dugme(satir(tablo, 1), /Durumu tazele/));
+    const pencere = await screen.findByRole('dialog', { name: 'Mevcut AWX işini uzlaştır' });
+    expect(pencere).toHaveTextContent('ORPOSWEBAPI @ ORJEXP01 · GERİ AL');
   });
 
   it('RE9 durumu tazele: değişti / değişmedi / red; job ID yoksa uzlaştırma penceresi', async () => {

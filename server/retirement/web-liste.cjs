@@ -19,6 +19,8 @@
 // ikinci is aciyor, in-place'te AJP kanitli girdiyi 'elle' girdiye yediriyordu). Bkz. ONCELIK.
 'use strict';
 
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
+
 const IHS_KOK = '/usr/IBMIHS';
 
 /** Urun ailesi: IHS|IBMIHS -> IHS, RHA|APACHE -> RHA, digerleri ''. (server_hub_fix.sh:28 ile ayni.) */
@@ -163,7 +165,20 @@ function webYenidenDeneHazirla(liste) {
   return { liste: out, secilen, surenYuzunden };
 }
 
+/**
+ * Listeyi hedefe yazar. HER is baslatmadan sonra cagrilir: liste tek son yazima kalirsa o yazim dustugunde
+ * acilan islerin numarasi kaybolur ve ayni vhost'a ikinci is acilir.
+ */
+const webYaz = (db, tid, liste) =>
+  tekrarDene(() =>
+    db.query(
+      `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
+      [JSON.stringify(liste), tid]
+    )
+  );
+
 module.exports = {
+  webYaz,
   webAnahtar,
   webKanonikAnahtar,
   webConfKanonik,

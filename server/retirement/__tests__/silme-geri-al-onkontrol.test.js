@@ -440,7 +440,7 @@ test('SG11 GERI AL: onay yalniz hazir on kontrolle; izin listesi CLAIM ile tuket
   assert.match(
     ep,
     esnek(
-      /if \(confirmed\)\s+await db\(\)\.query\(\s*`UPDATE retirement_targets SET status = \$1, rollback_onkontrol_json = \$2, updated_at = GETUTCDATE\(\)\s+WHERE id = \$3 AND status = 'rolling_back' AND rollback_job_id IS NULL AND rollback_onkontrol_json = \$4`,\s+\[t\.status, hamOk, tid, kullanildi\],?\s+\);\s+throw e;/
+      /else if \(confirmed\)\s+await tekrarDene\(\(\) =>\s+db\(\)\.query\(\s*`UPDATE retirement_targets SET status = \$1, rollback_onkontrol_json = \$2, updated_at = GETUTCDATE\(\)\s+WHERE id = \$3 AND status = 'rolling_back' AND rollback_job_id IS NULL AND rollback_onkontrol_json = \$4`,\s+\[t\.status, hamOk, tid, kullanildi\],?\s+\)\s+\);\s+throw e;/
     ),
     'launch duserse durum ve liste geri verilmiyor'
   );
