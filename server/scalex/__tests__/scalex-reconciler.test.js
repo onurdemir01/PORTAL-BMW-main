@@ -228,6 +228,22 @@ test('eski is, AWX art arda 10 tur okunamadan "bilinmiyor" yapilmaz; okunan tur 
   );
 });
 
+test('yaniti okunamayacak kadar buyuk is TAZE olsa da ilk turda "bilinmiyor" isaretlenir', async () => {
+  // Red kalicidir: beklemek ayni dev yaniti her turda yeniden indirmek olurdu.
+  await withFakeDb(
+    async (calls) => {
+      await withFakeAwx(
+        async () => {
+          throw Object.assign(new Error('yanit cok buyuk'), { status: 502, tooLarge: true });
+        },
+        async () => assert.equal((await reconciler.tick()).stale, 1)
+      );
+      assert.ok(calls.some((c) => /'UNKNOWN'/.test(c.sql)));
+    },
+    { rows: [{ awx_server_id: 1, awx_job_id: 43, basladi: new Date() }] }
+  );
+});
+
 test('isin yasi talebin acildigi andan degil basladigi andan sayilir', async () => {
   await withFakeDb(async (calls) => {
     await withFakeAwx(async () => ({ finished: false }), reconciler.tick);

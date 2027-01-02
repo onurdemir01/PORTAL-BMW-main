@@ -300,29 +300,6 @@ test('JO6 normal JSON yaniti REDDEDILMIYOR', async () => {
   }
 });
 
-// ── JO7 — BAYT KAPISI REDDI SONSUZ INDIRME DONGUSU BIRAKMIYOR ──────────────
-//
-// Uzlastirici her turda yarim kalmis isleri yeniden yokluyor. Bayt kapisi bir isi
-// reddettiginde o red KALICIDIR (yanit bir sonraki turda kuculmez). `staleHours`
-// dolana kadar beklemek, ayni dev yaniti saatlerce her turda yeniden indirmeye
-// calismak olurdu — OOM'u cozup yerine bir indirme dongusu birakmak.
-test('JO7 `tooLarge` reddi YASI BEKLEMEDEN "bilinmiyor" isaretleniyor', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'scalex', 'reconciler.cjs'), 'utf8');
-  const i = src.indexOf('const ageHours = j.created_at');
-  assert.ok(i > 0, 'uzlastiricinin hata dali bulunamadi');
-  const dal = src.slice(i, i + 900);
-  assert.match(
-    dal,
-    /e\s*&&\s*e\.tooLarge|e\?\.tooLarge/,
-    '`tooLarge` dali yok — dev yanit her turda yeniden indirilir'
-  );
-  // Kapi yas kontrolunden ONCE gelmeli; sonra gelseydi hic ates almazdi.
-  assert.ok(
-    dal.indexOf('tooLarge') < dal.indexOf('ageHours >= cfg.staleHours'),
-    '`tooLarge` dali yas kontrolunden SONRA — yas dolana kadar ates almaz'
-  );
-});
-
 // ── JO8/JO9/JO10 — CIKTI FILTRESI (OOM'UN SON ACIK YOLU) ───────────────────
 //
 // 2026-09-20 log turunda uretimde 7 OOM olctum (onceki turda 3 saymistim; o
