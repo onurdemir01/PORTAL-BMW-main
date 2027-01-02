@@ -108,10 +108,17 @@ function bol(s, ayirici) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
+// MSSQL gibi harf duyarsiz.
 const esit = (a, b) =>
-  a instanceof Date || b instanceof Date ? +a === +b : String(a) === String(b);
+  a instanceof Date || b instanceof Date
+    ? +a === +b
+    : String(a).toLowerCase() === String(b).toLowerCase();
 
 function kosul(c, row, p) {
+  // `i.` : JOIN'deki toplu is satiri
+  if (/^i\./.test(c.trim())) {
+    return kosul(c.trim().slice(2), row.i, p);
+  }
   const k = c.trim().replace(/^\w+\./, '');
   let m;
   if (
@@ -120,8 +127,8 @@ function kosul(c, row, p) {
     const var_ = tablo(m[2]).some((r) => kosullar(m[3], r, p));
     return m[1] ? !var_ : var_;
   }
-  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1])) {
-    return bol(m[1], ' OR ').some((x) => kosul(x, row, p));
+  if ((m = /^\((.*)\)$/.exec(k))) {
+    return bol(m[1], ' OR ').some((x) => kosullar(x, row, p));
   }
   const t = k.replace(/^(\w+)\.(\w+)/, '$2');
   if ((m = /^(\w+) IS NULL$/.exec(t))) {
@@ -159,11 +166,12 @@ function sayimlar(id) {
   };
 }
 
-async function query(sql, p = []) {
+async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  if (DB.dus) {
-    throw new Error(DB.dus);
+  const dus = typeof DB.dus === 'function' ? DB.dus(q) : DB.dus;
+  if (dus) {
+    throw new Error(dus);
   }
   let m;
   if (/^SELECT TOP 1 \* FROM server_hub_toplu_isler WHERE tur = \$1 AND durum IN/.test(q)) {
@@ -209,24 +217,13 @@ async function query(sql, p = []) {
     };
   }
   if (
-    /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i/.test(
-      q
-    )
+    (m =
+      /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i\.id = o\.is_id WHERE (.*) ORDER BY o\.is_id DESC$/.exec(
+        q
+      ))
   ) {
-    const liste = bol(/o\.durum IN \((.*)\) ORDER BY/.exec(q)[1], ',').map((x) => deger(x, p));
     const r = DB.ogeler
-      .filter((o) => {
-        const i = DB.isler.find((x) => x.id === o.is_id);
-        return (
-          i &&
-          i.tur === p[0] &&
-          o.host === p[1] &&
-          o.gen === p[2] &&
-          o.jvm.toLowerCase() === String(p[3]).toLowerCase() &&
-          liste.includes(o.durum) &&
-          (!/o\.is_id <> \$5/.test(q) || o.is_id !== p[4])
-        );
-      })
+      .filter((o) => kosullar(m[1], { ...o, i: DB.isler.find((x) => x.id === o.is_id) || {} }, p))
       .sort((a, b) => b.is_id - a.is_id)[0];
     return { rows: r ? [{ is_id: r.is_id, durum: r.durum }] : [] };
   }
@@ -351,7 +348,27 @@ async function query(sql, p = []) {
   }
   throw new Error(`sahte DB: bilinmeyen sorgu: ${q.slice(0, 120)}`);
 }
-stub('../../db/index.cjs', { query });
+// Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
+const query = async (sql, p) => {
+  assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
+  return yorumla(sql, p);
+};
+/** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
+const transaction = async (is) => {
+  const once = [DB.isler, DB.ogeler].map((t) => t.map((r) => [r, { ...r }]));
+  DB.islemde = true;
+  try {
+    return await is({ query: yorumla });
+  } catch (e) {
+    [DB.isler, DB.ogeler].forEach((t, i) => {
+      t.splice(0, t.length, ...once[i].map(([r, eski]) => Object.assign(r, eski)));
+    });
+    throw e;
+  } finally {
+    DB.islemde = false;
+  }
+};
+stub('../../db/index.cjs', { query, transaction });
 
 // Sahte AWX
 const AWX = new Map();
@@ -1596,6 +1613,83 @@ test('TR19 PLAN_HAZIR: 15 dk icinde dokunulmaz; sonra PLAN_ESKIDI, ogeler IPTAL,
   assert.ok(denetimler.some((d) => d.op === 'toplu_restart_plan_eskidi' && d.id === id));
   await assert.rejects(T.onayla(istek(), id), (e) => e.status === 409);
   assert.equal(restartlar.length, 0);
+});
+
+// Cekirdegin dort yazimi (uc modulde ortak): is satiri yazilip oge yazimi duserse JVM'ler kilitli kalirdi.
+test('TR21 is satiri ile ogeleri birlikte yazilir: biri duserse ikisi de eski halinde, tekrari tamamlar', async () => {
+  const YOLLAR = {
+    'plan eskidi': async () => {
+      await onizle(UC);
+      DB.isler[0].plan_bitis_at = new Date(Date.now() - 16 * 60 * 1000);
+      return [() => T.tick(), 'PLAN_ESKIDI', 'IPTAL'];
+    },
+    onay: async () => {
+      const id = await onizle(UC);
+      return [() => T.onayla(istek(), id), 'CALISIYOR', 'BEKLIYOR'];
+    },
+    'iptal (onay bekleyen)': async () => {
+      const id = await onizle(UC);
+      return [() => T.iptal(istek(), id), 'IPTAL', 'IPTAL'];
+    },
+    'iptal (calisan)': async () => {
+      const id = await onayli(UC);
+      return [() => T.iptal(istek(), id), 'IPTAL_ISTENDI', 'IPTAL'];
+    },
+    'kirasi dusen': async () => {
+      await onayli(UC);
+      DB.isler[0].kira_id = 'eski-surec';
+      DB.isler[0].kira_bitis = new Date(Date.now() - 1000);
+      return [() => T.tick(), 'YARIM_KALDI', 'YARIM_KALDI'];
+    }
+  };
+  for (const [ad, kur] of Object.entries(YOLLAR)) {
+    for (const dusen of [
+      /^UPDATE server_hub_toplu_ogeler /,
+      /^UPDATE server_hub_toplu_isler SET aday/
+    ]) {
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      const [calistir, isDurumu, ogeDurumu] = await kur();
+      const hal = () => [DB.isler[0].durum, ...DB.ogeler.map((o) => o.durum)];
+      const once = hal();
+      denetimler = [];
+      DB.dus = (q) => {
+        if (!dusen.test(q)) {
+          return null;
+        }
+        DB.dus = null;
+        return 'zaman asimi';
+      };
+      await calistir().catch((e) => assert.match(e.message, /zaman asimi/));
+      assert.equal(DB.dus, null, `${ad}: beklenen yazim hic denenmedi`);
+      assert.deepEqual(hal(), once, `${ad}: yarim yazildi (${dusen})`);
+      assert.deepEqual(denetimler, [], `${ad}: olmayan degisiklik denetime yazildi`);
+      await calistir();
+      assert.deepEqual(hal(), [isDurumu, ...once.slice(1).map(() => ogeDurumu)], ad);
+      assert.equal(denetimler.length, 1, ad);
+    }
+  }
+});
+
+test('TR22 kilit: bekleyen oge yalniz toplu is acikken, suren oge is kapansa da kilitler', async () => {
+  await T.olustur(istek(), secimHepsi());
+  const o = oge('APP01', 'crm');
+  const kilit = () => T.topluKilidi('APP01', 8, 'crm');
+  for (const durum of ['SECIM', 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR']) {
+    o.durum = durum;
+    for (const is of ['PLANLANIYOR', 'PLAN_HAZIR', 'CALISIYOR', 'IPTAL_ISTENDI']) {
+      DB.isler[0].durum = is;
+      assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `${is}/${durum}`);
+    }
+    DB.isler[0].durum = 'IPTAL';
+    assert.equal(await kilit(), null, `kapali is / ${durum}`);
+  }
+  for (const durum of ['BASLATILIYOR', 'CALISIYOR', 'TARANIYOR']) {
+    o.durum = durum;
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `kapali is / ${durum}`);
+  }
+  o.durum = 'KAPANDI';
+  assert.equal(await kilit(), null);
 });
 
 test('TR20 ad kurali: envanter TEST + ad prod -> OpsX ten tek tek', () => {

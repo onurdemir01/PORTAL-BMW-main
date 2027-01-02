@@ -234,7 +234,7 @@ test('BA9: kontrollu toplu - kirasi dusen is DEVAM ETTIRILMEZ (YARIM_KALDI)', ()
   );
   const y = icFonksiyon('yarimBirak');
   assert.ok(!/launch/.test(y), 'yarim birakma is baslatiyor');
-  assert.match(y, /await cfg\.kancalar\.yarimEk\(is\);/, 'modulun yarim kancasi cagrilmiyor');
+  assert.match(y, /await cfg\.kancalar\.yarimEk\(is, q\);/, 'modulun yarim kancasi cagrilmiyor');
   const ek = fonksiyon(TOPLU, 'yarimEk');
   assert.ok(!/launch/.test(ek), 'yarim kancasi is baslatiyor');
   assert.match(ek, /awx_job_id IS NULL/, 'is numarasiz BASLATILIYOR oge ayrica isaretlenmiyor');

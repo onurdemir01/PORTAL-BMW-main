@@ -87,16 +87,6 @@ const YURUYEN = ['PLANLANIYOR', 'CALISIYOR', 'IPTAL_ISTENDI'];
 // CALISIYOR (restart isi) -> TARANIYOR (dogrulama taramasi) -> KAPANDI | KAPANMADI | FAIL; ayrica ATLANDI
 // (onaydan sonra calistirilmadi: kopya korumasi / kilit / artik aday degil / prod), IPTAL, YARIM_KALDI.
 const SECIM = 'SECIM';
-const KILITLI_OGE = [
-  SECIM,
-  'ADAY',
-  'PLANLANIYOR',
-  'PLAN_GECTI',
-  'BEKLIYOR',
-  'BASLATILIYOR',
-  'CALISIYOR',
-  'TARANIYOR'
-];
 const SUREN_OGE = ['BASLATILIYOR', 'CALISIYOR', 'TARANIYOR'];
 const IS_TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const DIFF_MAX = 600;
@@ -142,6 +132,7 @@ const C = topluCekirdek({
   planYasMs: PLAN_YAS_MS,
   aktif: AKTIF,
   yuruyen: YURUYEN,
+  surenOge: SUREN_OGE,
   secimZamanAsimiMs: SECIM_ZAMAN_ASIMI_MS,
   secimYenidenMs: SECIM_YENIDEN_MS,
   bitisDurumlari: ['KAPANDI', 'KAPANMADI', 'FAIL', 'DUSTU', 'ATLANDI', 'IPTAL', 'YARIM_KALDI'],
@@ -438,20 +429,7 @@ function ogeSatiri(r) {
  */
 async function topluKilidi(host, gen, jvm, { haricIs = null, yetimler = null } = {}) {
   try {
-    const p = [TUR, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
-    let haric = '';
-    if (haricIs != null) {
-      p.push(Number(haricIs));
-      haric = ' AND o.is_id <> $5';
-    }
-    const { rows } = await db().query(
-      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
-         JOIN server_hub_toplu_isler i ON i.id = o.is_id
-        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
-        ORDER BY o.is_id DESC`,
-      p
-    );
-    const r = rows?.[0];
+    const r = await C.kilitliOge(host, gen, jvm, haricIs);
     if (r) {
       return `${jvm} toplu restart işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar bu JVM'e iş açılmaz (iş açılmadı). Server Hub › Toplu Restart sekmesinden izleyin.`;
     }
@@ -1279,8 +1257,8 @@ async function uygulaIlerlet(is, og) {
 }
 
 /** Kirasi dusmus isin suren ogeleri (toplu-cekirdek.cjs yarimBirak kancasi): is numaralariyla YARIM_KALDI. */
-async function yarimEk(is) {
-  await db().query(
+async function yarimEk(is, q) {
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'BASLATILIYOR'`,
     [
@@ -1288,7 +1266,7 @@ async function yarimEk(is) {
       `restart AWX'e gitmiş olabilir (iş numarası yazılmadı; ${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
     ]
   );
-  await db().query(
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'CALISIYOR'`,
     [
@@ -1296,7 +1274,7 @@ async function yarimEk(is) {
       `restart işi sürüyordu (iş numarası tabloda; ${BELIRSIZ_IZ}) — AWX işi bitene kadar bu JVM ve kopyaları kilitli; sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
     ]
   );
-  await db().query(
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'TARANIYOR'`,
     [
@@ -1366,7 +1344,6 @@ module.exports = {
   KIRA_SN,
   PLAN_YAS_MS,
   AKTIF,
-  KILITLI_OGE,
   SECIM,
   SECIM_ZAMAN_ASIMI_MS,
   SUREC_ID,

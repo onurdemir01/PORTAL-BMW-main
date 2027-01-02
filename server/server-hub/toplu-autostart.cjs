@@ -92,7 +92,6 @@ const {
 } = require('./autostart-dogrulama.cjs');
 const {
   M,
-  IN,
   hata,
   iso,
   ogeAnahtari,
@@ -130,16 +129,6 @@ const KILIT_PARALEL = 5;
 // Basarisiz dogrulama denemesinden sonra en erken yeniden deneme (TBMWANS zorlanirken her tick'te tum filoyu
 // okumasin; 10 sn'lik tick yerine 30 sn). Bellek ici: is id -> ms.
 const SECIM_YENIDEN_MS = 30 * 1000;
-// Bu durumdaki oge JVM'i kilitler (tek satir dugmesi / /fix 409): is sonu ya da YARIM_KALDI'da kalkar.
-const KILITLI_OGE = [
-  SECIM,
-  'ADAY',
-  'PLANLANIYOR',
-  'PLAN_GECTI',
-  'BEKLIYOR',
-  'BASLATILIYOR',
-  'CALISIYOR'
-];
 // Sonucu BELIRSIZ uygulama ogesinin (YARIM_KALDI / FAIL) nedeninde bu iz bulunur: AWX'te suruyor olabilir.
 // Boyle oge JVM'i AWX isi terminal gorulene kadar (is numarasi yoksa baslamadan IS_ZAMAN_ASIMI_MS boyunca)
 // kilitler; en cok BELIRSIZ_PENCERE_SAAT. "calistirilmadi" YARIM_KALDI'lari bu izi TASIMAZ (kilitlemez).
@@ -201,6 +190,7 @@ const C = topluCekirdek({
   planYasMs: PLAN_YAS_MS,
   aktif: AKTIF,
   yuruyen: YURUYEN,
+  surenOge: ['BASLATILIYOR', 'CALISIYOR'],
   secimZamanAsimiMs: SECIM_ZAMAN_ASIMI_MS,
   secimYenidenMs: SECIM_YENIDEN_MS,
   bitisDurumlari: ['OK', 'SKIP', 'FAIL', 'DUSTU', 'IPTAL', 'YARIM_KALDI'],
@@ -442,20 +432,7 @@ function ogeSatiri(r) {
  */
 async function topluKilidi(host, gen, jvm, { haricIs = null, belirsizler = null } = {}) {
   try {
-    const p = [TUR, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
-    let haric = '';
-    if (haricIs != null) {
-      p.push(Number(haricIs));
-      haric = ' AND o.is_id <> $5';
-    }
-    const { rows } = await db().query(
-      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
-         JOIN server_hub_toplu_isler i ON i.id = o.is_id
-        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
-        ORDER BY o.is_id DESC`,
-      p
-    );
-    const r = rows?.[0];
+    const r = await C.kilitliOge(host, gen, jvm, haricIs);
     if (r) {
       return `${jvm} toplu auto-start işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar tek tek iş açılmaz (iş açılmadı). Server Hub › Toplu Auto-Start sekmesinden izleyin.`;
     }
@@ -1437,8 +1414,8 @@ async function izle(is) {
  * Kirasi dusmus isin is numarasi yazilamamis BASLATILIYOR ogeleri (toplu-cekirdek.cjs yarimBirak kancasi):
  * AWX'e gitmis olabilir. Is numarali CALISIYOR ogeler izlenmeye devam eder (tickSonra -> izle).
  */
-async function yarimEk(is) {
-  await db().query(
+async function yarimEk(is, q) {
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND awx_job_id IS NULL`,
     [
@@ -1530,7 +1507,6 @@ module.exports = {
   BELIRSIZ_IZ,
   IS_BASINA_JVM_VARSAYILAN,
   AKTIF,
-  KILITLI_OGE,
   SECIM,
   SECIM_ZAMAN_ASIMI_MS,
   SUREC_ID,

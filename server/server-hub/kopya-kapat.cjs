@@ -37,7 +37,7 @@
 // kill_result KILL_OK / KILL_YOK. Kanit yoksa auto-start isi BASLATILMAZ. Ikinci (canli) kapi betikte: auto-start'i
 // yazmadan once JVM ps'te calisiyorsa FAIL "su an CALISIYOR" (Portal force GONDERMEZ).
 //
-// KILIT: bu isin KILITLI_OGE durumundaki JVM'ine tek satir auto-start, /fix, host XML, Toplu Auto-Start ve Toplu
+// KILIT: bu isin bekleyen ya da suren JVM'ine tek satir auto-start, /fix, host XML, Toplu Auto-Start ve Toplu
 // Restart dokunamaz (index.cjs surenIsKilidi). Bu modul de oge oncesi onlarin kilitlerini sorar. Bu modulun KENDI
 // kapilarinda kilit OKUNAMAZSA FAIL-CLOSED: "kilit okunamadi" kilit sayilir (oge dusar / atlanir).
 //
@@ -80,7 +80,6 @@ const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'CALISIYOR', 'IPTAL_ISTENDI'];
 const YURUYEN = ['PLANLANIYOR', 'CALISIYOR', 'IPTAL_ISTENDI'];
 const SECIM = 'SECIM';
 const SUREN_OGE = ['DURDURULUYOR', 'AS_KAPATILIYOR', 'TARANIYOR'];
-const KILITLI_OGE = [SECIM, 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR', ...SUREN_OGE];
 const IS_TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 // Durdurmayi kanitlayan kill sonuclari (jboss_serverconfig_ops.yml): kill -9 gitti ya da surec kalmamis.
 const DURDU_KILL = ['KILL_OK', 'KILL_YOK'];
@@ -124,6 +123,7 @@ const C = topluCekirdek({
   planYasMs: PLAN_YAS_MS,
   aktif: AKTIF,
   yuruyen: YURUYEN,
+  surenOge: SUREN_OGE,
   secimZamanAsimiMs: SECIM_ZAMAN_ASIMI_MS,
   secimYenidenMs: SECIM_YENIDEN_MS,
   bitisDurumlari: ['KAPANDI', 'KAPANMADI', 'FAIL', 'DUSTU', 'ATLANDI', 'IPTAL', 'YARIM_KALDI'],
@@ -310,20 +310,7 @@ async function yetimler() {
  */
 async function topluKilidi(host, gen, jvm, { haricIs = null, failClosed = false } = {}) {
   try {
-    const p = [TUR, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
-    let haric = '';
-    if (haricIs != null) {
-      p.push(Number(haricIs));
-      haric = ' AND o.is_id <> $5';
-    }
-    const { rows } = await db().query(
-      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
-         JOIN server_hub_toplu_isler i ON i.id = o.is_id
-        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
-        ORDER BY o.is_id DESC`,
-      p
-    );
-    const r = rows?.[0];
+    const r = await C.kilitliOge(host, gen, jvm, haricIs);
     if (r) {
       return `${jvm} kopya kapatma işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar bu JVM'e iş açılmaz (iş açılmadı). Server Hub › Kopya Durumu'ndan izleyin.`;
     }
@@ -1418,8 +1405,8 @@ async function uygulaIlerlet(is, og) {
 }
 
 /** Kirasi dusmus isin suren ogeleri (cekirdek yarimBirak kancasi): YARIM_KALDI, is numaralariyla. */
-async function yarimEk(is) {
-  await db().query(
+async function yarimEk(is, q) {
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum IN ('DURDURULUYOR', 'AS_KAPATILIYOR')`,
     [
@@ -1427,7 +1414,7 @@ async function yarimEk(is) {
       `durdurma / auto-start işi sürüyordu (iş numarası tabloda; ${BELIRSIZ_IZ}) — AWX işi bitene kadar bu JVM kilitli; sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
     ]
   );
-  await db().query(
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'TARANIYOR'`,
     [is.id, 'işlem yapıldı; doğrulama taraması sürüyordu — sunucuyu yeniden tarayın']
@@ -1504,7 +1491,6 @@ function mount(router, deps) {
 module.exports = {
   TUR,
   AKTIF,
-  KILITLI_OGE,
   SUREN_OGE,
   SUREC_ID,
   BELIRSIZ_IZ,

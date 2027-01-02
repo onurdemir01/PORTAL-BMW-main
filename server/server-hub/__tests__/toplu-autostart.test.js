@@ -100,10 +100,17 @@ function bol(s, ayirici) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
+// MSSQL gibi harf duyarsiz.
 const esit = (a, b) =>
-  a instanceof Date || b instanceof Date ? +a === +b : String(a) === String(b);
+  a instanceof Date || b instanceof Date
+    ? +a === +b
+    : String(a).toLowerCase() === String(b).toLowerCase();
 
 function kosul(c, row, p) {
+  // `i.` : JOIN'deki toplu is satiri
+  if (/^i\./.test(c.trim())) {
+    return kosul(c.trim().slice(2), row.i, p);
+  }
   const k = c.trim().replace(/^\w+\./, '');
   let m;
   if (
@@ -112,8 +119,8 @@ function kosul(c, row, p) {
     const var_ = tablo(m[2]).some((r) => kosullar(m[3], r, p));
     return m[1] ? !var_ : var_;
   }
-  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1])) {
-    return bol(m[1], ' OR ').some((x) => kosul(x, row, p));
+  if ((m = /^\((.*)\)$/.exec(k))) {
+    return bol(m[1], ' OR ').some((x) => kosullar(x, row, p));
   }
   const t = k.replace(/^(\w+)\.(\w+)/, '$2');
   if ((m = /^(\w+) IS NULL$/.exec(t))) {
@@ -154,11 +161,12 @@ function sayimlar(id) {
   };
 }
 
-async function query(sql, p = []) {
+async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  if (DB.dus) {
-    throw new Error(DB.dus);
+  const dus = typeof DB.dus === 'function' ? DB.dus(q) : DB.dus;
+  if (dus) {
+    throw new Error(dus);
   }
   let m;
   if (/^SELECT TOP 1 \* FROM server_hub_toplu_isler WHERE tur = \$1 AND durum IN/.test(q)) {
@@ -218,24 +226,13 @@ async function query(sql, p = []) {
     };
   }
   if (
-    /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i/.test(
-      q
-    )
+    (m =
+      /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i\.id = o\.is_id WHERE (.*) ORDER BY o\.is_id DESC$/.exec(
+        q
+      ))
   ) {
-    const liste = bol(/o\.durum IN \((.*)\) ORDER BY/.exec(q)[1], ',').map((x) => deger(x, p));
     const r = DB.ogeler
-      .filter((o) => {
-        const i = DB.isler.find((x) => x.id === o.is_id);
-        return (
-          i &&
-          i.tur === p[0] &&
-          o.host === p[1] &&
-          o.gen === p[2] &&
-          o.jvm.toLowerCase() === String(p[3]).toLowerCase() &&
-          liste.includes(o.durum) &&
-          (!/o\.is_id <> \$5/.test(q) || o.is_id !== p[4])
-        );
-      })
+      .filter((o) => kosullar(m[1], { ...o, i: DB.isler.find((x) => x.id === o.is_id) || {} }, p))
       .sort((a, b) => b.is_id - a.is_id)[0];
     return { rows: r ? [{ is_id: r.is_id, durum: r.durum }] : [] };
   }
@@ -371,7 +368,27 @@ async function query(sql, p = []) {
   }
   throw new Error(`sahte DB: bilinmeyen sorgu: ${q.slice(0, 120)}`);
 }
-stub('../../db/index.cjs', { query });
+// Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
+const query = async (sql, p) => {
+  assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
+  return yorumla(sql, p);
+};
+/** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
+const transaction = async (is) => {
+  const once = [DB.isler, DB.ogeler].map((t) => t.map((r) => [r, { ...r }]));
+  DB.islemde = true;
+  try {
+    return await is({ query: yorumla });
+  } catch (e) {
+    [DB.isler, DB.ogeler].forEach((t, i) => {
+      t.splice(0, t.length, ...once[i].map(([r, eski]) => Object.assign(r, eski)));
+    });
+    throw e;
+  } finally {
+    DB.islemde = false;
+  }
+};
+stub('../../db/index.cjs', { query, transaction });
 
 // Sahte AWX: is durumlari (jobId -> {status, artifacts}).
 const AWX = new Map();
@@ -1195,6 +1212,23 @@ test('TA8 kilit: toplu isin ogesi tek satir dugmesini kilitler; is bitince kalka
     null,
     'DB okunamazsa tek satir yolu kilitlenmez'
   );
+});
+
+test('TA8b kilit: bekleyen oge yalniz toplu is acikken, suren oge is kapansa da kilitler', async () => {
+  await T.olustur(istek(), tum().slice(0, 1));
+  const o = DB.ogeler[0];
+  const kilit = () => T.topluKilidi('APP01', 7, 'ac1');
+  for (const durum of ['SECIM', 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR']) {
+    o.durum = durum;
+    DB.isler[0].durum = 'CALISIYOR';
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`));
+    DB.isler[0].durum = 'IPTAL';
+    assert.equal(await kilit(), null, `kapali is / ${durum}`);
+  }
+  for (const durum of ['BASLATILIYOR', 'CALISIYOR']) {
+    o.durum = durum;
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `kapali is / ${durum}`);
+  }
 });
 
 test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart', () => {
