@@ -945,9 +945,14 @@ test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata
     assert.equal(await P.zamanla(), null);
     assert.equal(runnerDurum.baslatilan.length, 0, 'CAS bos dondugu halde AWX baslatildi');
 
+    let yazimDustu = 0;
     dbDurum.yanit = (sql) => {
       if (sql.includes('INSERT INTO app_hub_ocp_filo_kosu')) {
         return { rows: [{ id: 41 }] };
+      }
+      // Is basladiktan sonraki tek anlik DB hatasi is numarasini kaybettirmez.
+      if (sql.includes("durum = 'CALISIYOR', awx_job_id") && (yazimDustu += 1) === 1) {
+        throw new Error('sahte DB: baglanti koptu');
       }
       if (sql.includes('FROM ocp_cluster_index')) {
         return {
@@ -980,6 +985,8 @@ test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata
       q.sql.includes("durum = 'CALISIYOR', awx_job_id")
     );
     assert.deepEqual(calisiyor.p, [777, 2, 41]);
+    assert.equal(yazimDustu, 2);
+    assert.ok(!dbDurum.sorgular.some((q) => q.sql.includes("durum = 'HATA'")));
     assert.deepEqual(
       preflight.slice(-1),
       ['app_hub_ocp_filo'],

@@ -2928,6 +2928,72 @@ test('ETO4 kuyrukta beklerken pencere kapanirsa is ACILMADAN iptal (neden kayitt
   );
 });
 
+// ── ETO5-7: okunamayan kaynak "kapali" / "bulgu yok" sayilmaz; sirada silme iptal edilmez ──
+/** Ayni prod sunucuda ilki suren, ikincisi sirada bekleyen iki silme; ilki bitmistir. Donus: siradaki kayit. */
+async function siradaProd() {
+  S.a = {
+    hosts: [
+      host('HOSTP', 'Production', [
+        bulgu('/vhosting', 'PRODAPP.ear', '7'),
+        bulgu('/vhosting', 'PROD2.ear', '7')
+      ])
+    ]
+  };
+  const t1 = await hazirPlan('PRODAPP.ear', '/vhosting', 'HOSTP');
+  await ET.sil(istek(), t1.id, prodGovde(t1, { ocoNo: '123456' }));
+  const t2 = await hazirPlan('PROD2.ear', '/vhosting', 'HOSTP');
+  const govde = prodGovde(t2, { ocoNo: '123456', onayMetni: 'PROD2.ear' });
+  assert.equal((await ET.sil(istek(), t2.id, govde)).sirada, true);
+  S.jobs.set(satir(t1.id).sil_job_id, sonucJob('OK', 'silindi', PLAN_EAR));
+  return t2;
+}
+
+test('ETO5 sirada iken OCO okunamazsa kayit sirada kalir, okununca baslar', async () => {
+  const t = await siradaProd();
+  const once = silLaunchlari().length;
+  S.ocoPencere = () => ({ ok: false, status: 400, message: 'yanıt veremiyor', okunamadi: true });
+  await ET.yurutucuTuru();
+  assert.equal(silLaunchlari().length, once, 'OCO okunamadan silme basladi');
+  assert.equal(satir(t.id).durum, 'PLAN_HAZIR');
+  assert.ok(satir(t.id).sil_istendi_at, 'kayit siradan dustu');
+  S.ocoPencere = null;
+  await ET.yurutucuTuru();
+  assert.equal(silLaunchlari().length, once + 1);
+  assert.equal(satir(t.id).durum, 'SILINIYOR');
+});
+
+test('ETO6 envanter okunamazsa bulgu "kalkti" sayilmaz: kayit sirada kalir, on kontrol 424 doner', async () => {
+  const t = await siradaProd();
+  const once = S.launchlar.length;
+  const saglam = S.a;
+  S.a = { ear: { okunamadi: true }, hosts: [host('HOSTP', 'Production', [], [])] };
+  await ET.yurutucuTuru();
+  assert.equal(satir(t.id).durum, 'PLAN_HAZIR');
+  await reddeder(
+    ET.onKontrol(istek(), { host: 'HOSTP', kok: '/vhosting', ad: 'PRODAPP.ear' }),
+    424,
+    'envanter_okunamadi'
+  );
+  assert.equal(S.launchlar.length, once);
+  // Envanter okunup bulgu gercekten kalkmissa iptal edilir.
+  S.a = { ...saglam, hosts: [host('HOSTP', 'Production', [], [])] };
+  await ET.yurutucuTuru();
+  assert.equal(satir(t.id).durum, 'IPTAL');
+});
+
+test('ETO7 silme isinin numarasi tek DB hatasinda kaybolmaz', async () => {
+  const t = await hazirPlan('APPX.ear', '/vhosting', 'HOSTA');
+  let dustu = 0;
+  S.dbHata = (sql) => /SET sil_awx_server_id/.test(sql) && ++dustu === 1;
+  const k = await ET.sil(istek(), t.id, {
+    confirmed: true,
+    onayMetni: 'APPX.ear',
+    planJobId: t.planJobId
+  });
+  assert.equal(dustu, 2);
+  assert.equal(k.silJobId, S.jobNo);
+});
+
 // ── ETJ (2026-12-17) ici dolu, hicbir JVM'e bagli olmayan EAR ──
 const jvmsiz = (ad, neden = 'TANIM_YOK') => ({
   ...bulgu('/vhosting', ad, '7'),

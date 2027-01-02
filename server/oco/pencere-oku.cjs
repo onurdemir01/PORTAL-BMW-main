@@ -9,8 +9,9 @@
  * @param {string} rawNumber
  * @param {{now?: Date}} [o]
  * @returns {Promise<{ok: true, ocoNumber: string, order: object, pencere: object}
- *   | {ok: false, status: number, message: string}>}
+ *   | {ok: false, status: number, message: string, okunamadi?: boolean}>}
  *   status: ocoClient.httpStatus; nginx'in yakaladigi kodlar 400'e cevrilir, kullanici metni gorur.
+ *   okunamadi: servis yanit vermedi / bozuk yanit; pencerenin kapali oldugu anlamina GELMEZ.
  */
 async function ocoPenceresiOku(rawNumber, { now = new Date() } = {}) {
   const ocoClient = require('./client.cjs');
@@ -20,7 +21,12 @@ async function ocoPenceresiOku(rawNumber, { now = new Date() } = {}) {
   try {
     order = await ocoClient.getChangeOrder(ocoNumber);
   } catch (e) {
-    return { ok: false, status: ocoClient.httpStatus(e), message: e.message };
+    return {
+      ok: false,
+      status: ocoClient.httpStatus(e),
+      message: e.message,
+      okunamadi: !(Number(e?.status) < 500)
+    };
   }
   const pi = ocoWindow.extractPlannedInterruption(order.payload);
   if (!pi?.startDate) {

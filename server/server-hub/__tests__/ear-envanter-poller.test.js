@@ -251,8 +251,8 @@ test('EPO7 parti baslatma kurallari', async () => {
   // Basari: is numarasi yazilir, extraVars dogru.
   let gelen;
   poller.kur({
-    launch: async (req, key, ad, ev) => {
-      gelen = { req, key, ev };
+    launch: async (req, key, ad, ev, detay, hazir, tekIs) => {
+      gelen = { req, key, ev, tekIs };
       return { jobId: 900, awxServerId: 2, status: 'pending' };
     }
   });
@@ -261,6 +261,8 @@ test('EPO7 parti baslatma kurallari', async () => {
   assert.deepEqual(await poller.siradakiPartiyiBaslat(kosu()), { partiNo: 3, jobId: 900 });
   assert.equal(gelen.key, 'server_hub_ear_envanter');
   assert.equal(gelen.req.session.user.username, 'ayse');
+  // Yaniti gelmeyen deneme yeniden denenirken ayni partiye ikinci is acilmaz.
+  assert.equal(gelen.tekIs, 'ortak');
   assert.ok(
     db1.cagrilar.some(
       (c) => /SET awx_server_id = \$2, awx_job_id = \$3/.test(c.sql) && c.params[2] === 900
