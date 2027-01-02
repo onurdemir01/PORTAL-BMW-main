@@ -6,6 +6,8 @@
 //   IT1 zamanlanmis STOP kesin baslamadi: hedef onaylanan on kontroluyle kuyruga doner, sonraki tur baslatir
 //   IT2 zamanlanmis STOP'un yaniti gelmedi: ikinci is yok, vhost kapatilmaz; uzlastir isi baglar
 //   IT3 is basladi, numarasi yazilamadi: yazim yeniden denenir
+//   IT4 silme kesin baslamadi: hedef "stopped"a doner, ayni gece sonraki tur baslatir
+//   IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -92,4 +94,36 @@ test('IT3 is basladi, numarasi ilk denemelerde yazilamadi: yazim yeniden denenir
   z.db.dusur = dusur(/SET last_job_id = /, 2);
   await z.tur();
   assert.deepEqual([z.hedef(1).status, z.hedef(1).last_job_id], ['stopped', 100]);
+});
+
+const silinecek = (ek = {}) => ({
+  ...PROD,
+  status: 'stopped',
+  stopped_at: '2026-11-01T09:00:00.000Z',
+  ...ek
+});
+
+test('IT4 silme kesin baslamadi: hedef "stopped"a doner, ayni gece sonraki tur baslatir', async () => {
+  // Onceki basarisiz silmenin numarasi kayitta durur.
+  z = tezgahKur({ simdi: SIMDI, hedefler: [silinecek({ delete_job_id: 40 })] });
+  z.awx.baslatma = baslatma('app_retirement_delete', 'kesin', 1);
+  const geriVerme = dusur(/SET status = 'stopped'/, 2);
+  const numara = dusur(/SET delete_job_id = /, 2);
+  z.db.dusur = (sql) => geriVerme(sql) || numara(sql);
+  await z.geceler(1);
+  assert.deepEqual(z.isler('app_retirement_delete'), ['ORJBOP01']);
+  assert.equal(z.hedef(1).status, 'deleted');
+});
+
+test('IT5 silmenin yaniti gelmedi: ikinci silme isi yok; uzlastir isi baglar, sonuc okunur', async () => {
+  z = tezgahKur({ simdi: SIMDI, hedefler: [silinecek()] });
+  z.awx.baslatma = baslatma('app_retirement_delete', 'yanitsiz');
+  await z.geceler(2);
+  assert.equal(z.isler('app_retirement_delete').length, 1, 'ikinci silme isi acildi');
+  assert.deepEqual([z.hedef(1).status, z.hedef(1).delete_job_id], ['deleting', null]);
+
+  assert.equal((await uzlastir(1, 100)).kod, 409, 'silme on kontrolu silme yerine baglandi');
+  assert.equal((await uzlastir(1, 101)).kod, 200);
+  await z.tur();
+  assert.equal(z.hedef(1).status, 'deleted');
 });

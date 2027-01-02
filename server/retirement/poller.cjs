@@ -295,8 +295,9 @@ async function deleteTick(now) {
     if (!silmeZamaniGeldi(bilgi, now)) {
       continue;
     }
+    // Onceki basarisiz silmenin is numarasi SILINIR: dursaydi sonuc turu onu bu silmenin sonucu sanirdi.
     const claim = await db.query(
-      `UPDATE retirement_targets SET status = 'deleting', updated_at = GETUTCDATE()
+      `UPDATE retirement_targets SET status = 'deleting', delete_job_id = NULL, updated_at = GETUTCDATE()
         WHERE id = $1 AND status = 'stopped'`,
       [t.id]
     );
@@ -319,10 +320,21 @@ async function deleteTick(now) {
         izinler
       });
     } catch (e) {
-      await db.query(
-        `UPDATE retirement_targets SET status = 'stopped', result_text = $1, updated_at = GETUTCDATE()
-          WHERE id = $2 AND status = 'deleting' AND delete_job_id IS NULL`,
-        [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id]
+      if (e.launchBelirsiz === true) {
+        // STOP ile ayni kural: is acilmis olabilir, claim kalir.
+        await olay(
+          t.record_id,
+          'error',
+          `${t.app_name} @ ${t.host}: ${belirsizOlay('delete')} — ${e.message}`
+        );
+        continue;
+      }
+      await tekrarDene(() =>
+        db.query(
+          `UPDATE retirement_targets SET status = 'stopped', result_text = $1, updated_at = GETUTCDATE()
+            WHERE id = $2 AND status = 'deleting' AND delete_job_id IS NULL`,
+          [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id]
+        )
       );
       await olay(
         t.record_id,
@@ -338,9 +350,11 @@ async function deleteTick(now) {
         kullanildi: true,
         deleteJobId: r?.jobId ?? null
       });
-      await db.query(
-        `UPDATE retirement_targets SET delete_job_id = $1, delete_onkontrol_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
-        [r?.jobId ?? null, kullanildi, t.id]
+      await tekrarDene(() =>
+        db.query(
+          `UPDATE retirement_targets SET delete_job_id = $1, delete_onkontrol_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
+          [r?.jobId ?? null, kullanildi, t.id]
+        )
       );
       await olay(
         t.record_id,
@@ -356,7 +370,7 @@ async function deleteTick(now) {
       await olay(
         t.record_id,
         'error',
-        `${t.app_name} @ ${t.host}: DELETE isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`
+        `${t.app_name} @ ${t.host}: ${yazilamadiOlay('delete', r?.jobId)} — ${e.message}`
       );
     }
   }
