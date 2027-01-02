@@ -35,6 +35,7 @@
 // Komut koprusu (komutSayaci) ve yonetici ozeti (yoneticiOzeti) burada; rapor ve ekran ayni sayilari kullanir.
 'use strict';
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 const REGISTRY_KEY = 'reboot_check';
 // Varsayilan; Admin Server Hub > Kurallar & Limitler'den degistirir (ayarlar.cjs 'limit:reboot').
@@ -42,6 +43,8 @@ const MAX_HOST = 500;
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 // "sonra" (yeniden) kosturulabilen kayit durumlari; ekran (RebootKontroluTab) ayni listeyi kullanir.
 const SONRA_ACIK = ['once_hazir', 'tamam', 'sorunlu', 'sonra_hata', 'kontrol'];
+// Is numarasi yazilmamis faz (AWX'in yaniti bilinmiyor) bu kadar beklenir; sonra kayit yeniden acilir.
+const NUMARASIZ_DK = 10;
 
 const db = () => require('../db/index.cjs');
 const jsonOku = (s) => {
@@ -1454,7 +1457,12 @@ async function ilerlet(r) {
   const jobId = faz === 'once' ? r.once_job_id : r.sonra_job_id;
   const serverId = faz === 'once' ? r.once_server_id : r.sonra_server_id;
   if (!jobId) {
-    return r;
+    const { rowCount } = await db().query(
+      `UPDATE reboot_checks SET status = '${faz}_hata' WHERE id = $1 AND status = '${faz}_kosuyor'
+          AND ${faz}_job_id IS NULL AND updated_at < DATEADD(minute, -${NUMARASIZ_DK}, GETUTCDATE())`,
+      [r.id]
+    );
+    return rowCount ? kayit(r.id) : { ...r, awx_durum: 'numarasiz' };
   }
   const runner = require('../ansible/runner.cjs');
   const info = await runner.getJobStatusOnServer(Number(serverId) || 0, Number(jobId));
@@ -1495,6 +1503,34 @@ async function ilerlet(r) {
     );
   }
   return kayit(r.id);
+}
+
+/**
+ * Kayit `<faz>_kosuyor` yazildiktan SONRA isi baslatir ve numarasini yazar; arada kesilen istek ikinci isi actirmaz.
+ * Kesin baslamayan iste `geriAl` calisir. Sonucu bilinmeyen is (launchBelirsiz) numarasiz kalir, ilerlet acar.
+ */
+async function fazBaslat(id, faz, baslat, geriAl) {
+  const yaz = (is) =>
+    tekrarDene(is).catch((e) =>
+      console.error(`[RebootCheck] #${id} "${faz}" kaydi guncellenemedi:`, e.message)
+    );
+  let j;
+  try {
+    j = await baslat();
+  } catch (e) {
+    if (e.launchBelirsiz !== true) {
+      await yaz(geriAl);
+    }
+    throw e;
+  }
+  await yaz(() =>
+    db().query(
+      `UPDATE reboot_checks SET ${faz}_job_id = $1, ${faz}_server_id = $2
+        WHERE id = $3 AND status = '${faz}_kosuyor' AND ${faz}_job_id IS NULL`,
+      [j.jobId, j.awxServerId, id]
+    )
+  );
+  return j;
 }
 
 function mount(router, { launch, HOST_RE, limit }) {
@@ -1609,25 +1645,26 @@ function mount(router, { launch, HOST_RE, limit }) {
     }
     const not = String(req.body?.not || '').slice(0, 500);
     try {
-      const j = await launch(
-        req,
-        REGISTRY_KEY,
-        `Reboot kontrolü: ÖNCE ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
-        { rc_faz: 'once', target_hosts: hosts.join(',') },
-        { op: 'reboot_check_once', hosts }
-      );
       const { rows } = await db().query(
-        `INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_job_id, once_server_id)
-         VALUES ($1, $2, 'once_kosuyor', $3, $4, $5) RETURNING id`,
-        [
-          JSON.stringify(hosts),
-          not || null,
-          req.session?.user?.username || 'unknown',
-          j.jobId,
-          j.awxServerId
-        ]
+        `INSERT INTO reboot_checks (hosts_json, notes, status, created_by)
+         VALUES ($1, $2, 'once_kosuyor', $3) RETURNING id`,
+        [JSON.stringify(hosts), not || null, req.session?.user?.username || 'unknown']
       );
-      res.json({ ok: true, id: rows?.[0]?.id ?? null, ...j });
+      const id = rows[0].id;
+      const j = await fazBaslat(
+        id,
+        'once',
+        () =>
+          launch(
+            req,
+            REGISTRY_KEY,
+            `Reboot kontrolü: ÖNCE ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
+            { rc_faz: 'once', target_hosts: hosts.join(',') },
+            { op: 'reboot_check_once', hosts }
+          ),
+        () => db().query(`DELETE FROM reboot_checks WHERE id = $1 AND once_job_id IS NULL`, [id])
+      );
+      res.json({ ok: true, id, ...j });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
     }
@@ -1651,10 +1688,14 @@ function mount(router, { launch, HOST_RE, limit }) {
       if (!r) {
         return res.status(404).json({ ok: false, message: 'Kayıt yok.' });
       }
+      const suruyor = 'Bu kayıtta reboot sonrası kontrol zaten başlatıldı; kaydı yenileyin.';
       if (!SONRA_ACIK.includes(r.status)) {
         return res.status(409).json({
           ok: false,
-          message: `Kayıt bu durumda reboot sonrası kontrole uygun değil (${r.status}).`
+          message:
+            r.status === 'sonra_kosuyor'
+              ? suruyor
+              : `Kayıt bu durumda reboot sonrası kontrole uygun değil (${r.status}).`
         });
       }
       const once = jsonOku(r.once_json);
@@ -1667,17 +1708,35 @@ function mount(router, { launch, HOST_RE, limit }) {
             'Hiçbir sunucunun (yeni biçimde) "önce" görüntüsü yok; reboot sonrası kontrol yapılamaz. Reboot öncesi görüntüyü yeniden alın.'
         });
       }
-      const j = await launch(
-        req,
-        REGISTRY_KEY,
-        `Reboot kontrolü: SONRA ${hedef.length === 1 ? hedef[0] : hedef.length + ' sunucu'}`,
-        { rc_faz: 'sonra', target_hosts: hedef.join(','), rc_once: rcOnce },
-        { op: 'reboot_check_sonra', id, hosts: hedef }
+      const { rowCount } = await db().query(
+        `UPDATE reboot_checks SET status = 'sonra_kosuyor', sonra_job_id = NULL, sonra_hedef_json = $1, sonra_json = NULL,
+                updated_at = GETUTCDATE()
+          WHERE id = $2 AND status IN (${SONRA_ACIK.map((d) => `'${d}'`).join(', ')})`,
+        [JSON.stringify(hedef), id]
       );
-      await db().query(
-        `UPDATE reboot_checks SET status = 'sonra_kosuyor', sonra_job_id = $1, sonra_server_id = $2, sonra_hedef_json = $3,
-                sonra_json = NULL, updated_at = GETUTCDATE() WHERE id = $4`,
-        [j.jobId, j.awxServerId, JSON.stringify(hedef), id]
+      if (rowCount !== 1) {
+        return res.status(409).json({ ok: false, message: suruyor });
+      }
+      const j = await fazBaslat(
+        id,
+        'sonra',
+        () =>
+          launch(
+            req,
+            REGISTRY_KEY,
+            `Reboot kontrolü: SONRA ${hedef.length === 1 ? hedef[0] : hedef.length + ' sunucu'}`,
+            { rc_faz: 'sonra', target_hosts: hedef.join(','), rc_once: rcOnce },
+            { op: 'reboot_check_sonra', id, hosts: hedef },
+            undefined,
+            // Yeniden acilan kayitta onceki is hala suruyorsa ikincisi acilmaz, kayit ona baglanir.
+            'ortak'
+          ),
+        () =>
+          db().query(
+            `UPDATE reboot_checks SET status = $1, sonra_job_id = $2, sonra_hedef_json = $3, sonra_json = $4
+              WHERE id = $5 AND status = 'sonra_kosuyor' AND sonra_job_id IS NULL`,
+            [r.status, r.sonra_job_id, r.sonra_hedef_json, r.sonra_json, id]
+          )
       );
       const disarida = (jsonOku(r.hosts_json) || []).filter((h) => !hedef.includes(h));
       res.json({ ok: true, ...j, hedef, disarida });

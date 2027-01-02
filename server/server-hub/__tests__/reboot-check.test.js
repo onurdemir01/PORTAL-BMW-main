@@ -54,35 +54,86 @@ test('RC2 "sonra" girdisi yalniz goruntusu ALINAN ve yeni bicimde (BOOT satirli)
   assert.deepEqual(Object.keys(g), ['A']);
 });
 
-// --- uc testi: sahte db + sahte launch
+// --- uc testi: sahte db + sahte launch. Tek satirlik reboot_checks; SET ve WHERE gercekten yorumlanir (rowCount kosula
+// uyan satir sayisidir), yoksa "ikinci istek satir guncelleyemez" sinanamaz. `dus(sql)` true ise o sorgu hata verir.
 function sahteDb(satir) {
-  const yaz = [];
-  const p = require.resolve('../../db/index.cjs');
-  const eski = require.cache[p];
-  const m = new Module(p, null);
-  m.loaded = true;
-  m.exports = {
-    query: async (sql, params) => {
-      const t = String(sql).replace(/\s+/g, ' ');
-      if (/^SELECT \* FROM reboot_checks WHERE id/.test(t.trim())) {
-        return { rows: satir ? [satir] : [] };
-      }
-      yaz.push({ sql: t, params });
-      return { rows: [{ id: 7 }] };
-    }
+  const d = {
+    yaz: [],
+    satir: satir ? { updated_at: new Date(), ...satir } : null,
+    dus: () => false,
+    okundu: async () => {}
   };
-  require.cache[p] = m;
-  return {
-    yaz,
-    geri: () => {
-      if (eski) {
-        require.cache[p] = eski;
-      } else {
-        delete require.cache[p];
-      }
+  const deger = (ifade, p) => {
+    const e = ifade.trim();
+    if (/^\$\d+$/.test(e)) {
+      return p[Number(e.slice(1)) - 1];
     }
+    if (/^'.*'$/.test(e)) {
+      return e.slice(1, -1);
+    }
+    assert.ok(['NULL', 'GETUTCDATE()'].includes(e), `sahte DB: deger yorumlanamadi: ${e}`);
+    return e === 'NULL' ? null : new Date();
   };
+  const tutar = (kosul, p) => {
+    const [, kolon, islem] = /^(\w+) (.*)$/.exec(kosul.trim());
+    const v = d.satir[kolon];
+    let m;
+    if (islem === 'IS NULL') {
+      return v == null;
+    }
+    if ((m = /^IN \((.*)\)$/.exec(islem))) {
+      return m[1].split(',').some((x) => deger(x, p) === v);
+    }
+    if ((m = /^< DATEADD\(minute, -(\d+), GETUTCDATE\(\)\)$/.exec(islem))) {
+      return +new Date(v) < Date.now() - m[1] * 60000;
+    }
+    m = /^= (.*)$/.exec(islem);
+    assert.ok(m, `sahte DB: kosul yorumlanamadi: ${kosul}`);
+    return String(deger(m[1], p)) === String(v);
+  };
+  const uyar = (where, p) => !!d.satir && where.split(' AND ').every((k) => tutar(k, p));
+  const query = async (sql, params = []) => {
+    const t = String(sql).replace(/\s+/g, ' ').trim();
+    if (d.dus(t)) {
+      throw new Error('veritabani yok');
+    }
+    if (/^SELECT \* FROM reboot_checks WHERE id/.test(t)) {
+      const rows = d.satir ? [{ ...d.satir }] : [];
+      await d.okundu();
+      return { rows };
+    }
+    d.yaz.push({ sql: t, params });
+    let m;
+    if ((m = /^UPDATE reboot_checks SET (.*?) WHERE (.*)$/.exec(t))) {
+      if (!uyar(m[2], params)) {
+        return { rows: [], rowCount: 0 };
+      }
+      for (const a of m[1].split(', ')) {
+        const [k, v] = a.split(' = ');
+        d.satir[k.trim()] = deger(v, params);
+      }
+      return { rows: [], rowCount: 1 };
+    }
+    if ((m = /^INSERT INTO reboot_checks \((.*?)\) VALUES \((.*?)\) RETURNING id$/.exec(t))) {
+      const v = m[2].split(',');
+      d.satir = { id: 7, updated_at: new Date() };
+      m[1].split(',').forEach((k, i) => {
+        d.satir[k.trim()] = deger(v[i], params);
+      });
+      return { rows: [{ id: 7 }], rowCount: 1 };
+    }
+    m = /^DELETE FROM reboot_checks WHERE (.*)$/.exec(t);
+    assert.ok(m, `sahte DB: bilinmeyen sorgu: ${t}`);
+    const n = uyar(m[1], params) ? 1 : 0;
+    if (n) {
+      d.satir = null;
+    }
+    return { rows: [], rowCount: n };
+  };
+  d.geri = sahteModulEnjekte('../../db/index.cjs', { query });
+  return d;
 }
+/** govde verilmezse GET. */
 async function istek(router, yol, govde) {
   const app = express();
   app.use(express.json());
@@ -95,24 +146,27 @@ async function istek(router, yol, govde) {
   await new Promise((r) => srv.listen(0, r));
   const port = srv.address().port;
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/x${yol}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(govde)
-    });
+    const res = await fetch(
+      `http://127.0.0.1:${port}/x${yol}`,
+      govde && {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(govde)
+      }
+    );
     return { status: res.status, body: await res.json() };
   } finally {
     srv.close();
   }
 }
-function routerKur(launchlar) {
+function routerKur(launchlar, sonuc = async () => ({ jobId: 55, awxServerId: 1 })) {
   const r = express.Router();
   delete require.cache[require.resolve('../reboot-check.cjs')];
   require('../reboot-check.cjs').mount(r, {
     HOST_RE: /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/,
-    launch: async (_req, key, _ad, ev) => {
-      launchlar.push({ key, ev });
-      return { jobId: 55, awxServerId: 1 };
+    launch: async (_req, key, _ad, ev, _detay, _hazir, tekIs) => {
+      launchlar.push({ key, ev, ...(tekIs && { tekIs }) });
+      return sonuc();
     }
   });
   return r;
@@ -178,9 +232,160 @@ test('RC5 reboot sonrasi: "once" goruntusu Portal\'dan rc_once ile gider; gorunt
       rc_once: { A: ['BOOT|b||', 'JVM|JBOSS8|app|x'] }
     });
     assert.deepEqual(r.body.disarida, ['B']);
-    const durum = await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true });
-    assert.equal(durum.status, 200);
+    assert.deepEqual(
+      [d.satir.status, d.satir.sonra_job_id, d.satir.sonra_server_id, d.satir.sonra_hedef_json],
+      ['sonra_kosuyor', 55, 1, '["A"]']
+    );
+    const suren = await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true });
+    assert.equal(suren.status, 409, 'is surerken ikincisi acildi');
+    assert.equal(l.length, 1);
   } finally {
+    d.geri();
+  }
+});
+
+const SONUCLANMIS = {
+  id: 7,
+  status: 'sorunlu',
+  hosts_json: '["A"]',
+  once_json: JSON.stringify({ sunucular: { A: { goruntu_ok: true, goruntu: ['BOOT|b||'] } } }),
+  sonra_job_id: 40,
+  sonra_server_id: 1,
+  sonra_hedef_json: '["A"]',
+  sonra_json: '{"job":"successful"}'
+};
+const ONBIR_DK_ONCE = () => new Date(Date.now() - 11 * 60000);
+const belirsiz = async () => {
+  throw Object.assign(new Error('zaman asimi'), { status: 424, launchBelirsiz: true });
+};
+const red = async () => {
+  throw Object.assign(new Error('AWX reddetti'), { status: 400 });
+};
+
+test('RC32 reboot sonrasi: ayni anda iki istek TEK is acar, ikincisi 409; kayit acilan isin numarasini tasir', async () => {
+  const d = sahteDb(SONUCLANMIS);
+  try {
+    const l = [];
+    const router = routerKur(l, async () => ({ jobId: 54 + l.length, awxServerId: 1 }));
+    // Iki istek de kaydi ACIK durumda okur; yarisi yalniz kosullu sahiplenme cozebilir.
+    let okuyan = 0;
+    const ikisiOkudu = new Promise((r) => {
+      d.okundu = () => {
+        okuyan += 1;
+        if (okuyan === 2) {
+          r();
+        }
+        return ikisiOkudu;
+      };
+    });
+    const ikisi = [1, 2].map(() => istek(router, '/reboot-check/7/sonra', { onay: true }));
+    const durumlar = (await Promise.all(ikisi)).map((r) => r.status);
+    assert.deepEqual(durumlar.sort(), [200, 409]);
+    assert.equal(l.length, 1, 'ayni sunucularda iki duzeltme isi acildi');
+    assert.deepEqual([d.satir.status, d.satir.sonra_job_id], ['sonra_kosuyor', 55]);
+  } finally {
+    d.geri();
+  }
+});
+
+test('RC33 is basladi ama numarasi yazilamadi: kayit "suruyor" kalir, yeniden basinca ikinci is acilmaz', async () => {
+  const hata = console.error;
+  console.error = () => {};
+  const d = sahteDb(SONUCLANMIS);
+  d.dus = (sql) => /SET sonra_job_id = \$1/.test(sql);
+  try {
+    const l = [];
+    const ilk = await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true });
+    assert.deepEqual([ilk.status, ilk.body.jobId], [200, 55], 'baslayan is "baslamadi" sayildi');
+    const ikinci = await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true });
+    assert.equal(ikinci.status, 409);
+    assert.match(ikinci.body.message, /zaten başlatıldı/);
+    assert.equal(l.length, 1);
+  } finally {
+    console.error = hata;
+    d.geri();
+  }
+});
+
+test('RC34 reboot sonrasi: kesin baslamayan is kaydi eski haline dondurur; sonucu bilinmeyen is 10 dk kilitli, sonra yeniden acilir', async () => {
+  const d = sahteDb(SONUCLANMIS);
+  try {
+    const l = [];
+    const r = await istek(routerKur(l, red), '/reboot-check/7/sonra', { onay: true });
+    assert.equal(r.status, 400);
+    const { updated_at: _an, ...kalan } = d.satir;
+    assert.deepEqual(kalan, SONUCLANMIS, 'eski sonuc geri konmadi');
+
+    const b = await istek(routerKur(l, belirsiz), '/reboot-check/7/sonra', { onay: true });
+    assert.deepEqual([b.status, b.body.message], [424, 'zaman asimi']);
+    assert.deepEqual([d.satir.status, d.satir.sonra_job_id], ['sonra_kosuyor', null]);
+    l.length = 0;
+    assert.equal(
+      (await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true })).status,
+      409,
+      'baslamis olabilecek isin ustune ikincisi acildi'
+    );
+    let k = (await istek(routerKur(l), '/reboot-check/7')).body.kayit;
+    assert.deepEqual([k.durum, k.awxDurum], ['sonra_kosuyor', 'numarasiz']);
+    d.satir.updated_at = ONBIR_DK_ONCE();
+    k = (await istek(routerKur(l), '/reboot-check/7')).body.kayit;
+    assert.equal(k.durum, 'sonra_hata', 'kayit takili kaldi');
+    assert.equal(l.length, 0);
+    const y = await istek(routerKur(l), '/reboot-check/7/sonra', { onay: true });
+    assert.equal(y.status, 200);
+    assert.equal(l[0].tekIs, 'ortak', 'onceki is hala suruyorsa ona baglanmali');
+    assert.deepEqual([d.satir.status, d.satir.sonra_job_id], ['sonra_kosuyor', 55]);
+    // Numarasi belli is ne kadar surerse sursun "sonuc vermedi" sayilmaz.
+    d.satir.updated_at = ONBIR_DK_ONCE();
+    const g = sahteModulEnjekte('../../ansible/runner.cjs', {
+      getJobStatusOnServer: async () => ({ status: 'running' })
+    });
+    try {
+      k = (await istek(routerKur(l), '/reboot-check/7')).body.kayit;
+      assert.deepEqual([k.durum, k.awxDurum], ['sonra_kosuyor', 'running']);
+    } finally {
+      g();
+    }
+  } finally {
+    d.geri();
+  }
+});
+
+test('RC35 reboot oncesi: kayit isten ONCE acilir; baslamayan iste kalmaz, sonucu bilinmeyen / yazilamayan iste kalir', async () => {
+  const hata = console.error;
+  console.error = () => {};
+  const d = sahteDb(null);
+  try {
+    const l = [];
+    const govde = { hosts: ['ORJBOP18'], not: 'x' };
+    assert.equal((await istek(routerKur(l, red), '/reboot-check', govde)).status, 400);
+    assert.equal(d.satir, null, 'baslamayan isin kaydi kaldi');
+
+    let acilis;
+    const iyi = async () => {
+      acilis = { ...d.satir };
+      return { jobId: 55, awxServerId: 1 };
+    };
+    const r = await istek(routerKur(l, iyi), '/reboot-check', govde);
+    assert.deepEqual([r.status, r.body.id, r.body.jobId], [200, 7, 55]);
+    assert.deepEqual(
+      [acilis.status, acilis.hosts_json, acilis.created_by],
+      ['once_kosuyor', '["ORJBOP18"]', 'deniz']
+    );
+    assert.deepEqual([d.satir.once_job_id, d.satir.once_server_id], [55, 1]);
+
+    d.dus = (sql) => /SET once_job_id = \$1/.test(sql);
+    const y = await istek(routerKur(l), '/reboot-check', govde);
+    assert.deepEqual([y.status, y.body.jobId, d.satir.status], [200, 55, 'once_kosuyor']);
+    d.dus = () => false;
+
+    assert.equal((await istek(routerKur(l, belirsiz), '/reboot-check', govde)).status, 424);
+    assert.equal(d.satir.status, 'once_kosuyor');
+    d.satir.updated_at = ONBIR_DK_ONCE();
+    const k = (await istek(routerKur(l), '/reboot-check/7')).body.kayit;
+    assert.equal(k.durum, 'once_hata');
+  } finally {
+    console.error = hata;
     d.geri();
   }
 });

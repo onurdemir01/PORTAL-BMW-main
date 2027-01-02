@@ -123,7 +123,8 @@ const AWX_DURUM: Record<string, string> = {
   pending: 'AWX kuyruğunda bekliyor',
   waiting: 'başlamak üzere',
   running: "AWX'te çalışıyor",
-  okunamadi: 'AWX okunamadı — yeniden deneniyor'
+  okunamadi: 'AWX okunamadı — yeniden deneniyor',
+  numarasiz: "iş numarası bekleniyor; gelmezse AWX'ten kontrol edin"
 };
 function gecen(bas: string | null | undefined, simdi: number): string {
   if (!bas) {
@@ -1494,11 +1495,11 @@ export default function RebootKontroluTab() {
       izle(`Reboot kontrolü: ÖNCE ${hosts.length} sunucu`, r.awxServerId, r.jobId, r.id);
       setMetin('');
       setNot('');
-      await yukle();
       await ac(r.id);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
+      await yukle();
       setBusy(false);
     }
   };
@@ -1519,11 +1520,12 @@ export default function RebootKontroluTab() {
         `Reboot sonrası kontrol ve düzeltme başladı (#${r.jobId})${r.disarida?.length ? ` — önce görüntüsü olmayan ${r.disarida.length} sunucu dahil edilmedi` : ''}.`
       );
       izle(`Reboot kontrolü: SONRA #${secili.id}`, r.awxServerId, r.jobId, secili.id);
-      await ac(secili.id);
-      await yukle();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
+      // Hata alan istekte de kayıt değişmiş olabilir: sonucu bilinmeyen iş "sürüyor" kalır.
+      await ac(secili.id, true);
+      await yukle();
       setBusy(false);
     }
   };

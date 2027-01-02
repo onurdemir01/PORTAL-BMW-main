@@ -605,6 +605,27 @@ describe('Reboot Kontrolü sekmesi', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Onayla ve başlat' }));
     await waitFor(() => expect(sonraMock).toHaveBeenCalledWith(3));
   });
+
+  it('RT22 başlatma hata döndürse de kayıt tazelenir: sonucu bilinmeyen iş "sürüyor" görünür, düğme kapanır', async () => {
+    AKTIF = KAYIT;
+    sonraMock.mockImplementationOnce(async () => {
+      AKTIF = {
+        ...KAYIT,
+        durum: 'sonra_kosuyor',
+        awxDurum: 'numarasiz',
+        sonra: { jobId: null, serverId: 1, at: null, sonuc: null }
+      } as never;
+      return { ok: false, message: 'sonuç bilinmiyor' } as never;
+    });
+    render(<RebootKontroluTab />);
+    fireEvent.click(await screen.findByText('#3'));
+    const ad = /Reboot sonrası kontrol et ve düzelt/;
+    fireEvent.click(await screen.findByRole('button', { name: ad }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Onayla ve başlat' }));
+    expect(await screen.findByText(/iş numarası bekleniyor/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: ad })).toHaveProperty('disabled', true);
+    AKTIF = KAYIT;
+  });
 });
 
 describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', () => {

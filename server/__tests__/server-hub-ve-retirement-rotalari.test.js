@@ -305,11 +305,16 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
             notes: params[1],
             status: 'once_kosuyor',
             created_by: params[2],
-            created_at: new Date().toISOString(),
-            once_job_id: params[3],
-            once_server_id: params[4]
+            created_at: new Date().toISOString()
           });
           return { rows: [{ id }] };
+        }
+        const numara = /UPDATE reboot_checks SET (once|sonra)_job_id = \$1/.exec(sqlText);
+        if (numara) {
+          const r = rcRows.get(Number(params[2]));
+          r[`${numara[1]}_job_id`] = params[0];
+          r[`${numara[1]}_server_id`] = params[1];
+          return { rows: [], rowCount: 1 };
         }
         if (sqlText.includes('UPDATE reboot_checks SET status = $1, once_json')) {
           const r = rcRows.get(Number(params[3]));
@@ -322,13 +327,9 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
           return { rows: [], rowCount: 1 };
         }
         if (sqlText.includes("UPDATE reboot_checks SET status = 'sonra_kosuyor'")) {
-          const r = rcRows.get(Number(params[3]));
-          if (r) {
-            r.status = 'sonra_kosuyor';
-            r.sonra_job_id = params[0];
-            r.sonra_server_id = params[1];
-            r.sonra_hedef_json = params[2];
-          }
+          const r = rcRows.get(Number(params[1]));
+          r.status = 'sonra_kosuyor';
+          r.sonra_hedef_json = params[0];
           return { rows: [], rowCount: 1 };
         }
         if (sqlText.includes('UPDATE reboot_checks SET status = $1, sonra_json')) {
