@@ -1491,7 +1491,8 @@ function initServerHub(app) {
           `Server Hub: ${action} @ ${host}/${jvm}`,
           { target_host: host, action, plan_only: false, reload: false, gen, jvm },
           { op: 'jvm-autostart', host, fix: { action, gen, jvm } },
-          hazir
+          hazir,
+          'kullanici'
         );
         _autoStart.isKaydet(r.awxServerId, r.jobId, { host, gen, jvm, action, h });
       } finally {
@@ -1556,9 +1557,10 @@ function initServerHub(app) {
       return res.status(409).json({
         ok: false,
         code: 'xml_is_suruyor',
-        message: `${host} üzerinde JBoss ${gen} host XML işi şu an başlatılıyor — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Birkaç saniye sonra yeniden deneyin.`
+        message: `${host} üzerinde JBoss ${gen} host XML işi başlatılıyor ya da AWX'te başlamış olabilir — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Birkaç saniye sonra yeniden deneyin; sürerse AWX'ten kontrol edin, kilit en geç 10 dakikada kalkar.`
       });
     }
+    let belirsiz = false;
     try {
       const hazir = launchHazirla(REGISTRY_KEYS.fix);
       const a = await getAssessment(true);
@@ -1656,9 +1658,10 @@ function initServerHub(app) {
         prod: h.envGroup === 'Production'
       });
     } catch (err) {
+      belirsiz = err.launchBelirsiz === true;
       res.status(err.status || 500).json({ ok: false, message: err.message });
     } finally {
-      birakXml();
+      birakXml(belirsiz);
     }
   });
 

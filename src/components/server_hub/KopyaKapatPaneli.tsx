@@ -30,11 +30,17 @@ import {
   type ShTopluIs
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
-import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import LoadError from '@/components/common/LoadError';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import { BTN, btnStil } from './RetireEtiketleri';
 import { ProdOnayPenceresi } from './ProdOnayPenceresi';
-import { TopluIsBasligi, planKalanMs, useIzlenenMi, useTopluYoklama } from './topluOrtak';
+import {
+  TopluIsBasligi,
+  planKalanMs,
+  useIlkDurumOkuma,
+  useIzlenenMi,
+  useTopluYoklama
+} from './topluOrtak';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 
 /** Prod onay kutusunun metni (tasarım önerisi; Smart onayı yok). */
@@ -472,11 +478,10 @@ export default function KopyaKapatPaneli({
     async (id: number) => {
       const r = await serverHubApi.kopyaKapatDurum(id);
       if (!izlenenMi(id)) {
-        return;
+        return null;
       }
       if (!r.ok || !r.is) {
-        setMesaj(r.message || `Kopya kapatma işi #${id} okunamadı.`);
-        return;
+        return r.message || 'Sunucu hatası.';
       }
       setIs(r.is);
       setIsGrup(r.grup ?? null);
@@ -489,18 +494,16 @@ export default function KopyaKapatPaneli({
       if (once && KK_AKTIF.has(once) && !KK_AKTIF.has(r.is.durum)) {
         onBitti();
       }
+      return null;
     },
     [izlenenMi, onIsDurumu, onBitti]
   );
 
-  useAsyncEffect(async () => {
-    if (isId == null) {
-      return;
-    }
+  useEffect(() => {
     setOgeler([]);
     oncekiDurum.current = null;
-    await durumOku(isId).catch((e) => setMesaj(e instanceof Error ? e.message : String(e)));
-  }, [isId, durumOku]);
+  }, [isId]);
+  const ilkOkuma = useIlkDurumOkuma(isId, durumOku);
 
   const gosterilenIs = is && is.id === isId ? is : null;
   const yuruyor =
@@ -613,6 +616,14 @@ export default function KopyaKapatPaneli({
     }
   };
 
+  /** Onay / iptal sonrası okuma: düşerse sebep panelde yazar. */
+  const sonucuOku = async (id: number) => {
+    const hata = await durumOku(id);
+    if (hata) {
+      setMesaj(hata);
+    }
+  };
+
   const onayGonder = async (prodOnay: boolean, onayAdi: string) => {
     if (!gosterilenIs || gosterilenIs.durum !== 'PLAN_HAZIR') {
       return;
@@ -634,7 +645,7 @@ export default function KopyaKapatPaneli({
       } else if (!r.ok) {
         setMesaj(r.message || 'Onay verilemedi.');
       }
-      await durumOku(id);
+      await sonucuOku(id);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
       if (kopyaProdRedMi(e)) {
@@ -671,7 +682,7 @@ export default function KopyaKapatPaneli({
       if (!r.ok) {
         setMesaj(r.message || 'İptal edilemedi.');
       }
-      await durumOku(gosterilenIs.id);
+      await sonucuOku(gosterilenIs.id);
     } catch (e) {
       setMesaj(e instanceof Error ? e.message : String(e));
     }
@@ -793,6 +804,15 @@ export default function KopyaKapatPaneli({
         <div role="alert" className="rounded-lg border px-3 py-2 text-xs" style={KIRMIZI}>
           {mesaj}
         </div>
+      )}
+      {!gosterilenIs && ilkOkuma.hata && (
+        <LoadError
+          compact
+          testId="toplu-is-okunamadi"
+          title={`Kopya kapatma #${isId} okunamadı`}
+          message={ilkOkuma.hata}
+          onRetry={ilkOkuma.yenidenOku}
+        />
       )}
 
       {isId == null && toplu && secilen.length > 0 && (

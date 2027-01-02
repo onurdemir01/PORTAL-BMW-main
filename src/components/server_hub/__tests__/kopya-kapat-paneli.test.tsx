@@ -17,6 +17,8 @@
 //         elle (uygulama adı kabul edilmez); kopyaKapatOlustur anahtar DİZİSİ ile çağrılır
 //   KKP13 toplu oluşturmada sunucu farklı sayıda PROD grup saydı (ekran listesi bayat): pencere sunucunun sayısıyla
 //         ("2 PROD GRUP") yeniden açılır, ekranın sayısı ("1 PROD GRUP") artık kabul edilmez
+//   KKP15 işin ilk okuması düşerse panel boş kalmaz: sebep + yeniden dene (öteki iki toplu sekmeyle aynı)
+//   KKP16 onay / iptalden sonraki okuma düşerse sebep panelde yazar
 //   KKP12 toplu iş PLAN_HAZIR: Uygulama kolonu, tüm grupların dokunulmazları; onayda ifade yalnız plandan GEÇEN prod
 //         grupları sayar (prod grubu düştüyse kutu / ifade istenmez)
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -691,7 +693,7 @@ describe('Kopya kapatma paneli', () => {
           ? eski.soz
           : {
               ok: true,
-              is: isSatiri('CALISIYOR', { id }),
+              is: isSatiri(id === 11 ? 'BITTI' : 'CALISIYOR', { id }),
               grup: grupOzeti(false),
               ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'DURDURULUYOR')]
             }
@@ -705,6 +707,56 @@ describe('Kopya kapatma paneli', () => {
       expect(screen.getByTestId('kk-is-durumu').textContent).toMatch(/uygulanıyor/);
       expect(screen.queryByText('eski iş okunamadı')).toBeNull();
       expect(props.onIsDurumu.mock.calls.map(([is]) => is.id)).toEqual([10]);
+      // Zaten bitmiş başka bir iş açılınca "iş şimdi bitti" sayılmaz.
+      rerender(<KopyaKapatPaneli {...props} grup={null} isId={11} />);
+      await screen.findByTestId('kk-sonuc');
+      expect(props.onBitti).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('KKP15 işin ilk okuması düşerse sebep yazılır, yeniden denenir; okununca iş izlenir', async () => {
+    m.kopyaKapatDurum
+      .mockResolvedValueOnce({ ok: false, message: 'durum okunamadı: HTTP 503' })
+      .mockRejectedValueOnce(new Error('ağ yok'))
+      .mockResolvedValue({
+        ok: true,
+        is: isSatiri('CALISIYOR'),
+        grup: grupOzeti(false),
+        ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'DURDURULUYOR')]
+      });
+    render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+    const kutu = () => screen.getByTestId('toplu-is-okunamadi');
+    await waitFor(() => expect(kutu().textContent).toContain('durum okunamadı: HTTP 503'));
+    expect(kutu().textContent).toContain('Kopya kapatma #9 okunamadı');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    fireEvent.click(within(kutu()).getByRole('button'));
+    await waitFor(() => expect(kutu().textContent).toContain('ağ yok'));
+    fireEvent.click(within(kutu()).getByRole('button'));
+    expect((await screen.findByTestId('kk-is-durumu')).textContent).toMatch(/uygulanıyor/);
+    expect(screen.queryByTestId('toplu-is-okunamadi')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('KKP16 onay ya da iptalden sonraki okuma düşerse sebep panelde yazar', async () => {
+    m.kopyaKapatOnayla.mockResolvedValue({ ok: true, id: 9, adet: 1 });
+    m.kopyaKapatIptal.mockResolvedValue({ ok: true, id: 9, durum: 'IPTAL' });
+    for (const [dugme, onayDugmesi] of [
+      ['Onayla ve uygula (1 JVM)', 'Onayla ve uygula'],
+      ['İptal', 'İptal et']
+    ]) {
+      m.kopyaKapatDurum
+        .mockResolvedValueOnce({
+          ok: true,
+          is: isSatiri('PLAN_HAZIR'),
+          grup: grupOzeti(false),
+          ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'PLAN_GECTI')]
+        })
+        .mockResolvedValueOnce({ ok: false, message: 'durum okunamadı: HTTP 503' });
+      const { unmount } = render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+      fireEvent.click(await screen.findByRole('button', { name: dugme }));
+      fireEvent.click(await screen.findByRole('button', { name: onayDugmesi }));
+      expect((await screen.findByRole('alert')).textContent).toBe('durum okunamadı: HTTP 503');
       unmount();
     }
   });

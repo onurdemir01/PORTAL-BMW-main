@@ -177,7 +177,7 @@ test('BA7: kontrollu toplu - parca basina TEK is, virgullu hedef YOK, isler SIRA
   );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
-    /e\??\.launchBelirsiz === true[\s\S]*topluDurdur\(is,/,
+    /const bekleyen = await C\.bekleyenler\(is, og\);[\s\S]*e\??\.launchBelirsiz === true[\s\S]*ek: durdurEki\(o,/,
     'belirsiz launch toplu isi durdurmuyor'
   );
 });
@@ -234,7 +234,7 @@ test('BA9: kontrollu toplu - kirasi dusen is DEVAM ETTIRILMEZ (YARIM_KALDI)', ()
   );
   const y = icFonksiyon('yarimBirak');
   assert.ok(!/launch/.test(y), 'yarim birakma is baslatiyor');
-  assert.match(y, /await cfg\.kancalar\.yarimEk\(is\);/, 'modulun yarim kancasi cagrilmiyor');
+  assert.match(y, /await cfg\.kancalar\.yarimEk\(is, q\);/, 'modulun yarim kancasi cagrilmiyor');
   const ek = fonksiyon(TOPLU, 'yarimEk');
   assert.ok(!/launch/.test(ek), 'yarim kancasi is baslatiyor');
   assert.match(ek, /awx_job_id IS NULL/, 'is numarasiz BASLATILIYOR oge ayrica isaretlenmiyor');

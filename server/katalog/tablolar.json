@@ -915,14 +915,14 @@
       {
         "tur": "portal",
         "ad": "Toplu Auto-Start uçları ve yürütücüsü",
-        "dosya": "server/server-hub/toplu-autostart.cjs:432",
+        "dosya": "server/server-hub/toplu-autostart.cjs:577",
         "nasil": "per-batch INSERT; durum, kira ve sayım UPDATE'leri (:785)",
         "ne_zaman": "Admin toplu iş açınca / onaylayınca / iptal edince; yürütücü 10 sn'de bir"
       },
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:544",
+        "dosya": "server/server-hub/toplu-restart.cjs:509",
         "nasil": "per-batch INSERT; durum, kira ve sayım UPDATE'leri (:1048)",
         "ne_zaman": "Admin toplu restart açınca / onaylayınca / iptal edince; yürütücü 10 sn'de bir"
       }
@@ -930,11 +930,11 @@
     "okuyanlar": [
       {
         "ad": "Toplu Auto-Start sekmesi (durum, liste)",
-        "dosya": "server/server-hub/toplu-autostart.cjs:192"
+        "dosya": "server/server-hub/toplu-autostart.cjs:1513"
       },
       {
         "ad": "Toplu Restart sekmesi (durum, liste)",
-        "dosya": "server/server-hub/toplu-restart.cjs:327"
+        "dosya": "server/server-hub/toplu-restart.cjs:1331"
       }
     ],
     "saklama": "Silinmez (denetim izi; satır sayısı toplu iş başına bir).",
@@ -951,14 +951,14 @@
       {
         "tur": "portal",
         "ad": "Toplu Auto-Start uçları ve yürütücüsü",
-        "dosya": "server/server-hub/toplu-autostart.cjs:455",
+        "dosya": "server/server-hub/toplu-autostart.cjs:591",
         "nasil": "toplu iş açılınca INSERT; plan / uygulama sonucu UPDATE (:792)",
         "ne_zaman": "Toplu iş açılınca; yürütücü 10 sn'de bir"
       },
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:579",
+        "dosya": "server/server-hub/toplu-restart.cjs:516",
         "nasil": "toplu iş açılınca INSERT (ek JSON: grup, uygulama, maskeli fark, önceki loaded_at / süreç başlangıcı); önizleme / restart / doğrulama taraması sonucu UPDATE (:1060)",
         "ne_zaman": "Toplu restart açılınca; yürütücü 10 sn'de bir"
       }
@@ -966,11 +966,11 @@
     "okuyanlar": [
       {
         "ad": "Toplu Auto-Start sekmesi ve tek JVM kilidi (/jvm-autostart, /fix 409)",
-        "dosya": "server/server-hub/toplu-autostart.cjs:336"
+        "dosya": "server/server-hub/toplu-autostart.cjs:474"
       },
       {
         "ad": "Toplu Restart sekmesi ve JVM kilidi (auto-start uçları restart süren JVM'de 409)",
-        "dosya": "server/server-hub/toplu-restart.cjs:453"
+        "dosya": "server/server-hub/toplu-restart.cjs:459"
       }
     ],
     "saklama": "Silinmez (toplu iş başına en çok limit:toplu_autostart / limit:toplu_restart satır).",
@@ -3346,14 +3346,14 @@
       {
         "tur": "portal",
         "ad": "POST /api/server-hub/reboot-check (once isi)",
-        "dosya": "server/server-hub/reboot-check.cjs:250",
+        "dosya": "server/server-hub/reboot-check.cjs:1649",
         "nasil": "kontrol basina INSERT, sonuc UPDATE (:121)",
         "ne_zaman": "Kullanici reboot kontrolu baslatinca"
       },
       {
         "tur": "portal",
         "ad": "POST /reboot-check/:id/sonra",
-        "dosya": "server/server-hub/reboot-check.cjs:303",
+        "dosya": "server/server-hub/reboot-check.cjs:1712",
         "nasil": "UPDATE (sonra isi, sonuc :134)",
         "ne_zaman": "Reboot sonrasi kullanici eylemi"
       }
@@ -3366,7 +3366,7 @@
       },
       {
         "ad": "Reboot Kontrolu listesi/detay/rapor",
-        "dosya": "server/server-hub/reboot-check.cjs:158"
+        "dosya": "server/server-hub/reboot-check.cjs:1560"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",

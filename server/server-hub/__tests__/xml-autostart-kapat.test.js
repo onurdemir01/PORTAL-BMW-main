@@ -14,6 +14,7 @@
 //       ad, bos liste; /jvm-autostart domain kapali JVM'de hala 400 (CLI yolu acilmadi)
 //   XK6 (inceleme F1/F2) sunucu + nesil basina TEK XML isi: kayitli XML isi surerken BASKA JVM'e uygulama 409 (plan
 //       serbest); is bitince acilir; launch suresince ikinci istek await'ten once 409; katman xmlRezervasyon
+//   XK6b baslatma yaniti kaybolursa (is AWX'te acilmis olabilir) ayni dosyaya 10 dk ikinci is acilmaz
 //   XK7 (inceleme F4) /host: katman JBOSS_DOMAIN_DOWN'u bilgiye indirince sunucu durumu / sayaclar ayni bulgulardan
 //   XK8 (PR-R F1, 2026-11-22) prod onayi SUNUCUDA: Production / ortami bilinmeyen sunucuda uygulama prodOnay:true
 //       ister (toplu yol ile ayni); yoksa 400 prod_onay ve is acilmaz. Plan onay istemez.
@@ -401,7 +402,7 @@ stub('../../ansible/playbook-registry.cjs', {
 stub('../../opsx/index.cjs', {
   extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null)
 });
-const awx = { launch: [], durum: new Map(), bekle: null, bekleyen: 0 };
+const awx = { launch: [], durum: new Map(), bekle: null, bekleyen: 0, hata: null };
 stub('../../ansible/runner.cjs', {
   getServers: () => [{ id: 1 }],
   getTemplateSummaryOnServer: async (_s, id) => ({
@@ -415,6 +416,9 @@ stub('../../ansible/runner.cjs', {
     if (awx.bekle) {
       awx.bekleyen++;
       await awx.bekle;
+    }
+    if (awx.hata) {
+      throw awx.hata;
     }
     const jobId = 700 + awx.launch.length;
     awx.launch.push({ serverId, templateId, extraVars, jobId });
@@ -432,6 +436,7 @@ beforeEach(() => {
   awx.durum.clear();
   awx.bekle = null;
   awx.bekleyen = 0;
+  awx.hata = null;
   dbVeri.kosanYok = false;
 });
 
@@ -675,10 +680,43 @@ test('XK6 sunucu + nesil basina tek XML isi: baska JVM 409, plan serbest, is bit
     assert.equal(awx.bekleyen, 1, 'ilk istek launch asamasina ulasmadi');
     const p2 = await postXml(kok, { jvms: ['yanlis2'], confirmed: true, prodOnay: true });
     assert.equal(p2.status, 409);
-    assert.match((await p2.json()).message, /şu an başlatılıyor — aynı dosyaya ikinci iş açılmaz/);
+    assert.match(
+      (await p2.json()).message,
+      /host XML işi başlatılıyor .* aynı dosyaya ikinci iş açılmaz/
+    );
     ac();
     assert.equal((await p1).status, 200);
     assert.equal(SH._autoStart._boyut().rezerveXml, 0, 'rezervasyon birakilmadi');
+  });
+});
+
+test('XK6b baslatma sonucu belirsiz kalan XML isi: ayni dosyaya 10 dk ikinci is yok; kesin hatada hemen serbest', async () => {
+  let an = 0;
+  const k = kur({ simdi: () => an });
+  k.xmlRezervasyon(APP, 8)(true);
+  an = 10 * 60 * 1000 - 1;
+  assert.equal(k.xmlRezervasyon(APP, 8), null);
+  an += 1;
+  assert.equal(typeof k.xmlRezervasyon(APP, 8), 'function');
+
+  const uygula = (kok) => postXml(kok, { jvms: ['yanlis1'], confirmed: true, prodOnay: true });
+  await httpIle(async (kok) => {
+    awx.hata = Object.assign(new Error('sablon reddetti'), { status: 409 });
+    assert.equal((await uygula(kok)).status, 409);
+    awx.hata = Object.assign(new Error("zaman asimi. İş AWX'te başlamış olabilir."), {
+      status: 424,
+      launchBelirsiz: true
+    });
+    const ilk = await uygula(kok);
+    assert.equal(ilk.status, 424);
+    assert.equal((await ilk.json()).message, "zaman asimi. İş AWX'te başlamış olabilir.");
+    awx.hata = null;
+    const ikinci = await uygula(kok);
+    const g = await ikinci.json();
+    assert.deepEqual([ikinci.status, g.code], [409, 'xml_is_suruyor']);
+    assert.match(g.message, /AWX'te başlamış olabilir .* kilit en geç 10 dakikada kalkar/);
+    assert.equal(awx.launch.length, 0, 'ikinci is acilmamali');
+    assert.equal((await postXml(kok, { jvms: ['yanlis1'], plan: true })).status, 200);
   });
 });
 
