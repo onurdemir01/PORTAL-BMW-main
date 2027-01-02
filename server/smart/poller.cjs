@@ -25,6 +25,7 @@ const store = require('./store.cjs');
 const client = require('./client.cjs');
 const { getConfig, isConfigured } = require('./config.cjs');
 const { talepSonTarihi, pencereBekliyorMu } = require('./deadline.cjs');
+const { yenidenDenenir } = require('../ansible/baslatma-sonucu.cjs');
 const { bitir, kapaniyor } = require('../util/kapanis.cjs');
 
 let _timer = null;
@@ -67,10 +68,56 @@ async function syncOcoRecord(ticket, outcome) {
   }
 }
 
+// Onay geldi ama AWX'e ya da veritabanina ulasilamadi: ayni talep bu sure boyunca her turda yeniden denenir.
+const TEKRAR_MS = 10 * 60_000;
+const TEKRAR_METNI = 'Onay alındı, iş henüz başlatılamadı; yeniden denenecek: ';
+// Talep no -> onaydan sonraki ilk basarisiz denemenin ani.
+const ilkDusme = new Map();
+
 /**
- * Sahiplenilmis (LAUNCHING) talebi baslatir ve sonucunu yazar. Baslatma hatasi ERROR'dur; is basladiktan SONRAKI yazma
- * hatasi degildir: is kosarken "baslatilamadi" yazmak ona bagli kilitleri biraktirir, isi ikinci kez kosturtur.
- * Yazilamayan talep LAUNCHING kalir, 15 dk sonra yonetici kapatabilir.
+ * Onayli talep baslatilamadi.
+ *   sonucu bilinmiyor (launchBelirsiz): LAUNCHING kalir. Is AWX'te kosuyor olabilir; ERROR bagli kilidi biraktirir
+ *     ve isi ikinci kez kosturturdu. 15 dk sonra yonetici kapatabilir.
+ *   gecici ve is kesin baslamadi: PENDING'e doner, sonraki tur yeniden dener.
+ *   digerleri: ERROR.
+ */
+async function baslatilamadi(ticket, smartStateName, e) {
+  const ilk = ilkDusme.get(ticket.id) ?? Date.now();
+  const tekrar = yenidenDenenir(e) && Date.now() - ilk < TEKRAR_MS;
+  const yaz = (status, errorMessage, resolved = false) =>
+    store
+      .markState(ticket.id, {
+        status,
+        smartStateName,
+        errorMessage,
+        resolved,
+        expected: 'LAUNCHING'
+      })
+      .catch((h) => console.warn(`[Smart] ticket #${ticket.id} ${status} yazilamadi:`, h.message));
+  console.warn(`[Smart] ticket #${ticket.id} onaylandi ama launch basarisiz:`, e.message);
+  if (tekrar) {
+    ilkDusme.set(ticket.id, ilk);
+    await yaz('PENDING', TEKRAR_METNI + e.message);
+    await store
+      .markApproved(ticket.id, smartStateName)
+      .catch((h) => console.warn(`[Smart] ticket #${ticket.id} onay ani yazilamadi:`, h.message));
+    return;
+  }
+  ilkDusme.delete(ticket.id);
+  if (e.launchBelirsiz) {
+    await yaz('LAUNCHING', e.message);
+    return;
+  }
+  await yaz('ERROR', e.message, true);
+  await syncOcoRecord(ticket, {
+    status: 'FAILED',
+    message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`
+  });
+}
+
+/**
+ * Sahiplenilmis (LAUNCHING) talebi baslatir ve sonucunu yazar. Is basladiktan SONRAKI yazma hatasi "baslatilamadi"
+ * degildir: yazilamayan talep LAUNCHING kalir, 15 dk sonra yonetici kapatabilir.
  */
 async function tetikle(ticket, smartStateName) {
   let sonuc;
@@ -79,22 +126,10 @@ async function tetikle(ticket, smartStateName) {
     // ikincisinde job numarasi yok, bilet "SCHEDULED" kapanir ve OCO kaydi zamanlanmis olarak kalir.
     sonuc = (await _onApproved(ticket)) || {};
   } catch (e) {
-    await store
-      .markState(ticket.id, {
-        status: 'ERROR',
-        smartStateName,
-        errorMessage: e.message,
-        resolved: true,
-        expected: 'LAUNCHING'
-      })
-      .catch(() => {});
-    await syncOcoRecord(ticket, {
-      status: 'FAILED',
-      message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`
-    });
-    console.warn(`[Smart] ticket #${ticket.id} onaylandi ama launch basarisiz:`, e.message);
+    await baslatilamadi(ticket, smartStateName, e);
     return;
   }
+  ilkDusme.delete(ticket.id);
   const { jobId, scheduled, runAtText, awxScheduleId } = sonuc;
   const olan = scheduled
     ? `is ${runAtText || ''} zamanlandi (AWX schedule ${awxScheduleId || '?'})`
@@ -140,6 +175,45 @@ function sonBaslamaTimeoutMetni(ticket, deadline) {
     : `Son başlama saatine (${saat}) kadar Portal Smart onayı görmedi; iş tetiklenmedi. Onay bu sırada verilmiş olabilir, Smart'taki kaydı kontrol edin. Kayıt açık kalabilir, sonradan onaylansa da iş başlamaz; yeni talep açın.`;
 }
 
+/** Suresi dolan talebin metinleri: { talep, kayit } (kayit = bagli zamanlama kaydi). */
+function zamanAsimiMetni(ticket, { timeoutMinutes, deadlineKaynak, deadline }) {
+  const pl = ticket.pendingLaunch || {};
+  const dk = Math.round(timeoutMinutes);
+  // Pencere metni yalniz pencere tarihi OKUNABILDIYSE ('oco' kaynagi) yazilir.
+  const pencereKapandi = deadlineKaynak === 'oco';
+  const kayit = pencereKapandi
+    ? 'Kesinti penceresi kapandi, Smart onayi gelmedi — is tetiklenmedi.'
+    : `Smart onayi ${dk} dakikada gelmedi — is tetiklenmedi.`;
+  if (pencereKapandi && pl.pencereBekle === true) {
+    return { talep: sonBaslamaTimeoutMetni(ticket, deadline), kayit };
+  }
+  if (ticket.approvedAt) {
+    const sebep = String(ticket.errorMessage || '').split(TEKRAR_METNI)[1];
+    const talep =
+      `Smart onayı alınmıştı ancak iş ${pencereKapandi ? 'kesinti penceresi kapanana' : 'süre dolana'} kadar ` +
+      `başlatılamadı; iş tetiklenmedi. Yeni talep açın.${sebep ? ` Son hata: ${sebep}` : ''}`;
+    return { talep, kayit: talep };
+  }
+  if (pencereKapandi) {
+    return {
+      talep: `Kesinti penceresi (${new Date(pl.ocoWindowEndIso).toISOString()}) kapandi, Smart onayi gelmedi - is tetiklenmedi.`,
+      kayit
+    };
+  }
+  // ISLEM KURALI (2026-10-15, OpsX production 15 dk): Smart'taki kayit API ile kapatilamiyor (yazma uclari yok).
+  // Sonradan onaylansa da is BASLAMAZ (talep artik PENDING degil); yeniden talep acilmali.
+  if (deadlineKaynak === 'islem') {
+    return {
+      talep: `Production islemleri icin onay suresi ${dk} dakikadir; bu surede Smart onayi gelmedi - is tetiklenmedi. Smart'taki kayit acik kalabilir, sonradan onaylansa da is BASLAMAZ; islemi yeniden baslatip yeni talep acin.`,
+      kayit
+    };
+  }
+  return {
+    talep: `${dk} dakika icinde Smart onayi alinmadi - talep iptal edildi, otomasyon tetiklenmedi.`,
+    kayit
+  };
+}
+
 async function tick() {
   if (!isConfigured()) {
     return;
@@ -165,6 +239,12 @@ async function _tickBody() {
     console.warn('[Smart] bekleyen talepler okunamadi:', e.message);
     return;
   }
+  // Iptal edilen ya da suresi dolan talebin kaydi kalmasin.
+  for (const id of ilkDusme.keys()) {
+    if (!pending.some((t) => t.id === id)) {
+      ilkDusme.delete(id);
+    }
+  }
 
   for (const ticket of pending) {
     if (kapaniyor()) {
@@ -182,49 +262,21 @@ async function _tickBody() {
     // "Zaman asimina kalan" sayaci ayni fonksiyondan beslenir, iki hesap ayrisamaz.
     const ageMinutes = (Date.now() - new Date(ticket.createdAt).getTime()) / 60000;
     // null = sinirsiz
-    const { timeoutMinutes, deadlineKaynak, deadline } = talepSonTarihi(ticket, cfg);
-    const winEndIso = ticket?.pendingLaunch?.ocoWindowEndIso;
-    // NEDEN mesaj kaynaga gore (2026-10-15): eskiden `winEndIso` doluysa "pencere kapandi"
-    // deniyordu - sinir genel sinirdan gelse bile. Okunamayan pencere tarihinde ise
-    // `new Date(winEndIso).toISOString()` RangeError firlatip tick'i bu talepte kopariyordu;
-    // sonraki talepler (onaylananlar dahil) her turda islenmeden kaliyordu. 'oco' kaynagi
-    // yalniz pencere tarihi OKUNABILDIYSE gelir.
-    const pencereKapandi = deadlineKaynak === 'oco';
-    // ISLEM KURALI (2026-10-15, OpsX production 15 dk): Smart'taki kayit API ile kapatilamiyor
-    // (yazma uclari yok). Kullaniciya acikca soylenir: Smart'ta sonradan onaylansa da is
-    // BASLAMAZ (talep artik PENDING degil, poller bir daha bakmaz) - yeniden talep acmali.
-    const islemKurali = deadlineKaynak === 'islem';
+    const sonTarih = talepSonTarihi(ticket, cfg);
+    const { timeoutMinutes } = sonTarih;
     if (timeoutMinutes != null && ageMinutes > timeoutMinutes) {
-      const sonBaslamaMesaji =
-        pencereKapandi && ticket?.pendingLaunch?.pencereBekle === true
-          ? sonBaslamaTimeoutMetni(ticket, deadline)
-          : null;
+      const metin = zamanAsimiMetni(ticket, sonTarih);
       await store
         .markState(ticket.id, {
           status: 'TIMEOUT',
           smartStateName: ticket.smartStateName,
-          errorMessage:
-            sonBaslamaMesaji ||
-            (() => {
-              if (pencereKapandi) {
-                return `Kesinti penceresi (${new Date(winEndIso).toISOString()}) kapandi, Smart onayi gelmedi - is tetiklenmedi.`;
-              }
-              if (islemKurali) {
-                return `Production islemleri icin onay suresi ${Math.round(timeoutMinutes)} dakikadir; bu surede Smart onayi gelmedi - is tetiklenmedi. Smart'taki kayit acik kalabilir, sonradan onaylansa da is BASLAMAZ; islemi yeniden baslatip yeni talep acin.`;
-              }
-              return `${Math.round(timeoutMinutes)} dakika icinde Smart onayi alinmadi - talep iptal edildi, otomasyon tetiklenmedi.`;
-            })(),
+          errorMessage: metin.talep,
           resolved: true,
           // arada iptal edildiyse CANCELLED korunur
           expected: 'PENDING'
         })
         .catch((e) => console.warn('[Smart] TIMEOUT yazilamadi:', e.message));
-      await syncOcoRecord(ticket, {
-        status: 'FAILED',
-        message: pencereKapandi
-          ? 'Kesinti penceresi kapandi, Smart onayi gelmedi — is tetiklenmedi.'
-          : `Smart onayi ${Math.round(timeoutMinutes)} dakikada gelmedi — is tetiklenmedi.`
-      });
+      await syncOcoRecord(ticket, { status: 'FAILED', message: metin.kayit });
       console.log(
         `[Smart] ticket #${ticket.id} ZAMAN ASIMI (${Math.round(timeoutMinutes)} dk) - otomasyon tetiklenmedi.`
       );

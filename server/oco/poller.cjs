@@ -13,6 +13,7 @@
 
 const store = require('./store.cjs');
 const { getConfig } = require('./config.cjs');
+const { yenidenDenenir } = require('../ansible/baslatma-sonucu.cjs');
 const { bitir, kapaniyor } = require('../util/kapanis.cjs');
 
 let _timer = null;
@@ -66,10 +67,17 @@ async function tetikle(rec) {
   try {
     sonuc = await _launch(rec);
   } catch (e) {
-    // Tetikleme hatasi TEKRAR DENENMEZ: pencere daralirken her tick'te yeniden
-    // denemek, ayni isi birden fazla kez baslatma riski tasir. Kayit FAILED yazilir,
-    // kullanici "Zamanlanmis Isler" ekraninda sebebi gorur.
-    await store.markFailed(rec.id, e.message).catch(() => {});
+    // Yalniz is KESIN baslamadiysa ve sebep geciciyse (AWX'e ulasilamadi) pencere sonuna kadar yeniden denenir.
+    // Sonucu bilinmeyen baslatma LAUNCHING kalir: yeniden denemek ayni isi ikinci kez kosturabilir.
+    const yaz = () => {
+      if (e.launchBelirsiz) {
+        return store.markDeneme(rec.id, 'LAUNCHING', e.message);
+      }
+      return yenidenDenenir(e)
+        ? store.markDeneme(rec.id, 'SCHEDULED', `Son deneme: ${e.message}`)
+        : store.markFailed(rec.id, e.message);
+    };
+    await yaz().catch((h) => console.warn(`[OCO] #${rec.id} sonucu yazilamadi:`, h.message));
     console.warn(`[OCO] #${rec.id} tetiklenemedi:`, e.message);
     return;
   }
@@ -187,7 +195,7 @@ async function _tickBody(now) {
 
     if (now.getTime() > windowEnd.getTime()) {
       await store
-        .markExpired(rec.id)
+        .markExpired(rec.id, rec.errorMessage)
         .catch((e) => console.warn('[OCO] EXPIRED yazilamadi:', e.message));
       console.log(`[OCO] #${rec.id} penceresi kapandi (OCO ${rec.ocoNumber}) - tetiklenmedi.`);
       continue;

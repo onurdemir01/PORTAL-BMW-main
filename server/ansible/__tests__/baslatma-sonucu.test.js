@@ -6,6 +6,8 @@
 //   BS5 anket okunamadan istek gitmez: is kesin baslamadi
 //   BS6 sonucu bilinmeyen isten sonra ikinci basis: suren is bulunur, yenisi acilmaz; AWX okunamiyorsa istek gitmez
 //   BS7 yeniden calistirma (relaunch) ve varsayilan AWX yolu ayni kurala uyar
+//   BS8 zamanlama: yaniti gelmeyen istek benzersiz adiyla aranir; bulunamazsa "zamanlanmis olabilir"
+//   BS9 yeniden denenebilir hata: is kesin baslamadi VE sebep gecici
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -214,7 +216,7 @@ test('BS5 anket okunamadan is istegi gitmez: is kesin baslamadi', async (t) => {
   await new Promise((r) => kapali.close(r));
   await assert.rejects(
     () => baslat(),
-    (e) => e.launchBelirsiz === undefined && !/olabilir/.test(e.message)
+    (e) => e.launchBelirsiz === undefined && !/olabilir/.test(e.message) && sonuc.yenidenDenenir(e)
   );
 });
 
@@ -259,4 +261,35 @@ test('BS7 relaunch ve varsayilan AWX yolu', async () => {
     status: 'pending'
   });
   assert.equal(say('/launch/'), 1);
+});
+
+test('BS8 yaniti gelmeyen zamanlama adiyla aranir', async () => {
+  const ver = (ek) => async () => {
+    throw Object.assign(new Error('x'), ek);
+  };
+  const kopuk = ver({ code: 'ECONNRESET' });
+  assert.deepEqual(await sonuc.zamanla(async () => ({ id: 1 }), assert.fail), { id: 1 });
+  assert.deepEqual(await sonuc.zamanla(kopuk, async () => [{ id: 7 }]), { id: 7 });
+  const belirsiz = (e) => e.launchBelirsiz === true && /zamanlanmış olabilir/.test(e.message);
+  await assert.rejects(() => sonuc.zamanla(kopuk, async () => []), belirsiz);
+  await assert.rejects(() => sonuc.zamanla(kopuk, kopuk), belirsiz);
+  for (const ek of [{ status: 400 }, { code: 'ECONNREFUSED' }]) {
+    await assert.rejects(
+      () => sonuc.zamanla(ver(ek), assert.fail),
+      (e) => e.launchBelirsiz === undefined && sonuc.yenidenDenenir(e) === !ek.status
+    );
+  }
+});
+
+test('BS9 yeniden denenebilir hata', () => {
+  for (const [ek, beklenen] of [
+    [{ postOncesi: true }, true],
+    [{ postOncesi: true, status: 503 }, true],
+    [{ postOncesi: true, status: 403 }, false],
+    [{ postOncesi: true, status: 503, httpStatus: 401 }, false],
+    [{ status: 503 }, false],
+    [{ launchBelirsiz: true, status: 424 }, false]
+  ]) {
+    assert.equal(sonuc.yenidenDenenir(Object.assign(new Error('x'), ek)), beklenen);
+  }
 });

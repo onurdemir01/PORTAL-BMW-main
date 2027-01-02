@@ -19,13 +19,27 @@ function talepEdenOzeti(user, kaynak = {}) {
   return { username, role, groups, mail, authSource, ...kaynak };
 }
 
-const ret = (sebep) =>
+const hata = (status, sebep) =>
   Object.assign(new Error(`Onay geldi ama iş başlatılmadı: ${sebep}`), {
-    status: 403,
-    code: 'onay_sonrasi_yetki'
+    status,
+    code: 'onay_sonrasi_yetki',
+    postOncesi: true
   });
+const ret = (sebep) => hata(403, sebep);
 
-/** Yetki kalktiysa FIRLATIR (cagiran sebebi talebe yazar); degilse talep edenin GUNCEL halini dondurur. */
+/** Yetki sorusu: 4xx ret "yetkisi yok" demektir; geri kalani (veritabani, dizin) okunamadi, sonra yeniden denenir. */
+async function sor(is) {
+  try {
+    return await is();
+  } catch (e) {
+    throw hata(e.status >= 400 && e.status < 500 ? 403 : 503, e.message);
+  }
+}
+
+/**
+ * Yetki kalktiysa (403) ya da sorulamadiysa (503) FIRLATIR; degilse talep edenin GUNCEL halini dondurur.
+ * `servisler` null: Self Servis listesi henuz okunamadi.
+ */
 async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) {
   if (!talepEden) {
     return null;
@@ -42,6 +56,9 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
     }
   }
   if (talepEden.ssServis) {
+    if (!servisler) {
+      throw hata(503, 'Self Servis listesi okunamadı.');
+    }
     const servis = servisler.find(
       (i) =>
         Number(i.awxServerId) === Number(serverId) && Number(i.awxTemplateId) === Number(templateId)
@@ -56,13 +73,13 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
   const sayfa = talepEden.ssServis ? 'Self Service' : talepEden.sayfa;
   if (kisi.role !== 'Admin') {
     for (const oge of [].concat(sayfa || [])) {
-      if (!(await require('../auth/visibility.cjs').canSee(kisi, oge))) {
+      if (!(await sor(() => require('../auth/visibility.cjs').canSee(kisi, oge)))) {
         throw ret(`${kisi.username} kullanıcısının bu sayfaya ya da işleme erişimi kaldırılmış.`);
       }
     }
   }
   const katalog = require('../opsx/katalog-uclari.cjs');
-  try {
+  await sor(async () => {
     if (talepEden.uygulama) {
       await katalog.uygulamaKapisi(talepEden.uygulama, kisi);
     }
@@ -79,9 +96,7 @@ async function onaySonrasiYetki({ talepEden, serverId, templateId, servisler }) 
         });
       }
     }
-  } catch (e) {
-    throw ret(e.message);
-  }
+  });
   return kisi;
 }
 

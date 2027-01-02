@@ -487,6 +487,28 @@ describe('Self Servis survey formu', () => {
     expect(api.addJob).not.toHaveBeenCalled();
   });
 
+  it('SA3d onay geldi, iş henüz başlamadı: "onay bekleniyor" denmez, sebep yazılır', async () => {
+    api.launchSs.mockResolvedValue({ ok: true, pendingApproval: true, ticketId: 57 });
+    await formAc();
+    ortamSec('test');
+    fireEvent.click(baslat());
+    await screen.findByText('Smart üzerinde onay bekleniyor…');
+    for (const ara of [
+      { status: 'PENDING', errorMessage: 'AWX kapalı, yeniden denenecek' },
+      { status: 'LAUNCHING', errorMessage: 'İş başlamış olabilir' }
+    ]) {
+      api.smartTicketStatus.mockResolvedValueOnce({ ok: true, ...ara });
+      await yoklamaTik();
+      expect(screen.getByText('Onaylandı, iş başlatılıyor…')).toBeTruthy();
+      expect(screen.getByText(ara.errorMessage)).toBeTruthy();
+      expect(screen.queryByText('Smart üzerinde onay bekleniyor…')).toBeNull();
+      expect(screen.queryByText(/Tamamla’ya basıldığında/)).toBeNull();
+    }
+    api.smartTicketStatus.mockResolvedValueOnce({ ok: true, status: 'LAUNCHED', jobId: 901 });
+    await yoklamaTik();
+    expect(await screen.findByText('İş başlatıldı — AWX Job #901')).toBeTruthy();
+  });
+
   it('SA3c nöbetçi okunamazsa genel yönlendirme yazılır', async () => {
     api.nobetci.mockRejectedValueOnce(new Error('yok'));
     api.launchSs.mockResolvedValue({ ok: true, pendingApproval: true, ticketId: 56 });

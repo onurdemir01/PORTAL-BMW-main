@@ -285,6 +285,41 @@ test('OCO talebi: pencere KAPANMADAN timeout olmaz, KAPANINCA tetiklenmez', asyn
   });
 });
 
+test('onayi gelmis ama baslatilamamis talebin zaman asimi metni onay yok DEMEZ', async () => {
+  await withEnv({ ...SMART_ENV, SMART_TICKET_TIMEOUT_MINUTES: '15' }, async () => {
+    const onayli = (ek) => ({
+      ...ticketAgedMinutes(16),
+      approvedAt: new Date().toISOString(),
+      errorMessage: 'Onay alındı, iş henüz başlatılamadı; yeniden denenecek: AWX yok',
+      ...ek
+    });
+    for (const [talep, sure] of [
+      [onayli(), 'süre dolana'],
+      [
+        onayli({ pendingLaunch: { ocoWindowEndIso: new Date(Date.now() - 60_000).toISOString() } }),
+        'kesinti penceresi kapanana'
+      ]
+    ]) {
+      const { poller, marks, restore } = loadPollerWith({
+        tickets: [talep],
+        statusFor: () => ({ completed: true, rejected: false, stateName: 'Tamamlandı' })
+      });
+      try {
+        poller.startPoller(async () => assert.fail('suresi dolan talep baslatilmaz'));
+        await poller.tick();
+        assert.equal(marks[0].status, 'TIMEOUT');
+        assert.equal(
+          marks[0].errorMessage,
+          `Smart onayı alınmıştı ancak iş ${sure} kadar başlatılamadı; iş tetiklenmedi. Yeni talep açın. Son hata: AWX yok`
+        );
+      } finally {
+        poller.stopPoller();
+        restore();
+      }
+    }
+  });
+});
+
 // ZAMANLAMASI IPTAL EDILEN IS BASLAMAZ (2026-12-23): Admin zamanlamayi iptal ettiyse, talebi acik kalmis
 // olsa bile sonradan gelen onay isi baslatmaz. Kayit okunamazsa bu tur beklenir, sonraki turda yeniden bakilir.
 test('zamanlama kaydi iptal edilmis talep onaylansa da baslatilmaz; kayit okunamazsa bu tur beklenir', async (t) => {

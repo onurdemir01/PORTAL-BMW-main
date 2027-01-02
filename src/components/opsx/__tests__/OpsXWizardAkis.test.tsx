@@ -39,6 +39,7 @@ const kim = vi.hoisted(() => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => kim }));
 const onay = vi.hoisted(() => ({
   talepSonu: null as null | { status: string; errorMessage?: string },
+  sonDurum: null as null | { status: string; errorMessage?: string },
   cb: null as null | ((v: { jobId: number; awxServerId: number }) => void),
   sifirla: vi.fn()
 }));
@@ -51,7 +52,7 @@ vi.mock('../useOnaySonrasiTakip', () => ({
     return {
       talepSonu: onay.talepSonu,
       sifirla: onay.sifirla,
-      sonDurum: null,
+      sonDurum: onay.sonDurum,
       sonDurumAlindiMs: null
     };
   }
@@ -216,6 +217,7 @@ beforeEach(() => {
   takip.addJob.mockReturnValue('is-1');
   kim.user = { username: 'ornekkisi', role: 'User' };
   onay.talepSonu = null;
+  onay.sonDurum = null;
   onay.sifirla.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -514,6 +516,19 @@ describe('OpsXWizardPage akislar', () => {
     expect(await screen.findByTestId('opsx-talep-sonu')).toBeTruthy();
     expect(screen.getByText('Smart talebi reddedildi — iş başlatılmadı.')).toBeTruthy();
     expect(screen.getByText(/Onaylayan reddetti/)).toBeTruthy();
+  });
+
+  it('onay geldi, is henuz baslamadi: "onay bekleniyor" denmez, sebep yazilir', async () => {
+    api.run.mockResolvedValueOnce({ ok: true, pendingApproval: true, ticketId: 78, sentBody: {} });
+    onay.sonDurum = { status: 'PENDING', errorMessage: 'AWX kapalı, yeniden denenecek' };
+    render(<OpsXWizardPage />);
+    tikla('ocp sec');
+    tikla('hedef onayla');
+    tikla('ocp restart');
+    tikla('cluster sec');
+    expect(await screen.findByText('Onaylandı, iş başlatılıyor…')).toBeTruthy();
+    expect(screen.getByText('AWX kapalı, yeniden denenecek')).toBeTruthy();
+    expect(screen.queryByText('Onay bekleniyor — iş henüz başlamadı.')).toBeNull();
   });
 
   it('WAS production: onay beklenir, onaydan sonra WAS sonuc ekrani acilir', async () => {

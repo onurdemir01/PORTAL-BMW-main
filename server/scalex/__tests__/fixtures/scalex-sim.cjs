@@ -272,7 +272,7 @@ const UZLASTIRICI_SORGULARI = [
       )
   ],
   [
-    /^SELECT TOP 50 awx_server_id, awx_job_id, MIN\(created_at\) AS created_at FROM scalex_operations WHERE status = 'RUNNING' AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL GROUP BY awx_server_id, awx_job_id ORDER BY MIN\(created_at\) ASC$/,
+    /^SELECT TOP 50 awx_server_id, awx_job_id, MIN\(COALESCE\(updated_at, created_at\)\) AS basladi FROM scalex_operations WHERE status = 'RUNNING' AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL GROUP BY awx_server_id, awx_job_id ORDER BY MIN\(COALESCE\(updated_at, created_at\)\) ASC$/,
     () => {
       const g = new Map();
       for (const r of sim.kayit.islemler) {
@@ -284,7 +284,7 @@ const UZLASTIRICI_SORGULARI = [
           g.set(k, {
             awx_server_id: r.awx_server_id,
             awx_job_id: r.awx_job_id,
-            created_at: r.created_at
+            basladi: r.updated_at ?? r.created_at
           });
         }
       }
@@ -867,6 +867,14 @@ sahte('oco/store.cjs', {
       return false;
     }
     Object.assign(r, { status: 'PENDING_APPROVAL', smartTicketId });
+    return true;
+  },
+  markDeneme: async (id, status, message) => {
+    const r = ocoKaydi(id);
+    if (r?.status !== 'LAUNCHING') {
+      return false;
+    }
+    Object.assign(r, { status, errorMessage: String(message || '') });
     return true;
   },
   markFailed: async (id, message) => {

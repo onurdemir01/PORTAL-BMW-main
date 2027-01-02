@@ -18,7 +18,7 @@ const ssErisim = require('./ss-erisim.cjs');
 const awxToken = require('./awx-sunucu-token.cjs');
 const { baslataniHatirla } = require('./is-sahipligi.cjs');
 const { tekIsBaslat } = require('./ayni-is.cjs');
-const { baslat } = require('./baslatma-sonucu.cjs');
+const { baslat, zamanla } = require('./baslatma-sonucu.cjs');
 
 // parseSimpleYaml ve Smart metadata isleyicisi: server/smart/metadata.cjs (OpsX ile ORTAK).
 const { parseSimpleYaml, buildSmartMetadata } = require('../smart/metadata.cjs');
@@ -3219,7 +3219,7 @@ function initAnsibleRunner(app) {
   const CUSTOM_DIR = path.join(__dirname, '../data/ansible-customizations');
   const dbx = require('../db/index.cjs');
 
-  // null → DB henuz yuklenmedi (fallback: eski dosya)
+  // null → DB henuz yuklenmedi. "Servis yok" / "ayar yok" SAYILMAZ: ayarsiz servis OCO ve Smart kapisi olmadan kosardi.
   let _ssItems = null;
   // tasima/geri alma sonrasi tazeleme dustu: liste yazimi kilitli
   let _ssItemsKirli = false;
@@ -3234,8 +3234,18 @@ function initAnsibleRunner(app) {
     }
   }
 
+  function ssOkunamadi(ne) {
+    return Object.assign(
+      new Error(`Self Servis ${ne} veritabanından henüz okunamadı; birazdan yeniden deneyin.`),
+      { status: 424, code: 'kayit_okunamadi', expose: true }
+    );
+  }
+
   function readSsItems() {
-    return _ssItems ? _ssItems.slice() : ssItemsFileFallback();
+    if (!_ssItems) {
+      throw ssOkunamadi('listesi');
+    }
+    return _ssItems.slice();
   }
 
   function ssRowToItem(r) {
@@ -3396,25 +3406,11 @@ function initAnsibleRunner(app) {
     return `${serverId}_${templateId}`;
   }
 
-  function customFileFallback(serverId, templateId) {
-    try {
-      const f = path.join(CUSTOM_DIR, `${customKey(serverId, templateId)}.json`);
-      return JSON.parse(fs.readFileSync(f, 'utf-8'));
-    } catch {
-      try {
-        const legacy = path.join(CUSTOM_DIR, `${templateId}.json`);
-        return JSON.parse(fs.readFileSync(legacy, 'utf-8'));
-      } catch {
-        return {};
-      }
-    }
-  }
-
   function readCustom(serverId, templateId) {
-    if (_ssCustom) {
-      return _ssCustom.get(customKey(serverId, templateId)) || {};
+    if (!_ssCustom) {
+      throw ssOkunamadi('ayarları');
     }
-    return customFileFallback(serverId, templateId);
+    return _ssCustom.get(customKey(serverId, templateId)) || {};
   }
 
   // ONBELLEK TAZELIGI (2026-09-16 olayi): _ssCustom yalniz boot'ta yukleniyordu. Iki portal
@@ -3531,6 +3527,7 @@ function initAnsibleRunner(app) {
     }
   }
 
+  // Basarili okumada true.
   async function loadSsStores() {
     try {
       await importSsLegacyIfEmpty();
@@ -3539,11 +3536,15 @@ function initAnsibleRunner(app) {
       console.log(
         `[Ansible] SS store DB'den yuklendi (${_ssItems.length} item, ${_ssCustom.size} override).`
       );
+      return true;
     } catch (e) {
-      console.warn('[Ansible] SS store DB yuklenemedi, dosya fallback aktif:', e.message);
+      console.warn('[Ansible] SS store DB yuklenemedi, yeniden denenecek:', e.message);
+      return false;
     }
   }
-  loadSsStores().catch((e) => console.warn('[Ansible] SS store yukleme hata:', e.message));
+  awxToken
+    .basaranaKadar(loadSsStores)
+    .catch((e) => console.warn('[Ansible] SS store yukleme hata:', e.message));
   awxToken
     .basaranaKadar(loadAwxServers)
     .catch((e) => console.warn('[Ansible] AWX sunucu yukleme hata:', e.message));
@@ -4204,7 +4205,7 @@ function initAnsibleRunner(app) {
     }
   ) {
     const { toRRuleStamp } = require('../oco/window.cjs');
-    const token = await getTokenForServer(server);
+    const token = await getTokenForServer(server).catch(kesinBaslamadi);
     const finalExtraVars = withRequesterVars(extraVars, requester);
 
     // COUNT=1 -> TEK SEFER calisir. TZID kurum saati; damga YEREL bilesenlerden
@@ -4247,7 +4248,14 @@ function initAnsibleRunner(app) {
     };
     let created;
     try {
-      created = await awxRequestToServer(server, token, 'POST', '/api/v2/schedules/', body);
+      // Ad benzersizdir (zaman damgali): yaniti gelmeyen zamanlama adiyla aranir.
+      const adiyla = `/api/v2/schedules/?name=${encodeURIComponent(name)}`;
+      created = await bitir(() =>
+        zamanla(
+          () => awxRequestToServer(server, token, 'POST', '/api/v2/schedules/', body),
+          async () => (await awxRequestToServer(server, token, 'GET', adiyla))?.results || []
+        )
+      );
     } catch (e) {
       isTetiklemeDenetimi({ ...zamanlamaDenetimi, hata: e });
       throw e;
@@ -4282,6 +4290,17 @@ function initAnsibleRunner(app) {
   }
 
   const { onaySonrasiYetki } = require('./onay-sonrasi-yetki.cjs');
+  // Onay ya da kesinti saati geldiginde AWX sunucusu. Liste DB'den hic okunamadiysa "yok" denmez (503: yeniden denenir).
+  const baslatmaSunucusu = (id) => {
+    const server = getServerById(id);
+    if (!server) {
+      throw Object.assign(sunucuYokHatasi(id), {
+        postOncesi: true,
+        ...(_awxServersCache ? {} : { status: 503 })
+      });
+    }
+    return server;
+  };
 
   // Smart poller'i BIR KEZ baslat — onay bekleyen bir talep onaylandiginda cagrilacak
   // callback, o talebin acilis anindaki TAM launch baglamini (pendingLaunch) kullanir.
@@ -4289,10 +4308,7 @@ function initAnsibleRunner(app) {
   // ama her tick'te sessizce hicbir sey yapmaz (bkz. poller.cjs basi).
   try {
     require('../smart/poller.cjs').startPoller(async (ticket) => {
-      const server = getServerById(ticket.awxServerId);
-      if (!server) {
-        throw new Error(`AWX sunucusu bulunamadı: ${ticket.awxServerId}`);
-      }
+      const server = baslatmaSunucusu(ticket.awxServerId);
       const {
         detail,
         extraVars,
@@ -4312,7 +4328,7 @@ function initAnsibleRunner(app) {
         talepEden,
         serverId: ticket.awxServerId,
         templateId: ticket.awxTemplateId,
-        servisler: readSsItems()
+        servisler: _ssItems
       });
 
       // OPSX WAS (2026-12-29): kilit, bayat kesif denetimi ve islem kaydi WAS modulunun baslatmasindadir.
@@ -4415,9 +4431,13 @@ function initAnsibleRunner(app) {
         }
         // poller bu metni smart_tickets.error_message'a yazar: AWX hata govdesi degeri yansitsa da
         // DB'ye / loga dusmesin.
+        const { status, code, httpStatus, launchBelirsiz, postOncesi } = e;
         throw Object.assign(new Error(nodeMod.gizliTemizle(e.message, gizliler)), {
-          status: e.status,
-          code: e.code
+          status,
+          code,
+          httpStatus,
+          launchBelirsiz,
+          postOncesi
         });
       }
     });
@@ -4511,15 +4531,12 @@ function initAnsibleRunner(app) {
   // isini tetikler. Kayit yoksa her tick sessizce hicbir sey yapmaz.
   try {
     require('../oco/poller.cjs').startPoller(async (rec) => {
-      const server = getServerById(rec.awxServerId);
-      if (!server) {
-        throw new Error(`AWX sunucusu bulunamadı: ${rec.awxServerId}`);
-      }
+      const server = baslatmaSunucusu(rec.awxServerId);
       await onaySonrasiYetki({
         talepEden: rec.pendingLaunch?.talepEden,
         serverId: rec.awxServerId,
         templateId: rec.awxTemplateId,
-        servisler: readSsItems()
+        servisler: _ssItems
       });
       // Pencere ve OCO numarasi KAYDIN kolonlarindan (ScaleX guncellemesi pakete dokunmaz).
       return launchOrRequestApproval(
@@ -6766,22 +6783,26 @@ function initAnsibleRunner(app) {
           });
         }
         if (claimed) {
-          // Sahiplenildi ama AWX cagrisi hata verdi: bilet LAUNCHING'de asili kalmasin.
+          // Sahiplenildi ama AWX cagrisi hata verdi: bilet LAUNCHING'de asili kalmasin. Sonucu bilinmeyen baslatma
+          // LAUNCHING kalir (is kosuyor olabilir), 15 dk sonra yonetici kapatabilir.
+          const durum = err.launchBelirsiz ? 'LAUNCHING' : 'ERROR';
           await smartStore
             .markState(claimed.id, {
-              status: 'ERROR',
+              status: durum,
               smartStateName: claimed.smartStateName,
               errorMessage:
                 `Admin ${admin} yeniden tetikledi ama AWX çağrısı başarısız: ${err.message}`.slice(
                   0,
                   2000
                 ),
-              resolved: true,
+              resolved: !err.launchBelirsiz,
               expected: 'LAUNCHING'
             })
-            .catch((e) => console.warn('[Smart] yeniden tetikleme ERROR yazilamadi:', e.message));
+            .catch((e) =>
+              console.warn(`[Smart] yeniden tetikleme ${durum} yazilamadi:`, e.message)
+            );
           denetle('selfservice_smart_ticket_retrigger', {
-            sonuc: 'ERROR',
+            sonuc: err.launchBelirsiz ? 'BELIRSIZ' : 'ERROR',
             hata: String(err.message).slice(0, 500)
           });
         } else {

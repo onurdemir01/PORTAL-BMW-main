@@ -2549,8 +2549,8 @@ function initCryptoHubNode(router, deps) {
   });
 }
 
-/** Onay gelmis, is henuz sahiplenilmemis bilet. */
-const onayliBekliyor = (t) => !!t && t.status === 'PENDING' && !!t.approvedAt;
+/** Onay gelmis, pencere bekleniyor. Hata metni varsa pencere acilmis, is yeniden deneniyordur. */
+const onayliBekliyor = (t) => !!t && t.status === 'PENDING' && !!t.approvedAt && !t.errorMessage;
 
 /** Liste satiri icin: yalniz OCO'lu acik satirda bilet okunur. Okunamazsa "onay bekliyor" kalir. */
 async function pencereBekleyenMi(r) {
@@ -3477,7 +3477,10 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
     );
     row = r?.rows?.[0];
   } catch {
-    red('kayit okunamadi');
+    throw Object.assign(new Error(`Crypto Hub node talebi #${talepId}: kayit okunamadi`), {
+      status: 503,
+      postOncesi: true
+    });
   }
   if (!row) {
     red('kayit yok');

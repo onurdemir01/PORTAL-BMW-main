@@ -10,6 +10,8 @@
 //   IK6 Giris: kisi hesabi girer, servis hesabi girmez; acik oturum dizinle guncel kalir
 //   IK8 OpsX: ortami bos sunucu production sayilir; WAS talebi WAS adimlarindan gecer
 //   IK9 Onay beklerken ekibe ayrilan uygulama / namespace
+//   IK10 Onay geldiginde veritabani kapaliysa onay kaybolmaz: duzelince TEK is baslar
+//   IK11 Servis ayarlari okunamadan acilan portal OCO / Smart kapisi olmadan is baslatmaz
 //   IK7 Hicbir uc sayfa yetkisi olmayan ya da oturumsuz istekle is acmaz
 'use strict';
 
@@ -79,31 +81,34 @@ const WAS_ISI = {
   requestId: 'x'
 };
 let t;
+const KATALOG = {
+  sablonlar: {
+    10: { survey: [ortam, hedef], ask_limit_on_launch: true },
+    11: { survey: [hedef] },
+    12: { survey: [hedef] },
+    13: { survey: [{ ...ortam, type: 'multiselect' }, hedef] },
+    14: {},
+    15: { survey: [hedef] },
+    30: { survey_enabled: false }
+  },
+  servisler: [
+    servis(10),
+    servis(11, { access_mode: 'ekipler', access_groups: JSON.stringify([EKIP]) }),
+    servis(12, { enabled: 0 }),
+    servis(13),
+    servis(14)
+  ],
+  ayarlar: [
+    ayar(10, { ocoCheck: OCO }),
+    ayar(11, { smartApproval: SMART }),
+    ayar(13, { ocoCheck: OCO }),
+    ayar(14, { ocoCheck: OCO })
+  ]
+};
 
 before(async () => {
   t = await tezgahAc({
-    sablonlar: {
-      10: { survey: [ortam, hedef], ask_limit_on_launch: true },
-      11: { survey: [hedef] },
-      12: { survey: [hedef] },
-      13: { survey: [{ ...ortam, type: 'multiselect' }, hedef] },
-      14: {},
-      15: { survey: [hedef] },
-      30: { survey_enabled: false }
-    },
-    servisler: [
-      servis(10),
-      servis(11, { access_mode: 'ekipler', access_groups: JSON.stringify([EKIP]) }),
-      servis(12, { enabled: 0 }),
-      servis(13),
-      servis(14)
-    ],
-    ayarlar: [
-      ayar(10, { ocoCheck: OCO }),
-      ayar(11, { smartApproval: SMART }),
-      ayar(13, { ocoCheck: OCO }),
-      ayar(14, { ocoCheck: OCO })
-    ],
+    ...KATALOG,
     envanter: [
       { host: 'ORAPPP01', env: 'Production', ip: '10.0.0.1' },
       { host: 'orappp02.ornek.invalid', env: 'PROD' },
@@ -289,9 +294,47 @@ test('IK8 OpsX: ortami bos sunucu onaya duser; WAS talebi kendi baslatma adimlar
     }
   });
   t.smart.durum = '1000';
-  const son = await t.talepBekle(json.ticketId);
-  assert.match(son.errorMessage, /kilidi alınamadı/);
+  // Kilit yazilamadi: is kesin baslamadi, talep acik kalir ve yeniden denenir.
+  const son = await t.talepBekle(json.ticketId, (x) => /kilidi alınamadı/.test(x.errorMessage));
+  assert.match(son.errorMessage, /^Onay alındı/);
+  await t.ayarla({ talep: json.ticketId, alanlar: { status: 'CANCELLED' } });
   assert.equal(t.isler.length, once);
+});
+
+test('IK10 onay geldiginde veritabani kapaliysa onay kaybolmaz', async () => {
+  t.smart.durum = '50';
+  const { json } = await dene(ali, 11, { hostlar: 'dbkapali' });
+  const { pendingLaunch } = (await t.ayarla()).talepler.find((x) => x.id === json.ticketId);
+  // Uygulama yetkisi her baslatmada veritabanindan okunur.
+  Object.assign(pendingLaunch.talepEden, { uygulama: 'ornek' });
+  await t.ayarla({
+    ayar: { dbKapali: true },
+    talep: json.ticketId,
+    alanlar: { pendingLaunch }
+  });
+  t.smart.durum = '1000';
+  const acilan = () => t.isler.filter((i) => String(i.govde.extra_vars).includes('"dbkapali"'));
+  const bekleyen = await t.talepBekle(json.ticketId, (x) => x.errorMessage);
+  assert.match(bekleyen.errorMessage, /^Onay alındı, iş henüz başlatılamadı/);
+  assert.equal(acilan().length, 0);
+  await t.ayarla({ ayar: { dbKapali: false } });
+  assert.equal((await t.talepBekle(json.ticketId)).status, 'LAUNCHED');
+  assert.equal(acilan().length, 1);
+});
+
+test('IK11 servis ayarlari okunamadan is baslamaz', async () => {
+  const k = await tezgahAc({ ...KATALOG, envanter: [], ayarKapali: true });
+  try {
+    for (const no of [10, 11]) {
+      const extraVars = { env: 'test', hostlar: 'k1' };
+      const r = await k.istek(yonetici, 'POST', `/api/ansible/launch-ss/1/${no}`, { extraVars });
+      assert.equal(r.kod, 424, r.metin);
+      assert.match(r.json.error, /henüz okunamadı/);
+    }
+    assert.equal(k.isler.length, 0);
+  } finally {
+    await k.kapat();
+  }
 });
 
 test('IK5 okunamayan bagimlilikta is baslamaz; ayni istek tek is acar', async () => {

@@ -1892,19 +1892,26 @@ test('KM23 zamanlanan is pencere saatinde ANLIK isle AYNI degiskenlerle baslar; 
   assert.equal(sonra.json.ocoDeferred, true, sonra.metin);
   assert.equal(sim.baslatmalar().length, 0);
 
-  // 4) Pencere saatinde AWX yanit vermiyor: kayit FAILED, islem satirlari kapanir.
-  sim.sifirla();
-  sim.smartKipi('oco_only');
-  sim.ayar.oco = 'once';
-  const f = await sim.calistir({ ocoNumber: OCO_NO, ocoAction: 'schedule' });
-  assert.equal(f.json.ocoScheduled, true, f.metin);
-  sim.ayar.awx.baslatmaDurumu = 503;
-  await sim.penceredeTur(f.json.scheduleId);
-  assert.equal(sim.ocoKaydi(f.json.scheduleId).status, 'FAILED');
-  // Tekrar denenmez (ayni isi iki kez baslatma riski): ikinci tur bir sey yapmaz.
-  sim.ayar.awx.baslatmaDurumu = 0;
-  await sim.penceredeTur(f.json.scheduleId);
-  assert.equal(sim.baslatmalar().length, 1, 'basarisiz zamanlama yeniden denendi');
+  // 4) Pencere saatinde AWX reddediyor: kayit FAILED, islem satirlari kapanir. AWX yanit vermiyorsa is baslamis
+  // olabilir: kayit LAUNCHING kalir. Ikisinde de ikinci tur ayni isi yeniden baslatmaz.
+  const zamanlaVeDusur = async (durum) => {
+    sim.sifirla();
+    sim.smartKipi('oco_only');
+    sim.ayar.oco = 'once';
+    const f = await sim.calistir({ ocoNumber: OCO_NO, ocoAction: 'schedule' });
+    assert.equal(f.json.ocoScheduled, true, f.metin);
+    sim.ayar.awx.baslatmaDurumu = durum;
+    await sim.penceredeTur(f.json.scheduleId);
+    sim.ayar.awx.baslatmaDurumu = 0;
+    await sim.penceredeTur(f.json.scheduleId);
+    assert.equal(sim.baslatmalar().length, 1, 'basarisiz zamanlama yeniden denendi');
+    return sim.ocoKaydi(f.json.scheduleId);
+  };
+  const belirsiz = await zamanlaVeDusur(503);
+  assert.equal(belirsiz.status, 'LAUNCHING');
+  assert.match(belirsiz.errorMessage, /başlamış olabilir/);
+  assert.equal((await sim.reconciler.tick()).scheduledClosed, 0);
+  assert.equal((await zamanlaVeDusur(400)).status, 'FAILED');
   const kapat = await sim.reconciler.tick();
   assert.equal(kapat.scheduledClosed, 1, JSON.stringify(kapat));
   assert.deepEqual(sim.islemler('SCHEDULED'), [], 'basarisiz zamanlamanin satiri asili kaldi');

@@ -16,7 +16,15 @@ const db = S('db/index.cjs');
 const asilSorgu = db.query;
 const TABLOLAR = [
   [/FROM ansible_ss_items\b/, () => durum.servisler],
-  [/FROM ansible_ss_customizations\b/, () => durum.ayarlar],
+  [
+    /FROM ansible_ss_customizations\b/,
+    () => {
+      if (durum.ayarKapali) {
+        throw new Error('sahte: servis ayarlari okunamadi');
+      }
+      return durum.ayarlar;
+    }
+  ],
   [/FROM ansible_ss_migrations\b/, () => []],
   [
     /FROM user_role_overrides\b/,
@@ -147,6 +155,7 @@ const zamanlar = depo('oco/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   markApprovedLaunched: async (id) => !!gec(id, 'PENDING_APPROVAL', { status: 'LAUNCHED' }),
   markApprovalResolved: async (id, { status, message }) =>
     !!gec(id, 'PENDING_APPROVAL', { status, errorMessage: message }),
+  markDeneme: async (id, status, m) => !!gec(id, 'LAUNCHING', { status, errorMessage: m }),
   markFailed: async (id, m) => !!gec(id, null, { status: 'FAILED', errorMessage: m }),
   markExpired: async (id) => !!gec(id, null, { status: 'EXPIRED' })
 }));

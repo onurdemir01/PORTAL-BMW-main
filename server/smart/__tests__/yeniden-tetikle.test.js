@@ -213,7 +213,7 @@ test('YT5 rota sirasi ve yetki (statik)', () => {
     'zamanlama sonrasi basladi bayragi'
   );
   assert.ok(
-    govde.indexOf('if (basladi)') < govde.indexOf("status: 'ERROR'"),
+    govde.indexOf('if (basladi)') < i("'LAUNCHING' : 'ERROR'"),
     'is basladiysa ERROR yazilmaz'
   );
 });

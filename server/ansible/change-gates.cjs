@@ -31,6 +31,7 @@
 'use strict';
 
 const { talepEdenOzeti } = require('./onay-sonrasi-yetki.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 // Kapinin uretebilecegi TUM sonuc turleri. Cagiran taraf da bu listeyi okur.
 const OUTCOMES = Object.freeze(['proceed', 'error', 'respond']);
@@ -460,33 +461,47 @@ async function evaluateOcoGate({
         });
       } catch (schedErr) {
         const { status, message } = schedErr.status ? schedErr : friendlyAwxError(schedErr);
+        const sonuc = schedErr.launchBelirsiz
+          ? 'zamanlamasının sonucu alınamadı'
+          : 'zamanlaması oluşturulamadı';
         return {
           outcome: 'error',
           status: status || 502,
           body: {
             ok: false,
-            message: `AWX zamanlaması oluşturulamadı: ${message || schedErr.message}`
+            message: `AWX ${sonuc}: ${message || schedErr.message}`
           }
         };
       }
-      const rec = await ocoStore.createAwxScheduled({
-        username,
-        awxServerId: server.id,
-        awxTemplateId: templateId,
-        ocoNumber,
-        ocoSubject: ocoInfo.subject,
-        runAt: w.windowStart,
-        windowEnd: w.windowEnd,
-        awxScheduleId: sched.scheduleId,
-        pendingLaunch,
-        ownerGroups
-      });
+      // AWX zamanlamasi KURULDU: kaydi yazilamazsa "olmadi" denmez, kullanici ikinci kez zamanlardi.
+      let rec = null;
+      try {
+        rec = await tekrarDene(() =>
+          ocoStore.createAwxScheduled({
+            username,
+            awxServerId: server.id,
+            awxTemplateId: templateId,
+            ocoNumber,
+            ocoSubject: ocoInfo.subject,
+            runAt: w.windowStart,
+            windowEnd: w.windowEnd,
+            awxScheduleId: sched.scheduleId,
+            pendingLaunch,
+            ownerGroups
+          })
+        );
+      } catch (e) {
+        console.error(
+          `[OCO] AWX zamanlamasi ${sched.scheduleId} kuruldu ama kaydi yazilamadi:`,
+          e.message
+        );
+      }
       audit.auditPortal(req, 'selfservice_oco_awx_scheduled', {
         detail: JSON.stringify({
           templateId,
           ocoNumber,
           runAt: w.windowStartText,
-          scheduleId: rec.id,
+          scheduleId: rec?.id ?? null,
           awxScheduleId: sched.scheduleId,
           rrule: sched.rrule
         })
@@ -496,10 +511,15 @@ async function evaluateOcoGate({
         body: {
           ok: true,
           ocoScheduled: true,
-          scheduleId: rec.id,
+          scheduleId: rec?.id ?? null,
           awxScheduleId: sched.scheduleId,
           awxScheduleName: sched.scheduleName,
-          oco: ocoInfo
+          oco: ocoInfo,
+          ...(rec
+            ? {}
+            : {
+                uyari: `İş AWX'te zamanlandı (#${sched.scheduleId}) ama Portal'daki kaydı yazılamadı: "Zamanlanmış İşler"de görünmez, yeniden zamanlamayın. İptali yöneticiniz AWX'ten yapar.`
+              })
         }
       };
     }

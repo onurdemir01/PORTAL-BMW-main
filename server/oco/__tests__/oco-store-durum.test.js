@@ -423,9 +423,23 @@ test('OS9 update ve markExpired yalniz SCHEDULED', async () => {
   await store.markExpired(a.id);
   assert.equal(durumu(a.id), 'LAUNCHING');
   const b = await store.create(kayit());
-  await store.markExpired(b.id);
+  await store.markExpired(b.id, 'Son deneme: AWX yok');
   assert.equal(durumu(b.id), 'EXPIRED');
-  assert.match(tablo[1].error_message, /penceresi tetikleme yapılmadan kapandı/);
+  assert.match(
+    tablo[1].error_message,
+    /penceresi tetikleme yapılmadan kapandı\. Son deneme: AWX yok$/
+  );
+});
+
+test('OS9b markDeneme yalniz LAUNCHING kaydi degistirir; iptali ezmez', async () => {
+  const a = await store.create(kayit());
+  assert.equal(await store.markDeneme(a.id, 'SCHEDULED', 'x'), false, 'sahiplenilmemis kayit');
+  await store.claimForLaunch(a.id);
+  assert.equal(await store.markDeneme(a.id, 'SCHEDULED', 'Son deneme: x'), true);
+  assert.deepEqual([durumu(a.id), tablo[0].error_message], ['SCHEDULED', 'Son deneme: x']);
+  await store.cancelBy(a.id, { cancelledBy: 'ornekkisi' });
+  assert.equal(await store.markDeneme(a.id, 'SCHEDULED', 'x'), false);
+  assert.equal(durumu(a.id), 'CANCELLED');
 });
 
 test('OS10 iptal turleri: sahip ya da grup uyesi, admin', async () => {

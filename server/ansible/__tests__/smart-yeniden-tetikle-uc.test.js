@@ -6,6 +6,7 @@
 //   RT3 dogrudan tetik: AWX launch, onaysizsa atlama denetimi, OCO kaydi LAUNCHED, bilet LAUNCHED
 //   RT4 yeni OCO, pencere ileride: AWX schedule; OCO kaydi markRetriggered yoksa yeni kayit; bilet SCHEDULED
 //   RT5 AWX hatasi: claim edilmis bilet ERROR; is basladiktan sonra bilet yazilamazsa uyariyla basari
+//   RT6 AWX yaniti gelmedi: bilet LAUNCHING kalir (is kosuyor olabilir)
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -27,6 +28,9 @@ const awx = http.createServer((req, res) => {
       res.end(JSON.stringify(g));
     };
     if (req.method === 'POST' && /^\/api\/v2\/job_templates\/\d+\/launch\/$/.test(u.pathname)) {
+      if (AWX.launchHata === 'kopar') {
+        return req.socket.destroy();
+      }
       if (AWX.launchHata) {
         return json(400, { detail: 'Envanter yok' });
       }
@@ -176,6 +180,7 @@ before(async () => {
   }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   Object.assign(process.env, sirAyari('AWX_1_TOKEN'));
+  require('../baslatma-sonucu.cjs').ARAMA_MS.splice(0, 3, 5, 5, 5);
   require('../runner.cjs').initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
@@ -398,4 +403,15 @@ test('RT5 AWX hatasi bileti ERROR yapar; bilet yazilamazsa uyariyla basari', asy
   assert.equal(r.body.status, 'LAUNCHED');
   assert.match(r.body.message, /job #901/);
   assert.equal(denetim.at(-1).detay.biletYazilamadi, true);
+});
+
+test('RT6 AWX yaniti gelmediyse bilet LAUNCHING kalir', async () => {
+  AWX.launchHata = 'kopar';
+  const r = await cagir(RETRIGGER, 7, { note: NOT });
+  assert.equal(r.status, 424);
+  assert.match(r.body.message, /başlamış olabilir/);
+  const { status, resolved, errorMessage } = durumlar.at(-1);
+  assert.deepEqual([status, resolved], ['LAUNCHING', false]);
+  assert.match(errorMessage, /başlamış olabilir/);
+  assert.equal(denetim.at(-1).detay.sonuc, 'BELIRSIZ');
 });

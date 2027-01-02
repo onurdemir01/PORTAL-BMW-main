@@ -26,6 +26,8 @@ const SUREN = new Set(['new', 'pending', 'waiting', 'running']);
 // Portal ile AWX saatlerinin kayma payi.
 const SAAT_PAYI_MS = 60_000;
 const BELIRSIZ_NOT = "İş AWX'te başlamış olabilir; AWX'ten kontrol etmeden yeniden başlatmayın.";
+const ZAMANLAMA_NOT =
+  "İş AWX'te zamanlanmış olabilir; AWX'teki zamanlamalara bakmadan yeniden zamanlamayın.";
 
 /**
  * Launch isteginin hatasi "is acilmis olabilir" mi? HAYIR: AWX 4xx ile reddetti, AWX'e baglanilamadi ya da TLS
@@ -87,12 +89,12 @@ async function adaylar({ getir, serverId, templateId, payload }, baslangic) {
   );
 }
 
-/** Yaniti gelmeyen istegin actigi is; bulunamazsa ya da birden cok aday varsa null. */
-async function acilaniBul(arama, baslangic) {
+/** Yaniti gelmeyen istegin actigi kayit (`ara` aday listesi doner); bulunamazsa ya da birden cok aday varsa null. */
+async function acilaniBul(ara) {
   const son = Date.now() + ARAMA_SINIRI_MS;
   for (const ms of ARAMA_MS) {
     await new Promise((r) => setTimeout(r, ms));
-    const bulunan = await adaylar(arama, baslangic).catch(() => []);
+    const bulunan = await ara().catch(() => []);
     if (bulunan.length || Date.now() > son) {
       return bulunan.length === 1 ? bulunan[0] : null;
     }
@@ -101,14 +103,25 @@ async function acilaniBul(arama, baslangic) {
 }
 
 /** AWX'in kodu `httpStatus`ta kalir. 424: kurumsal nginx 5xx govdesini degistirir, uyari ekrana ulasmazdi. */
-function belirsizIsaretle(e) {
+function belirsizIsaretle(e, not = BELIRSIZ_NOT) {
   const sebep = String(e.message).replace(/[\s.]+$/, '');
   return Object.assign(e, {
     launchBelirsiz: true,
     httpStatus: e.status || e.httpStatus,
     status: 424,
-    message: `${sebep}. ${BELIRSIZ_NOT}`
+    message: `${sebep}. ${not}`
   });
+}
+
+/** Kesin hata: AWX'e hic baglanilamadiysa (AWX yaniti yok) istek gitmemistir. */
+function kesinHata(e) {
+  return Number(e?.status) || Number(e?.httpStatus) ? e : Object.assign(e, { postOncesi: true });
+}
+
+/** Is kesin baslamadi ve sebep gecici (AWX'e ya da veritabanina ulasilamadi): ayni istek sonra yeniden denenebilir. */
+function yenidenDenenir(e) {
+  const durum = Number(e?.httpStatus) || Number(e?.status) || 0;
+  return e?.postOncesi === true && !(durum >= 400 && durum < 500);
 }
 
 /**
@@ -136,9 +149,9 @@ async function baslat(gonder, arama = null) {
     return data;
   } catch (e) {
     if (!belirsizMi(e)) {
-      throw e;
+      throw kesinHata(e);
     }
-    const data = arama && (await acilaniBul(arama, baslangic));
+    const data = arama && (await acilaniBul(() => adaylar(arama, baslangic)));
     if (!data) {
       throw belirsizIsaretle(e);
     }
@@ -153,4 +166,21 @@ function sahiplen(arama, data) {
   return { ...data, ignored_fields: {} };
 }
 
-module.exports = { baslat, belirsizMi, SUREN, ARAMA_MS };
+/** AWX'te zamanlama kurar. Yaniti gelmezse `ara` (adi benzersiz zamanlamayi okur) ile aranir. */
+async function zamanla(gonder, ara) {
+  try {
+    return await gonder();
+  } catch (e) {
+    if (!belirsizMi(e)) {
+      throw kesinHata(e);
+    }
+    const data = await acilaniBul(ara);
+    if (!data) {
+      throw belirsizIsaretle(e, ZAMANLAMA_NOT);
+    }
+    console.warn(`[AWX] zamanlama yaniti gelmedi (${e.message}) ama #${data.id} kurulmus.`);
+    return data;
+  }
+}
+
+module.exports = { baslat, zamanla, yenidenDenenir, belirsizMi, SUREN, ARAMA_MS };

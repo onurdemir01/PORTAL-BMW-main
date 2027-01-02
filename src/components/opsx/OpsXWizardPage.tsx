@@ -42,6 +42,8 @@ import OpsXSmartConfigModal from './OpsXSmartConfigModal';
 import KapamaOnayiUyarisi from '@/components/self_service/KapamaOnayiUyarisi';
 import { useOnaySonrasiTakip } from './useOnaySonrasiTakip';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
+import OnaySonrasiDurum from '@/components/common/OnaySonrasiDurum';
+import { onaySonrasi } from '@/utils/onaySonrasi';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import PlatformStep from './steps/PlatformStep';
 import AppSearchStep from './steps/AppSearchStep';
@@ -358,6 +360,7 @@ const OpsXWizardPage: React.FC = () => {
     });
     setTrackedJobId(id);
   });
+  const baslatiliyor = onaySonrasi(talepDurumu) === 'baslatiliyor';
 
   function trackJob(r: OpsxRunResult | OpsxDumpLaunchResult) {
     if (r.jobId == null) {
@@ -1065,6 +1068,11 @@ const OpsXWizardPage: React.FC = () => {
                     </p>
                   )}
                 </div>
+              </>
+            ) : 'pendingApproval' in result && result.pendingApproval && baslatiliyor ? (
+              <>
+                <ClockIcon className="w-10 h-10 text-amber-500" />
+                <OnaySonrasiDurum mesaj={talepDurumu?.errorMessage} />
               </>
             ) : 'pendingApproval' in result && result.pendingApproval ? (
               <>
