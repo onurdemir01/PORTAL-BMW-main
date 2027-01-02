@@ -39,6 +39,7 @@
 //   TR20 ad kurali: envanter TEST + ad prod (ortam harfi P) -> 'OpsX'ten tek tek'
 //   TR21 is satiri ile ogeleri tek islemde yazilir; TR22 bekleyen oge yalniz toplu is acikken kilitler
 //   TR23 "ayaga kalkmadi" sayilan her sonuc kopyayi korur; TR24 sonraki okuma / yazma duserse de kopya baslatilmaz
+//   TR25 sonucu bilinmeyen restart'in kalanlari durdurulamazsa o tur restart yok, sonraki turda durur; TR25b iptal
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -1485,9 +1486,9 @@ test('TR14 belirsiz launch: YARIM_KALDI, dokunulmadi denmez, toplu is durur, JVM
   assert.equal(o1.durum, 'YARIM_KALDI');
   assert.ok(o1.neden.includes(T.BELIRSIZ_IZ), o1.neden);
   assert.ok(!/dokunulmadı/.test(o1.neden), o1.neden);
+  await T.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP02', 'pay').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(oge('APP02', 'crm').neden, /toplu iş durduruldu/);
-  await T.tick();
   await T.tick();
   assert.equal(restartlar.length, 0, 'belirsiz launch sonrasi hicbir JVM baslatilmaz');
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
@@ -1574,12 +1575,12 @@ test('TR17 restart 45 dk: FAIL + toplu is durur, siradaki baslamaz', async () =>
   await T.tick();
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.ok(oge('APP01', 'crm').neden.includes(T.BELIRSIZ_IZ));
+  await T.tick();
   assert.equal(
     oge('APP02', 'pay').durum,
     'ATLANDI',
     'kopya olmayan da baslamaz (onceki is suruyor olabilir)'
   );
-  await T.tick();
   assert.equal(restartlar.length, 1);
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
   assert.match(await T.topluKilidi('APP01', 8, 'crm'), /sonucu bilinmiyor/);
@@ -1760,6 +1761,86 @@ test('TR24 kopya korumasi: FAIL den sonraki okuma ya da yazma duserse kopya yine
   assert.deepEqual(
     restartlar.map((r) => r.jvm),
     ['crm', 'pay']
+  );
+});
+
+// Kalanlari durduran adimin sorgulari (toplu-cekirdek.cjs bekleyenler, uc modulde ortak): her biri dusebilir.
+const DURDURMA_SORGULARI = {
+  okuma: /^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1/,
+  ogeler:
+    /^UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = \$2, .* AND durum = 'BEKLIYOR'$/,
+  'is hatasi': /^UPDATE server_hub_toplu_isler SET hata = \$2/
+};
+const dkOnce = (dk) => new Date(Date.now() - dk * 60 * 1000);
+const bilinmiyor = (o) => ['YARIM_KALDI', 'FAIL'].includes(o.durum);
+
+test('TR25 sonucu bilinmeyen restart: kalanlar durdurulamazsa o tur restart yok, sonraki turda is durur', async () => {
+  const YOLLAR = {
+    'restart isteği belirsiz hatayla döndü': async () => {
+      restartHata = ilkHata({ message: 'zaman asimi', status: 500, belirsiz: true });
+      await T.tick();
+    },
+    'restart iş numarası yazılamadı': async () => {
+      Object.assign(oge('APP01', 'crm'), { durum: 'BASLATILIYOR', baslama_at: dkOnce(11) });
+      await T.tick();
+    },
+    'restart işi #900 45 dakikada bitmedi': async () => {
+      await T.tick();
+      oge('APP01', 'crm').baslama_at = dkOnce(46);
+      await T.tick();
+    }
+  };
+  for (const [sebep, bilinmez] of Object.entries(YOLLAR)) {
+    for (const [ad, sorgu] of Object.entries(DURDURMA_SORGULARI)) {
+      const yol = `${sebep} / ${ad}`;
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      restartlar.length = 0;
+      filo();
+      await onayli(UC);
+      denetimler = [];
+      DB.dus = (q) => (sorgu.test(q) && bilinmiyor(oge('APP01', 'crm')) ? 'zaman asimi' : null);
+      await bilinmez();
+      const acilan = restartlar.length;
+      // Koruma neden metnine bagli degil.
+      assert.ok(oge('APP01', 'crm').neden.includes(T.BELIRSIZ_IZ), yol);
+      oge('APP01', 'crm').neden = 'metin degisti';
+      await T.tick();
+      await T.tick();
+      assert.deepEqual([restartlar.length, DB.isler[0].durum], [acilan, 'CALISIYOR'], yol);
+      DB.dus = null;
+      await T.tick();
+      await T.tick();
+      const metin = `toplu iş durduruldu: APP01/crm ${sebep} — sonucu AWX'ten kontrol edin, sonra kalanlar için yeni toplu iş açın`;
+      assert.equal(restartlar.length, acilan, yol);
+      assert.deepEqual(
+        [oge('APP02', 'crm'), oge('APP02', 'pay')].map((o) => [o.durum, o.neden]),
+        Array(2).fill(['ATLANDI', `atlandı: ${metin}`]),
+        yol
+      );
+      assert.deepEqual([DB.isler[0].durum, DB.isler[0].hata], ['BITTI_HATALI', metin], yol);
+      assert.deepEqual(
+        denetimler.filter((d) => d.op === 'toplu_restart_durduruldu').map((d) => d.adet),
+        [2],
+        yol
+      );
+      assert.equal(ek('APP01', 'crm').application, 'crm', `${yol}: ogenin ayrintisi durur`);
+    }
+  }
+});
+
+test('TR25b sonucu bilinmeyen restart varken iptal: is IPTAL, sebebi yine yazilir', async () => {
+  const id = await onayli(UC);
+  restartHata = ilkHata({ message: 'zaman asimi', status: 500, belirsiz: true });
+  await T.tick();
+  await T.iptal(istek(), id);
+  await T.tick();
+  assert.equal(DB.isler[0].durum, 'IPTAL');
+  assert.match(DB.isler[0].hata, /^toplu iş durduruldu: APP01\/crm/);
+  assert.equal(restartlar.length, 0);
+  assert.ok(
+    !denetimler.some((d) => d.op === 'toplu_restart_durduruldu'),
+    'durdurulan oge yoksa denetim yok'
   );
 });
 

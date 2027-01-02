@@ -38,6 +38,17 @@ const SECIM = 'SECIM';
 // Henuz bir sey calistirilmamis oge (PLANLANIYOR salt okunur plan isidir).
 const BEKLEYEN_OGE = [SECIM, 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR'];
 
+/** Ogenin ek alani (JSON); bos ya da okunamazsa {}. */
+const ekOku = (o) => {
+  try {
+    const x = JSON.parse(o?.ek || '{}');
+    return x && typeof x === 'object' ? x : {};
+  } catch {
+    return {};
+  }
+};
+const ekYaz = (x) => JSON.stringify(x || {});
+
 /** Yurutucunun AWX'e ve denetime "kim istedi" diye verecegi sozde istek. */
 function sozdeIstek(kim) {
   const ad = M(kim, 128) || 'unknown';
@@ -95,6 +106,7 @@ function isSatiri(r) {
  *   aktif / yuruyen (is durumlari), surenOge (isi acilmis oge durumlari), secimZamanAsimiMs, secimYenidenMs,
  *   bitisDurumlari (bitis_at yazilan oge durumlari), sayim ({ dusen, ok, skip } SQL kosullari),
  *   sayimAdlari ({ ok, skip }: denetim alanlari), metin ({...} kullaniciya giden metinler),
+ *   durdurulan ({ durum, onek }: toplu is durunca calistirilmayan ogenin durumu ve nedeninin basi),
  *   planOkunamadiRe (plan hic okunamadi sayilan DUSTU nedenleri),
  *   kancalar: planIlerlet(is, og, iptalMi), uygulaIlerlet(is, og) -> bitti mi, yarimEk(is, q), tickSonra().
  */
@@ -221,13 +233,42 @@ function topluCekirdek(cfg) {
 
   /** Istegi gitmeyen BASLATILIYOR oge siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
   async function sirayaDon(o, alanlar = {}) {
-    const ek = JSON.parse(o.ek || '{}');
+    const ek = ekOku(o);
     ek.ilkDeneme ||= new Date().toISOString();
     if (sureAsti(ek.ilkDeneme, TAKILI_MS)) {
       return false;
     }
-    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ...alanlar, ek: JSON.stringify(ek) });
+    await ogeDurum(o.id, ['BASLATILIYOR'], 'BEKLIYOR', { ...alanlar, ek: ekYaz(ek) });
     return true;
+  }
+
+  /**
+   * Baslatilabilecek ogeler; yeni is YALNIZ bunlardan acilir. Sonucu bilinmeyen oge varsa (ek.durdur: sebep; ogenin o
+   * sonucuyla AYNI yazimda) toplu is DURUR: bekleyenler calistirilmadan kapanir, liste bos doner. Buradaki yazim
+   * duserse o tur is acilmaz; isaret kayitta durdugu icin sonraki tur yeniden dener.
+   */
+  async function bekleyenler(is, og) {
+    const sebep = og.map((o) => ekOku(o).durdur).find(Boolean);
+    if (!sebep) {
+      return og.filter((o) => o.durum === 'BEKLIYOR');
+    }
+    await db().query(`UPDATE server_hub_toplu_isler SET hata = $2 WHERE id = $1`, [
+      is.id,
+      M(sebep, 1000)
+    ]);
+    const r = await db().query(
+      `UPDATE server_hub_toplu_ogeler SET durum = '${cfg.durdurulan.durum}', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
+      [is.id, M(`${cfg.durdurulan.onek}: ${sebep}`, 1000)]
+    );
+    if (r.rowCount) {
+      denetim(sozdeIstek(is.onaylayan || is.olusturan), {
+        op: `${op}_durduruldu`,
+        id: is.id,
+        neden: sebep,
+        adet: r.rowCount
+      });
+    }
+    return [];
   }
 
   // ── OLUSTUR ────────────────────────────────────────────────────────────────────────────────────
@@ -878,6 +919,7 @@ function topluCekirdek(cfg) {
     ogeDurum,
     istekGitti,
     sirayaDon,
+    bekleyenler,
     secimiDuzle,
     aktifIsYok,
     isYaz,
@@ -910,6 +952,8 @@ module.exports = {
   istekGitmedi,
   TAKILI_MS,
   kimOf,
+  ekOku,
+  ekYaz,
   sozdeIstek,
   sinirliParalel,
   isSatiri,

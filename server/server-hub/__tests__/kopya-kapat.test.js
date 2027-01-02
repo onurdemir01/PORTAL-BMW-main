@@ -29,7 +29,8 @@
 //   KK29 PROD tek onay: kutu + "<n> PROD GRUP" birebir, olusturmada VE onayda; onizleme gruplarin birlesik sunuculari
 //   KK30 bir grubun durdurmasi basarisiz: YALNIZ o grubun kalanlari ATLANDI, sonraki grup islenir; KK30b sonraki
 //        okuma / yazma duserse de kalanlar baslatilmaz
-//   KK31 sonucu bilinmeyen durdurma: BUTUN is durur (oteki grubun ogeleri de ATLANDI)
+//   KK31 sonucu bilinmeyen durdurma: BUTUN is durur (oteki grubun ogeleri de ATLANDI); KK31b kalanlar durdurulamazsa
+//        o tur is acilmaz, sonraki turda durur
 //   KK32 toplam JVM tavani (KAPAT_MAX) toplu iste: 400 limit, is acilmaz
 //   KK33 onizlemede bir grubun karari degisti: yalniz o grup DUSTU, oteki onaylanir (prod onayi kalan gruba gore)
 'use strict';
@@ -1049,9 +1050,9 @@ test('KK18 durdurma istegi belirsiz: YARIM_KALDI, is durur, JVM kilidi AWX biten
   await K.tick();
   assert.equal(oge('APP01', 'crm').durum, 'YARIM_KALDI');
   assert.match(oge('APP01', 'crm').neden, new RegExp(K.BELIRSIZ_IZ));
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
-  await K.tick();
   assert.equal(sonIs().durum, 'BITTI_HATALI');
   assert.match(sonIs().hata, /iş durduruldu/);
   assert.match(await K.topluKilidi('APP01', 8, 'crm'), /sonucu bilinmiyor/);
@@ -1070,6 +1071,7 @@ test('KK18b auto-start isi suresinde bitmedi: FAIL + is durur; kilit AWX isi bit
   await K.tick();
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.match(oge('APP01', 'crm').neden, /20 dakikada bitmedi/);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(await K.topluKilidi('APP01', 8, 'crm'), new RegExp(`AWX işi #${f.jobId}`));
   AWX.set(f.jobId, fixSonucu('OK'));
@@ -1293,6 +1295,7 @@ test('KK25 durdurulan kopyada auto-start istegi belirsiz: kilit durdurma isine d
   assert.equal(o.durum, 'YARIM_KALDI');
   assert.equal(o.awx_job_id, 900, 'durdurma isi (AWX terminal)');
   assert.equal(ek('APP01', 'crm').fixJob, undefined);
+  await K.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP04', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   // Durdurma isi bitmis olsa da auto-start isi AWX'te kosuyor olabilir: kilit kalir.
   assert.match(await K.topluKilidi('APP01', 8, 'crm'), /sonucu bilinmiyor \(iş numarası yok/);
@@ -1409,6 +1412,7 @@ test('KK25c auto-start isi acildi ama numarasi yazilamadi: yeniden acilmaz, 10 d
   await K.tick();
   assert.equal(o.durum, 'YARIM_KALDI');
   assert.match(o.neden, /^iş numarası yazılamadı/);
+  await K.tick();
   assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   assert.deepEqual(olaylar, ['stop:APP01', 'fix:APP01']);
 });
@@ -1650,6 +1654,127 @@ test('KK31 toplu: sonucu bilinmeyen durdurma BUTUN isi durdurur (oteki grup da A
   );
   assert.match(oge('PRD01', 'pay').neden, /iş durduruldu: APP01\/crm/);
   assert.match(sonIs().hata || '', /iş durduruldu/);
+});
+
+// Kalanlari durduran adimin sorgulari (toplu-cekirdek.cjs bekleyenler, uc modulde ortak): her biri dusebilir.
+const DURDURMA_SORGULARI = {
+  okuma: /^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1/,
+  ogeler:
+    /^UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = \$2, .* AND durum = 'BEKLIYOR'$/,
+  'is hatasi': /^UPDATE server_hub_toplu_isler SET hata = \$2/
+};
+const dkOnce = (dk) => new Date(Date.now() - dk * 60 * 1000);
+const bilinmiyor = (o) => ['YARIM_KALDI', 'FAIL'].includes(o.durum);
+
+test('KK31b sonucu bilinmeyen is: kalanlar durdurulamazsa o tur is acilmaz, sonraki turda durur', async () => {
+  const BELIRSIZ = { message: 'baglanti koptu', status: 502, belirsiz: true };
+  const o = () => oge('APP01', 'crm');
+  const fixEskit = (dk) => {
+    o().ek = JSON.stringify({ ...JSON.parse(o().ek), fixBaslama: dkOnce(dk) });
+  };
+  const YOLLAR = [
+    [
+      'durdurma isteği belirsiz hatayla döndü',
+      async () => {
+        durdurHata = (x) => (x.host === 'APP01' ? BELIRSIZ : null);
+        await K.tick();
+      }
+    ],
+    [
+      'iş numarası yazılamadı',
+      async () => {
+        await K.tick();
+        Object.assign(o(), { awx_job_id: null, baslama_at: dkOnce(11) });
+        await K.tick();
+      }
+    ],
+    [
+      'durdurma işi #900 20 dakikada bitmedi',
+      async () => {
+        await K.tick();
+        o().baslama_at = dkOnce(21);
+        await K.tick();
+      }
+    ],
+    [
+      'auto-start isteği belirsiz hatayla döndü',
+      async () => {
+        await K.tick();
+        launchHata = (key) => (key === 'server_hub_fix' ? BELIRSIZ : null);
+        await durdurmaBitir('STOPPED');
+        launchHata = null;
+      }
+    ],
+    [
+      'iş numarası yazılamadı',
+      async () => {
+        await K.tick();
+        await durdurmaBitir('STOPPED');
+        o().ek = JSON.stringify({ ...JSON.parse(o().ek), fixJob: undefined });
+        fixEskit(11);
+        await K.tick();
+      }
+    ],
+    [
+      'auto-start işi #501 20 dakikada bitmedi',
+      async () => {
+        await K.tick();
+        await durdurmaBitir('STOPPED');
+        fixEskit(21);
+        await K.tick();
+      }
+    ]
+  ];
+  for (const [i, [sebep, bilinmez]] of YOLLAR.entries()) {
+    for (const [ad, sorgu] of Object.entries(DURDURMA_SORGULARI)) {
+      const yol = `${i} ${sebep} / ${ad}`;
+      sifirla();
+      await onayli([CRM, PAY], TOPLU_PROD);
+      const sunucu = A.hosts.find((h) => h.host === 'APP01');
+      sunucu.loadedAt += 10;
+      denetimler = [];
+      DB.dus = (q) => (sorgu.test(q) && bilinmiyor(o()) ? 'zaman asimi' : null);
+      await bilinmez();
+      const acilan = olaylar.length;
+      // Koruma neden metnine bagli degil.
+      assert.ok(o().neden.includes(K.BELIRSIZ_IZ), yol);
+      o().neden = 'metin degisti';
+      await K.tick();
+      await K.tick();
+      assert.deepEqual([olaylar.length, sonIs().durum], [acilan, 'CALISIYOR'], yol);
+      DB.dus = null;
+      await K.tick();
+      await K.tick();
+      const metin = `iş durduruldu: APP01/crm ${sebep} — sonucu AWX'ten kontrol edin, sunucuyu yeniden tarayın`;
+      assert.equal(olaylar.length, acilan, yol);
+      assert.deepEqual(
+        DB.ogeler.filter((x) => x.host !== 'APP01').map((x) => [x.durum, x.neden]),
+        Array(5).fill(['ATLANDI', `atlandı: ${metin}`]),
+        yol
+      );
+      assert.deepEqual([sonIs().durum, sonIs().hata], ['BITTI_HATALI', metin], yol);
+      assert.deepEqual(
+        denetimler.filter((d) => d.op === 'kopya_kapat_durduruldu').map((d) => d.adet),
+        [5],
+        yol
+      );
+      const e = ek('APP01', 'crm');
+      assert.deepEqual(
+        [e.anahtar, e.loadedAt],
+        [CRM, sunucu.loadedAt],
+        `${yol}: ogenin ayrintisi durur`
+      );
+    }
+  }
+  // Sebep, is o arada iptal edilse de yazilir.
+  sifirla();
+  const id = await onayli();
+  durdurHata = BELIRSIZ;
+  await K.tick();
+  await K.iptal(istek(), id);
+  await K.tick();
+  assert.equal(sonIs().durum, 'IPTAL');
+  assert.match(sonIs().hata, /^iş durduruldu: APP01\/crm/);
 });
 
 test('KK32 toplu: toplam JVM tavani (KAPAT_MAX) asilirsa 400 limit, is acilmaz', async () => {

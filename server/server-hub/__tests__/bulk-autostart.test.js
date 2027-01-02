@@ -177,7 +177,7 @@ test('BA7: kontrollu toplu - parca basina TEK is, virgullu hedef YOK, isler SIRA
   );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
-    /e\??\.launchBelirsiz === true[\s\S]*topluDurdur\(is,/,
+    /const bekleyen = await C\.bekleyenler\(is, og\);[\s\S]*e\??\.launchBelirsiz === true[\s\S]*ek: durdurEki\(o,/,
     'belirsiz launch toplu isi durdurmuyor'
   );
 });

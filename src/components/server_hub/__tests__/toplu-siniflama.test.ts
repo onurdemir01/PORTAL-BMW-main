@@ -240,7 +240,7 @@ const INCELEME: [string, string, TopluKategori][] = [
     'WFLYPRT0053: Could not connect to remote+http://orbfaa01:9990. The connection failed',
     'hc_kapali'
   ],
-  // B-F6 hiç çalıştırılmayan satır (toplu-restart.cjs topluDurdur): içteki neden başka öğenindir
+  // B-F6 hiç çalıştırılmayan satır (toplu-restart.cjs durdurEki): içteki neden başka öğenindir
   [
     'ATLANDI',
     "atlandı: toplu iş durduruldu: ORX01/app1 restart isteği belirsiz hatayla döndü (AWX'te sürüyor olabilir): socket hang up — sonucu AWX'ten kontrol edin, sonra kalanlar için yeni toplu iş açın",
@@ -271,7 +271,7 @@ const INCELEME: [string, string, TopluKategori][] = [
 ];
 
 // HOST XML (2026-11-15): server_hub_fix.sh jboss_autostart_xml_off `result FAIL` / ITEM şablonları (yer tutucular örnek
-// değerle) ve Portal sarmalayıcıları (toplu-autostart.cjs: "host XML planında: ", "atlandı: ", topluDurdur).
+// değerle) ve Portal sarmalayıcıları (toplu-autostart.cjs: "host XML planında: ", "atlandı: ", durdurEki).
 const HOST_XML: [string, string, TopluKategori][] = [
   // host controller şimdi çalışıyor / yazma sırasında açıldı -> domain artık kapalı değil: tarama eski (hc_kapali değil)
   [

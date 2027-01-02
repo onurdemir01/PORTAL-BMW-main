@@ -33,6 +33,7 @@
 //   TA20 / TA20b sonucu belirsiz oge (BELIRSIZ_IZ) JVM'i AWX isi bitene kadar kilitler, "calistirilmadi" kilitlemez,
 //        yeni toplu iste secim dogrulamasinda duser (inceleme B1); TA21 karisik sirali secimde uygulama host host (B2)
 //   TA8b bekleyen oge yalniz toplu is acikken kilitler; TA18c istegi AWX'e gitmeyen parca yeniden denenir
+//   TA22 sonucu bilinmeyen parcanin (CLI + host XML) kalanlari durdurulamazsa o tur is acilmaz, sonraki turda durur
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
@@ -1394,6 +1395,7 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
   assert.equal(o.durum, 'BASLATILIYOR');
   await T.tick();
   assert.equal(o.durum, 'YARIM_KALDI');
+  await T.tick();
   // 2026-11-15 (parcalama): sonucu belirsiz parca toplu isi DURDURUR; bekleyen JVM calistirilmaz.
   const k3 = DB.ogeler.find((x) => x.jvm === 'kapat3');
   assert.equal(k3.durum, 'YARIM_KALDI');
@@ -1402,7 +1404,6 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
     /^çalıştırılmadı: toplu iş durduruldu — APP02 parçasının iş numarası yazılamadı/
   );
   assert.ok(denetimler.some((d) => d.op === 'toplu_autostart_durduruldu'));
-  await T.tick();
   assert.equal(
     launchlar.filter((l) => l.ev.plan_only === false).length,
     1,
@@ -1718,12 +1719,12 @@ test('TA18 sonucu belirsiz parca toplu isi DURDURUR (launchBelirsiz, 3 saat); ke
     d('j10').neden,
     /belirsiz hatayla döndü \(AWX'e gitmiş olabilir, sonucu belirsiz\): socket hang up/
   );
+  await T.tick();
   assert.equal(d('j20').durum, 'YARIM_KALDI');
   assert.match(
     d('j20').neden,
     /^çalıştırılmadı: toplu iş durduruldu — BUYUK01 parçasının iş isteği belirsiz/
   );
-  await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'belirsiz parcadan sonra yeni is acildi');
@@ -1781,13 +1782,13 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
       .slice(0, 10)
       .every((o) => o.durum === 'YARIM_KALDI' && /iş numarası yazılamadı/.test(o.neden))
   );
+  await T.tick();
   assert.ok(
     DB.ogeler
       .slice(10)
       .every((o) => o.durum === 'YARIM_KALDI' && /toplu iş durduruldu/.test(o.neden))
   );
   assert.equal(uygulamaIsleri().length, 1);
-  await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
 });
 
@@ -1997,6 +1998,7 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
       .slice(0, 10)
       .every((o) => o.durum === 'YARIM_KALDI' && o.neden.includes(T.BELIRSIZ_IZ))
   );
+  await T.tick();
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j00'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('BUYUK01', 7, 'j10'), null);
   // kira kaybi: is numarasiz BASLATILIYOR -> YARIM_KALDI + iz; baslamamislar izsiz
@@ -2466,6 +2468,7 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   launchEk = null;
   assert.equal(og('a1').durum, 'YARIM_KALDI');
   assert.match(og('a1').neden, /sonucu belirsiz/);
+  await T.tick();
   assert.ok(
     ['a2', 'a3'].every(
       (j) =>
@@ -2572,6 +2575,122 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   assert.equal(og('a1').durum, 'DUSTU');
   assert.match(og('a1').neden, /^atlandı: XNP01 üzerinde JBoss 7 host XML işi #77 hâlâ sürüyor/);
   assert.equal(katman._boyut().rezerveXml, 0, 'yurutucu XML rezervasyonunu birakmali');
+});
+
+test('TA22 sonucu bilinmeyen parca: kalanlar durdurulamazsa o tur is acilmaz, sonraki turda toplu is durur', async () => {
+  const DURDURMA_SORGULARI = {
+    okuma: /^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1/,
+    ogeler:
+      /^UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = \$2, .* AND durum = 'BEKLIYOR'$/,
+    'is hatasi': /^UPDATE server_hub_toplu_isler SET hata = \$2/
+  };
+  const AWXE_BAK =
+    "Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin, sunucuyu yeniden tarayın, sonra yeni toplu iş açın.";
+  const cli = async () => T.onayla(istek(), await planla());
+  const xml = async () => {
+    xmlFilo();
+    parcaDeger = 1;
+    const onay = { prodOnay: true };
+    const id = await xmlPlanla([...xs('XPR01', ['p1']), ...xs('XNP01', ['a1'])], onay);
+    await T.onayla(istek(), id, onay);
+  };
+  const belirsiz = async () => {
+    launchHata = 'socket hang up';
+    launchEk = { launchBelirsiz: true };
+    await T.tick();
+    launchHata = null;
+    launchEk = null;
+  };
+  const eskit = (dk) => {
+    for (const o of DB.ogeler.filter((x) => ['BASLATILIYOR', 'CALISIYOR'].includes(x.durum))) {
+      o.baslama_at = new Date(Date.now() - dk * 60 * 1000);
+    }
+  };
+  const xmlFail = (mesaj) => async () => {
+    await T.tick();
+    const u = uygulamaIsleri()[0];
+    AWX.set(u.jobId, xmlSonuc(u, {}, 'FAIL', mesaj));
+    await T.tick();
+  };
+  const YOLLAR = [
+    [cli, belirsiz, `APP01 parçasının iş isteği belirsiz hatayla döndü. ${AWXE_BAK}`],
+    [
+      cli,
+      async () => {
+        await T.tick();
+        for (const o of DB.ogeler.filter((x) => x.durum === 'CALISIYOR')) {
+          Object.assign(o, { durum: 'BASLATILIYOR', awx_job_id: null });
+        }
+        eskit(11);
+        await T.tick();
+      },
+      `APP01 parçasının iş numarası yazılamadı. ${AWXE_BAK}`
+    ],
+    [
+      cli,
+      async () => {
+        await T.tick();
+        eskit(181);
+        await T.tick();
+      },
+      `APP01 işi #503 3 saatte bitmedi. ${AWXE_BAK}`
+    ],
+    [xml, belirsiz, `XPR01 parçasının iş isteği belirsiz hatayla döndü. ${AWXE_BAK}`],
+    [
+      xml,
+      xmlFail('host controller yazma sirasinda acildi ve GERI ALMA BASARISIZ - elle yazilmali'),
+      'XPR01 host XML işi #502 geri almada başarısız (dosya elle geri yazılmalı). Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+    ],
+    [
+      xml,
+      xmlFail("yazildi ama geri okunan p1 '0' (yedek /sw/bk/host.xml)"),
+      'XPR01 host XML işi #502 yazıldı ama geri okunan dosya beklenenden farklı (etkin auto-start belirsiz). Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+    ]
+  ];
+  for (const [kur, bilinmez, sebep] of YOLLAR) {
+    for (const [ad, sorgu] of Object.entries(DURDURMA_SORGULARI)) {
+      const yol = `${sebep.slice(0, 50)} / ${ad}`;
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      launchlar.length = 0;
+      AWX.clear();
+      katman = AS.kur();
+      filo();
+      await kur();
+      denetimler = [];
+      const ilk = DB.ogeler.filter((o) => o.host === DB.ogeler[0].host);
+      const kalan = DB.ogeler.filter((o) => !ilk.includes(o));
+      const bilinmiyor = () => ilk.every((o) => ['FAIL', 'YARIM_KALDI'].includes(o.durum));
+      DB.dus = (q) => (sorgu.test(q) && bilinmiyor() ? 'zaman asimi' : null);
+      await bilinmez();
+      const acilan = uygulamaIsleri().length;
+      assert.ok(bilinmiyor(), yol);
+      // Koruma neden metnine bagli degil.
+      ilk.forEach((o) => {
+        o.neden = 'metin degisti';
+      });
+      await T.tick();
+      await T.tick();
+      assert.deepEqual([uygulamaIsleri().length, DB.isler[0].durum], [acilan, 'CALISIYOR'], yol);
+      DB.dus = null;
+      await T.tick();
+      await T.tick();
+      const metin = `toplu iş durduruldu — ${sebep}`;
+      assert.equal(uygulamaIsleri().length, acilan, yol);
+      assert.deepEqual(
+        kalan.map((o) => [o.durum, o.neden]),
+        kalan.map(() => ['YARIM_KALDI', `çalıştırılmadı: ${metin}`]),
+        yol
+      );
+      assert.deepEqual([DB.isler[0].durum, DB.isler[0].hata], ['BITTI_HATALI', metin], yol);
+      assert.deepEqual(
+        denetimler.filter((d) => d.op === 'toplu_autostart_durduruldu').map((d) => d.adet),
+        [kalan.length],
+        yol
+      );
+      assert.equal(JSON.parse(ilk[0].ek || '{}').prodOnay, kur === xml || undefined, yol);
+    }
+  }
 });
 
 test('TX7 secim dogrulamasi: taze degerlendirmede prod cikan host XML ogesi prod onayi olmadan duser', async () => {

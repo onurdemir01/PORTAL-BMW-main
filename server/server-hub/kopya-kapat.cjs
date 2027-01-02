@@ -55,6 +55,8 @@ const {
   sureAsti,
   istekGitmedi,
   TAKILI_MS,
+  ekOku,
+  ekYaz,
   sozdeIstek,
   isSatiri,
   topluCekirdek
@@ -130,6 +132,7 @@ const C = topluCekirdek({
   bitisDurumlari: ['KAPANDI', 'KAPANMADI', 'FAIL', 'DUSTU', 'ATLANDI', 'IPTAL', 'YARIM_KALDI'],
   sayim: { dusen: "IN ('DUSTU', 'ATLANDI')", ok: 'KAPANDI', skip: 'KAPANMADI' },
   sayimAdlari: { ok: 'kapandi', skip: 'kapanmadi' },
+  durdurulan: { durum: 'ATLANDI', onek: 'atlandı' },
   planOkunamadiRe: /(?:^önizlemede düştü: (?:tarama işi|önizleme taraması))|önizleme başlatılamadı/,
   metin: {
     isAdi: 'kopya kapatma',
@@ -147,16 +150,6 @@ const C = topluCekirdek({
   kancalar: { planIlerlet, uygulaIlerlet, yarimEk }
 });
 const { autoStart, denetim, ogeler, kiraYenile, ogeDurum, istekGitti } = C;
-
-const ekOku = (o) => {
-  try {
-    const x = JSON.parse(o?.ek || '{}');
-    return x && typeof x === 'object' ? x : {};
-  } catch {
-    return {};
-  }
-};
-const ekYaz = (x) => JSON.stringify(x || {});
 
 // ── KARAR ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -891,12 +884,12 @@ async function onayla(req, id, { prodOnay = false, onayAdi = null } = {}) {
  * Siradaki oge. Grubun bir kopyasi islenemediyse (ek.grupAtla, o ogenin son durumuyla ayni yazimda) grubun bekleyenleri
  * atlanir (grup butun islenir). Toplu iste (2026-12-16, kullanici: "o grup atlanir, devam") oteki gruplara DOKUNULMAZ.
  */
-async function siradaki(og) {
+async function siradaki(og, bekleyen) {
   const atlanan = new Map(
     og.filter((x) => ekOku(x).grupAtla).map((x) => [grupAnahtari(x), ekOku(x).grupAtla])
   );
   let ilk = null;
-  for (const x of og.filter((y) => y.durum === 'BEKLIYOR')) {
+  for (const x of bekleyen) {
     const neden = atlanan.get(grupAnahtari(x));
     if (neden) {
       await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
@@ -907,23 +900,15 @@ async function siradaki(og) {
   return ilk;
 }
 
-/** ISIN butun bekleyenleri atlanir (yalniz sonucu bilinmeyen iste: topluDurdur; gruplar dahil HEPSI durur). */
-async function isinKalanlariniAtla(is, neden) {
-  await db().query(
-    `UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
-    [is.id, M(`atlandı: ${neden}`, 1000)]
-  );
-}
-
-/** Sonucu bilinmeyen is: bekleyenler (BUTUN gruplar) ATLANDI, is hatasi yazilir (is BITTI_HATALI biter). */
-async function topluDurdur(is, o, neden) {
-  const metin = M(
-    `iş durduruldu: ${o.host}/${o.jvm} ${neden} — sonucu AWX'ten kontrol edin, sunucuyu yeniden tarayın`,
-    900
-  );
-  await isinKalanlariniAtla(is, metin);
-  await db().query(`UPDATE server_hub_toplu_isler SET hata = $2 WHERE id = $1`, [is.id, metin]);
-}
+/**
+ * Sonucu bilinmeyen isin isareti: is DURUR, BUTUN gruplarin bekleyenleri ATLANDI (toplu-cekirdek.cjs bekleyenler).
+ * Ogenin o sonucuyla ayni yazimda yazilir.
+ */
+const durdurEki = (o, ek, neden) =>
+  ekYaz({
+    ...ek,
+    durdur: `iş durduruldu: ${o.host}/${o.jvm} ${neden} — sonucu AWX'ten kontrol edin, sunucuyu yeniden tarayın`
+  });
 
 const jvmBul = (h, o) =>
   h ? (h.jvms || []).find((x) => x.name === o.jvm && Number(x.gen) === Number(o.gen)) : null;
@@ -995,17 +980,13 @@ async function fixBaslat(is, o, ek, eski) {
   } catch (e) {
     const mesaj = M(e?.message, 700);
     if (e?.launchBelirsiz === true) {
-      if (
-        await ogeDurum(o.id, [eski], 'YARIM_KALDI', {
-          neden: M(
-            `auto-start isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
-            1000
-          ),
-          ek: ekYaz(ek)
-        })
-      ) {
-        await topluDurdur(is, o, 'auto-start isteği belirsiz hatayla döndü');
-      }
+      await ogeDurum(o.id, [eski], 'YARIM_KALDI', {
+        neden: M(
+          `auto-start isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+          1000
+        ),
+        ek: durdurEki(o, ek, 'auto-start isteği belirsiz hatayla döndü')
+      });
       return;
     }
     istekGitti.delete(o.id);
@@ -1028,13 +1009,11 @@ async function fixBaslat(is, o, ek, eski) {
 async function durdurmaIsle(is, o) {
   const st = await isDurumu(o.awx_server_id, o.awx_job_id);
   if (!st || !IS_TERMINAL.has(st.status)) {
-    if (
-      sureAsti(o.baslama_at, DURDURMA_ZAMAN_ASIMI_MS) &&
-      (await ogeDurum(o.id, ['DURDURULUYOR'], 'FAIL', {
-        neden: `durdurma işi #${o.awx_job_id} 20 dakikada bitmedi (${BELIRSIZ_IZ}) — auto-start'a dokunulmadı; sonucu AWX'ten kontrol edin`
-      }))
-    ) {
-      await topluDurdur(is, o, `durdurma işi #${o.awx_job_id} 20 dakikada bitmedi`);
+    if (sureAsti(o.baslama_at, DURDURMA_ZAMAN_ASIMI_MS)) {
+      await ogeDurum(o.id, ['DURDURULUYOR'], 'FAIL', {
+        neden: `durdurma işi #${o.awx_job_id} 20 dakikada bitmedi (${BELIRSIZ_IZ}) — auto-start'a dokunulmadı; sonucu AWX'ten kontrol edin`,
+        ek: durdurEki(o, ekOku(o), `durdurma işi #${o.awx_job_id} 20 dakikada bitmedi`)
+      });
     }
     return;
   }
@@ -1083,13 +1062,11 @@ async function fixIsle(is, o) {
   const fj = ek.fixJob;
   const st = await isDurumu(fj.serverId, fj.jobId);
   if (!st || !IS_TERMINAL.has(st.status)) {
-    if (
-      sureAsti(ek.fixBaslama || o.baslama_at, FIX_ZAMAN_ASIMI_MS) &&
-      (await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'FAIL', {
-        neden: `auto-start işi #${fj.jobId} 20 dakikada bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin`
-      }))
-    ) {
-      await topluDurdur(is, o, `auto-start işi #${fj.jobId} 20 dakikada bitmedi`);
+    if (sureAsti(ek.fixBaslama || o.baslama_at, FIX_ZAMAN_ASIMI_MS)) {
+      await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'FAIL', {
+        neden: `auto-start işi #${fj.jobId} 20 dakikada bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin`,
+        ek: durdurEki(o, ek, `auto-start işi #${fj.jobId} 20 dakikada bitmedi`)
+      });
     }
     return;
   }
@@ -1240,12 +1217,12 @@ async function surenIsle(is, o) {
       sureAsti(
         o.durum === 'DURDURULUYOR' ? o.baslama_at : ek.fixBaslama || o.baslama_at,
         TAKILI_MS
-      ) &&
-      (await ogeDurum(o.id, [o.durum], 'YARIM_KALDI', {
-        neden: `iş numarası yazılamadı (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-      }))
+      )
     ) {
-      await topluDurdur(is, o, 'iş numarası yazılamadı');
+      await ogeDurum(o.id, [o.durum], 'YARIM_KALDI', {
+        neden: `iş numarası yazılamadı (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+        ek: durdurEki(o, ek, 'iş numarası yazılamadı')
+      });
     }
     return;
   }
@@ -1360,16 +1337,13 @@ async function ogeBaslat(is, o) {
   } catch (e) {
     const mesaj = M(e?.message, 700);
     if (e?.launchBelirsiz === true) {
-      if (
-        await ogeDurum(o.id, ['DURDURULUYOR'], 'YARIM_KALDI', {
-          neden: M(
-            `durdurma isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — auto-start'a dokunulmadı; AWX'ten kontrol edin`,
-            1000
-          )
-        })
-      ) {
-        await topluDurdur(is, o, 'durdurma isteği belirsiz hatayla döndü');
-      }
+      await ogeDurum(o.id, ['DURDURULUYOR'], 'YARIM_KALDI', {
+        neden: M(
+          `durdurma isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — auto-start'a dokunulmadı; AWX'ten kontrol edin`,
+          1000
+        ),
+        ek: durdurEki(o, ekBas, 'durdurma isteği belirsiz hatayla döndü')
+      });
       return;
     }
     await ogeDurum(o.id, ['DURDURULUYOR'], 'FAIL', {
@@ -1404,10 +1378,11 @@ async function uygulaIlerlet(is, og) {
     await surenIsle(is, suren);
     return false;
   }
+  const bekleyen = await C.bekleyenler(is, og);
   if (is.durum !== 'CALISIYOR') {
     return true;
   }
-  const o = await siradaki(og);
+  const o = await siradaki(og, bekleyen);
   if (!o) {
     return true;
   }
