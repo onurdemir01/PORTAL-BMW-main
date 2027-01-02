@@ -32,6 +32,7 @@ const express = require('express');
 const db = require('../../db/index.cjs');
 const inventoryDb = require('../../inventory/mssql.cjs');
 const runner = require('../../ansible/runner.cjs');
+const ws = require('../was-state.cjs');
 const auditMod = require('../../audit/index.cjs');
 const { flatten } = require('../../util/guard-text.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
@@ -783,6 +784,25 @@ test('W6b kilit DB hatasi: islem REDDEDILIR (503), is acilmaz', async () => {
   assert.equal(islemLaunchlari().length, 0);
 });
 
+test('W6c iki kilitten ikincisi alinamazsa ilki birakilir: tekrar deneme calisir', async () => {
+  const k = await kesifYap(ALI);
+  const eski = ws.acquireLocks;
+  ws.acquireLocks = async (db, keys, s) => {
+    await eski(db, { app: keys.app, target: keys.app }, s).catch(() => {});
+    assert.equal(S.locks.get('A|APPX').held, 1);
+    throw new Error('DB koptu');
+  };
+  try {
+    const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+    assert.equal(r.status, 503, r.raw);
+  } finally {
+    ws.acquireLocks = eski;
+  }
+  assert.equal(S.locks.get('A|APPX').held, 0);
+  const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  assert.equal(r.status, 200, r.raw);
+});
+
 test("W7 AWX'e limit HIC gonderilmez (kesif ve islem)", async () => {
   const k = await kesifYap(ALI);
   const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
@@ -1199,6 +1219,31 @@ test('W21 launch hatasinda kilit geri birakilir', async () => {
   }
   assert.equal(S.locks.get('A|APPX').held, 0);
   assert.equal(S.locks.get('T|ORWASP01|CELL01|NODE01|APPX').held, 0);
+});
+
+test('W21b sonucu bilinmeyen baslatmada kilit kalir, denetime yazilir', async () => {
+  const k = await kesifYap(ALI);
+  const eski = runner.launchJobOnServer;
+  runner.launchJobOnServer = async () => {
+    const ek = { status: 424, launchBelirsiz: true };
+    throw Object.assign(new Error('İş başlamış olabilir.'), ek);
+  };
+  let r;
+  try {
+    r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  } finally {
+    runner.launchJobOnServer = eski;
+  }
+  assert.equal(r.status, 424, r.raw);
+  assert.match(
+    r.body.message,
+    /^İş başlamış olabilir\. Uygulama 60 dakika kilitli kalır\. İstek no: \S+$/
+  );
+  assert.equal(S.locks.get('A|APPX').held, 1);
+  assert.equal(S.locks.get('T|ORWASP01|CELL01|NODE01|APPX').held, 1);
+  const { result, detail } = S.audits.find((a) => a.action === 'opsx_was_operation');
+  assert.deepEqual([result, JSON.parse(detail).stage], ['fail', 'sonucu_belirsiz']);
+  assert.equal((await istek('POST', '/api/opsx/was/run', ALI, govde(k))).status, 409);
 });
 
 // Mutasyon turunda (2026-10-02) bulunan korluk: authorizeJob'daki is TIPI kontrolu

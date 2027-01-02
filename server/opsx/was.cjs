@@ -35,6 +35,7 @@ const inventoryDb = require('../inventory/mssql.cjs');
 const { getWasAppsTable } = require('../config/apps-table.cjs');
 const ws = require('./was-state.cjs');
 const { uygulamaKapisi } = require('./katalog-uclari.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 const WAS_KEYS = Object.freeze({
   discover: 'opsx_was_discover',
@@ -604,7 +605,13 @@ async function isiBaslat(req, is, kaynak) {
     });
   } catch (e) {
     console.warn('[OpsX WAS] kilit alinamadi (DB) - islem reddedildi:', e.message);
-    throw httpError(503, 'İşlem kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.');
+    // Iki kilitten biri alinmis olabilir: birakilmazsa uygulama, suresi dolana kadar issiz kilitli kalirdi.
+    await tekrarDene(() => ws.releaseLocks(db, keys, requestId)).catch((re) =>
+      console.warn('[OpsX WAS] yarim kalan kilit birakilamadi:', re.message)
+    );
+    throw httpError(503, 'İşlem kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.', {
+      postOncesi: true
+    });
   }
   if (!lock.ok) {
     throw lockBusyError(lock);
@@ -622,7 +629,8 @@ async function isiBaslat(req, is, kaynak) {
     console.warn('[OpsX WAS] son islem zamani okunamadi - islem reddedildi:', e.message);
     throw httpError(
       503,
-      'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
+      'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.',
+      { postOncesi: true }
     );
   }
   if (bayat) {
@@ -635,6 +643,19 @@ async function isiBaslat(req, is, kaynak) {
     );
   }
 
+  const params = {
+    platform: PLATFORM.operation,
+    app: appName,
+    host,
+    profile,
+    cell,
+    node,
+    server,
+    operation,
+    env,
+    discover_job_id: discoverJobId,
+    request_id: requestId
+  };
   // 9) Launch - limit BILEREK ''.
   let result;
   try {
@@ -645,6 +666,16 @@ async function isiBaslat(req, is, kaynak) {
       throw httpError(502, 'AWX iş numarası döndürmedi.');
     }
   } catch (e) {
+    if (e.launchBelirsiz) {
+      // Is kosuyor olabilir: kilit suresi dolana kadar kalir, yoksa es sunucu da indirilebilirdi.
+      e.message += ` Uygulama ${ws.lockTtlMinutes()} dakika kilitli kalır. İstek no: ${requestId}`;
+      audit(req, 'opsx_was_operation', {
+        targetHost: host,
+        result: 'fail',
+        detail: JSON.stringify({ ...params, stage: 'sonucu_belirsiz', error: e.message })
+      });
+      throw e;
+    }
     try {
       await ws.releaseLocks(db, keys, requestId);
     } catch (re) {
@@ -663,19 +694,6 @@ async function isiBaslat(req, is, kaynak) {
   }
 
   // 10) Gecmis + denetim (BASLATMA). Sonuc ayri kayit olarak durum ucunda yazilir.
-  const params = {
-    platform: PLATFORM.operation,
-    app: appName,
-    host,
-    profile,
-    cell,
-    node,
-    server,
-    operation,
-    env,
-    discover_job_id: discoverJobId,
-    request_id: requestId
-  };
   // Is ZATEN baslatildi: kayit hatasi istegi geri cevirmez ama SESSIZCE YUTULMAZ. Iki
   // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri bir kez yeniden denenir;
   // biri yazilirsa durum ucu sahibi bulur. Ikisi de yazilamazsa yanit ve denetim bunu soyler.
