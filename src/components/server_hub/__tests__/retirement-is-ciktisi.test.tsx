@@ -254,6 +254,9 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       ipucu: 'GBW'
     });
     expect(isEtiketi({ adim: 'web', web: 1 }, ws).etiket).toBe('Web: b.bmw.de');
+    // Isaret (sunucuIsi) is numarasina esitse geri acma isi kosmus ve sonucsuz kalmistir.
+    const kosmus = [{ ...ws[1], sunucuIsi: 8 }];
+    expect(isEtiketi({ adim: 'web', web: 0 }, kosmus).etiket).toBe('Web geri açma: b.bmw.de');
     expect(isEtiketi({ adim: 'delete_onkontrol' }).etiket).toBe('Silme ön kontrolü');
   });
 });

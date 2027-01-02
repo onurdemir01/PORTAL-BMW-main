@@ -16,7 +16,15 @@ const db = S('db/index.cjs');
 const asilSorgu = db.query;
 const TABLOLAR = [
   [/FROM ansible_ss_items\b/, () => durum.servisler],
-  [/FROM ansible_ss_customizations\b/, () => durum.ayarlar],
+  [
+    /FROM ansible_ss_customizations\b/,
+    () => {
+      if (durum.ayarKapali) {
+        throw new Error('sahte: servis ayarlari okunamadi');
+      }
+      return durum.ayarlar;
+    }
+  ],
   [/FROM ansible_ss_migrations\b/, () => []],
   [
     /FROM user_role_overrides\b/,
@@ -112,8 +120,13 @@ function depo(modul, islevler) {
     return kopya(r);
   };
   Object.assign(S(modul), islevler({ satirlar, ac, gec, kopya }));
-  return { satirlar, gec };
+  return { satirlar, ac, gec };
 }
+
+// Acilista okunamayan liste 30 sn yerine hemen yeniden okunur.
+const awxToken = S('ansible/awx-sunucu-token.cjs');
+const { basaranaKadar } = awxToken;
+awxToken.basaranaKadar = (yukle) => basaranaKadar(yukle, durum.ayarKapali ? 100 : undefined);
 
 const talepler = depo('smart/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   createTicket: async (t) => ac(t),
@@ -129,6 +142,8 @@ const talepler = depo('smart/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
     !!gec(id, expected, { status, awxJobId, errorMessage }),
   findByOcoRecordIds: async () => new Map()
 }));
+// Portal kapaliyken bekleyen talepler.
+(durum.talepler || []).forEach((r) => talepler.ac(r));
 
 const zamanlar = depo('oco/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   create: async (r) => ac({ ...r, status: 'SCHEDULED' }),
@@ -147,6 +162,7 @@ const zamanlar = depo('oco/store.cjs', ({ satirlar, ac, gec, kopya }) => ({
   markApprovedLaunched: async (id) => !!gec(id, 'PENDING_APPROVAL', { status: 'LAUNCHED' }),
   markApprovalResolved: async (id, { status, message }) =>
     !!gec(id, 'PENDING_APPROVAL', { status, errorMessage: message }),
+  markDeneme: async (id, status, m) => !!gec(id, 'LAUNCHING', { status, errorMessage: m }),
   markFailed: async (id, m) => !!gec(id, null, { status: 'FAILED', errorMessage: m }),
   markExpired: async (id) => !!gec(id, null, { status: 'EXPIRED' })
 }));

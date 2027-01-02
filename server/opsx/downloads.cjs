@@ -13,7 +13,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const db = require('../db/index.cjs');
 
-const DOWNLOAD_TTL_MINUTES = 15;
+// Dump (uygulama belleginin icerigi) ortak dizinde en cok bu kadar durur; indirme baglantisi da o kadar gecerlidir.
+const SAKLAMA_SAAT = 24;
+const DOWNLOAD_TTL_MINUTES = SAKLAMA_SAAT * 60;
+// Dump playbook'larinin urettigi adlar. Dizindeki baska dosyaya dokunulmaz.
+const DUMP_ADI = /_\d+_\d{14}(\.hprof|-thread\.txt)$|^opsx-(heap|thread)-dump-.+\.(zip|tar\.gz)$/;
 
 function stagingRoot() {
   return path.resolve(process.env.OPSX_DUMP_STAGING_DIR || '/sw/BMW_PORTAL/opsx/dumps');
@@ -151,15 +155,15 @@ async function handleDownloadRoute(req, res) {
     }
     return res.status(404).json({
       ok: false,
-      message:
-        'Dump dosyası portal sunucusunda bulunamadı. Genelde staging dizini (NFS) hedef sunucuyla paylaşılmıyordur ya da temizlenmiştir.'
+      message: `Dump dosyası portal sunucusunda bulunamadı: ${SAKLAMA_SAAT} saati dolup silinmiştir ya da staging dizini (NFS) hedef sunucuyla paylaşılmıyordur.`
     });
   }
 
-  await db.query(
-    `UPDATE opsx_dump_downloads SET consumed_count = consumed_count + 1 WHERE token = $1`,
-    [token]
-  );
+  await db
+    .query(`UPDATE opsx_dump_downloads SET consumed_count = consumed_count + 1 WHERE token = $1`, [
+      token
+    ])
+    .catch((err) => console.warn('[OpsX] indirme sayaci yazilamadi:', err.message));
   try {
     require('../audit/index.cjs').auditPortal(req, 'opsx_dump_download', {
       username: currentUsername,
@@ -177,32 +181,44 @@ async function handleDownloadRoute(req, res) {
   });
 }
 
-async function deleteStagedFile(stagedPath) {
-  if (!stagedPath || !isUnderStagingRoot(stagedPath)) {
-    return;
-  }
-  await fs.promises.unlink(stagedPath).catch(() => {
-    /* zaten silinmis olabilir */
+/** Suresi dolan dump dosyalarini ve indirme kayitlarini siler; silinen dosya sayisini doner. */
+async function eskiDumplariSil() {
+  const kok = stagingRoot();
+  const sinir = Date.now() - SAKLAMA_SAAT * 3600_000;
+  const adlar = await fs.promises.readdir(kok).catch((e) => {
+    if (e.code === 'ENOENT') {
+      return [];
+    }
+    throw e;
   });
+  let silinen = 0;
+  const silinemeyen = [];
+  for (const ad of adlar.filter((a) => DUMP_ADI.test(a))) {
+    const yol = path.join(kok, ad);
+    try {
+      const st = await fs.promises.lstat(yol);
+      if (st.isFile() && st.mtimeMs < sinir) {
+        await fs.promises.unlink(yol);
+        silinen += 1;
+      }
+    } catch (e) {
+      silinemeyen.push(`${ad} (${e.code})`);
+    }
+  }
+  if (silinemeyen.length) {
+    console.warn(`[OpsX] ${silinemeyen.length} eski dump silinemedi, ilki: ${silinemeyen[0]}`);
+  }
+  await db.query(`DELETE FROM opsx_dump_downloads WHERE expires_at < GETUTCDATE()`);
+  return silinen;
 }
 
-// Suresi dolmus indirme token'larinin dosyalarini temizler — logx_v2_downloads'un AYNI
-// cleanup deseni, ayri bir zamanlanmis cagriya baglanir (bkz. server/index.cjs).
-async function cleanupExpiredDownloads() {
-  const { rows } = await db.query(
-    `SELECT token, staged_path FROM opsx_dump_downloads WHERE expires_at < GETUTCDATE()`
-  );
-  for (const row of rows) {
-    await deleteStagedFile(row.staged_path);
-  }
-  if (rows.length > 0) {
-    const tokens = rows.map((r) => r.token);
-    await db.query(
-      `DELETE FROM opsx_dump_downloads WHERE token IN (${tokens.map((_, i) => '$' + (i + 1)).join(',')})`,
-      tokens
+function temizligiBaslat() {
+  const tur = () =>
+    eskiDumplariSil().then(
+      (n) => n && console.log(`[OpsX] ${SAKLAMA_SAAT} saati dolan ${n} dump silindi.`),
+      (e) => console.warn('[OpsX] dump temizligi yapilamadi:', e.message)
     );
-  }
-  return rows.length;
+  setInterval(tur, 3600_000).unref();
 }
 
 module.exports = {
@@ -212,6 +228,6 @@ module.exports = {
   handleDownloadRoute,
   resolveStagedFile,
   isUnderStagingRoot,
-  deleteStagedFile,
-  cleanupExpiredDownloads
+  eskiDumplariSil,
+  temizligiBaslat
 };

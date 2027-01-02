@@ -99,7 +99,9 @@ sahte(require.resolve('../../ansible/template-preflight.cjs'), {
   assertTemplateAcceptsExtraVars: async () => {}
 });
 sahte(require.resolve('../../ansible/runner.cjs'), {
-  launchJobOnServer: async (serverId, templateId, extraVars) => {
+  launchJobOnServer: async (serverId, templateId, extraVars, _limit, _kim, opts) => {
+    // Cift tik ya da yaniti gelmeyen ilk istek ikinci kurulum isi acmaz (ayni-is.cjs).
+    assert.equal(opts.tekIs, 'kullanici');
     kayit.launch.push({ serverId, templateId, extraVars });
     return { jobId: 500 + kayit.launch.length, status: 'pending' };
   },

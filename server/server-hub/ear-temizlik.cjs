@@ -49,6 +49,7 @@
 const crypto = require('node:crypto');
 const { kullanimKaniti, OLCULEMEDI_EKI } = require('./ear-kullanim.cjs');
 const { hataYanitlayici } = require('../util/nginx-red.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 const REGISTRY_KEY = 'server_hub_fix';
 const TEMPLATE_ADI = 'server_hub_fix';
@@ -137,10 +138,13 @@ async function ocoKapisi(ham) {
   }
   const p = await ocoOku(no);
   if (!p?.ok) {
-    throw hata(
-      Number(p?.status) >= 500 ? Number(p.status) : 409,
-      `OCO ${no}: ${M(p?.message || 'pencere okunamadı', 300)} — Production'da silme yalnız açık OCO penceresinde.`,
-      'oco_pencere'
+    throw Object.assign(
+      hata(
+        Number(p?.status) >= 500 ? Number(p.status) : 409,
+        `OCO ${no}: ${M(p?.message || 'pencere okunamadı', 300)} — Production'da silme yalnız açık OCO penceresinde.`,
+        'oco_pencere'
+      ),
+      { okunamadi: !p || p.okunamadi === true }
     );
   }
   return p.ocoNumber || no;
@@ -313,9 +317,20 @@ function adaylariTuret(a, now = Date.now()) {
   return out;
 }
 
-/** Istemcinin {host, kok, ad} uclusu taze bulguyla birebir eslesen aday; yoksa null. */
+/** Istemcinin {host, kok, ad} uclusu taze bulguyla birebir eslesen aday; yoksa null. Envanter okunamadiysa 424. */
 function adayBul(a, host, kok, ad) {
-  return adaylariTuret(a).find((x) => x.host === host && x.kok === kok && x.ad === ad) || null;
+  const aday = adaylariTuret(a).find((x) => x.host === host && x.kok === kok && x.ad === ad);
+  if (!aday && a?.ear?.okunamadi) {
+    throw Object.assign(
+      hata(
+        424,
+        `Uygulama Envanteri okunamadı; ${kok}/${ad} bulgusu denetlenemedi. Birazdan yeniden deneyin.`,
+        'envanter_okunamadi'
+      ),
+      { okunamadi: true }
+    );
+  }
+  return aday || null;
 }
 
 // ── KAYIT ────────────────────────────────────────────────────────────────────────────────────────
@@ -811,13 +826,15 @@ async function baslat(r, sonuc) {
     ...(r.toplu_id ? { topluId: r.toplu_id } : {})
   });
   try {
-    await db().query(
-      `UPDATE server_hub_ear_temizlik SET sil_awx_server_id = $2, sil_job_id = $3, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINIYOR'`,
-      [
-        r.id,
-        j.awxServerId == null ? null : Number(j.awxServerId),
-        j.jobId == null ? null : Number(j.jobId)
-      ]
+    await tekrarDene(() =>
+      db().query(
+        `UPDATE server_hub_ear_temizlik SET sil_awx_server_id = $2, sil_job_id = $3, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINIYOR'`,
+        [
+          r.id,
+          j.awxServerId == null ? null : Number(j.awxServerId),
+          j.jobId == null ? null : Number(j.jobId)
+        ]
+      )
     );
     sonuc.set(r.id, { basladi: true });
   } catch (e) {
@@ -912,7 +929,8 @@ async function kuyrukTuru(sonuc) {
 
 /**
  * Sirada kayit icin bulgu kapisi: gecerse true. Gecmezse kayit CAS ile IPTAL olur (neden kayitta), yanit bekleyen
- * tekli istege hata iletilir; false.
+ * tekli istege hata iletilir; false. OCO ya da envanter okunamadiysa kayit SIRADA KALIR (sonraki tur yeniden bakar;
+ * sinir SIRA_BEKLEME_DK): bir anlik kesinti onaylanmis silmeleri topluca iptal ederdi.
  */
 async function siradanDusur(r, a, sonuc) {
   try {
@@ -922,6 +940,10 @@ async function siradanDusur(r, a, sonuc) {
     }
     return true;
   } catch (e) {
+    if (e?.okunamadi) {
+      console.warn(`[EarTemizlik] kayit #${r.id} sirada bekletildi:`, e.message);
+      return false;
+    }
     const not = `sırada iken yeniden denetlendi: ${M(e?.message, 300)}`;
     const u = await db().query(
       `UPDATE server_hub_ear_temizlik SET durum = 'IPTAL', sonuc = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,

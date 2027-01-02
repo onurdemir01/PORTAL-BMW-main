@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/Form';
 import OcoSchedulesPanel from './OcoSchedulesPanel';
 import { fmtDateTime as fmt } from '@/utils/datetime';
 import { downloadCsv as csvIndir } from '@/utils/csv';
+import { ONAY_SONRASI, onaySonrasi } from '@/utils/onaySonrasi';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
 import SmartRetriggerModal from './SmartRetriggerModal';
 import { acilincaOdakla, useEscIleKapat } from '@/components/common/pencereKlavye';
@@ -127,21 +128,24 @@ function talepKolonlari(iptal: (t: Satir) => void, tetikle: (t: Satir) => void):
       anahtar: 'durum',
       baslik: 'Durum',
       aciklama: 'Talebin bugünkü durumu.',
-      hucre: (t) => (
-        <>
-          <span
-            className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border whitespace-nowrap ${(STATUS_META[t.status] || BILINMEYEN).className}`}
-          >
-            {STATUS_META[t.status]?.label || t.status}
-          </span>
-          {t.smartStateName && (
-            <div className="text-[10px] text-gray-400 mt-0.5">{t.smartStateName}</div>
-          )}
-          {t.status === 'PENDING' && t.approvedAt && (
-            <div className="text-[10px] text-gray-400 mt-0.5">Onaylandı, pencere bekleniyor</div>
-          )}
-        </>
-      )
+      hucre: (t) => {
+        const ara = onaySonrasi(t);
+        return (
+          <>
+            <span
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border whitespace-nowrap ${(STATUS_META[t.status] || BILINMEYEN).className}`}
+            >
+              {STATUS_META[t.status]?.label || t.status}
+            </span>
+            {t.smartStateName && (
+              <div className="text-[10px] text-gray-400 mt-0.5">{t.smartStateName}</div>
+            )}
+            {t.status === 'PENDING' && ara && (
+              <div className="text-[10px] text-gray-400 mt-0.5">{ONAY_SONRASI[ara]}</div>
+            )}
+          </>
+        );
+      }
     },
     {
       anahtar: 'sonuc',

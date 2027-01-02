@@ -783,6 +783,24 @@ test('W6b kilit DB hatasi: islem REDDEDILIR (503), is acilmaz', async () => {
   assert.equal(islemLaunchlari().length, 0);
 });
 
+test('W6c iki kilitten ikincisi alinamazsa ilki birakilir: tekrar deneme calisir', async () => {
+  const k = await kesifYap(ALI);
+  const kilitte = [];
+  // 1: uygulama kilidi alinir. 2: hedef kilidi duser. 3: ilk birakma denemesi de duser.
+  S.failDb = {
+    test: (s) =>
+      /^UPDATE opsx_was_locks/.test(s) &&
+      [2, 3].includes(kilitte.push(S.locks.get('A|APPX')?.held ?? 0))
+  };
+  let r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  S.failDb = null;
+  assert.equal(r.status, 503, r.raw);
+  assert.equal(kilitte[1], 1);
+  assert.equal(S.locks.get('A|APPX').held, 0);
+  r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  assert.equal(r.status, 200, r.raw);
+});
+
 test("W7 AWX'e limit HIC gonderilmez (kesif ve islem)", async () => {
   const k = await kesifYap(ALI);
   const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
@@ -1201,6 +1219,31 @@ test('W21 launch hatasinda kilit geri birakilir', async () => {
   assert.equal(S.locks.get('T|ORWASP01|CELL01|NODE01|APPX').held, 0);
 });
 
+test('W21b sonucu bilinmeyen baslatmada kilit kalir, denetime yazilir', async () => {
+  const k = await kesifYap(ALI);
+  const eski = runner.launchJobOnServer;
+  runner.launchJobOnServer = async () => {
+    const ek = { status: 424, launchBelirsiz: true };
+    throw Object.assign(new Error('İş başlamış olabilir.'), ek);
+  };
+  let r;
+  try {
+    r = await istek('POST', '/api/opsx/was/run', ALI, govde(k));
+  } finally {
+    runner.launchJobOnServer = eski;
+  }
+  assert.equal(r.status, 424, r.raw);
+  assert.match(
+    r.body.message,
+    /^İş başlamış olabilir\. Uygulama 60 dakika kilitli kalır\. İstek no: \S+$/
+  );
+  assert.equal(S.locks.get('A|APPX').held, 1);
+  assert.equal(S.locks.get('T|ORWASP01|CELL01|NODE01|APPX').held, 1);
+  const { result, detail } = S.audits.find((a) => a.action === 'opsx_was_operation');
+  assert.deepEqual([result, JSON.parse(detail).stage], ['fail', 'sonucu_belirsiz']);
+  assert.equal((await istek('POST', '/api/opsx/was/run', ALI, govde(k))).status, 409);
+});
+
 // Mutasyon turunda (2026-10-02) bulunan korluk: authorizeJob'daki is TIPI kontrolu
 // silindiginde hicbir test kirmiziya donmuyordu. Tip kontrolu olmasa islem durum ucu bir
 // KESIF isini "sonuc uretmedi -> OLCULEMEDI" diye kapatir, gecmis kaydini bitmis isaretler
@@ -1538,6 +1581,23 @@ test('W29 gecmis yazimi basarisiz: sahip islem kaydindan bulunur; ikisi de yazil
   const d = JSON.parse(S.audits.find((x) => x.action === 'opsx_was_operation').detail);
   assert.ok(d.historyMissing, 'denetimde kayit eksigi yazmiyor');
   assert.ok(d.opsRecordMissing, 'denetimde kayit eksigi yazmiyor');
+});
+
+test('W29b iki kaydin yazimi da bir kez duser: yeniden denenir, ikisi de yazilir', async () => {
+  const k = await kesifYap(ALI);
+  const dusen = [/^INSERT INTO ansible_job_history/, /^INSERT INTO opsx_was_ops/];
+  S.failDb = {
+    test: (sql) => {
+      const i = dusen.findIndex((d) => d.test(sql));
+      return i >= 0 && dusen.splice(i, 1).length === 1;
+    }
+  };
+  const run = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { operation: 'stop' }));
+  S.failDb = null;
+  assert.equal(run.status, 200, run.raw);
+  assert.equal(dusen.length, 0);
+  const d = JSON.parse(S.audits.find((x) => x.action === 'opsx_was_operation').detail);
+  assert.deepEqual([d.historyMissing, d.opsRecordMissing], [undefined, undefined]);
 });
 
 test('W30 yayinlanan sonuc baska istege aitse OLCULEMEDI (basarili sayilmaz)', async () => {

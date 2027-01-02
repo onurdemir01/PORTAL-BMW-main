@@ -4,6 +4,7 @@
 //   RE1 listTemplateJobsOnServer: yalniz bitmis isler, yeniden eskiye, finished__gt; bozuk kayit atilir;
 //       gecersiz template ID AWX'e gitmez; AAP 2.5 tabaninda onekli yoldan gider
 //   RE2 getTemplateDefaultLimitOnServer: Limit metni HAM doner; alan yoksa undefined; hata FIRLATIR
+//   RE3 listTemplateJobsOnServer enAzId: o isten beri acilan HER is (suren de) ham degiskenleriyle
 'use strict';
 
 const { test, before, after } = require('node:test');
@@ -104,4 +105,17 @@ test('RE2 getTemplateDefaultLimitOnServer', async () => {
   durum = 403;
   govde = { detail: 'yetki yok' };
   await assert.rejects(runner().getTemplateDefaultLimitOnServer(1, 4242));
+});
+
+test('RE3 listTemplateJobsOnServer enAzId', async () => {
+  const is = { id: 902, status: 'running', extra_vars: '{"plan_only": false}' };
+  awx.cevap = () => ({ durum: 200, govde: { count: 1, results: [is] } });
+  const r = await runner().listTemplateJobsOnServer(1, 4242, { enAzId: 900, pageSize: 200 });
+  assert.deepEqual(r, [
+    { id: 902, status: 'running', finished: null, extraVarsHam: '{"plan_only": false}' }
+  ]);
+  const u = new URL(awx.istekler.at(-1).url, 'http://x');
+  assert.equal(u.searchParams.get('id__gte'), '900');
+  assert.equal(u.searchParams.get('page_size'), '200');
+  assert.equal(u.searchParams.has('status__in'), false, 'suren is listeye girmez');
 });

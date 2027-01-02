@@ -81,6 +81,7 @@
 
 const crypto = require('node:crypto');
 const { kucukBuyuk } = require('../util/siralama.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const {
   LISTE_EYLEMI,
   XML_KAPAT_EYLEMI,
@@ -92,10 +93,14 @@ const {
 } = require('./autostart-dogrulama.cjs');
 const {
   M,
-  IN,
   hata,
   iso,
   ogeAnahtari,
+  sureAsti,
+  istekGitmedi,
+  TAKILI_MS,
+  ekOku,
+  ekYaz,
   sozdeIstek,
   sinirliParalel,
   isSatiri,
@@ -130,16 +135,6 @@ const KILIT_PARALEL = 5;
 // Basarisiz dogrulama denemesinden sonra en erken yeniden deneme (TBMWANS zorlanirken her tick'te tum filoyu
 // okumasin; 10 sn'lik tick yerine 30 sn). Bellek ici: is id -> ms.
 const SECIM_YENIDEN_MS = 30 * 1000;
-// Bu durumdaki oge JVM'i kilitler (tek satir dugmesi / /fix 409): is sonu ya da YARIM_KALDI'da kalkar.
-const KILITLI_OGE = [
-  SECIM,
-  'ADAY',
-  'PLANLANIYOR',
-  'PLAN_GECTI',
-  'BEKLIYOR',
-  'BASLATILIYOR',
-  'CALISIYOR'
-];
 // Sonucu BELIRSIZ uygulama ogesinin (YARIM_KALDI / FAIL) nedeninde bu iz bulunur: AWX'te suruyor olabilir.
 // Boyle oge JVM'i AWX isi terminal gorulene kadar (is numarasi yoksa baslamadan IS_ZAMAN_ASIMI_MS boyunca)
 // kilitler; en cok BELIRSIZ_PENCERE_SAAT. "calistirilmadi" YARIM_KALDI'lari bu izi TASIMAZ (kilitlemez).
@@ -152,10 +147,20 @@ const XML_SECIM = 'xml_kapat';
 const XML = XML_KAPAT_EYLEMI;
 // Betik bir JVM'i reddedince ayni istekteki digerlerine yazdigi satir (server_hub_fix.sh jboss_autostart_xml_off).
 const XML_DURDURULDU_RE = /istek durduruldu \(baska JVM reddedildi\)/;
-// Uygulamada geri alma basarisiz: dosya elle geri yazilmali -> toplu is DURUR.
-const XML_GERI_ALMA_RE = /GERI ALMA BASARISIZ/;
-// Uygulamada dosya yazildi ama geri okunan icerik / deger beklenenden farkli (betik "yazildi ama geri okunan") -> DURUR.
-const XML_GERI_OKUMA_RE = /yazildi ama geri okunan/;
+// Uygulamada dosyayi guvenilmez birakan betik satirlari: [satir, neden, ne yapilacak] -> toplu is DURUR. Geri alma
+// basarisizsa dosya elle geri yazilmali; geri okunan icerik beklenenden farkliysa etkin auto-start belirsizdir.
+const XML_DURDURANLAR = [
+  [
+    /GERI ALMA BASARISIZ/,
+    'geri almada başarısız (dosya elle geri yazılmalı)',
+    'Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+  ],
+  [
+    /yazildi ama geri okunan/,
+    'yazıldı ama geri okunan dosya beklenenden farklı (etkin auto-start belirsiz)',
+    'Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+  ]
+];
 // JVM'e ozgu genel FAIL (betik (a) kapisi ITEM yazmadan durur): yalniz o JVM'in nedeni.
 const XML_JVM_CALISIYOR_RE = /^(\S+) su an CALISIYOR \(ps\)/;
 // Olusturmada prod tespiti icin onbellekli degerlendirme en cok bu kadar beklenir; gelmezse sunucular prod sayilir.
@@ -164,15 +169,6 @@ const PROD_OKUMA_MS = 10 * 1000;
 const prodMu = (h) =>
   h?.envGroup !== 'Non-Production' || String(h.env || '').toUpperCase() === 'PROD';
 const xmlMi = (o) => o && (o.eylem === XML || o.action === XML);
-/** Oge ek alani (JSON): { prodOnay } ; okunamazsa {}. */
-function ekOku(o) {
-  try {
-    const v = o?.ek ? JSON.parse(o.ek) : null;
-    return v && typeof v === 'object' ? v : {};
-  } catch {
-    return {};
-  }
-}
 
 // Bu surecin kimligi: kira bununla tutulur. Yeniden baslayan surec FARKLI kimlikle gelir (eski kirayi devralmaz).
 const SUREC_ID = crypto.randomBytes(16).toString('hex');
@@ -201,11 +197,13 @@ const C = topluCekirdek({
   planYasMs: PLAN_YAS_MS,
   aktif: AKTIF,
   yuruyen: YURUYEN,
+  surenOge: ['BASLATILIYOR', 'CALISIYOR'],
   secimZamanAsimiMs: SECIM_ZAMAN_ASIMI_MS,
   secimYenidenMs: SECIM_YENIDEN_MS,
   bitisDurumlari: ['OK', 'SKIP', 'FAIL', 'DUSTU', 'IPTAL', 'YARIM_KALDI'],
   sayim: { dusen: "= 'DUSTU'", ok: 'OK', skip: 'SKIP' },
   sayimAdlari: { ok: 'ok', skip: 'skip' },
+  durdurulan: { durum: 'YARIM_KALDI', onek: 'çalıştırılmadı' },
   planOkunamadiRe: /^plan (okunamadı|başlatılamadı)/,
   metin: {
     isAdi: 'auto-start',
@@ -230,6 +228,7 @@ const {
   sayimYaz,
   kiraYenile,
   ogeDurum,
+  istekGitti,
   secimOkunamadi,
   iptal
 } = C;
@@ -442,20 +441,7 @@ function ogeSatiri(r) {
  */
 async function topluKilidi(host, gen, jvm, { haricIs = null, belirsizler = null } = {}) {
   try {
-    const p = [TUR, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
-    let haric = '';
-    if (haricIs != null) {
-      p.push(Number(haricIs));
-      haric = ' AND o.is_id <> $5';
-    }
-    const { rows } = await db().query(
-      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
-         JOIN server_hub_toplu_isler i ON i.id = o.is_id
-        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
-        ORDER BY o.is_id DESC`,
-      p
-    );
-    const r = rows?.[0];
+    const r = await C.kilitliOge(host, gen, jvm, haricIs);
     if (r) {
       return `${jvm} toplu auto-start işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar tek tek iş açılmaz (iş açılmadı). Server Hub › Toplu Auto-Start sekmesinden izleyin.`;
     }
@@ -902,27 +888,14 @@ async function isBasinaJvm() {
 const yerTutucu = (ids, bas) => ids.map((_, i) => `$${bas + i}`).join(', ');
 
 /**
- * Sonucu belirsiz parca (AWX'te suruyor olabilir) sonrasi toplu is DURUR: bekleyen ogeler YARIM_KALDI
- * ("calistirilmadi"); ayni hostta ikinci bir yazma isi acilmaz. Ozet kirmizi (uygulaBitir: YARIM_KALDI).
+ * Sonucu belirsiz parcanin isareti: toplu is DURUR, bekleyenler YARIM_KALDI "calistirilmadi" (toplu-cekirdek.cjs
+ * bekleyenler); ayni hostta ikinci bir yazma isi acilmaz. Ogenin o sonucuyla ayni yazimda yazilir.
  */
-async function topluDurdur(
-  is,
+const durdurEki = (
+  o,
   neden,
   kuyruk = "Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin, sunucuyu yeniden tarayın, sonra yeni toplu iş açın."
-) {
-  const r = await db().query(
-    `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
-    [is.id, M(`çalıştırılmadı: toplu iş durduruldu — ${neden}. ${kuyruk}`, 1000)]
-  );
-  if (r.rowCount) {
-    denetim(sozdeIstek(is.onaylayan || is.olusturan), {
-      op: 'toplu_autostart_durduruldu',
-      id: is.id,
-      neden,
-      adet: r.rowCount
-    });
-  }
-}
+) => ekYaz({ ...ekOku(o), durdur: `toplu iş durduruldu — ${o.host} ${neden}. ${kuyruk}` });
 
 const jvmItems = (liste) => liste.map((o) => ({ gen: Number(o.gen), jvm: o.jvm, action: o.eylem }));
 
@@ -1139,10 +1112,12 @@ async function planIlerlet(is, og, iptalMi) {
           ...(xml ? { kip: 'xml', gen } : {})
         }
       );
-      await db().query(
-        `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3
-          WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...pids]
+      await tekrarDene(() =>
+        db().query(
+          `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3
+            WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 4)})`,
+          [is.id, r.awxServerId, r.jobId, ...pids]
+        )
       );
     } catch (e) {
       await db().query(
@@ -1163,18 +1138,11 @@ async function parcaIsiniIsle(is, liste) {
   const st = await isDurumu(o0.awx_server_id, o0.awx_job_id);
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (zamanAsimi(o0)) {
-      let gecti = 0;
       for (const o of liste) {
-        if (
-          await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
-            neden: `iş #${o0.awx_job_id} 3 saatte bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-          })
-        ) {
-          gecti += 1;
-        }
-      }
-      if (gecti) {
-        await topluDurdur(is, `${o0.host} işi #${o0.awx_job_id} 3 saatte bitmedi`);
+        await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
+          neden: `iş #${o0.awx_job_id} 3 saatte bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+          ek: durdurEki(o, `işi #${o0.awx_job_id} 3 saatte bitmedi`)
+        });
       }
       return true;
     }
@@ -1201,35 +1169,27 @@ async function parcaIsiniIsle(is, liste) {
         dogrulandi: 1
       });
     } else {
+      const d = xmlMi(o) && XML_DURDURANLAR.find(([re]) => re.test(x.mesaj));
       await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
         neden: M(
           x.durum ? x.mesaj || x.durum : `sonuç okunamadı (iş #${o0.awx_job_id} ${st.status})`,
           1000
         ),
-        sonuc_satiri: M(satir, 1000)
+        sonuc_satiri: M(satir, 1000),
+        ...(d && { ek: durdurEki(o, `host XML işi #${o0.awx_job_id} ${d[1]}`, d[2]) })
       });
     }
   }
-  // Host XML geri alma basarisiz: dosya elle geri yazilmali; siradaki sunuculara gecilmez (bekleyenler YARIM_KALDI).
-  if (xmlMi(o0) && s.some((x) => x.durum === 'FAIL' && XML_GERI_ALMA_RE.test(x.mesaj || ''))) {
-    await topluDurdur(
-      is,
-      `${o0.host} host XML işi #${o0.awx_job_id} geri almada başarısız (dosya elle geri yazılmalı)`,
-      'Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
-    );
-  }
-  // Dosya yazildi ama geri okunan icerik beklenenden farkli: etkin auto-start belirsiz; siradaki sunuculara gecilmez.
-  else if (
-    xmlMi(o0) &&
-    s.some((x) => x.durum === 'FAIL' && XML_GERI_OKUMA_RE.test(x.mesaj || ''))
-  ) {
-    await topluDurdur(
-      is,
-      `${o0.host} host XML işi #${o0.awx_job_id} yazıldı ama geri okunan dosya beklenenden farklı (etkin auto-start belirsiz)`,
-      'Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
-    );
-  }
   return true;
+}
+
+/** AWX'e istegi gitmeyen oge siraya doner; 10 dk gidemezse yalniz o duser, toplu is DURMAZ. */
+async function sirayaDon(o, sebep) {
+  if (!(await C.sirayaDon(o))) {
+    await ogeDurum(o.id, ['BASLATILIYOR'], 'FAIL', {
+      neden: M(`iş başlatılamadı, 10 dakika denendi: ${sebep}`, 1000)
+    });
+  }
 }
 
 async function uygulaIlerlet(is, og) {
@@ -1246,25 +1206,20 @@ async function uygulaIlerlet(is, og) {
   if (calisan.size) {
     og = await ogeler(is.id);
   }
-  // Is numarasi yazilamamis BASLATILIYOR (launch dondu ama DB yazilamadi): 10 dk sonra YARIM_KALDI; asla
-  // yeniden baslatilmaz ve toplu is DURUR (ayni hostun siradaki parcasi o is AWX'te surerken acilmasin).
+  // Takili BASLATILIYOR: istek hic gitmediyse (araya veritabani hatasi girdi) siraya doner. Gittiyse is numarasi
+  // yazilamamistir: 10 dk sonra YARIM_KALDI; asla yeniden baslatilmaz ve toplu is DURUR (ayni hostun siradaki parcasi
+  // o is AWX'te surerken acilmasin).
   const takili = og.filter((o) => o.durum === 'BASLATILIYOR');
   if (takili.length) {
-    const eski = takili.filter(
-      (o) => o.baslama_at && Date.now() - new Date(o.baslama_at).getTime() > 10 * 60 * 1000
-    );
-    let gecti = null;
-    for (const o of eski) {
-      if (
+    for (const o of takili) {
+      if (!istekGitti.has(o.id)) {
+        await sirayaDon(o, 'veritabanına ulaşılamadı');
+      } else if (sureAsti(o.baslama_at, TAKILI_MS)) {
         await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
-          neden: `iş numarası yazılamadı — AWX'e gitmiş olabilir (${BELIRSIZ_IZ}); AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-        })
-      ) {
-        gecti = o;
+          neden: `iş numarası yazılamadı — AWX'e gitmiş olabilir (${BELIRSIZ_IZ}); AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+          ek: durdurEki(o, 'parçasının iş numarası yazılamadı')
+        });
       }
-    }
-    if (gecti) {
-      await topluDurdur(is, `${gecti.host} parçasının iş numarası yazılamadı`);
     }
     return false;
   }
@@ -1274,7 +1229,7 @@ async function uygulaIlerlet(is, og) {
   // Siradaki parca: BEKLIYOR ogesi olan hostlardan toplu iste ILK GORULENI (sira'ya gore ilk ogesi en onde olan;
   // secim sirasi hostlari karistirsa da bir hostun tum parcalari bitmeden sonraki hosta gecilmez - inceleme
   // 2026-11-15, B2), o hostun ilk en cok n BEKLIYOR ogesi. Bir tick'te TEK parca baslatilir.
-  const bekleyen = og.filter((o) => o.durum === 'BEKLIYOR');
+  const bekleyen = await C.bekleyenler(is, og);
   if (!bekleyen.length) {
     return true;
   }
@@ -1296,11 +1251,12 @@ async function uygulaIlerlet(is, og) {
   let liste = bekleyen.filter((o) => parcaAnahtari(o) === pk).slice(0, n);
   const as = autoStart();
   // HOST XML: ayni dosyaya iki is olmasin - rezervasyon (tek satir /jvm-autostart-xml ile ayni) await'ten ONCE alinir;
-  // doluysa bu tick beklenir (birkac saniyelik baslatma).
+  // doluysa bu tick beklenir (baslatma suresince; baslatma sonucu belirsizse 10 dk).
   const birakXml = xml && as ? as.xmlRezervasyon(host, gen) : () => {};
   if (!birakXml) {
     return false;
   }
+  let belirsiz = false;
   try {
     if (xml && _d.xmlIsKilidi) {
       const xk = await _d.xmlIsKilidi(host, gen);
@@ -1359,6 +1315,7 @@ async function uygulaIlerlet(is, og) {
         h = null;
       }
       const items = jvmItems(tazeListe);
+      tids.forEach((id) => istekGitti.add(id));
       try {
         r = await _d.launch(
           sozdeIstek(is.onaylayan || is.olusturan),
@@ -1377,18 +1334,23 @@ async function uygulaIlerlet(is, og) {
         if (e?.launchBelirsiz === true) {
           // Launch istegi belirsiz hatayla dondu (zaman asimi / 5xx / baglanti): is AWX'te olusmus olabilir.
           // "Baslatilamadi" DENMEZ; parca YARIM_KALDI, toplu is DURUR.
-          await db().query(
-            `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 3)})`,
-            [
-              is.id,
-              M(
+          belirsiz = true;
+          for (const o of tazeListe) {
+            await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
+              neden: M(
                 `iş isteği belirsiz hatayla döndü (AWX'e gitmiş olabilir, ${BELIRSIZ_IZ}): ${e?.message} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
                 1000
               ),
-              ...tids
-            ]
-          );
-          await topluDurdur(is, `${host} parçasının iş isteği belirsiz hatayla döndü`);
+              ek: durdurEki(o, 'parçasının iş isteği belirsiz hatayla döndü')
+            });
+          }
+          return false;
+        }
+        tids.forEach((id) => istekGitti.delete(id));
+        if (istekGitmedi(e)) {
+          for (const o of tazeListe) {
+            await sirayaDon(o, e.message);
+          }
           return false;
         }
         // AWX isi acilmadi (kesin red): bu parca FAIL, toplu is DURMAZ (sonraki tick sonraki parca).
@@ -1402,9 +1364,11 @@ async function uygulaIlerlet(is, og) {
       if (as) {
         as.isKaydetToplu(r.awxServerId, r.jobId, { host, h, items });
       }
-      await db().query(
-        `UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR', awx_server_id = $2, awx_job_id = $3 WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...tids]
+      await tekrarDene(() =>
+        db().query(
+          `UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR', awx_server_id = $2, awx_job_id = $3 WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 4)})`,
+          [is.id, r.awxServerId, r.jobId, ...tids]
+        )
       );
     } finally {
       for (const b of birak) {
@@ -1413,7 +1377,7 @@ async function uygulaIlerlet(is, og) {
     }
     return false;
   } finally {
-    birakXml();
+    birakXml(belirsiz);
   }
 }
 
@@ -1437,8 +1401,8 @@ async function izle(is) {
  * Kirasi dusmus isin is numarasi yazilamamis BASLATILIYOR ogeleri (toplu-cekirdek.cjs yarimBirak kancasi):
  * AWX'e gitmis olabilir. Is numarali CALISIYOR ogeler izlenmeye devam eder (tickSonra -> izle).
  */
-async function yarimEk(is) {
-  await db().query(
+async function yarimEk(is, q) {
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND awx_job_id IS NULL`,
     [
@@ -1530,7 +1494,6 @@ module.exports = {
   BELIRSIZ_IZ,
   IS_BASINA_JVM_VARSAYILAN,
   AKTIF,
-  KILITLI_OGE,
   SECIM,
   SECIM_ZAMAN_ASIMI_MS,
   SUREC_ID,

@@ -38,7 +38,7 @@
 # CIKTI SOZLESMESI (server/opsx/index.cjs extractOpsxDumpResult() ile BIREBIR eslesir):
 #   set_stats: { opsx_dump_result: { overall_status, results: [
 #     {host, pid, ok:true, staged_path, filename, size_bytes} | {host, pid, ok:false, error}
-#   ]}}
+#   ], unreachable: [HOST, ...] }}                 (yanit vermeyen sunucular)
 
 - name: "OpsX Legacy - Thread/Heap Dump"
   hosts: all
@@ -155,6 +155,9 @@
         fi
 
         BASENAME="{{ (application | default('app') | regex_replace('[^A-Za-z0-9_-]', '_')) }}_{{ inventory_hostname }}_${PID}_$(date +%Y%m%d%H%M%S)"
+        # Yarım kalan dosya (disk doldu, proses öldü) yerel dizinde kalmaz.
+        FILE=""
+        trap '[ $? -eq 0 ] || [ -z "$FILE" ] || rm -f "${LOCAL_DIR}/${FILE}"' EXIT
         if [ "$DUMP_TYPE" = "heapdump" ]; then
           FILE="${BASENAME}.hprof"
           # jmap KENDI ilerleme mesajlarini ("Dumping heap to ... Heap dump file created")
@@ -201,7 +204,6 @@
         # kaynak "was" sahipliginde olsa da cp SONRASI kopya artik normal kullanicinin.
         chmod 644 {{ staging_dir | quote }}"/${FILE}" 2>/dev/null || true
         SIZE="$(stat -c %s {{ staging_dir | quote }}"/${FILE}" 2>/dev/null || stat -f %z {{ staging_dir | quote }}"/${FILE}")"
-        rm -f "{{ local_dir_for_item }}/${FILE}"
         echo "OK|${FILE}|${SIZE}"
       args:
         executable: /bin/bash
@@ -215,6 +217,24 @@
         (my_pids | length) > 0 and (item.rc | default(1)) == 0
         and (item.stdout | default('') | trim).split('\n')[-1].startswith('OK|')
       register: staged_copy_results
+      changed_when: true
+      failed_when: false
+
+    # Yerel kopya, kopyalama düşse de silinir: içinde uygulamanın belleği vardır. Dosyayı yazan "was" siler (dizin
+    # ona ait). Silinememesi alınmış dump'ı başarısız saymaz.
+    - name: "Yerel dump dosyasını sil"
+      become: true
+      become_method: dzdo
+      become_user: was
+      ansible.builtin.command:
+        argv:
+          - rm
+          - -f
+          - "{{ local_dump_dirs[item.item.jbossMajor] }}/{{ (item.stdout | trim).split(opsx_satir_sonu)[-1].split('|')[1] }}"
+      loop: "{{ pid_dump_results.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item.pid }}"
+      when: (item.rc | default(1)) == 0 and 'OK|' in (item.stdout | default(''))
       changed_when: true
       failed_when: false
 
@@ -250,13 +270,14 @@
 
     # NOT: /vhosting(8)/dumpdir bu playbook'a OZEL, tek-job'luk bir /tmp dizini DEGIL —
     # JBoss kurulumunun kalici, paylasilan bir parcasi. Bu yuzden (eski /tmp tasarimindan
-    # farkli olarak) SONUNDA state:absent ile SILINMEZ — yalnizca kopyalanan TEK dosya
-    # bir onceki task'ta `rm -f` ile temizlenir.
+    # farkli olarak) SONUNDA state:absent ile SILINMEZ — yalnizca bu isin yazdigi dosyalar
+    # yukarida `rm -f` ile temizlenir.
 
     # ── Aggregator: TÜM hedef hostların (host başına artık N sonuç olabilir) listesini
     # TEK opsx_dump_result olarak yayınla — logx_legacy_transfer.yml'in run_once aggregator
     # deseniyle AYNI mantık, host_dump_results BİR LİSTE olduğu için sum(start=[]) ile
-    # düzleştirilir.
+    # düzleştirilir. Yanıt vermeyen sunucuda liste tanımsızdır: select('defined') olmadan ötekilerin dosyaları da
+    # indirilemezdi.
     - name: "Birleşik sonucu yayınla (opsx_dump_result)"
       ansible.builtin.set_stats:
         data:
@@ -264,7 +285,7 @@
             overall_status: >-
               {{
                 'ok'
-                if (flat_results | selectattr('ok', 'equalto', false) | list | length) == 0
+                if (flat_results | selectattr('ok', 'equalto', false) | list | length) + (kapali | length) == 0
                 else (
                   'partial'
                   if (flat_results | selectattr('ok', 'equalto', true) | list | length) > 0
@@ -272,8 +293,10 @@
                 )
               }}
             results: "{{ flat_results }}"
+            unreachable: "{{ kapali }}"
         per_host: false
       vars:
-        flat_results: "{{ ansible_play_hosts_all | map('extract', hostvars, 'host_dump_results') | list | sum(start=[]) }}"
+        flat_results: "{{ ansible_play_hosts_all | map('extract', hostvars, 'host_dump_results') | select('defined') | list | sum(start=[]) }}"
+        kapali: "{{ ansible_play_hosts_all | difference(ansible_play_hosts) | map('upper') | list }}"
       run_once: true
       delegate_to: localhost

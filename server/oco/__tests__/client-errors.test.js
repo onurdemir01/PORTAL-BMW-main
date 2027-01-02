@@ -73,6 +73,25 @@ test('OE4 nginx tarafindan yakalanan kodlar (404/502/503) HTTP katmaninda 400 ol
   );
 });
 
+test('OE5 okunamayan OCO "okunamadi" isaretlidir; kayit yok ve pencere yok isaretsizdir', async () => {
+  const client = require('../client.cjs');
+  const { ocoPenceresiOku } = require('../pencere-oku.cjs');
+  const asil = client.getChangeOrder;
+  const oku = (sahte) => {
+    client.getChangeOrder = sahte;
+    return ocoPenceresiOku('1');
+  };
+  const servis = (kod) => () => Promise.reject(describeUpstreamError(kod, '', '1'));
+  try {
+    assert.equal((await oku(servis(503))).okunamadi, true);
+    assert.equal((await oku(servis(404))).okunamadi, false);
+    const tarihsiz = await oku(async () => ({ payload: {} }));
+    assert.deepEqual([tarihsiz.ok, !!tarihsiz.okunamadi], [false, false]);
+  } finally {
+    client.getChangeOrder = asil;
+  }
+});
+
 test('CE-WCF: WCF hata sayfasindan yalniz BASLIK tasinir, CSS ekrana dokulmez', () => {
   // Kullanici ekraninda gorulen (2026-09-28): "(Request Error BODY { color: #000000;
   // background-color: white; font-family: Verdana; ... })". Eski kontrol yalnizca

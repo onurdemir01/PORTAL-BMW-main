@@ -75,6 +75,20 @@ describe('Taleplerim', () => {
     expect(screen.queryByText(/kesinti penceresinin/)).toBeNull();
   });
 
+  it('onaylı ama henüz başlatılamamış bilet: pencere ya da onay beklediği söylenmez, sebep yazılır', async () => {
+    const sebep = 'Onay alındı, iş henüz başlatılamadı; yeniden denenecek: AWX kapalı';
+    await panel([
+      bilet(1, { approvedAt: new Date().toISOString(), errorMessage: sebep }),
+      bilet(2, { status: 'LAUNCHING', errorMessage: 'başlamış olabilir' }),
+      bilet(3)
+    ]);
+    expect(screen.getByText(/Onaylandı, iş başlatılıyor/)).toBeTruthy();
+    expect(screen.getByText(sebep)).toBeTruthy();
+    expect(screen.getByText('başlamış olabilir')).toBeTruthy();
+    expect(screen.getByText('1 onay bekliyor')).toBeTruthy();
+    expect(screen.queryByText(/pencere bekleniyor/)).toBeNull();
+  });
+
   it('karışık liste: iki sayı ayrı', async () => {
     await panel([bilet(1), onayli(2), bilet(3)]);
     expect(screen.getByText('2 onay bekliyor')).toBeTruthy();
@@ -90,7 +104,7 @@ describe('Admin Smart Talepleri', () => {
       total: 2,
       summary: {},
       serverNow: new Date().toISOString(),
-      tickets: [onayli(1), bilet(2)].map((t) => ({
+      tickets: [onayli(1), bilet(2, { errorMessage: 'AWX kapalı' })].map((t) => ({
         ...t,
         username: 'ali',
         flowKey: 'F',
@@ -101,5 +115,7 @@ describe('Admin Smart Talepleri', () => {
     const metinler = await screen.findAllByText('Onaylandı, pencere bekleniyor');
     expect(metinler).toHaveLength(1);
     expect(metinler[0].closest('tr')?.textContent).toContain('SR-1');
+    const deneniyor = screen.getByText('Onaylandı, iş başlatılıyor');
+    expect(deneniyor.closest('tr')?.textContent).toContain('SR-2');
   });
 });

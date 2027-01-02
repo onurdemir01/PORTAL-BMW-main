@@ -7,6 +7,7 @@
 //   AI6 tekIs verilmeyen cagri (arka plan) her zaman yeni is
 //   AI7 baglanilan is icin gecmis satiri yazilmaz
 //   AI8 bellekteki anahtar degisken degerini tasimaz
+//   AI9 sonucu bilinmeyen denemenin ani ayni kiside korunur, baska kiside yenilenir
 'use strict';
 
 const test = require('node:test');
@@ -179,4 +180,24 @@ test('AI8: ozet degisken degerini tasimaz', () => {
     degiskenler: { x: deger }
   });
   assert.match(o, /^[0-9a-f]{64}$/);
+});
+
+test('AI9: sonucu bilinmeyen denemenin ani', async (t) => {
+  _sifirla();
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const gelen = [];
+  for (const kullanici of ['a', 'a', 'a', 'b', 'b']) {
+    await assert.rejects(
+      tekIsBaslat(
+        { kapsam: 'ortak-409', kullanici, serverId: 1, templateId: 1, degiskenler: {} },
+        async (belirsiz) => {
+          gelen.push(belirsiz?.an);
+          throw Object.assign(new Error('yanit yok'), { launchBelirsiz: true });
+        },
+        assert.fail
+      )
+    );
+    t.mock.timers.tick(1000);
+  }
+  assert.deepEqual(gelen, [undefined, 1000, 1000, 1000, 4000]);
 });

@@ -57,6 +57,11 @@ export function stopSonrasiSilme(
 }
 
 /** "Sıradaki: ..." satiri: hedefin durumundan bir sonraki adim (ya da neyi bekledigi). Bos metin donmez. */
+/** Geri alinan hedefte hala kapali vhost var: uygulama ayakta ama onune trafik gelmez. */
+export const vhostKapaliKaldi = (t: RtTarget): boolean =>
+  t.status === 'active' &&
+  (t.webSonuc || []).some((w) => ['ok', 'restore_failed', 'restore_manual'].includes(w.status));
+
 export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton: SiradakiTon } {
   const web = t.webSonuc || [];
   // Kayit kapaliyken baslat / onayla sunulmaz; satir "sıradaki" demesin.
@@ -120,6 +125,9 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
     case 'deleted':
       return { metin: `Silindi · ${fmtDateTime(t.deletedAt)}`, ton: 'notr' };
     case 'active':
+      if (vhostKapaliKaldi(t)) {
+        return { metin: 'Sıradaki: web adımını yeniden deneyin', ton: 'aksan' };
+      }
       return {
         metin: `Geri aktif · ${fmtDateTime(t.rolledBackAt)} — gerekirse yeniden başlatılabilir`,
         ton: 'notr'

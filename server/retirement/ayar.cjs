@@ -139,4 +139,16 @@ function sccGitmemeSebebi(scc) {
     : 'SCC bilgilendirme adresi tanımlı değil (Retirement sayfası › SCC adresi)';
 }
 
-module.exports = { sccAyar, sccKaydet, sccGitmemeSebebi, adresleriAyristir, BLOB_NAME };
+/**
+ * STOP'u biten hedefin kaydi: ilk STOP ani ve SCC damgasi. Mail yalniz PROD'un ilk STOP'unda gider; damgayi TEST
+ * hedefi basarsa PROD'unki gitmez, hic basilmazsa ikinci PROD STOP'unda yeniden gider.
+ */
+async function stopBitti(recordId, env) {
+  const mailGitti = env === 'PROD' && !!(await sccAyar()).to;
+  await db().query(
+    `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), scc_notified_at = CASE WHEN $2 = 1 THEN COALESCE(scc_notified_at, GETUTCDATE()) ELSE scc_notified_at END, updated_at = GETUTCDATE() WHERE id = $1`,
+    [recordId, mailGitti ? 1 : 0]
+  );
+}
+
+module.exports = { sccAyar, sccKaydet, sccGitmemeSebebi, stopBitti, adresleriAyristir, BLOB_NAME };

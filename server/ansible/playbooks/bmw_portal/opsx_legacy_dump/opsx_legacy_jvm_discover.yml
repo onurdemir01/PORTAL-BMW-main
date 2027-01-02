@@ -30,7 +30,7 @@
 # CIKTI SOZLESMESI (server/opsx/index.cjs extractOpsxJvmResult() ile eslesir):
 #   set_stats: { opsx_jvm_result: { overall_status: "ok", results: [
 #     {host, pid, cmd, jbossMajor: "7"|"8"}, ...   (bir host'ta 0, 1 ya da N eslesme olabilir)
-#   ]}}
+#   ], unreachable: [HOST, ...] }}                 (yanit vermeyen sunucular)
 
 - name: "OpsX Legacy - JVM Keşfi"
   hosts: all
@@ -85,12 +85,14 @@
 
     # ── Aggregator: TÜM hedef hostların listesini TEK opsx_jvm_result olarak yayınla ──────
     # opsx_legacy_dump.yml'deki run_once+delegate_to:localhost aggregator deseniyle AYNI.
+    # Yanit vermeyen sunucunun listesi tanimsizdir: select('defined') olmadan otekilerin sonucu da yayinlanmaz.
     - name: "Birleşik sonucu yayınla (opsx_jvm_result)"
       ansible.builtin.set_stats:
         data:
           opsx_jvm_result:
             overall_status: "ok"
-            results: "{{ ansible_play_hosts_all | map('extract', hostvars, 'host_jvm_list') | list | sum(start=[]) }}"
+            results: "{{ ansible_play_hosts_all | map('extract', hostvars, 'host_jvm_list') | select('defined') | list | sum(start=[]) }}"
+            unreachable: "{{ ansible_play_hosts_all | difference(ansible_play_hosts) | map('upper') | list }}"
         per_host: false
       run_once: true
       delegate_to: localhost

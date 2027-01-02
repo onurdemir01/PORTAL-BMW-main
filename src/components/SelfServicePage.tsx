@@ -53,8 +53,10 @@ import { fmtDateTime } from '@/utils/datetime';
 import { servisinIsiMi } from '@/utils/ssBaglar';
 import { isFieldActive as isFieldActiveShared } from '../../shared/surveyConditions.cjs';
 import { useOnay } from '@/components/common/OnayPenceresi';
+import OnaySonrasiDurum from '@/components/common/OnaySonrasiDurum';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import { toast } from '@/hooks/useToast';
+import { onaySonrasi } from '@/utils/onaySonrasi';
 
 // LAUNCHING ARA DURUMU (2026-08-28): Smart onayı geldi, AWX çağrısı uçuşta. Bu da bir
 // BEKLEME durumudur — sonlanmış gibi davranıp yoklamayı kesersek ekran "başlatılıyor"da
@@ -418,6 +420,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
   // Smart onayı bekleyen bir talebi periyodik kontrol eder. LAUNCHED olunca normal
   // job takibine (trackJob) geçilir — kullanıcı hiçbir ek tıklama yapmadan aynı
   // ekranda "onay bekleniyor" -> "iş çalışıyor" akışını görür.
+  const sonTalep = talepDurumu && talepDurumu.id === pendingTicket?.id ? talepDurumu : null;
+  const baslatiliyor = onaySonrasi(sonTalep?.yanit) === 'baslatiliyor';
   const trackedPendingId = pendingTicket?.id;
   const trackedPendingStatus = pendingTicket?.status;
   useEffect(() => {
@@ -1207,20 +1211,28 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
             {pendingTicket.status === 'PENDING' && (
               <>
                 <div className="mx-auto w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm font-medium text-[var(--text-primary)]">
-                  Smart üzerinde onay bekleniyor…
-                </p>
+                {baslatiliyor ? (
+                  <OnaySonrasiDurum mesaj={sonTalep?.yanit.errorMessage} />
+                ) : (
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    Smart üzerinde onay bekleniyor…
+                  </p>
+                )}
                 {pendingTicket.externalTicketId && (
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
                     Smart Kayıt No:{' '}
                     <span className="font-mono">{pendingTicket.externalTicketId}</span>
                   </p>
                 )}
-                {talepDurumu?.id === pendingTicket.id && (
+              </>
+            )}
+            {pendingTicket.status === 'PENDING' && !baslatiliyor && (
+              <>
+                {sonTalep && (
                   <SmartTalepSayaci
-                    talep={talepDurumu.yanit}
-                    serverNow={talepDurumu.yanit.serverNow}
-                    alindiMs={talepDurumu.alindiMs}
+                    talep={sonTalep.yanit}
+                    serverNow={sonTalep.yanit.serverNow}
+                    alindiMs={sonTalep.alindiMs}
                     className="mx-auto max-w-sm text-left"
                   />
                 )}

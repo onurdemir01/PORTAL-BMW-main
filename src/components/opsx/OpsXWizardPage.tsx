@@ -42,6 +42,8 @@ import OpsXSmartConfigModal from './OpsXSmartConfigModal';
 import KapamaOnayiUyarisi from '@/components/self_service/KapamaOnayiUyarisi';
 import { useOnaySonrasiTakip } from './useOnaySonrasiTakip';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
+import OnaySonrasiDurum from '@/components/common/OnaySonrasiDurum';
+import { onaySonrasi } from '@/utils/onaySonrasi';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import PlatformStep from './steps/PlatformStep';
 import AppSearchStep from './steps/AppSearchStep';
@@ -358,6 +360,7 @@ const OpsXWizardPage: React.FC = () => {
     });
     setTrackedJobId(id);
   });
+  const baslatiliyor = onaySonrasi(talepDurumu) === 'baslatiliyor';
 
   function trackJob(r: OpsxRunResult | OpsxDumpLaunchResult) {
     if (r.jobId == null) {
@@ -1066,6 +1069,11 @@ const OpsXWizardPage: React.FC = () => {
                   )}
                 </div>
               </>
+            ) : 'pendingApproval' in result && result.pendingApproval && baslatiliyor ? (
+              <>
+                <ClockIcon className="w-10 h-10 text-amber-500" />
+                <OnaySonrasiDurum mesaj={talepDurumu?.errorMessage} />
+              </>
             ) : 'pendingApproval' in result && result.pendingApproval ? (
               <>
                 <ClockIcon className="w-10 h-10 text-amber-500" />
@@ -1189,6 +1197,11 @@ const OpsXWizardPage: React.FC = () => {
             {dumpJob && (
               <div className="w-full text-left bg-[var(--bg-elevated)] rounded-xl p-3 space-y-2">
                 <div className="text-xs font-medium text-[var(--text-muted)]">Dump Sonuçları</div>
+                {dumpStatus?.results?.some((r) => r.downloadToken) && (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Dosyalar 24 saat sonra silinir.
+                  </p>
+                )}
                 {dumpStatus?.results && dumpStatus.results.length > 0 ? (
                   dumpStatus.results.map((r, i) => (
                     <div

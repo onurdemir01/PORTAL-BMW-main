@@ -2219,18 +2219,15 @@ function initCryptoHubNode(router, deps) {
         });
       }
       try {
-        await require('../db/index.cjs').query(
-          `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            ben.username || 'unknown',
-            serverId,
-            templateId,
-            `Crypto Hub: node_env_get @ ${tenant.key}`,
-            jobId,
-            result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, ev))
-          ]
-        );
+        await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+          ben.username || 'unknown',
+          serverId,
+          templateId,
+          `Crypto Hub: node_env_get @ ${tenant.key}`,
+          jobId,
+          result?.status || 'pending',
+          JSON.stringify(await gecmisIcin(serverId, templateId, ev))
+        ]);
       } catch (e) {
         console.warn('[CryptoHub] node okuma gecmisi yazilamadi:', e.message);
       }
@@ -2549,8 +2546,8 @@ function initCryptoHubNode(router, deps) {
   });
 }
 
-/** Onay gelmis, is henuz sahiplenilmemis bilet. */
-const onayliBekliyor = (t) => !!t && t.status === 'PENDING' && !!t.approvedAt;
+/** Onay gelmis, pencere bekleniyor. Hata metni varsa pencere acilmis, is yeniden deneniyordur. */
+const onayliBekliyor = (t) => !!t && t.status === 'PENDING' && !!t.approvedAt && !t.errorMessage;
 
 /** Liste satiri icin: yalniz OCO'lu acik satirda bilet okunur. Okunamazsa "onay bekliyor" kalir. */
 async function pencereBekleyenMi(r) {
@@ -3211,6 +3208,9 @@ const BAGLANTI_YOK = new Set([
 
 /** Is kesin baslamadi mi? Yalniz o zaman kilit birakilir; suphede satir acik kalir. */
 function kesinRet(e) {
+  if (e?.launchBelirsiz) {
+    return false;
+  }
   if (
     e &&
     (e.code === 'ss_launch_hazir_degil' || e.postOncesi === true || BAGLANTI_YOK.has(e.code))
@@ -3474,7 +3474,10 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
     );
     row = r?.rows?.[0];
   } catch {
-    red('kayit okunamadi');
+    throw Object.assign(new Error(`Crypto Hub node talebi #${talepId}: kayit okunamadi`), {
+      status: 503,
+      postOncesi: true
+    });
   }
   if (!row) {
     red('kayit yok');
@@ -3599,6 +3602,13 @@ function gizliTemizle(metin, gizliler) {
   return s.slice(0, 500);
 }
 
+/** AWX hatasi, deger icermeyen metinle. Isin baslayip baslamadigini anlatan isaretler korunur. */
+function gizliHata(e, gizliler) {
+  const { status, code, httpStatus, launchBelirsiz, postOncesi } = e;
+  const isaretler = { status, code, httpStatus, launchBelirsiz, postOncesi };
+  return Object.assign(new Error(gizliTemizle(e.message, gizliler)), isaretler);
+}
+
 module.exports = {
   NODE_OPS,
   METIN,
@@ -3628,6 +3638,7 @@ module.exports = {
   esOnerisi,
   launchOncesiDegerEkle,
   gizliTemizle,
+  gizliHata,
   initCryptoHubNode,
   NODE_OKUMA,
   OKUMA_ISLERI,

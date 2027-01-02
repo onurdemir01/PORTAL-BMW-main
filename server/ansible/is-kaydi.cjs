@@ -6,17 +6,22 @@
 // params cagiranin verdigi nesnedir; sir ya da buyuk icerik tasiyorsa cagiran kisaltir (or. content_b64).
 'use strict';
 
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
+
 /**
  * ansible_job_history satiri. Suren ise baglanildiysa (`is.mevcut`, ayni-is.cjs) yazilmaz: kaydi ve sahibi var.
+ * Is zaten basladi, kayitsiz kalirsa gecmiste gorunmez ve sonucunu baslatan bile acamaz: anlik hatada yeniden denenir.
  * degerler: [username, awx_server_id, template_id, template_name, job_id, status, params(JSON)]. Hata FIRLATIR.
  */
 async function gecmiseYaz(is, degerler) {
   if (is?.mevcut) {
     return;
   }
-  await require('../db/index.cjs').query(
-    `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    degerler
+  await tekrarDene(() =>
+    require('../db/index.cjs').query(
+      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      degerler
+    )
   );
 }
 

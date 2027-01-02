@@ -2517,6 +2517,8 @@ function initNginxConsole(app) {
         console_dir: consoleDir(),
         requester: req.session?.user?.username || ''
       };
+      // Yeni icerik isten ONCE saklanir: disk hatasi basladiktan sonra "baslatilamadi" diye donmesin.
+      history.putBlob(newSha, body);
       const r = await launch(
         req,
         REGISTRY_KEYS.push,
@@ -2525,8 +2527,7 @@ function initNginxConsole(app) {
         { op: 'publish', hosts, filePath, mode, newSha256: newSha, force },
         'kullanici'
       );
-      // Gecmis: yeni icerik blob olarak simdiden saklanir + beklemede publish satiri (dokum baglar)
-      history.putBlob(newSha, body);
+      // Gecmis: beklemede publish satiri (dokum baglar)
       if (!r.mevcut) {
         await history.recordPublishIntent({
           hosts,

@@ -360,6 +360,47 @@ test("OCO: ocoAction='schedule' + Smart GEREKIYOR → AWX'e DEVREDILMEZ (onay ka
   );
 });
 
+const ONCE = {
+  extractPlannedInterruption: () => ({ startDate: 'x', endDate: 'y' }),
+  evaluateWindow: () => ({
+    ok: true,
+    phase: 'before',
+    windowStart: new Date(),
+    windowEnd: new Date(),
+    windowStartText: 'x',
+    message: '...'
+  })
+};
+
+test('OCO: AWX schedule kuruldu ama kaydi yazilamadi → ikinci kez zamanlatmaz', async () => {
+  let deneme = 0;
+  const createAwxScheduled = async () => {
+    deneme += 1;
+    throw new Error('DB yok');
+  };
+  await withMocks({ ocoWindow: ONCE, ocoStore: { createAwxScheduled } }, async (gates, calls) => {
+    const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123', ocoAction: 'schedule' }));
+    assert.equal(deneme, 3);
+    assert.equal(d.outcome, 'respond');
+    assert.deepEqual([d.body.ok, d.body.ocoScheduled, d.body.scheduleId], [true, true, null]);
+    assert.match(d.body.uyari, /zamanlandı \(#9\).*yeniden zamanlamayın/);
+    assert.ok(calls.some((c) => c[1] === 'selfservice_oco_awx_scheduled'));
+  });
+});
+
+test('OCO: AWX schedule isteginin yaniti gelmedi → "olusturulamadi" denmez', async () => {
+  await withMocks({ ocoWindow: ONCE }, async (gates) => {
+    const ctx = baseCtx({ ocoNumber: '123', ocoAction: 'schedule' });
+    ctx.createOcoAwxSchedule = async () => {
+      const ek = { status: 424, launchBelirsiz: true };
+      throw Object.assign(new Error('Zamanlanmış olabilir.'), ek);
+    };
+    const d = await gates.runChangeGates(ctx);
+    assert.deepEqual([d.outcome, d.status], ['error', 424]);
+    assert.equal(d.body.message, 'AWX zamanlamasının sonucu alınamadı: Zamanlanmış olabilir.');
+  });
+});
+
 test('OCO: AWX schedule kurulamazsa → hata, kayit acilmaz', async () => {
   await withMocks(
     {

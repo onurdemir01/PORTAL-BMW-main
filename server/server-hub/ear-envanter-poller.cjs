@@ -483,7 +483,10 @@ async function siradakiPartiyiBaslat(kosu, req = null) {
         parti: parti.parti_no,
         kip: kosu.kip,
         hostSayisi: parti.host_sayisi
-      }
+      },
+      undefined,
+      // Degiskenler kosu ve parti numarasi tasir: yaniti gelmeyen denemenin isi suruyorsa ona baglanilir.
+      'ortak'
     );
   } catch (e) {
     const mesaj = M(maskele(e?.message), 1000) || 'AWX işi başlatılamadı';

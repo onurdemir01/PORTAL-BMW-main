@@ -443,6 +443,21 @@ async function markRetriggered(
   return rows.length > 0;
 }
 
+/**
+ * Baslatma denemesi sonuclanmadi. `durum`: 'SCHEDULED' = is kesin baslamadi, sonraki tur yeniden dener;
+ * 'LAUNCHING' = is AWX'te baslamis olabilir, yonetici kapatir.
+ */
+async function markDeneme(id, durum, message) {
+  const { rows } = await db.query(
+    `UPDATE oco_scheduled_launches
+        SET status = $2, error_message = $3, updated_at = GETUTCDATE()
+      OUTPUT INSERTED.id
+      WHERE id = $1 AND status = 'LAUNCHING'`,
+    [id, durum, String(message || '').slice(0, 4000) || null]
+  );
+  return rows.length > 0;
+}
+
 async function markFailed(id, message) {
   // Kosullu: yalnizca HENUZ SONUCLANMAMIS bir kaydi FAILED yapar. Arada kullanici
   // iptal ettiyse CANCELLED korunur — "iptal ettim ama basarisiz yaziyor" olmasin.
@@ -458,13 +473,13 @@ async function markFailed(id, message) {
 
 // Pencere kapandigi halde hala tetiklenmemis kayit: OCO'nun izin verdigi saat gecti,
 // artik CALISTIRILMAZ. (Portal kapaliyken run_at gecmisse bu dal devreye girer.)
-async function markExpired(id) {
+async function markExpired(id, sonDeneme = '') {
   await db.query(
     `UPDATE oco_scheduled_launches
         SET status = 'EXPIRED', updated_at = GETUTCDATE(), resolved_at = GETUTCDATE(),
-            error_message = N'OCO kesinti penceresi tetikleme yapılmadan kapandı.'
+            error_message = $2
       WHERE id = $1 AND status = 'SCHEDULED'`,
-    [id]
+    [id, `OCO kesinti penceresi tetikleme yapılmadan kapandı. ${sonDeneme || ''}`.trim()]
   );
 }
 
@@ -571,6 +586,7 @@ module.exports = {
   markApprovedLaunched,
   markApprovalResolved,
   markRetriggered,
+  markDeneme,
   markFailed,
   markExpired,
   adminCancel

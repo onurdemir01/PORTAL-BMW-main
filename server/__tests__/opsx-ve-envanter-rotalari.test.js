@@ -6,6 +6,7 @@ const http = require('node:http');
 const express = require('express');
 const { sahteSir } = require('./fixtures/sahte-sir.cjs');
 const SAHTE_DL_TOK = sahteSir('dl-tok-');
+let dumpTemizligi = 0;
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
@@ -158,7 +159,8 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     '../opsx/downloads.cjs',
     {
       stagingRoot: () => '/sw/BMW_PORTAL/opsx/dumps',
-      issueDownloadToken: async () => ({ token: SAHTE_DL_TOK, expiresInMinutes: 15 }),
+      temizligiBaslat: () => (dumpTemizligi += 1),
+      issueDownloadToken: async () => ({ token: SAHTE_DL_TOK }),
       getDownloadByToken: async () => null,
       isUnderStagingRoot: () => false,
       safeDownloadName: (n) => n || 'dump.tar.gz'
@@ -306,6 +308,7 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
 
   const app = express();
   initOpsX(app);
+  assert.equal(dumpTemizligi, 1, 'dump temizligi baslatilmadi');
   const srv = http.createServer(app);
   await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
   t.after(() => {

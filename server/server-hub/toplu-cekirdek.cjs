@@ -14,6 +14,7 @@
 'use strict';
 
 const { hataYanitlayici } = require('../util/nginx-red.cjs');
+const { yenidenDenenir } = require('../ansible/baslatma-sonucu.cjs');
 
 const db = () => require('../db/index.cjs');
 
@@ -25,11 +26,29 @@ const ogeAnahtari = (host, gen, jvm) =>
   `${String(host || '').toUpperCase()}|${Number(gen)}|${String(jvm || '').toLowerCase()}`;
 const sureAsti = (bas, ms) => bas && Date.now() - new Date(bas).getTime() > ms;
 const kimOf = (req) => M(req.session?.user?.username || 'unknown', 128);
+/** Baslatma, AWX'e istek gitmeden gecici sebeple dustu: sonraki turda yeniden denenir. */
+const istekGitmedi = (e) =>
+  yenidenDenenir(e) || ['kayit_okunamadi', 'limit_olculemedi'].includes(e?.code);
 
 const JVM_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HOST_RE_VARSAYILAN = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
 const OLUSTURULUYOR = 'OLUSTURULUYOR';
+// Istegi gidemeyen ya da is numarasi yazilamayan oge en cok bu kadar beklenir.
+const TAKILI_MS = 10 * 60 * 1000;
 const SECIM = 'SECIM';
+// Henuz bir sey calistirilmamis oge (PLANLANIYOR salt okunur plan isidir).
+const BEKLEYEN_OGE = [SECIM, 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR'];
+
+/** Ogenin ek alani (JSON); bos ya da okunamazsa {}. */
+const ekOku = (o) => {
+  try {
+    const x = JSON.parse(o?.ek || '{}');
+    return x && typeof x === 'object' ? x : {};
+  } catch {
+    return {};
+  }
+};
+const ekYaz = (x) => JSON.stringify(x || {});
 
 /** Yurutucunun AWX'e ve denetime "kim istedi" diye verecegi sozde istek. */
 function sozdeIstek(kim) {
@@ -85,11 +104,12 @@ function isSatiri(r) {
  * Modulun cekirdegi. cfg:
  *   tur ('AUTOSTART' | 'RESTART'), etiket (log oneki), op (denetim kodu oneki), yurutucu (sozde istek adi),
  *   limitAnahtari, deps (() => mount'ta verilen bagimliliklar), surecId, kiraSn, pollSn, planYasMs,
- *   aktif / yuruyen (is durumlari), secimZamanAsimiMs, secimYenidenMs,
+ *   aktif / yuruyen (is durumlari), surenOge (isi acilmis oge durumlari), secimZamanAsimiMs, secimYenidenMs,
  *   bitisDurumlari (bitis_at yazilan oge durumlari), sayim ({ dusen, ok, skip } SQL kosullari),
  *   sayimAdlari ({ ok, skip }: denetim alanlari), metin ({...} kullaniciya giden metinler),
+ *   durdurulan ({ durum, onek }: toplu is durunca calistirilmayan ogenin durumu ve nedeninin basi),
  *   planOkunamadiRe (plan hic okunamadi sayilan DUSTU nedenleri),
- *   kancalar: planIlerlet(is, og, iptalMi), uygulaIlerlet(is, og) -> bitti mi, yarimEk(is), tickSonra().
+ *   kancalar: planIlerlet(is, og, iptalMi), uygulaIlerlet(is, og) -> bitti mi, yarimEk(is, q), tickSonra().
  */
 function topluCekirdek(cfg) {
   const { tur, etiket, op, metin } = cfg;
@@ -142,8 +162,8 @@ function topluCekirdek(cfg) {
   }
 
   /** Is satirinin sayimlarini ogelerden yeniden hesaplar (kolonlarin durumlari modulden: cfg.sayim). */
-  async function sayimYaz(isId) {
-    await db().query(
+  async function sayimYaz(isId, q = db()) {
+    await q.query(
       `UPDATE server_hub_toplu_isler SET
         aday = (SELECT COUNT(*) FROM server_hub_toplu_ogeler WHERE is_id = $1),
         plan_gecti = (SELECT COUNT(*) FROM server_hub_toplu_ogeler WHERE is_id = $1 AND durum NOT IN ('SECIM', 'ADAY', 'PLANLANIYOR', 'DUSTU')),
@@ -156,6 +176,28 @@ function topluCekirdek(cfg) {
     );
   }
 
+  /**
+   * JVM'i kilitleyen oge ({ is_id, durum }) ya da null. Isi acilmis oge her zaman kilitler; bekleyen oge yalniz toplu
+   * isi aktifken (kapanmis isin geride kalmis ogesi JVM'i sonsuza dek kilitlemesin).
+   */
+  async function kilitliOge(host, gen, jvm, haricIs) {
+    const p = [tur, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
+    let haric = '';
+    if (haricIs != null) {
+      p.push(Number(haricIs));
+      haric = ' AND o.is_id <> $5';
+    }
+    const { rows } = await db().query(
+      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
+         JOIN server_hub_toplu_isler i ON i.id = o.is_id
+        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric}
+          AND (o.durum IN (${IN(cfg.surenOge)}) OR (o.durum IN (${IN(BEKLEYEN_OGE)}) AND i.durum IN (${IN(cfg.aktif)})))
+        ORDER BY o.is_id DESC`,
+      p
+    );
+    return rows?.[0] || null;
+  }
+
   /** Kira: yalniz bu surec, kendi kirasini yeniler. Donus: true (bizde). */
   async function kiraYenile(isId) {
     const r = await db().query(
@@ -166,7 +208,10 @@ function topluCekirdek(cfg) {
     return r.rowCount === 1;
   }
 
-  /** Ogeye durum yaz; yalniz beklenen durumdaysa (CAS). */
+  /**
+   * Ogeye durum yaz; yalniz beklenen durumdaysa (CAS). false hata degildir: ilk deneme yazip yaniti kaybolduysa
+   * tekrari da false doner.
+   */
   async function ogeDurum(id, eski, yeni, alanlar = {}) {
     const set = ['durum = $2'];
     const p = [id, yeni];
@@ -184,6 +229,50 @@ function topluCekirdek(cfg) {
       p
     );
     return r.rowCount === 1;
+  }
+
+  // AWX'e istegi gonderilen ogeler (sonucu yazilamamis olabilir): yeniden baslatilmaz. Bellekte yeter: portal yeniden
+  // baslarsa is YARIM_KALDI olur.
+  const istekGitti = new Set();
+
+  /** Istegi gitmeyen oge `eski` durumundan siraya doner. Donus: false = 10 dk'dir gitmiyor, cagiran dusurur. */
+  async function sirayaDon(o, alanlar = {}, eski = 'BASLATILIYOR') {
+    const ek = ekOku(o);
+    ek.ilkDeneme ||= new Date().toISOString();
+    if (sureAsti(ek.ilkDeneme, TAKILI_MS)) {
+      return false;
+    }
+    await ogeDurum(o.id, [eski], 'BEKLIYOR', { ...alanlar, ek: ekYaz(ek) });
+    return true;
+  }
+
+  /**
+   * Baslatilabilecek ogeler; yeni is YALNIZ bunlardan acilir. Sonucu bilinmeyen oge varsa (ek.durdur: sebep; ogenin o
+   * sonucuyla AYNI yazimda) toplu is DURUR: bekleyenler calistirilmadan kapanir, liste bos doner. Buradaki yazim
+   * duserse o tur is acilmaz; isaret kayitta durdugu icin sonraki tur yeniden dener.
+   */
+  async function bekleyenler(is, og) {
+    const sebep = og.map((o) => ekOku(o).durdur).find(Boolean);
+    if (!sebep) {
+      return og.filter((o) => o.durum === 'BEKLIYOR');
+    }
+    await db().query(`UPDATE server_hub_toplu_isler SET hata = $2 WHERE id = $1`, [
+      is.id,
+      M(sebep, 1000)
+    ]);
+    const r = await db().query(
+      `UPDATE server_hub_toplu_ogeler SET durum = '${cfg.durdurulan.durum}', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
+      [is.id, M(`${cfg.durdurulan.onek}: ${sebep}`, 1000)]
+    );
+    if (r.rowCount) {
+      denetim(sozdeIstek(is.onaylayan || is.olusturan), {
+        op: `${op}_durduruldu`,
+        id: is.id,
+        neden: sebep,
+        adet: r.rowCount
+      });
+    }
+    return [];
   }
 
   // ── OLUSTUR ────────────────────────────────────────────────────────────────────────────────────
@@ -381,22 +470,30 @@ function topluCekirdek(cfg) {
   const planEskiMi = (is) =>
     !is.plan_bitis_at || Date.now() - new Date(is.plan_bitis_at).getTime() > cfg.planYasMs;
 
+  // Is satiri ile ogeleri TEK islemde yazilir (planEskit, onayBitir, iptal, yarimBirak): yalniz is satiri yazilip
+  // oge yazimi dusseydi kapanan isin ogeleri JVM'leri kilitli tutar, onaylanan is hicbir sey yapmadan biterdi.
+
   /** PLAN_HAZIR -> PLAN_ESKIDI (CAS); PLAN_GECTI ogeler IPTAL (JVM kilitleri kalkar). Onay ve yurutucu ortak. */
   async function planEskit(req, id) {
-    const r = await db().query(
-      `UPDATE server_hub_toplu_isler SET durum = 'PLAN_ESKIDI', hata = $2, bitis_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
-      [id, metin.planEskidi]
-    );
-    if (r.rowCount !== 1) {
-      return false;
+    const oldu = await db().transaction(async (q) => {
+      const r = await q.query(
+        `UPDATE server_hub_toplu_isler SET durum = 'PLAN_ESKIDI', hata = $2, bitis_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
+        [id, metin.planEskidi]
+      );
+      if (r.rowCount !== 1) {
+        return false;
+      }
+      await q.query(
+        `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = '${metin.planEskidiNeden}', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'PLAN_GECTI'`,
+        [id]
+      );
+      await sayimYaz(id, q);
+      return true;
+    });
+    if (oldu) {
+      denetim(req, { op: `${op}_plan_eskidi`, id });
     }
-    await db().query(
-      `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = '${metin.planEskidiNeden}', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'PLAN_GECTI'`,
-      [id]
-    );
-    await sayimYaz(id);
-    denetim(req, { op: `${op}_plan_eskidi`, id });
-    return true;
+    return oldu;
   }
 
   /** Plan / onizleme fazi bitti: PLAN_HAZIR ya da (gecen yoksa) PLAN_HATA / BITTI. */
@@ -494,20 +591,22 @@ function topluCekirdek(cfg) {
       denetim(req, { op: `${op}_onay`, id, adet: 0 });
       return { id, adet: 0 };
     }
-    const r = await db().query(
-      `UPDATE server_hub_toplu_isler SET durum = 'CALISIYOR', onaylayan = $2, onay_at = SYSUTCDATETIME(),
-        kira_id = $3, kira_bitis = DATEADD(second, ${cfg.kiraSn}, SYSUTCDATETIME())
-      WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
-      [id, kim, cfg.surecId]
-    );
-    if (r.rowCount !== 1) {
-      throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
-    }
-    await db().query(
-      `UPDATE server_hub_toplu_ogeler SET durum = 'BEKLIYOR' WHERE is_id = $1 AND durum = 'PLAN_GECTI'`,
-      [id]
-    );
-    await sayimYaz(id);
+    await db().transaction(async (q) => {
+      const r = await q.query(
+        `UPDATE server_hub_toplu_isler SET durum = 'CALISIYOR', onaylayan = $2, onay_at = SYSUTCDATETIME(),
+          kira_id = $3, kira_bitis = DATEADD(second, ${cfg.kiraSn}, SYSUTCDATETIME())
+        WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
+        [id, kim, cfg.surecId]
+      );
+      if (r.rowCount !== 1) {
+        throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
+      }
+      await q.query(
+        `UPDATE server_hub_toplu_ogeler SET durum = 'BEKLIYOR' WHERE is_id = $1 AND durum = 'PLAN_GECTI'`,
+        [id]
+      );
+      await sayimYaz(id, q);
+    });
     denetim(req, { op: `${op}_onay`, id, adet: kalan, ...ekDenetim });
     return { id, adet: kalan };
   }
@@ -519,37 +618,41 @@ function topluCekirdek(cfg) {
     }
     const kim = kimOf(req);
     if (is.durum === 'PLAN_HAZIR') {
-      const r = await db().query(
-        `UPDATE server_hub_toplu_isler SET durum = 'IPTAL', iptal_eden = $2, bitis_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
-        [id, kim]
-      );
-      if (r.rowCount !== 1) {
-        throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
-      }
-      await db().query(
-        `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = 'iptal edildi', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum IN ('SECIM', 'ADAY', 'PLAN_GECTI', 'BEKLIYOR')`,
-        [id]
-      );
-      await sayimYaz(id);
+      await db().transaction(async (q) => {
+        const r = await q.query(
+          `UPDATE server_hub_toplu_isler SET durum = 'IPTAL', iptal_eden = $2, bitis_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR'`,
+          [id, kim]
+        );
+        if (r.rowCount !== 1) {
+          throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
+        }
+        await q.query(
+          `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = 'iptal edildi', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum IN ('SECIM', 'ADAY', 'PLAN_GECTI', 'BEKLIYOR')`,
+          [id]
+        );
+        await sayimYaz(id, q);
+      });
       denetim(req, { op: `${op}_iptal`, id, durum: 'IPTAL' });
       return { id, durum: 'IPTAL' };
     }
     if (is.durum !== 'PLANLANIYOR' && is.durum !== 'CALISIYOR') {
       throw hata(409, `Toplu iş #${id} iptal edilemez (durum ${is.durum}).`, 'durum');
     }
-    const r = await db().query(
-      `UPDATE server_hub_toplu_isler SET durum = 'IPTAL_ISTENDI', iptal_eden = $2 WHERE id = $1 AND durum IN ('PLANLANIYOR', 'CALISIYOR')`,
-      [id, kim]
-    );
-    if (r.rowCount !== 1) {
-      throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
-    }
-    // Bekleyen ogeler hemen IPTAL; suren AWX isi iptal EDILMEZ (bitmesi beklenir, sonucu yazilir).
-    await db().query(
-      `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = 'iptal edildi (çalıştırılmadı)', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum IN ('SECIM', 'ADAY', 'BEKLIYOR')`,
-      [id]
-    );
-    await sayimYaz(id);
+    await db().transaction(async (q) => {
+      const r = await q.query(
+        `UPDATE server_hub_toplu_isler SET durum = 'IPTAL_ISTENDI', iptal_eden = $2 WHERE id = $1 AND durum IN ('PLANLANIYOR', 'CALISIYOR')`,
+        [id, kim]
+      );
+      if (r.rowCount !== 1) {
+        throw hata(409, `Toplu iş #${id} bu arada değişti — sayfayı yenileyin.`, 'durum');
+      }
+      // Bekleyen ogeler hemen IPTAL; suren AWX isi iptal EDILMEZ (bitmesi beklenir, sonucu yazilir).
+      await q.query(
+        `UPDATE server_hub_toplu_ogeler SET durum = 'IPTAL', neden = 'iptal edildi (çalıştırılmadı)', bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum IN ('SECIM', 'ADAY', 'BEKLIYOR')`,
+        [id]
+      );
+      await sayimYaz(id, q);
+    });
     denetim(req, { op: `${op}_iptal`, id, durum: 'IPTAL_ISTENDI' });
     return { id, durum: 'IPTAL_ISTENDI' };
   }
@@ -598,27 +701,32 @@ function topluCekirdek(cfg) {
    * suren ogeler modulun kancasiyla (yarimEk: is numarali ogeler, nedenleri).
    */
   async function yarimBirak(is) {
-    const r = await db().query(
-      `UPDATE server_hub_toplu_isler SET durum = 'YARIM_KALDI', kira_id = NULL, kira_bitis = NULL, bitis_at = SYSUTCDATETIME(),
-        hata = $3
-      WHERE id = $1 AND durum = $2 AND (kira_id IS NULL OR kira_id <> $4) AND (kira_bitis IS NULL OR kira_bitis < SYSUTCDATETIME())`,
-      [is.id, is.durum, metin.yarimKaldi, cfg.surecId]
-    );
-    if (r.rowCount !== 1) {
-      return;
-    }
-    await db().query(
-      `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
-      WHERE is_id = $1 AND durum IN ('SECIM', 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR')`,
-      [is.id, 'Portal yeniden başladı — çalıştırılmadı']
-    );
-    await cfg.kancalar.yarimEk(is);
-    await sayimYaz(is.id);
-    denetim(sozdeIstek(cfg.yurutucu), {
-      op: `${op}_yarim_kaldi`,
-      id: is.id,
-      onceki: is.durum
+    const oldu = await db().transaction(async (q) => {
+      const r = await q.query(
+        `UPDATE server_hub_toplu_isler SET durum = 'YARIM_KALDI', kira_id = NULL, kira_bitis = NULL, bitis_at = SYSUTCDATETIME(),
+          hata = $3
+        WHERE id = $1 AND durum = $2 AND (kira_id IS NULL OR kira_id <> $4) AND (kira_bitis IS NULL OR kira_bitis < SYSUTCDATETIME())`,
+        [is.id, is.durum, metin.yarimKaldi, cfg.surecId]
+      );
+      if (r.rowCount !== 1) {
+        return false;
+      }
+      await q.query(
+        `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
+        WHERE is_id = $1 AND durum IN (${IN(BEKLEYEN_OGE)})`,
+        [is.id, 'Portal yeniden başladı — çalıştırılmadı']
+      );
+      await cfg.kancalar.yarimEk(is, q);
+      await sayimYaz(is.id, q);
+      return true;
     });
+    if (oldu) {
+      denetim(sozdeIstek(cfg.yurutucu), {
+        op: `${op}_yarim_kaldi`,
+        id: is.id,
+        onceki: is.durum
+      });
+    }
   }
 
   async function tick() {
@@ -810,8 +918,12 @@ function topluCekirdek(cfg) {
     isOku,
     ogeler,
     sayimYaz,
+    kilitliOge,
     kiraYenile,
     ogeDurum,
+    istekGitti,
+    sirayaDon,
+    bekleyenler,
     secimiDuzle,
     aktifIsYok,
     isYaz,
@@ -841,7 +953,11 @@ module.exports = {
   iso,
   ogeAnahtari,
   sureAsti,
+  istekGitmedi,
+  TAKILI_MS,
   kimOf,
+  ekOku,
+  ekYaz,
   sozdeIstek,
   sinirliParalel,
   isSatiri,

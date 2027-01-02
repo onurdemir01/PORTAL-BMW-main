@@ -7,13 +7,13 @@
 //   VB3 Ansible deposu varsa (VERI_KATALOGU_ANSIBLE_DIR ya da ~/Downloads/Compressed/
 //       gar_bmt_ansible_scripts) orada YAZILAN her tablo icin db=TBMWANS girdisi var; depo yoksa
 //       ATLANIR. VB3a toplayicinin ad bicimlerini depodan bagimsiz sabitler.
-//   VB4 her dosya/uzerinden basvurusu gercek: dosya + satir var, satir baska tabloyu gostermiyor,
-//       tabloya giden modul adi KODDA (yorumda degil) geciriyor. VB4a sahte dosyalarla kilit.
+//   VB4 her dosya/uzerinden basvurusu gercek: dosya var, tabloya giden modul adi KODDA (yorumda degil)
+//       geciriyor; katalogda satir numarasi yok. VB4a sahte dosyalarla kilit.
 //   VB5 Portal kodunun dbo.X ile okudugu her tablo (ve FALLBACK_TABLES) katalogda.
 // Toplayicilarin alt siniri var: bir regex bozulup SIFIR ad dondururse bekci sessizce gecmesin.
 // Mutasyonla dogrulandi (2026-11-13): girdi silme / CREATE TABLE ekleme / bos amac / gecersiz alan
 // / Ansible'a yeni INSERT INTO dbo.X / SmartOperations girdisi silme / [TBMWANS].[dbo].[Yeni] INSERT /
-// kaymis satir / yorum-okuyucu / Portal'da yeni dbo.X okumasi -> ilgili test kirmizi.
+// yorum-okuyucu / Portal'da yeni dbo.X okumasi -> ilgili test kirmizi.
 'use strict';
 
 const { test } = require('node:test');
@@ -325,16 +325,15 @@ test('VB5 Portal kodunun dbo.X ile okudugu her tablo katalogda', () => {
   );
 });
 
-// VB4 BASVURU BUTUNLUGU: katalogdaki "dosya" (yol[:satir]) ve "uzerinden" yollari GERCEK olmali.
-// (2026-11-13 dogrulama bulgusu: eski-sunucu.cjs satirlari kaymis, baska tabloyu gosteriyordu;
-// oco/store.cjs:135, telnet/index.cjs:285, history-config.cjs:40 tabloyu yalniz YORUMDA anan
-// dosyalardi.) Kurallar:
-//   a) dosya var, satir dosyanin icinde (Ansible yollari yalniz depo varsa denetlenir)
-//   b) satir BASKA bir katalog tablosunu adiyla aniyor ama bu tabloyu anmiyorsa -> kaymis basvuru
+// VB4 BASVURU BUTUNLUGU: katalogdaki "dosya" ve "uzerinden" yollari GERCEK olmali. Kurallar:
+//   a) dosya var (Ansible yollari yalniz depo varsa denetlenir)
+//   b) satir numarasi YAZILMAZ: kod degistikce kayiyor, ekran yanlis yeri gosteriyordu (2027-01-02)
 //   c) tabloya giden dosya (uzerinden varsa O, yoksa dosya) tablo adini YORUM OLMAYAN bir satirda
 //      geciriyor: tabloyu yalniz yorumda anan ya da hic anmayan modul "okuyan/yazan" degildir;
 //      yardimci modul uzerinden okuyorsa `uzerinden` alanina o modul yazilir.
-const YOL_RE = /^([\w.-]+(?:\/[\w.-]+)+)(?::(\d+))?$/;
+const YOL_RE = /^[\w.-]+(?:\/[\w.-]+)+$/;
+// "x.cjs:12", "DELETE (:45)"
+const SATIR_NO_RE = /(?:\.[a-z]+|[\s(,/]):\d+/i;
 const PORTAL_KOKLERI = ['server/', 'src/', 'scripts/', 'docs/', 'deploy/'];
 
 function basvurular(katalog) {
@@ -366,7 +365,6 @@ function kelimeRe(ad) {
 
 /** Saf denetim: hata listesi doner. okuyucu(tamYol) -> metin | null (yok). */
 function basvuruHatalari(katalog, { ansible, okuyucu }) {
-  const tumAdlar = new Set(katalog.map((g) => ad(g.tablo)));
   const hatalar = [];
   const satirlar = (tam) => {
     const m = okuyucu(tam);
@@ -374,13 +372,12 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
   };
   const kodda = (L, re) => L.some((s) => !YORUM_SATIRI.test(s) && re.test(s));
   for (const { g, yer, r } of basvurular(katalog)) {
-    const own = ad(g.tablo);
     const re = kelimeRe(g.tablo);
     const m = YOL_RE.exec(String(r.dosya || '').trim());
     if (!m) {
       continue;
     } // "(yok)", bos ya da serbest metin
-    const c = cozumle(m[1], ansible);
+    const c = cozumle(m[0], ansible);
     if (!c) {
       continue;
     } // Ansible yolu, depo yok
@@ -389,26 +386,13 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
       hatalar.push(`${yer} dosya yok: ${r.dosya}`);
       continue;
     }
-    if (m[2]) {
-      const n = Number(m[2]);
-      if (n < 1 || n > L.length) {
-        hatalar.push(`${yer} satir dosyada yok: ${r.dosya} (${L.length} satir)`);
-      } else {
-        const toks = (L[n - 1].match(/[A-Za-z_]\w*/g) || []).map((x) => x.toLowerCase());
-        if (!toks.includes(own) && toks.some((x) => x !== own && tumAdlar.has(x))) {
-          hatalar.push(
-            `${yer} ${r.dosya} baska bir tabloyu gosteriyor: ${L[n - 1].trim().slice(0, 100)}`
-          );
-        }
-      }
-    }
     let hedef = L;
     let hedefAd = r.dosya;
     if (r.uzerinden != null) {
       const u = YOL_RE.exec(String(r.uzerinden).trim());
-      const cu = u && !u[2] ? cozumle(u[1], ansible) : null;
-      if (!u || u[2]) {
-        hatalar.push(`${yer} uzerinden gecersiz (satirsiz yol olmali): ${r.uzerinden}`);
+      const cu = u ? cozumle(u[0], ansible) : null;
+      if (!u) {
+        hatalar.push(`${yer} uzerinden gecersiz: ${r.uzerinden}`);
         continue;
       }
       if (!cu) {
@@ -438,7 +422,7 @@ const diskOkuyucu = (tam) => {
   }
 };
 
-test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yakalar (sahte dosyalar)', () => {
+test('VB4a basvuru denetimi yorum-okuyucuyu, eksik dosyayi ve satir numarasini yakalar (sahte dosyalar)', () => {
   const dosyalarSahte = {
     [path.join(KOK, 'server', 'x', 'liste.cjs')]:
       "const T = [\n  { tablo: 'dbo.Alfa' },\n  { tablo: 'dbo.Beta' },\n];\nawait q(`DELETE FROM ${t}`);",
@@ -453,8 +437,8 @@ test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yaka
   const temiz = basvuruHatalari(
     [
       G('Alfa', [
-        { ad: 'liste', dosya: 'server/x/liste.cjs:2' },
-        { ad: 'cagiran', dosya: 'server/x/cagiran.cjs:2', uzerinden: 'server/x/yardimci.cjs' }
+        { ad: 'liste', dosya: 'server/x/liste.cjs' },
+        { ad: 'cagiran', dosya: 'server/x/cagiran.cjs', uzerinden: 'server/x/yardimci.cjs' }
       ]),
       G('Beta', [])
     ],
@@ -464,23 +448,24 @@ test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yaka
   const kirli = basvuruHatalari(
     [
       G('Alfa', [
-        { ad: 'kaymis', dosya: 'server/x/liste.cjs:3' },
-        { ad: 'yorum', dosya: 'server/x/yorum.cjs:1' },
-        { ad: 'uzerinden yok', dosya: 'server/x/cagiran.cjs:2' },
-        { ad: 'dosya yok', dosya: 'server/x/yok.cjs:1' },
-        { ad: 'satir yok', dosya: 'server/x/liste.cjs:99' },
-        { ad: 'ansible depo yok', dosya: 'bmw_x/files/a.py:3' }
+        { ad: 'yorum', dosya: 'server/x/yorum.cjs' },
+        { ad: 'uzerinden yok', dosya: 'server/x/cagiran.cjs' },
+        { ad: 'dosya yok', dosya: 'server/x/yok.cjs' },
+        { ad: 'uzerinden yol degil', dosya: 'server/x/cagiran.cjs', uzerinden: 'yardimci' },
+        { ad: 'ansible depo yok', dosya: 'bmw_x/files/a.py' }
       ]),
       G('Beta', [])
     ],
     { ansible: null, okuyucu }
   );
-  assert.equal(kirli.length, 5, kirli.join('\n'));
-  assert.match(kirli[0], /baska bir tabloyu gosteriyor/);
-  assert.match(kirli[1], /yorum\.cjs:1 tabloyu kodda anmiyor/);
-  assert.match(kirli[2], /cagiran\.cjs:2 tabloyu kodda anmiyor/);
-  assert.match(kirli[3], /dosya yok/);
-  assert.match(kirli[4], /satir dosyada yok/);
+  assert.equal(kirli.length, 4, kirli.join('\n'));
+  assert.match(kirli[0], /yorum\.cjs tabloyu kodda anmiyor/);
+  assert.match(kirli[1], /cagiran\.cjs tabloyu kodda anmiyor/);
+  assert.match(kirli[2], /dosya yok/);
+  assert.match(kirli[3], /uzerinden gecersiz/);
+  for (const metin of ['server/x/liste.cjs:3', 'DELETE (:45)', 'UPDATE :45, :60']) {
+    assert.match(metin, SATIR_NO_RE);
+  }
 });
 
 test('VB4 katalogdaki her dosya/uzerinden basvurusu gercek ve tabloyu kodda aniyor', () => {
@@ -492,4 +477,8 @@ test('VB4 katalogdaki her dosya/uzerinden basvurusu gercek ve tabloyu kodda aniy
     [],
     `Katalog basvurulari bozuk (server/katalog/tablolar.json):\n${hatalar.join('\n')}`
   );
+  const satirli = JSON.stringify(KATALOG, null, 1)
+    .split('\n')
+    .filter((s) => SATIR_NO_RE.test(s));
+  assert.deepEqual(satirli, [], 'katalogda satir numarasi');
 });

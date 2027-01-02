@@ -216,9 +216,9 @@ stub('../../ansible/runner.cjs', {
     awx.liste += 1;
     return [{ id: 77, name: 'fix', playbook: awx.playbook, ask_variables: true }];
   },
-  launchJobOnServer: async (serverId, templateId, extraVars) => {
+  launchJobOnServer: async (serverId, templateId, extraVars, _limit, _user, { tekIs }) => {
     const jobId = 900 + awx.launch.length;
-    awx.launch.push({ serverId, templateId, extraVars, jobId });
+    awx.launch.push({ serverId, templateId, extraVars, jobId, tekIs });
     return { jobId, status: 'pending' };
   },
   getJobStatusOnServer: async (_s, jobId) =>
@@ -370,6 +370,7 @@ test('AS2 calisan JVM de KAPAT 400, is acilmaz; olculemeyen kapi degil; durmus J
       gen: 7,
       jvm: 'durmus'
     });
+    assert.equal(awx.launch[1].tekIs, 'kullanici', 'suren ayni is varsa ona baglanir');
     assert.match(d.headers.get('server-timing'), /^assess;dur=\d+, launch;dur=\d+$/);
   });
 });

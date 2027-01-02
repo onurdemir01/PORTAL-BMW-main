@@ -32,6 +32,9 @@
 //   TA15 ayrica: plan hostta ayni anda tek is (PLAN_HOST_PARALEL, inceleme B4)
 //   TA20 / TA20b sonucu belirsiz oge (BELIRSIZ_IZ) JVM'i AWX isi bitene kadar kilitler, "calistirilmadi" kilitlemez,
 //        yeni toplu iste secim dogrulamasinda duser (inceleme B1); TA21 karisik sirali secimde uygulama host host (B2)
+//   TA8b bekleyen oge yalniz toplu is acikken kilitler; TA18c istegi AWX'e gitmeyen parca yeniden denenir
+//   TA22 sonucu bilinmeyen parcanin (CLI + host XML) kalanlari durdurulamazsa o tur is acilmaz, sonraki turda durur
+//   TA23 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
 'use strict';
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
@@ -51,7 +54,17 @@ function stub(rel, exports) {
 
 // ── SAHTE DB: modulun kullandigi T-SQL alt kumesini yorumlar (UPDATE ... SET ... WHERE ve(AND) kosullari,
 // [NOT] EXISTS alt sorgulari, ozel SELECT'ler). Bilinmeyen sorgu HATA atar (sessiz gecmez).
-const DB = { isler: [], ogeler: [], sira: 0, sorgular: [], kayma: 0, dus: null, uxYok: false };
+// dus: sorgu hic islenmez; yanitYok: islenir ama yaniti kaybolur.
+const DB = {
+  isler: [],
+  ogeler: [],
+  sira: 0,
+  sorgular: [],
+  kayma: 0,
+  dus: null,
+  yanitYok: null,
+  uxYok: false
+};
 const simdi = () => new Date(Date.now() + DB.kayma);
 const temiz = (q) => String(q).replace(/\s+/g, ' ').trim();
 const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
@@ -100,10 +113,17 @@ function bol(s, ayirici) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
+// MSSQL gibi harf duyarsiz.
 const esit = (a, b) =>
-  a instanceof Date || b instanceof Date ? +a === +b : String(a) === String(b);
+  a instanceof Date || b instanceof Date
+    ? +a === +b
+    : String(a).toLowerCase() === String(b).toLowerCase();
 
 function kosul(c, row, p) {
+  // `i.` : JOIN'deki toplu is satiri
+  if (/^i\./.test(c.trim())) {
+    return kosul(c.trim().slice(2), row.i, p);
+  }
   const k = c.trim().replace(/^\w+\./, '');
   let m;
   if (
@@ -112,8 +132,8 @@ function kosul(c, row, p) {
     const var_ = tablo(m[2]).some((r) => kosullar(m[3], r, p));
     return m[1] ? !var_ : var_;
   }
-  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1])) {
-    return bol(m[1], ' OR ').some((x) => kosul(x, row, p));
+  if ((m = /^\((.*)\)$/.exec(k))) {
+    return bol(m[1], ' OR ').some((x) => kosullar(x, row, p));
   }
   const t = k.replace(/^(\w+)\.(\w+)/, '$2');
   if ((m = /^(\w+) IS NULL$/.exec(t))) {
@@ -154,11 +174,12 @@ function sayimlar(id) {
   };
 }
 
-async function query(sql, p = []) {
+async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  if (DB.dus) {
-    throw new Error(DB.dus);
+  const dus = typeof DB.dus === 'function' ? DB.dus(q, p) : DB.dus;
+  if (dus) {
+    throw new Error(dus);
   }
   let m;
   if (/^SELECT TOP 1 \* FROM server_hub_toplu_isler WHERE tur = \$1 AND durum IN/.test(q)) {
@@ -218,24 +239,13 @@ async function query(sql, p = []) {
     };
   }
   if (
-    /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i/.test(
-      q
-    )
+    (m =
+      /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i\.id = o\.is_id WHERE (.*) ORDER BY o\.is_id DESC$/.exec(
+        q
+      ))
   ) {
-    const liste = bol(/o\.durum IN \((.*)\) ORDER BY/.exec(q)[1], ',').map((x) => deger(x, p));
     const r = DB.ogeler
-      .filter((o) => {
-        const i = DB.isler.find((x) => x.id === o.is_id);
-        return (
-          i &&
-          i.tur === p[0] &&
-          o.host === p[1] &&
-          o.gen === p[2] &&
-          o.jvm.toLowerCase() === String(p[3]).toLowerCase() &&
-          liste.includes(o.durum) &&
-          (!/o\.is_id <> \$5/.test(q) || o.is_id !== p[4])
-        );
-      })
+      .filter((o) => kosullar(m[1], { ...o, i: DB.isler.find((x) => x.id === o.is_id) || {} }, p))
       .sort((a, b) => b.is_id - a.is_id)[0];
     return { rows: r ? [{ is_id: r.is_id, durum: r.durum }] : [] };
   }
@@ -371,7 +381,35 @@ async function query(sql, p = []) {
   }
   throw new Error(`sahte DB: bilinmeyen sorgu: ${q.slice(0, 120)}`);
 }
-stub('../../db/index.cjs', { query });
+// Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
+const query = async (sql, p) => {
+  assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
+  const r = await yorumla(sql, p);
+  const kayip = DB.yanitYok?.(temiz(sql), p);
+  if (kayip) {
+    throw new Error(kayip);
+  }
+  return r;
+};
+/** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
+const transaction = async (is) => {
+  const once = [DB.isler, DB.ogeler].map((t) => t.map((r) => [r, { ...r }]));
+  DB.islemde = true;
+  try {
+    return await is({ query: yorumla });
+  } catch (e) {
+    [DB.isler, DB.ogeler].forEach((t, i) => {
+      t.splice(0, t.length, ...once[i].map(([r, eski]) => Object.assign(r, eski)));
+    });
+    throw e;
+  } finally {
+    DB.islemde = false;
+  }
+};
+stub('../../db/index.cjs', { query, transaction });
+// Denemeler gercek, aralari kisa.
+const { tekrarDene } = require('../../util/tekrar-dene.cjs');
+stub('../../util/tekrar-dene.cjs', { tekrarDene: (is) => tekrarDene(is, { araMs: 1 }) });
 
 // Sahte AWX: is durumlari (jobId -> {status, artifacts}).
 const AWX = new Map();
@@ -495,14 +533,14 @@ function kurDeps() {
   T.kur(kurDepsNesnesi());
 }
 
-beforeEach(() => {
+function sifirla() {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
-  DB.sira = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
+  DB.yanitYok = null;
   DB.uxYok = false;
   AWX.clear();
   katman = AS.kur();
@@ -514,7 +552,8 @@ beforeEach(() => {
   parcaDeger = 10;
   filo();
   kurDeps();
-});
+}
+beforeEach(sifirla);
 
 const tum = () => [
   { host: 'APP01', gen: 7, jvm: 'ac1', eylem: 'ac' },
@@ -557,6 +596,17 @@ async function planla(secim = tum()) {
   }
   await T.tick();
   return r.id;
+}
+
+/** Uygulama isi AWX'te acilir ama is numarasi yazilamaz: parca BASLATILIYOR'da kalir. */
+async function numaraYazilamasin(dkOnce) {
+  DB.dus = (q) =>
+    /^UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR'/.test(q) ? 'zaman asimi' : null;
+  await T.tick();
+  DB.dus = null;
+  for (const o of DB.ogeler.filter((x) => x.durum === 'BASLATILIYOR')) {
+    o.baslama_at = new Date(Date.now() - dkOnce * 60 * 1000);
+  }
 }
 
 test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; digerleri nedeniyle disarida', () => {
@@ -1197,6 +1247,23 @@ test('TA8 kilit: toplu isin ogesi tek satir dugmesini kilitler; is bitince kalka
   );
 });
 
+test('TA8b kilit: bekleyen oge yalniz toplu is acikken, suren oge is kapansa da kilitler', async () => {
+  await T.olustur(istek(), tum().slice(0, 1));
+  const o = DB.ogeler[0];
+  const kilit = () => T.topluKilidi('APP01', 7, 'ac1');
+  for (const durum of ['SECIM', 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR']) {
+    o.durum = durum;
+    DB.isler[0].durum = 'CALISIYOR';
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`));
+    DB.isler[0].durum = 'IPTAL';
+    assert.equal(await kilit(), null, `kapali is / ${durum}`);
+  }
+  for (const durum of ['BASLATILIYOR', 'CALISIYOR']) {
+    o.durum = durum;
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `kapali is / ${durum}`);
+  }
+});
+
 test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart', () => {
   const items = [
     { gen: 7, jvm: 'a', action: 'jboss_autostart_on' },
@@ -1345,9 +1412,11 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
   const id = await planla(tum().slice(2));
   await T.onayla(istek(), id);
   const o = DB.ogeler.find((x) => x.jvm === 'ac2');
-  Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 11 * 60 * 1000) });
+  await numaraYazilamasin(11);
+  assert.equal(o.durum, 'BASLATILIYOR');
   await T.tick();
   assert.equal(o.durum, 'YARIM_KALDI');
+  await T.tick();
   // 2026-11-15 (parcalama): sonucu belirsiz parca toplu isi DURDURUR; bekleyen JVM calistirilmaz.
   const k3 = DB.ogeler.find((x) => x.jvm === 'kapat3');
   assert.equal(k3.durum, 'YARIM_KALDI');
@@ -1356,10 +1425,9 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
     /^çalıştırılmadı: toplu iş durduruldu — APP02 parçasının iş numarası yazılamadı/
   );
   assert.ok(denetimler.some((d) => d.op === 'toplu_autostart_durduruldu'));
-  await T.tick();
   assert.equal(
     launchlar.filter((l) => l.ev.plan_only === false).length,
-    0,
+    1,
     'durdurulan toplu is yeni AWX isi acmamali'
   );
   assert.equal(DB.isler[0].fail_sayisi, 0);
@@ -1672,12 +1740,12 @@ test('TA18 sonucu belirsiz parca toplu isi DURDURUR (launchBelirsiz, 3 saat); ke
     d('j10').neden,
     /belirsiz hatayla döndü \(AWX'e gitmiş olabilir, sonucu belirsiz\): socket hang up/
   );
+  await T.tick();
   assert.equal(d('j20').durum, 'YARIM_KALDI');
   assert.match(
     d('j20').neden,
     /^çalıştırılmadı: toplu iş durduruldu — BUYUK01 parçasının iş isteği belirsiz/
   );
-  await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'belirsiz parcadan sonra yeni is acildi');
@@ -1722,11 +1790,10 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
   A.hosts.push(buyukHost('BUYUK01', 15));
   const id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10)) {
-    Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 60 * 1000) });
-  }
+  await numaraYazilamasin(1);
   await T.tick();
-  assert.equal(uygulamaIsleri().length, 0, 'takili parca varken yeni parca acilmaz');
+  assert.ok(DB.ogeler.slice(0, 10).every((o) => o.durum === 'BASLATILIYOR'));
+  assert.equal(uygulamaIsleri().length, 1, 'takili parca varken is acilmaz (kendisi dahil)');
   for (const o of DB.ogeler.slice(0, 10)) {
     o.baslama_at = new Date(Date.now() - 11 * 60 * 1000);
   }
@@ -1736,14 +1803,71 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
       .slice(0, 10)
       .every((o) => o.durum === 'YARIM_KALDI' && /iş numarası yazılamadı/.test(o.neden))
   );
+  await T.tick();
   assert.ok(
     DB.ogeler
       .slice(10)
       .every((o) => o.durum === 'YARIM_KALDI' && /toplu iş durduruldu/.test(o.neden))
   );
-  assert.equal(uygulamaIsleri().length, 0);
-  await T.tick();
+  assert.equal(uygulamaIsleri().length, 1);
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
+});
+
+test('TA18c istegi AWX e gitmeyen parca siraya doner, yeniden denenir; 10 dk olmazsa yalniz o parca duser', async () => {
+  const id = await planla();
+  await T.onayla(istek(), id);
+  const parca = (h = 'APP01') => [
+    ...new Set(DB.ogeler.filter((o) => o.host === h).map((o) => o.durum))
+  ];
+  // AWX'e baglanilamadi / playbook kaydi okunamadi.
+  for (const e of [{ postOncesi: true }, { status: 424, code: 'kayit_okunamadi' }]) {
+    launchHata = 'erisilemedi';
+    launchEk = e;
+    await T.tick();
+    assert.deepEqual(parca(), ['BEKLIYOR'], JSON.stringify(e));
+  }
+  // Sahiplenmeden sonraki okuma duser.
+  let sahiplendi = false;
+  DB.dus = (q) => {
+    if (!sahiplendi) {
+      sahiplendi = /SET durum = 'BASLATILIYOR'/.test(q);
+      return null;
+    }
+    DB.dus = null;
+    return 'zaman asimi';
+  };
+  await T.tick();
+  assert.deepEqual([parca(), DB.dus], [['BASLATILIYOR'], null]);
+  await T.tick();
+  assert.deepEqual(parca(), ['BEKLIYOR']);
+  assert.equal(uygulamaIsleri().length, 0);
+  launchHata = null;
+  await T.tick();
+  assert.deepEqual([parca(), uygulamaIsleri().length], [['CALISIYOR'], 1]);
+
+  // 10 dk boyunca gidemedi: parca FAIL (JVM kilidi kalkar), toplu is sonraki sunucuyla surer.
+  DB.isler.length = 0;
+  DB.ogeler.length = 0;
+  launchlar.length = 0;
+  katman = AS.kur();
+  await T.onayla(istek(), await planla());
+  launchHata = 'erisilemedi';
+  launchEk = { postOncesi: true };
+  await T.tick();
+  for (const o of DB.ogeler.filter((x) => x.host === 'APP01')) {
+    const ilk = new Date(JSON.parse(o.ek).ilkDeneme).getTime();
+    o.ek = JSON.stringify({ ilkDeneme: new Date(ilk - 11 * 60 * 1000) });
+  }
+  await T.tick();
+  launchHata = null;
+  assert.deepEqual([parca(), parca('APP02')], [['FAIL'], ['BEKLIYOR']]);
+  assert.equal(DB.ogeler[0].neden, 'iş başlatılamadı, 10 dakika denendi: erisilemedi');
+  assert.equal(await T.topluKilidi('APP01', 7, 'ac1'), null);
+  await T.tick();
+  assert.deepEqual(
+    uygulamaIsleri().map((l) => l.ev.target_host),
+    ['APP02']
+  );
 });
 
 test('TA19 parca ortasinda kira kaybi: is YARIM_KALDI, suren parca yalniz izlenir, kalan parcalar calistirilmaz', async () => {
@@ -1888,15 +2012,14 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
   katman = AS.kur();
   id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10)) {
-    Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 11 * 60 * 1000) });
-  }
+  await numaraYazilamasin(11);
   await T.tick();
   assert.ok(
     DB.ogeler
       .slice(0, 10)
       .every((o) => o.durum === 'YARIM_KALDI' && o.neden.includes(T.BELIRSIZ_IZ))
   );
+  await T.tick();
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j00'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('BUYUK01', 7, 'j10'), null);
   // kira kaybi: is numarasiz BASLATILIYOR -> YARIM_KALDI + iz; baslamamislar izsiz
@@ -2366,6 +2489,7 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   launchEk = null;
   assert.equal(og('a1').durum, 'YARIM_KALDI');
   assert.match(og('a1').neden, /sonucu belirsiz/);
+  await T.tick();
   assert.ok(
     ['a2', 'a3'].every(
       (j) =>
@@ -2374,6 +2498,7 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   );
   assert.match(await T.topluKilidi('XNP01', 7, 'a1'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('XNP01', 7, 'a2'), null, 'calistirilmayan kilitlememeli');
+  assert.equal(katman.xmlRezervasyon('XNP01', 7), null, 'ayni host XML dosyasina ikinci is');
 
   const sifirla = () => {
     DB.isler.length = 0;
@@ -2471,6 +2596,162 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   assert.equal(og('a1').durum, 'DUSTU');
   assert.match(og('a1').neden, /^atlandı: XNP01 üzerinde JBoss 7 host XML işi #77 hâlâ sürüyor/);
   assert.equal(katman._boyut().rezerveXml, 0, 'yurutucu XML rezervasyonunu birakmali');
+});
+
+test('TA22 sonucu bilinmeyen parca: kalanlar durdurulamazsa o tur is acilmaz, sonraki turda toplu is durur', async () => {
+  const DURDURMA_SORGULARI = {
+    okuma: /^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1/,
+    ogeler:
+      /^UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = \$2, .* AND durum = 'BEKLIYOR'$/,
+    'is hatasi': /^UPDATE server_hub_toplu_isler SET hata = \$2/
+  };
+  const AWXE_BAK =
+    "Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin, sunucuyu yeniden tarayın, sonra yeni toplu iş açın.";
+  const cli = async () => T.onayla(istek(), await planla());
+  const xml = async () => {
+    xmlFilo();
+    parcaDeger = 1;
+    const onay = { prodOnay: true };
+    const id = await xmlPlanla([...xs('XPR01', ['p1']), ...xs('XNP01', ['a1'])], onay);
+    await T.onayla(istek(), id, onay);
+  };
+  const belirsiz = async () => {
+    launchHata = 'socket hang up';
+    launchEk = { launchBelirsiz: true };
+    await T.tick();
+    launchHata = null;
+    launchEk = null;
+  };
+  const eskit = (dk) => {
+    for (const o of DB.ogeler.filter((x) => ['BASLATILIYOR', 'CALISIYOR'].includes(x.durum))) {
+      o.baslama_at = new Date(Date.now() - dk * 60 * 1000);
+    }
+  };
+  const xmlFail = (mesaj) => async () => {
+    await T.tick();
+    const u = uygulamaIsleri()[0];
+    AWX.set(u.jobId, xmlSonuc(u, {}, 'FAIL', mesaj));
+    await T.tick();
+  };
+  const YOLLAR = [
+    [cli, belirsiz, `APP01 parçasının iş isteği belirsiz hatayla döndü. ${AWXE_BAK}`],
+    [
+      cli,
+      async () => {
+        await T.tick();
+        for (const o of DB.ogeler.filter((x) => x.durum === 'CALISIYOR')) {
+          Object.assign(o, { durum: 'BASLATILIYOR', awx_job_id: null });
+        }
+        eskit(11);
+        await T.tick();
+      },
+      `APP01 parçasının iş numarası yazılamadı. ${AWXE_BAK}`
+    ],
+    [
+      cli,
+      async () => {
+        await T.tick();
+        eskit(181);
+        await T.tick();
+      },
+      `APP01 işi #503 3 saatte bitmedi. ${AWXE_BAK}`
+    ],
+    [xml, belirsiz, `XPR01 parçasının iş isteği belirsiz hatayla döndü. ${AWXE_BAK}`],
+    [
+      xml,
+      xmlFail('host controller yazma sirasinda acildi ve GERI ALMA BASARISIZ - elle yazilmali'),
+      'XPR01 host XML işi #502 geri almada başarısız (dosya elle geri yazılmalı). Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+    ],
+    [
+      xml,
+      xmlFail("yazildi ama geri okunan p1 '0' (yedek /sw/bk/host.xml)"),
+      'XPR01 host XML işi #502 yazıldı ama geri okunan dosya beklenenden farklı (etkin auto-start belirsiz). Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
+    ]
+  ];
+  for (const [kur, bilinmez, sebep] of YOLLAR) {
+    for (const [ad, sorgu] of Object.entries(DURDURMA_SORGULARI)) {
+      const yol = `${sebep.slice(0, 50)} / ${ad}`;
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      launchlar.length = 0;
+      AWX.clear();
+      katman = AS.kur();
+      filo();
+      await kur();
+      denetimler = [];
+      const ilk = DB.ogeler.filter((o) => o.host === DB.ogeler[0].host);
+      const kalan = DB.ogeler.filter((o) => !ilk.includes(o));
+      const bilinmiyor = () => ilk.every((o) => ['FAIL', 'YARIM_KALDI'].includes(o.durum));
+      DB.dus = (q) => (sorgu.test(q) && bilinmiyor() ? 'zaman asimi' : null);
+      await bilinmez();
+      const acilan = uygulamaIsleri().length;
+      assert.ok(bilinmiyor(), yol);
+      // Koruma neden metnine bagli degil.
+      ilk.forEach((o) => {
+        o.neden = 'metin degisti';
+      });
+      await T.tick();
+      await T.tick();
+      assert.deepEqual([uygulamaIsleri().length, DB.isler[0].durum], [acilan, 'CALISIYOR'], yol);
+      DB.dus = null;
+      await T.tick();
+      await T.tick();
+      const metin = `toplu iş durduruldu — ${sebep}`;
+      assert.equal(uygulamaIsleri().length, acilan, yol);
+      assert.deepEqual(
+        kalan.map((o) => [o.durum, o.neden]),
+        kalan.map(() => ['YARIM_KALDI', `çalıştırılmadı: ${metin}`]),
+        yol
+      );
+      assert.deepEqual([DB.isler[0].durum, DB.isler[0].hata], ['BITTI_HATALI', metin], yol);
+      assert.deepEqual(
+        denetimler.filter((d) => d.op === 'toplu_autostart_durduruldu').map((d) => d.adet),
+        [kalan.length],
+        yol
+      );
+      assert.equal(JSON.parse(ilk[0].ek || '{}').prodOnay, kur === xml || undefined, yol);
+    }
+  }
+});
+
+/** Acilan isin numarasini tasiyan ilk oge yazimi bir kez duser (kanca: DB.dus | DB.yanitYok). */
+function numaraDussun(kanca, isNo) {
+  const sayac = { dusen: 0 };
+  DB[kanca] = (q, p) => {
+    const no = isNo();
+    const tasir = (x) => x === no || String(x).includes(`"jobId":${no}`);
+    if (sayac.dusen || !no || !/^UPDATE server_hub_toplu_ogeler/.test(q) || !p.some(tasir)) {
+      return null;
+    }
+    sayac.dusen += 1;
+    return 'zaman asimi';
+  };
+  return sayac;
+}
+
+test('TA23 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
+  const NUMARALAR = {
+    uygulama: () => uygulamaIsleri()[0]?.jobId,
+    plan: () => planIsleri()[0]?.jobId
+  };
+  const kos = async (kanca, isNo) => {
+    sifirla();
+    const sayac = kanca ? numaraDussun(kanca, isNo) : { dusen: 0 };
+    await T.onayla(istek(), await buyukPlanla(tum()));
+    for (let i = 0; i < 20 && DB.isler[0].durum === 'CALISIYOR'; i += 1) {
+      await T.tick();
+      bitir(uygulamaIsleri());
+    }
+    const acilan = launchlar.map((l) => `${l.detail.op} ${l.ev.target_host}`);
+    return [sayac.dusen, acilan, DB.isler[0].durum, ogeDurumlari()];
+  };
+  const [, ...saglam] = await kos();
+  assert.equal(saglam[1], 'BITTI');
+  for (const kanca of ['dus', 'yanitYok']) {
+    for (const [ad, isNo] of Object.entries(NUMARALAR)) {
+      assert.deepEqual(await kos(kanca, isNo), [1, ...saglam], `${ad} / ${kanca}`);
+    }
+  }
 });
 
 test('TX7 secim dogrulamasi: taze degerlendirmede prod cikan host XML ogesi prod onayi olmadan duser', async () => {

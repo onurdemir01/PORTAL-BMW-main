@@ -58,6 +58,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 const { maskJvmArgDiff } = require('./mask.cjs');
 const { kucukBuyuk } = require('../util/siralama.cjs');
 const {
@@ -65,7 +66,11 @@ const {
   IN,
   iso,
   ogeAnahtari,
+  istekGitmedi,
+  TAKILI_MS,
   sureAsti,
+  ekOku,
+  ekYaz,
   sozdeIstek,
   sinirliParalel,
   isSatiri,
@@ -87,23 +92,12 @@ const YURUYEN = ['PLANLANIYOR', 'CALISIYOR', 'IPTAL_ISTENDI'];
 // CALISIYOR (restart isi) -> TARANIYOR (dogrulama taramasi) -> KAPANDI | KAPANMADI | FAIL; ayrica ATLANDI
 // (onaydan sonra calistirilmadi: kopya korumasi / kilit / artik aday degil / prod), IPTAL, YARIM_KALDI.
 const SECIM = 'SECIM';
-const KILITLI_OGE = [
-  SECIM,
-  'ADAY',
-  'PLANLANIYOR',
-  'PLAN_GECTI',
-  'BEKLIYOR',
-  'BASLATILIYOR',
-  'CALISIYOR',
-  'TARANIYOR'
-];
 const SUREN_OGE = ['BASLATILIYOR', 'CALISIYOR', 'TARANIYOR'];
 const IS_TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const DIFF_MAX = 600;
 // Sonucu bilinmeyen restart ogesinin neden metninde HER ZAMAN bulunur; yetimRestartlar bununla arar.
 const BELIRSIZ_IZ = "AWX'te sürüyor olabilir";
 const YETIM_PENCERE_SAAT = 6;
-const TAKILI_MS = 10 * 60 * 1000;
 // Secimin taze degerlendirmeyle dogrulanmasi bu sure icinde basaramazsa ogeler DUSTU (is PLAN_HATA).
 const SECIM_ZAMAN_ASIMI_MS = 10 * 60 * 1000;
 const KILIT_PARALEL = 5;
@@ -142,12 +136,14 @@ const C = topluCekirdek({
   planYasMs: PLAN_YAS_MS,
   aktif: AKTIF,
   yuruyen: YURUYEN,
+  surenOge: SUREN_OGE,
   secimZamanAsimiMs: SECIM_ZAMAN_ASIMI_MS,
   secimYenidenMs: SECIM_YENIDEN_MS,
   bitisDurumlari: ['KAPANDI', 'KAPANMADI', 'FAIL', 'DUSTU', 'ATLANDI', 'IPTAL', 'YARIM_KALDI'],
   // ok_sayisi = KAPANDI, skip_sayisi = KAPANMADI, fail_sayisi = FAIL (+ YARIM_KALDI is sonu ayri).
   sayim: { dusen: "IN ('DUSTU', 'ATLANDI')", ok: 'KAPANDI', skip: 'KAPANMADI' },
   sayimAdlari: { ok: 'kapandi', skip: 'kapanmadi' },
+  durdurulan: { durum: 'ATLANDI', onek: 'atlandı' },
   planOkunamadiRe:
     /(?:^önizleme (?:başlatılamadı|taraması))|sonuç \(set_stats\) okunamadı|yüklemedi/,
   metin: {
@@ -166,16 +162,6 @@ const C = topluCekirdek({
   kancalar: { planIlerlet, uygulaIlerlet, yarimEk }
 });
 const { autoStart, denetim, aktifIs, ogeler, kiraYenile, ogeDurum, secimOkunamadi, iptal } = C;
-
-const ekOku = (o) => {
-  try {
-    const x = JSON.parse(o?.ek || '{}');
-    return x && typeof x === 'object' ? x : {};
-  } catch {
-    return {};
-  }
-};
-const ekYaz = (x) => JSON.stringify(x || {});
 
 // ── FARK METNI ───────────────────────────────────────────────────────────────────────────────────
 
@@ -438,20 +424,7 @@ function ogeSatiri(r) {
  */
 async function topluKilidi(host, gen, jvm, { haricIs = null, yetimler = null } = {}) {
   try {
-    const p = [TUR, String(host || '').toUpperCase(), Number(gen), String(jvm || '')];
-    let haric = '';
-    if (haricIs != null) {
-      p.push(Number(haricIs));
-      haric = ' AND o.is_id <> $5';
-    }
-    const { rows } = await db().query(
-      `SELECT TOP 1 o.is_id, o.durum FROM server_hub_toplu_ogeler o
-         JOIN server_hub_toplu_isler i ON i.id = o.is_id
-        WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
-        ORDER BY o.is_id DESC`,
-      p
-    );
-    const r = rows?.[0];
+    const r = await C.kilitliOge(host, gen, jvm, haricIs);
     if (r) {
       return `${jvm} toplu restart işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar bu JVM'e iş açılmaz (iş açılmadı). Server Hub › Toplu Restart sekmesinden izleyin.`;
     }
@@ -884,9 +857,11 @@ async function planIlerlet(is, og, iptalMi) {
     try {
       const r = await taramaBaslat(is, parca, 'toplu_restart_onizleme');
       for (const host of parca) {
-        await db().query(
-          `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $3, plan_job_id = $4 WHERE is_id = $1 AND host = $2 AND durum = 'PLANLANIYOR'`,
-          [is.id, host, r.awxServerId, r.jobId]
+        await tekrarDene(() =>
+          db().query(
+            `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $3, plan_job_id = $4 WHERE is_id = $1 AND host = $2 AND durum = 'PLANLANIYOR'`,
+            [is.id, host, r.awxServerId, r.jobId]
+          )
         );
       }
     } catch (e) {
@@ -902,41 +877,15 @@ async function planIlerlet(is, og, iptalMi) {
 
 // ── UYGULAMA (tek tek) ───────────────────────────────────────────────────────────────────────────
 
-/** Ayni uygulamanin (ayni JVM adi ya da grubu) BEKLEYEN kopyalari atlanir (biri ayaga kalkmadi). */
-async function kopyalariAtla(is, o) {
-  const ek = ekOku(o);
-  const og = await ogeler(is.id);
-  for (const x of og) {
-    if (x.durum !== 'BEKLIYOR' || x.id === o.id) {
-      continue;
-    }
-    const xe = ekOku(x);
-    if (L(x.jvm) === L(o.jvm) || (ek.grp && xe.grp && ek.grp === xe.grp)) {
-      await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', {
-        neden: M(
-          `aynı uygulamanın kopyası ${o.host}/${o.jvm} restart'ta ayağa kalkmadı — bu kopya korunmak için çalıştırılmadı`,
-          1000
-        )
-      });
-    }
-  }
-}
-
 /**
- * Sonucu bilinmeyen restart: toplu is DURUR. Bekleyen ogeler ATLANDI, is hatasi yazilir; sonraki tick isi
- * BITTI_HATALI bitirir (YARIM_KALDI / FAIL). Kopyalar dahil hicbir JVM bu isten sonra baslatilmaz.
+ * Sonucu bilinmeyen restart'in isareti: toplu is DURUR, kopyalar dahil hicbir JVM bundan sonra baslatilmaz
+ * (toplu-cekirdek.cjs bekleyenler). Ogenin o sonucuyla ayni yazimda yazilir.
  */
-async function topluDurdur(is, o, neden) {
-  const metin = M(
-    `toplu iş durduruldu: ${o.host}/${o.jvm} ${neden} — sonucu AWX'ten kontrol edin, sonra kalanlar için yeni toplu iş açın`,
-    900
-  );
-  await db().query(
-    `UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
-    [is.id, `atlandı: ${metin}`]
-  );
-  await db().query(`UPDATE server_hub_toplu_isler SET hata = $2 WHERE id = $1`, [is.id, metin]);
-}
+const durdurEki = (o, neden) =>
+  ekYaz({
+    ...ekOku(o),
+    durdur: `toplu iş durduruldu: ${o.host}/${o.jvm} ${neden} — sonucu AWX'ten kontrol edin, sonra kalanlar için yeni toplu iş açın`
+  });
 
 /** Restart isi (CALISIYOR) terminal mi? Oyleyse dogrulama taramasini baslatir ya da FAIL yazar. */
 async function restartIsle(is, o) {
@@ -944,13 +893,10 @@ async function restartIsle(is, o) {
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (sureAsti(o.baslama_at, RESTART_ZAMAN_ASIMI_MS)) {
       // Is hala kosuyor olabilir: siradaki JVM onceki restart surerken baslamasin -> toplu is DURUR.
-      if (
-        await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
-          neden: `restart işi #${o.awx_job_id} 45 dakikada bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-        })
-      ) {
-        await topluDurdur(is, o, `restart işi #${o.awx_job_id} 45 dakikada bitmedi`);
-      }
+      await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
+        neden: `restart işi #${o.awx_job_id} 45 dakikada bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+        ek: durdurEki(o, `restart işi #${o.awx_job_id} 45 dakikada bitmedi`)
+      });
     }
     return;
   }
@@ -976,9 +922,8 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} bitti ama JVM STARTED olmadı (30 × 5 sn) — AWX çıktısına bakın; aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   // STARTED tek basina restart kaniti DEGIL: stop basarisiz + kill yapilmadiysa JVM hic durmadi, :start etkisiz
@@ -993,9 +938,8 @@ async function restartIsle(is, o) {
         `JVM durdurulamadı (stop_state=${ek.restart.stopState || '?'}, kill=${ek.restart.killResult || 'yok'}; iş #${o.awx_job_id}) — restart yapılmadı sayılır; AWX çıktısına bakın; aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   if (!giris && st.status !== 'successful') {
@@ -1004,9 +948,8 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} ${st.status}; bu JVM için sonuç (set_stats ${STATS_KEY}) yok — host controller adı okunamamış olabilir; AWX çıktısına bakın`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   // STARTED ya da (eski playbook: set_stats yok, is basarili) -> dogrulama taramasi kaniti tamamlar.
@@ -1019,16 +962,13 @@ async function restartIsle(is, o) {
         `restart işi #${o.awx_job_id} bitti (${startState || 'sonuç yok'}) ama doğrulama taraması başlatılamadı: ${e?.message} — sunucuyu elle tarayın`,
         1000
       ),
-      ek: ekYaz(ek)
+      ek: ekYaz({ ...ek, kalkmadi: startState !== 'STARTED' })
     });
-    if (startState !== 'STARTED') {
-      await kopyalariAtla(is, o);
-    }
     return;
   }
   ek.taramaJob = { serverId: r.awxServerId, jobId: r.jobId };
   ek.taramaBaslama = new Date().toISOString();
-  await ogeDurum(o.id, ['CALISIYOR'], 'TARANIYOR', { ek: ekYaz(ek) });
+  await tekrarDene(() => ogeDurum(o.id, ['CALISIYOR'], 'TARANIYOR', { ek: ekYaz(ek) }));
 }
 
 /** Dogrulama taramasi (TARANIYOR) terminal mi? Oyleyse KAPANDI / KAPANMADI / FAIL. */
@@ -1040,11 +980,9 @@ async function taramaIsle(is, o) {
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (sureAsti(ek.taramaBaslama || o.baslama_at, TARAMA_ZAMAN_ASIMI_MS)) {
       await ogeDurum(o.id, ['TARANIYOR'], 'FAIL', {
-        neden: `restart yapıldı (iş #${o.awx_job_id}) ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`
+        neden: `restart yapıldı (iş #${o.awx_job_id}) ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`,
+        ek: ekYaz({ ...ek, kalkmadi: !started })
       });
-      if (!started) {
-        await kopyalariAtla(is, o);
-      }
     }
     return;
   }
@@ -1060,11 +998,9 @@ async function taramaIsle(is, o) {
       neden: M(
         `restart işi #${o.awx_job_id} (${ek.restart?.startState || 'sonuç yok'}) bitti ama doğrulama taraması #${tj.jobId} sunucuyu yüklemedi: ${yk} — sunucuyu yeniden tarayın`,
         1000
-      )
+      ),
+      ek: ekYaz({ ...ek, kalkmadi: !started })
     });
-    if (!started) {
-      await kopyalariAtla(is, o);
-    }
     return;
   }
   const j = (h.jvms || []).find((x) => x.name === o.jvm && Number(x.gen) === Number(o.gen));
@@ -1073,9 +1009,9 @@ async function taramaIsle(is, o) {
       neden: M(
         `restart sonrası taramada JVM ${j ? 'çalışmıyor' : 'yok'} (iş #${o.awx_job_id}) — aynı uygulamanın bekleyen kopyaları atlandı`,
         1000
-      )
+      ),
+      ek: ekYaz({ ...ek, kalkmadi: true })
     });
-    await kopyalariAtla(is, o);
     return;
   }
   const ps0 = ek.processStart == null ? null : Number(ek.processStart);
@@ -1141,20 +1077,35 @@ async function uygulaIlerlet(is, og) {
   if (takili.length) {
     // Is numarasi yazilamadi: restart AWX'te kosuyor olabilir -> asla yeniden baslatilmaz, toplu is DURUR.
     for (const o of takili.filter((x) => sureAsti(x.baslama_at, TAKILI_MS))) {
-      if (
-        await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
-          neden: `restart iş numarası yazılamadı (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
-        })
-      ) {
-        await topluDurdur(is, o, 'restart iş numarası yazılamadı');
-      }
+      await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
+        neden: `restart iş numarası yazılamadı (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+        ek: durdurEki(o, 'restart iş numarası yazılamadı')
+      });
     }
     return false;
   }
+  const bekleyen = await C.bekleyenler(is, og);
   if (is.durum !== 'CALISIYOR') {
     return true;
   }
-  const o = og.find((x) => x.durum === 'BEKLIYOR');
+  // KOPYA KORUMASI: ayni uygulamanin (ayni JVM adi ya da grubu) bir kopyasi ayaga kalkmadiysa (ek.kalkmadi, FAIL ile
+  // ayni yazimda) bekleyen kopyalari baslatilmaz. Kayitli sonuclardan okunur: okuma duserse bu tur restart yok.
+  const kalkmayan = og.filter((x) => ekOku(x).kalkmadi);
+  let o = null;
+  for (const x of bekleyen) {
+    const { grp } = ekOku(x);
+    const k = kalkmayan.find((y) => L(y.jvm) === L(x.jvm) || (grp && grp === ekOku(y).grp));
+    if (k) {
+      await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', {
+        neden: M(
+          `aynı uygulamanın kopyası ${k.host}/${k.jvm} restart'ta ayağa kalkmadı — bu kopya korunmak için çalıştırılmadı`,
+          1000
+        )
+      });
+    } else {
+      o ||= x;
+    }
+  }
   if (!o) {
     return true;
   }
@@ -1237,16 +1188,20 @@ async function uygulaIlerlet(is, og) {
     if (e?.launchBelirsiz === true) {
       // AWX launch istegi belirsiz hatayla dondu (zaman asimi / 5xx / baglanti): is AWX'te olusmus olabilir.
       // "Dokunulmadi" DENMEZ; oge YARIM_KALDI, toplu is durur (kopya dahil siradaki JVM baslatilmaz).
-      if (
-        await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
-          neden: M(
-            `restart isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
-            1000
-          )
-        })
-      ) {
-        await topluDurdur(is, o, 'restart isteği belirsiz hatayla döndü');
-      }
+      await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
+        neden: M(
+          `restart isteği belirsiz hatayla döndü (${BELIRSIZ_IZ}): ${mesaj} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+          1000
+        ),
+        ek: durdurEki(o, 'restart isteği belirsiz hatayla döndü')
+      });
+      return false;
+    }
+    // Gecici sebep (limit ayari okunamadi, AWX'e istek gitmedi): siraya doner; 10 dk surerse asagidaki gibi duser.
+    if (
+      istekGitmedi(e) &&
+      (await C.sirayaDon(o, { neden: M(`bekliyor, yeniden denenecek: ${mesaj}`, 1000) }))
+    ) {
       return false;
     }
     if (code === 'uretim' || code === 'standalone') {
@@ -1269,18 +1224,20 @@ async function uygulaIlerlet(is, og) {
     }
     return false;
   }
-  await ogeDurum(o.id, ['BASLATILIYOR'], 'CALISIYOR', {
-    awx_server_id: r.awxServerId,
-    awx_job_id: r.jobId,
-    neden: null,
-    ek: ekYaz(ekBas)
-  });
+  await tekrarDene(() =>
+    ogeDurum(o.id, ['BASLATILIYOR'], 'CALISIYOR', {
+      awx_server_id: r.awxServerId,
+      awx_job_id: r.jobId,
+      neden: null,
+      ek: ekYaz(ekBas)
+    })
+  );
   return false;
 }
 
 /** Kirasi dusmus isin suren ogeleri (toplu-cekirdek.cjs yarimBirak kancasi): is numaralariyla YARIM_KALDI. */
-async function yarimEk(is) {
-  await db().query(
+async function yarimEk(is, q) {
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'BASLATILIYOR'`,
     [
@@ -1288,7 +1245,7 @@ async function yarimEk(is) {
       `restart AWX'e gitmiş olabilir (iş numarası yazılmadı; ${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
     ]
   );
-  await db().query(
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'CALISIYOR'`,
     [
@@ -1296,7 +1253,7 @@ async function yarimEk(is) {
       `restart işi sürüyordu (iş numarası tabloda; ${BELIRSIZ_IZ}) — AWX işi bitene kadar bu JVM ve kopyaları kilitli; sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
     ]
   );
-  await db().query(
+  await q.query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME()
       WHERE is_id = $1 AND durum = 'TARANIYOR'`,
     [
@@ -1366,7 +1323,6 @@ module.exports = {
   KIRA_SN,
   PLAN_YAS_MS,
   AKTIF,
-  KILITLI_OGE,
   SECIM,
   SECIM_ZAMAN_ASIMI_MS,
   SUREC_ID,

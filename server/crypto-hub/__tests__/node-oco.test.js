@@ -306,6 +306,11 @@ test('O13 before + onay: poller claim etmez, onay ani yazilir; pencere acilinca 
     assert.equal(n.body.gecmis[0].ocoPencereSon, new Date(h.d.oco.sonMs).toISOString());
     assert.equal(n.body.gruplar.find((x) => x.id === G_EVM).bekleyen.pencereBekliyor, true);
     assert.ok(h.d.rows[0].yeni_deger_secret, 'deger bekleme sirasinda silindi');
+    // Pencere acildi, is gecici bir sebeple baslatilamadi: artik pencere beklenmiyor.
+    bilet.error = 'AWX yok';
+    g = await h.istek('GET', `/node-change/${r.body.talepId}`, K.nodecu);
+    assert.equal(g.body.smart.pencereBekliyor, false);
+    bilet.error = null;
 
     t.mock.timers.setTime(h.d.oco.basMs + DK);
     await h.pollerTuru();

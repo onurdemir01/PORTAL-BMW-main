@@ -28,6 +28,7 @@ import KapamaOnayiUyarisi, { kapamaOnayinda } from './KapamaOnayiUyarisi';
 import SmartTalepSayaci from '@/components/common/SmartTalepSayaci';
 import { acilincaOdakla, useEscIleKapat } from '@/components/common/pencereKlavye';
 import { guncelOku, useSonIstek } from '@/hooks/useSonIstek';
+import { ONAY_SONRASI, onaySonrasi } from '@/utils/onaySonrasi';
 
 interface TicketDetail {
   externalTicketId?: string | null;
@@ -312,16 +313,16 @@ export default function RequestsSidePanel() {
   };
 
   const pendingCount = tickets.filter((t) => t.status === 'PENDING').length;
-  // Onaylanmis, pencere bekleyen bilet (Crypto Hub D8) artik Smart'ta beklemiyor: ayri sayilir.
-  const pencereBekleyenCount = tickets.filter((t) => t.status === 'PENDING' && t.approvedAt).length;
-  const onayBekleyenCount = pendingCount - pencereBekleyenCount;
+  // Onaylanmis bilet (Crypto Hub D8: pencere bekliyor; ya da is yeniden deneniyor) Smart'ta beklemiyor: ayri sayilir.
+  const pencereBekleyenCount = tickets.filter((t) => onaySonrasi(t) === 'pencere').length;
+  const onayBekleyenCount = tickets.filter((t) => t.status === 'PENDING' && !onaySonrasi(t)).length;
   // Zaman asimi olan bekleyen talep varken "Süre sınırı yok" cumlesi yanlis olur: genel sinir
   // (SMART_TICKET_TIMEOUT_MINUTES), islem kurali (OpsX production 15 dk, 2026-10-15) ya da OCO
   // penceresi. Pencereli Crypto bileti pencere sonundan once dolar; sure kartta gorunur.
   const genelSureVar = tickets.some(
     (t) =>
       t.status === 'PENDING' &&
-      !t.approvedAt &&
+      !onaySonrasi(t) &&
       (t.deadlineKaynak === 'genel' || t.deadlineKaynak === 'islem' || t.deadlineKaynak === 'oco')
   );
 
@@ -459,6 +460,7 @@ export default function RequestsSidePanel() {
                     label: t.status,
                     className: 'bg-gray-100 text-gray-600 border-gray-200'
                   };
+                  const ara = onaySonrasi(t);
                   const isExpanded = expandedId === t.id;
                   const detail = detailCache[t.id];
                   return (
@@ -481,9 +483,7 @@ export default function RequestsSidePanel() {
                           {formatDate(t.createdAt)}
                           {t.externalTicketId ? ` · Smart #${t.externalTicketId}` : ''}
                           {t.smartStateName ? ` · ${t.smartStateName}` : ''}
-                          {t.status === 'PENDING' && t.approvedAt
-                            ? ' · Onaylandı, pencere bekleniyor'
-                            : ''}
+                          {t.status === 'PENDING' && ara ? ` · ${ONAY_SONRASI[ara]}` : ''}
                           {t.jobId ? ` · Job #${t.jobId}` : ''}
                         </div>
                         {t.status === 'PENDING' && kapamaOnayinda(t.smartStateName) && (
@@ -491,8 +491,12 @@ export default function RequestsSidePanel() {
                             <KapamaOnayiUyarisi smartNo={t.externalTicketId} kompakt />
                           </div>
                         )}
-                        {t.status === 'ERROR' && t.errorMessage && (
-                          <div className="text-[11px] mt-1 text-red-600">{t.errorMessage}</div>
+                        {(t.status === 'ERROR' || ara) && t.errorMessage && (
+                          <div
+                            className={`text-[11px] mt-1 ${ara ? 'text-amber-800' : 'text-red-600'}`}
+                          >
+                            {t.errorMessage}
+                          </div>
                         )}
                         <div className="flex items-center justify-between gap-2 mt-2">
                           <span

@@ -93,7 +93,7 @@ test('RS3 basarisiz hedefte GERCEKTEN cagriliyor (olu kod degil)', () => {
   // Bu repoda "yazildi ve hicbir yerden cagrilmadi" sinifi var (bkz. refreshDrift).
   assert.match(INDEX, /recordRestoreFailure\(/, 'fonksiyon hicbir yerden cagrilmiyor');
   // Ve `restore` eyleminin BASARISIZ dalinda olmali.
-  const i = INDEX.indexOf("if (parsed.action === 'restore')");
+  const i = INDEX.indexOf("if (action === 'restore')");
   assert.ok(i > 0, 'restore dali bulunamadi');
   assert.match(
     INDEX.slice(i, i + 900),

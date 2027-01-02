@@ -10,7 +10,7 @@
 //   3. DENETIM targetHost/targetIp ile; is gecmisinde senaryo govdesi yerine boyut izi.
 //
 // HATA SINIFI: baslatmadan ONCE dusen hata (sablon, playbook eslesmesi, prompt) ve AWX'in KESIN
-// reddi (4xx) `belirsiz: false` tasir - is yok, kilit birakilabilir. Ag hatasi / 5xx / zaman asimi
+// reddi (4xx) `belirsiz: false` tasir - is yok, kilit birakilabilir. Yaniti gelmeyen istek (`launchBelirsiz`)
 // `belirsiz: true` tasir: is AWX'te baslamis olabilir, cagiran kilidi TTL'e birakir (guvenli taraf).
 //
 // DENETIM AYRINTISI (tur 3): server/audit/index.cjs `detail`i 2000 karakterde KESER (paylasilan modul,
@@ -233,10 +233,8 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
       sablonAdi
     });
   } catch (e) {
-    const st = Number(e?.status);
-    const kesin = Number.isInteger(st) && st >= 400 && st < 500;
     throw hata(424, 'awx_okunamadi', `AWX işi başlatılamadı: ${maskele(e?.message)}`, {
-      belirsiz: !kesin
+      belirsiz: e?.launchBelirsiz === true
     });
   }
   if (result?.jobId == null) {
@@ -269,18 +267,15 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
     throw Object.assign(e, { belirsiz: false, jobId: result.jobId, awxServerId: serverId });
   }
   try {
-    await require('../db/index.cjs').query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        user.username || 'unknown',
-        serverId,
-        templateId,
-        String(sablonAdi || '').slice(0, 500),
-        result.jobId,
-        result.status || 'pending',
-        JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars))
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(result, [
+      user.username || 'unknown',
+      serverId,
+      templateId,
+      String(sablonAdi || '').slice(0, 500),
+      result.jobId,
+      result.status || 'pending',
+      JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars))
+    ]);
   } catch (e) {
     // Is ZATEN basladi; kayit hatasi geri cevirmez ama yutulmaz.
     console.warn('[NginxYukTesti] job gecmisi yazilamadi:', maskele(e?.message));

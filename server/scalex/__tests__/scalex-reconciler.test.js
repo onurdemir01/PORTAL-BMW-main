@@ -58,7 +58,7 @@ function withFakeDb(fn, { rows } = {}) {
       ) ||
       /status = 'RUNNING' AND awx_server_id/.test(sql)
     ) {
-      return { rows: rows ?? [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] };
+      return { rows: rows ?? [{ awx_server_id: 1, awx_job_id: 42, basladi: new Date() }] };
     }
     if (/SELECT \* FROM scalex_operations WHERE awx_server_id/.test(sql)) {
       return { rows: [opRow] };
@@ -170,7 +170,7 @@ test('AWX okunamiyorsa TAZE is "bilinmiyor" yapilmaz (gecici kesinti kaybi olmas
       );
       assert.ok(!calls.some((c) => /'UNKNOWN'/.test(c.sql)));
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] }
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, basladi: new Date() }] }
   );
 });
 
@@ -180,7 +180,7 @@ test('AWX okunamiyorsa ve is COK ESKIYSE "bilinmiyor" isaretlenir (sonsuza dek R
     async (calls) => {
       await withFakeAwx(
         async () => {
-          throw new Error('AWX 404');
+          throw Object.assign(new Error('AWX 404'), { status: 404 });
         },
         async () => {
           const out = await reconciler.tick();
@@ -190,8 +190,66 @@ test('AWX okunamiyorsa ve is COK ESKIYSE "bilinmiyor" isaretlenir (sonsuza dek R
       const marked = calls.find((c) => /'UNKNOWN'/.test(c.sql));
       assert.ok(marked, 'eski ve okunamayan is isaretlenmeli');
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: eski }] }
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, basladi: eski }] }
   );
+});
+
+test('eski is, AWX art arda 10 tur okunamadan "bilinmiyor" yapilmaz; okunan tur sayaci sifirlar', async () => {
+  const eski = new Date(Date.now() - 48 * 3600 * 1000);
+  await withFakeDb(
+    async (calls) => {
+      let calisiyor = false;
+      await withFakeAwx(
+        async () => {
+          if (calisiyor) {
+            return { finished: false, status: 'running' };
+          }
+          throw Object.assign(new Error('AWX 502'), { status: 502 });
+        },
+        async () => {
+          const turla = async (n) => {
+            let son = null;
+            for (let i = 0; i < n; i += 1) {
+              son = await reconciler.tick();
+            }
+            return son.stale;
+          };
+          assert.equal(await turla(9), 0);
+          calisiyor = true;
+          assert.equal(await turla(1), 0);
+          calisiyor = false;
+          assert.equal(await turla(9), 0);
+          assert.ok(!calls.some((c) => /'UNKNOWN'/.test(c.sql)));
+          assert.equal(await turla(1), 1);
+        }
+      );
+    },
+    { rows: [{ awx_server_id: 1, awx_job_id: 77, basladi: eski }] }
+  );
+});
+
+test('yaniti okunamayacak kadar buyuk is TAZE olsa da ilk turda "bilinmiyor" isaretlenir', async () => {
+  // Red kalicidir: beklemek ayni dev yaniti her turda yeniden indirmek olurdu.
+  await withFakeDb(
+    async (calls) => {
+      await withFakeAwx(
+        async () => {
+          throw Object.assign(new Error('yanit cok buyuk'), { status: 502, tooLarge: true });
+        },
+        async () => assert.equal((await reconciler.tick()).stale, 1)
+      );
+      assert.ok(calls.some((c) => /'UNKNOWN'/.test(c.sql)));
+    },
+    { rows: [{ awx_server_id: 1, awx_job_id: 43, basladi: new Date() }] }
+  );
+});
+
+test('isin yasi talebin acildigi andan degil basladigi andan sayilir', async () => {
+  await withFakeDb(async (calls) => {
+    await withFakeAwx(async () => ({ finished: false }), reconciler.tick);
+    const sorgu = calls.find((c) => /status = 'RUNNING' AND awx_server_id/.test(c.sql));
+    assert.match(sorgu.sql, /MIN\(COALESCE\(updated_at, created_at\)\) AS basladi/);
+  });
 });
 
 test("yalnizca `apply` aynaya yazar — `dry_run` cluster'a dokunmadigi icin kayit URETMEZ", async () => {
@@ -392,7 +450,9 @@ function withLockDb(fn, { locked, activeOps }) {
       return { rows: locked };
     }
     if (/FROM scalex_operations\s+WHERE action = 'restore'/.test(sql)) {
-      return { rows: activeOps };
+      return {
+        rows: activeOps.map((r) => ({ status: 'RUNNING', created_at: new Date(), ...r }))
+      };
     }
     return { rows: [], rowCount: 1 };
   };
@@ -401,13 +461,13 @@ function withLockDb(fn, { locked, activeOps }) {
   });
 }
 
-const lockedRow = (app) => ({
+const lockedRow = (app, yasDk = 60) => ({
   env: 'prod',
   tenant: 'ark',
   cluster_name: 'c1',
   namespace: 'odeme',
   app_name: app,
-  updated_at: new Date()
+  updated_at: new Date(Date.now() - yasDk * 60 * 1000)
 });
 
 test('kilit: CALISAN bir geri alma isi varsa satira DOKUNULMAZ', async () => {
@@ -445,6 +505,36 @@ test('kilit: karsiliginda is YOKSA yetim sayilip birakilir', async () => {
     },
     { locked: [lockedRow('odeme-api')], activeOps: [] }
   );
+});
+
+test('kilit: kaydi henuz yazilmamis TAZE kilit yetim sayilmaz; istegi reddedilmisse hemen birakilir', async () => {
+  // Kilit kapilardan (OCO, Smart) ve AWX'ten ONCE alinir; islem satiri en son yazilir. Uzlastirici tam arada gecerse
+  // kilidi birakmamali: ayni hedefe ikinci bir islem baslardi.
+  const turla = async (yasDk, activeOps) => {
+    let birakilan;
+    await withLockDb(
+      async () => {
+        birakilan = (await reconciler.releaseOrphanRestoreLocks()).releasedLocks;
+      },
+      { locked: [lockedRow('odeme-api', yasDk)], activeOps }
+    );
+    return birakilan;
+  };
+  const islem = (ek) => ({
+    env: 'prod',
+    tenant: 'ark',
+    cluster_name: 'c1',
+    namespace: 'odeme',
+    app_names_json: JSON.stringify(['odeme-api']),
+    status: 'CANCELLED',
+    ...ek
+  });
+  assert.equal(await turla(1, []), 0, 'kaydi yazilmakta olan istegin kilidi birakildi');
+  // Ayni hedefin ONCEKI denemesi bu kilidin kaydi degildir.
+  const onceki = islem({ created_at: new Date(Date.now() - 4 * 60 * 1000) });
+  assert.equal(await turla(1, [onceki]), 0, 'onceki denemenin kaydi taze kilidi dusurdu');
+  // Kilitten SONRA yazilmis ve kapanmis kayit: istek reddedildi, kilit bekletilmez.
+  assert.equal(await turla(1, [islem()]), 1, 'reddedilen istegin kilidi asili kaldi');
 });
 
 test("kilit: ayni namespace'te BASKA bir uygulamanin isi kilidi korumaz", async () => {

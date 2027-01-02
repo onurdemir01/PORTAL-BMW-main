@@ -332,8 +332,9 @@ const onKontrolDurumu = (d) => {
   }
   return 'bilinmiyor';
 };
-// Web girdisinin is numarasi: running/ok/skip/failed kaldirma isi, restoring geri acma isi. restore_manual /
-// restore_failed'te geri acma HIC baslamadi: jobId hala (basarili) kaldirma isidir.
+// Web girdisinin is numarasi: running/ok/skip/failed kaldirma isi, restoring/restored geri acma isi. restore_manual /
+// restore_failed'te geri acma hic baslamadiysa jobId hala (basarili) kaldirma isidir; basladiysa isaret
+// (sunucuIsi = jobId) onu geri acma isi yapar ve restore_failed o isin basarisizligidir.
 const WEB_DURUMU = Object.freeze({
   running: 'suruyor',
   restoring: 'suruyor',
@@ -344,6 +345,10 @@ const WEB_DURUMU = Object.freeze({
   restore_failed: 'basarili',
   failed: 'basarisiz'
 });
+const webIsDurumu = (w, jobId) =>
+  w.status === 'restore_failed' && sayi(w.sunucuIsi) === jobId
+    ? 'basarisiz'
+    : WEB_DURUMU[String(w.status)] || 'bilinmiyor';
 const SIRA = Object.fromEntries(ADIM_SIRASI.map((a, i) => [a, i]));
 
 /** Ham hedef satiri + gecmis -> is kayitlari (ic alanlar `_sunucu`). Endpoint ve liste AYNI fonksiyonu kullanir. */
@@ -433,7 +438,7 @@ function hedefIsKayitlari(t, gecmis) {
       if (!jobId) {
         return;
       }
-      ekle('web', jobId, WEB_DURUMU[String(w.status)] || 'bilinmiyor', {
+      ekle('web', jobId, webIsDurumu(w, jobId), {
         web: i,
         basladi: iso(w.basladi),
         bitti: iso(w.bitti),

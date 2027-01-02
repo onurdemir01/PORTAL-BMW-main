@@ -593,13 +593,15 @@ test('RC9 hedefIsleri: kaynak alanlar, pipeline sirasi, durum, kaynak ve sunucu 
   // restore_manual / restore_failed: geri acma baslamadi, is no hala BASARILI kaldirma isi
   const webR = JSON.stringify([
     { ...WEB[0], status: 'restore_failed' },
-    { ...WEB[0], status: 'restoring', jobId: 900, awxServerId: 3 }
+    { ...WEB[0], status: 'restoring', jobId: 900, awxServerId: 3 },
+    // Isaretli: geri acma isi kostu ve acamadi.
+    { ...WEB[0], status: 'restore_failed', jobId: 901, awxServerId: 3, sunucuIsi: 901 }
   ]);
   assert.deepEqual(
     d({ web_result_json: webR })
       .filter((x) => x.adim === 'web')
       .map((x) => x.durum),
-    ['basarili', 'suruyor']
+    ['basarili', 'suruyor', 'basarisiz']
   );
 });
 

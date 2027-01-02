@@ -20,6 +20,7 @@
 //   TR7 kanit: surec baslangici degismedi -> FAIL; set_stats yok + is basarili + surec yeni -> KAPANDI;
 //       set_stats yok + is dustu -> FAIL; tarama sunucuyu yuklemedi -> FAIL
 //   TR8 OpsX reddi: uretim -> ATLANDI; sablon limit'i -> FAIL + kalanlar ATLANDI; kilit -> ATLANDI
+//   TR8b limit ayari bir an okunamadi / istek AWX'e gitmedi: oge yeniden denenir, 10 dk surerse duser
 //   TR9 iptal: suren JVM biter (restart + tarama), bekleyenler IPTAL, yeni restart yok, is IPTAL
 //   TR10 yeniden baslatma: kirasi dusmus is YARIM_KALDI, suren oge is numarasiyla YARIM_KALDI, launch YOK;
 //        kirasi canli baska surecin isine dokunulmaz
@@ -36,6 +37,10 @@
 //   TR19 onaylanmayan PLAN_HAZIR: 15 dk icinde dokunulmaz (kira dusse de YARIM_KALDI olmaz); sonra PLAN_ESKIDI,
 //        ogeler IPTAL, kilit kalkar
 //   TR20 ad kurali: envanter TEST + ad prod (ortam harfi P) -> 'OpsX'ten tek tek'
+//   TR21 is satiri ile ogeleri tek islemde yazilir; TR22 bekleyen oge yalniz toplu is acikken kilitler
+//   TR23 "ayaga kalkmadi" sayilan her sonuc kopyayi korur; TR24 sonraki okuma / yazma duserse de kopya baslatilmaz
+//   TR25 sonucu bilinmeyen restart'in kalanlari durdurulamazsa o tur restart yok, sonraki turda durur; TR25b iptal
+//   TR26 acilan isin numarasi bir kez yazilamazsa (ya da yazilip yaniti kaybolursa) akis degismez
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -53,7 +58,17 @@ function stub(rel, exports) {
 }
 
 // ── SAHTE DB (toplu-autostart.test.js ile ayni yorumlayici; RESTART ogesi 10 kolon + ek) ─────────────
-const DB = { isler: [], ogeler: [], sira: 0, sorgular: [], kayma: 0, dus: null, uxYok: false };
+// dus: sorgu hic islenmez; yanitYok: islenir ama yaniti kaybolur.
+const DB = {
+  isler: [],
+  ogeler: [],
+  sira: 0,
+  sorgular: [],
+  kayma: 0,
+  dus: null,
+  yanitYok: null,
+  uxYok: false
+};
 const simdi = () => new Date(Date.now() + DB.kayma);
 const temiz = (q) => String(q).replace(/\s+/g, ' ').trim();
 const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
@@ -108,10 +123,17 @@ function bol(s, ayirici) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 
+// MSSQL gibi harf duyarsiz.
 const esit = (a, b) =>
-  a instanceof Date || b instanceof Date ? +a === +b : String(a) === String(b);
+  a instanceof Date || b instanceof Date
+    ? +a === +b
+    : String(a).toLowerCase() === String(b).toLowerCase();
 
 function kosul(c, row, p) {
+  // `i.` : JOIN'deki toplu is satiri
+  if (/^i\./.test(c.trim())) {
+    return kosul(c.trim().slice(2), row.i, p);
+  }
   const k = c.trim().replace(/^\w+\./, '');
   let m;
   if (
@@ -120,8 +142,8 @@ function kosul(c, row, p) {
     const var_ = tablo(m[2]).some((r) => kosullar(m[3], r, p));
     return m[1] ? !var_ : var_;
   }
-  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1])) {
-    return bol(m[1], ' OR ').some((x) => kosul(x, row, p));
+  if ((m = /^\((.*)\)$/.exec(k))) {
+    return bol(m[1], ' OR ').some((x) => kosullar(x, row, p));
   }
   const t = k.replace(/^(\w+)\.(\w+)/, '$2');
   if ((m = /^(\w+) IS NULL$/.exec(t))) {
@@ -159,11 +181,12 @@ function sayimlar(id) {
   };
 }
 
-async function query(sql, p = []) {
+async function yorumla(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  if (DB.dus) {
-    throw new Error(DB.dus);
+  const dus = typeof DB.dus === 'function' ? DB.dus(q, p) : DB.dus;
+  if (dus) {
+    throw new Error(dus);
   }
   let m;
   if (/^SELECT TOP 1 \* FROM server_hub_toplu_isler WHERE tur = \$1 AND durum IN/.test(q)) {
@@ -209,24 +232,13 @@ async function query(sql, p = []) {
     };
   }
   if (
-    /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i/.test(
-      q
-    )
+    (m =
+      /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i\.id = o\.is_id WHERE (.*) ORDER BY o\.is_id DESC$/.exec(
+        q
+      ))
   ) {
-    const liste = bol(/o\.durum IN \((.*)\) ORDER BY/.exec(q)[1], ',').map((x) => deger(x, p));
     const r = DB.ogeler
-      .filter((o) => {
-        const i = DB.isler.find((x) => x.id === o.is_id);
-        return (
-          i &&
-          i.tur === p[0] &&
-          o.host === p[1] &&
-          o.gen === p[2] &&
-          o.jvm.toLowerCase() === String(p[3]).toLowerCase() &&
-          liste.includes(o.durum) &&
-          (!/o\.is_id <> \$5/.test(q) || o.is_id !== p[4])
-        );
-      })
+      .filter((o) => kosullar(m[1], { ...o, i: DB.isler.find((x) => x.id === o.is_id) || {} }, p))
       .sort((a, b) => b.is_id - a.is_id)[0];
     return { rows: r ? [{ is_id: r.is_id, durum: r.durum }] : [] };
   }
@@ -351,7 +363,35 @@ async function query(sql, p = []) {
   }
   throw new Error(`sahte DB: bilinmeyen sorgu: ${q.slice(0, 120)}`);
 }
-stub('../../db/index.cjs', { query });
+// Islem acikken havuzdan giden sorgu, gercek DB'de islemin tuttugu satirin kilidini beklerdi.
+const query = async (sql, p) => {
+  assert.ok(!DB.islemde, `islem acikken havuzdan sorgu: ${temiz(sql).slice(0, 90)}`);
+  const r = await yorumla(sql, p);
+  const kayip = DB.yanitYok?.(temiz(sql), p);
+  if (kayip) {
+    throw new Error(kayip);
+  }
+  return r;
+};
+/** Is hata verirse yazdiklarinin HEPSI geri alinir (satir nesneleri ayni kalir). */
+const transaction = async (is) => {
+  const once = [DB.isler, DB.ogeler].map((t) => t.map((r) => [r, { ...r }]));
+  DB.islemde = true;
+  try {
+    return await is({ query: yorumla });
+  } catch (e) {
+    [DB.isler, DB.ogeler].forEach((t, i) => {
+      t.splice(0, t.length, ...once[i].map(([r, eski]) => Object.assign(r, eski)));
+    });
+    throw e;
+  } finally {
+    DB.islemde = false;
+  }
+};
+stub('../../db/index.cjs', { query, transaction });
+// Denemeler gercek, aralari kisa.
+const { tekrarDene } = require('../../util/tekrar-dene.cjs');
+stub('../../util/tekrar-dene.cjs', { tekrarDene: (is) => tekrarDene(is, { araMs: 1 }) });
 
 // Sahte AWX
 const AWX = new Map();
@@ -387,7 +427,8 @@ const OPSX = {
         throw Object.assign(new Error(h.message), {
           status: h.status || 409,
           code: h.code,
-          ...(h.belirsiz ? { launchBelirsiz: true } : {})
+          ...(h.belirsiz ? { launchBelirsiz: true } : {}),
+          ...(h.postOncesi ? { postOncesi: true } : {})
         });
       }
     }
@@ -523,14 +564,14 @@ function kurDeps() {
   });
 }
 
-beforeEach(() => {
+function sifirla() {
   T._secimBeklemeSifirlaForTest();
   DB.isler.length = 0;
   DB.ogeler.length = 0;
-  DB.sira = 0;
   DB.sorgular.length = 0;
   DB.kayma = 0;
   DB.dus = null;
+  DB.yanitYok = null;
   DB.uxYok = false;
   AWX.clear();
   katman = AS.kur();
@@ -545,7 +586,8 @@ beforeEach(() => {
   silindi = 0;
   filo();
   kurDeps();
-});
+}
+beforeEach(sifirla);
 
 const secimHepsi = () => [
   { host: 'APP01', gen: 8, jvm: 'crm' },
@@ -1073,6 +1115,7 @@ test('TR6 basarisizlik: NOT_STARTED -> FAIL, kopyalar ATLANDI, digerleri devam, 
   await T.tick();
   assert.equal(oge(r1.host, 'crm').durum, 'FAIL');
   assert.match(oge(r1.host, 'crm').neden, /STARTED olmadı/);
+  await T.tick();
   const kopya = DB.ogeler.find((o) => o.jvm === 'crm' && o.host !== r1.host);
   assert.equal(kopya.durum, 'ATLANDI');
   assert.match(kopya.neden, /aynı uygulamanın kopyası/);
@@ -1180,6 +1223,46 @@ test('TR8 OpsX reddi: uretim ATLANDI; sablon limiti FAIL + kalanlar ATLANDI; kil
   assert.ok(DB.ogeler.filter((o) => o.durum !== 'FAIL').every((o) => o.durum === 'ATLANDI'));
   await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
+});
+
+test('TR8b limit ayari okunamadi ya da istek AWX e gitmedi: oge yeniden denenir; 10 dk surerse duser', async () => {
+  const durumlariSay = (d) => DB.ogeler.filter((o) => o.durum === d).length;
+  for (const [hata, kalan] of [
+    [{ status: 503, code: 'limit_olculemedi', message: 'limit ayari okunamadi' }, 'ATLANDI'],
+    [{ status: 502, postOncesi: true, message: 'AWX erisilemedi' }, 'BEKLIYOR']
+  ]) {
+    const basla = async () => {
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      restartlar.length = 0;
+      restartHata = null;
+      AWX.clear();
+      filo();
+      await onayli();
+      restartHata = hata;
+      await T.tick();
+      await T.tick();
+      assert.equal(durumlariSay('BEKLIYOR'), 4, hata.message);
+      const o = DB.ogeler.find((x) => JSON.parse(x.ek).ilkDeneme);
+      assert.equal(o.neden, `bekliyor, yeniden denenecek: ${hata.message}`);
+      return o;
+    };
+    await basla();
+    restartHata = null;
+    await hepsiniBitir();
+    assert.equal(restartlar.length, 4, hata.message);
+    assert.deepEqual([DB.isler[0].durum, durumlariSay('KAPANDI')], ['BITTI', 4], hata.message);
+
+    const o = await basla();
+    o.ek = JSON.stringify({ ...JSON.parse(o.ek), ilkDeneme: new Date(Date.now() - 11 * 60000) });
+    await T.tick();
+    assert.deepEqual(
+      [o.durum, durumlariSay(kalan), restartlar.length],
+      ['FAIL', 3, 0],
+      hata.message
+    );
+    assert.equal(o.neden, `restart başlatılamadı (JVM'e dokunulmadı): ${hata.message}`);
+  }
 });
 
 test('TR9 iptal: suren JVM biter, bekleyenler IPTAL, yeni restart yok', async () => {
@@ -1424,9 +1507,9 @@ test('TR14 belirsiz launch: YARIM_KALDI, dokunulmadi denmez, toplu is durur, JVM
   assert.equal(o1.durum, 'YARIM_KALDI');
   assert.ok(o1.neden.includes(T.BELIRSIZ_IZ), o1.neden);
   assert.ok(!/dokunulmadı/.test(o1.neden), o1.neden);
+  await T.tick();
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP02', 'pay').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(oge('APP02', 'crm').neden, /toplu iş durduruldu/);
-  await T.tick();
   await T.tick();
   assert.equal(restartlar.length, 0, 'belirsiz launch sonrasi hicbir JVM baslatilmaz');
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
@@ -1513,12 +1596,12 @@ test('TR17 restart 45 dk: FAIL + toplu is durur, siradaki baslamaz', async () =>
   await T.tick();
   assert.equal(oge('APP01', 'crm').durum, 'FAIL');
   assert.ok(oge('APP01', 'crm').neden.includes(T.BELIRSIZ_IZ));
+  await T.tick();
   assert.equal(
     oge('APP02', 'pay').durum,
     'ATLANDI',
     'kopya olmayan da baslamaz (onceki is suruyor olabilir)'
   );
-  await T.tick();
   assert.equal(restartlar.length, 1);
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
   assert.match(await T.topluKilidi('APP01', 8, 'crm'), /sonucu bilinmiyor/);
@@ -1552,9 +1635,9 @@ test('TR18 STARTED ama durdurma kaniti yok: FAIL durdurulamadi, kopyalar ATLANDI
     oge('APP01', 'crm').neden,
     /JVM durdurulamadı \(stop_state=NOT_STOPPED, kill=KILL_COKLU/
   );
-  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   assert.equal(launchlar.length, nL, 'durmamis JVM icin dogrulama taramasi acilmaz');
   await T.tick();
+  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
   const r2 = restartlar[1];
   assert.equal(r2.jvm, 'pay');
   AWX.set(r2.jobId, {
@@ -1596,6 +1679,306 @@ test('TR19 PLAN_HAZIR: 15 dk icinde dokunulmaz; sonra PLAN_ESKIDI, ogeler IPTAL,
   assert.ok(denetimler.some((d) => d.op === 'toplu_restart_plan_eskidi' && d.id === id));
   await assert.rejects(T.onayla(istek(), id), (e) => e.status === 409);
   assert.equal(restartlar.length, 0);
+});
+
+test('TR23 kopya korumasi: ayaga kalkmadi sayilan her sonuc kopyayi korur, STARTED gorulduyse sira surer', async () => {
+  const bitti = (start, { stop = 'STOPPED', status = 'successful' } = {}) =>
+    AWX.set(restartlar[0].jobId, {
+      status,
+      artifacts: start && {
+        opsx_serverconfig_ops_result: {
+          APP01: [
+            { name: 'crm', jbossMajor: '8', stop_state: stop, kill_result: '', start_state: start }
+          ]
+        }
+      }
+    });
+  const taramada = async (start, yuklenen, jvm = {}) => {
+    bitti(start);
+    await T.tick();
+    A.hosts.find((h) => h.host === 'APP01').loadedAt += 10;
+    Object.assign(jvmBul('APP01', 'crm'), jvm);
+    AWX.set(launchlar[launchlar.length - 1].jobId, taramaSonucu(yuklenen));
+  };
+  const taramaBitmez = async (start) => {
+    bitti(start);
+    await T.tick();
+    const o = oge('APP01', 'crm');
+    o.ek = JSON.stringify({
+      ...JSON.parse(o.ek),
+      taramaBaslama: new Date(Date.now() - 61 * 60000)
+    });
+  };
+  const taramaAcilmaz = (start) => {
+    bitti(start);
+    launchHata = 'sablon yok';
+  };
+  const VAKALAR = [
+    ['NOT_STARTED', true, () => bitti('NOT_STARTED')],
+    ['durdurulamadi', true, () => bitti('STARTED', { stop: 'NOT_STOPPED' })],
+    ['is dustu, sonuc yok', true, () => bitti(null, { status: 'failed' })],
+    ['tarama acilmadi, sonuc yok', true, () => taramaAcilmaz(null)],
+    ['tarama acilmadi, STARTED', false, () => taramaAcilmaz('STARTED')],
+    ['tarama bitmedi, sonuc yok', true, () => taramaBitmez(null)],
+    ['tarama bitmedi, STARTED', false, () => taramaBitmez('STARTED')],
+    ['tarama yuklemedi, sonuc yok', true, () => taramada(null, [])],
+    ['tarama yuklemedi, STARTED', false, () => taramada('STARTED', [])],
+    ['taramada calismiyor', true, () => taramada('STARTED', ['APP01'], { running: false })],
+    ['surec degismedi', false, () => taramada('STARTED', ['APP01'])]
+  ];
+  for (const [ad, korunur, sonuclan] of VAKALAR) {
+    DB.isler.length = 0;
+    DB.ogeler.length = 0;
+    restartlar.length = 0;
+    filo();
+    await onayli(UC);
+    await T.tick();
+    await sonuclan();
+    await T.tick();
+    launchHata = null;
+    assert.equal(oge('APP01', 'crm').durum, 'FAIL', ad);
+    await T.tick();
+    assert.equal(oge('APP02', 'crm').durum === 'ATLANDI', korunur, ad);
+    assert.equal(restartlar.length, 2, `${ad}: sira surer`);
+  }
+  // Kopya: server-group ayni (ad farkli) ya da ad ayni (server-group farkli).
+  for (const [jvm, group, baslayan] of [
+    ['pay', 'crm_Group', ['crm']],
+    ['crm', 'baska_Group', ['crm', 'pay']]
+  ]) {
+    DB.isler.length = 0;
+    DB.ogeler.length = 0;
+    restartlar.length = 0;
+    filo();
+    jvmBul('APP02', jvm).group = group;
+    await onayli(UC);
+    await T.tick();
+    bitti('NOT_STARTED');
+    await T.tick();
+    await T.tick();
+    assert.equal(oge('APP02', jvm).durum, 'ATLANDI', group);
+    assert.deepEqual(
+      restartlar.map((r) => r.jvm),
+      baslayan
+    );
+  }
+});
+
+test('TR24 kopya korumasi: FAIL den sonraki okuma ya da yazma duserse kopya yine baslatilmaz', async () => {
+  await onayli(UC);
+  await T.tick();
+  AWX.set(restartlar[0].jobId, restartSonucu('APP01', 'crm', 8, 'NOT_STARTED'));
+  DB.dus = () => (oge('APP01', 'crm').durum === 'FAIL' ? 'zaman asimi' : null);
+  await T.tick();
+  assert.equal(oge('APP01', 'crm').durum, 'FAIL');
+  // Yalniz atlama yazimi duser (sahiplenme yazimi degil).
+  DB.dus = (q) =>
+    /^UPDATE server_hub_toplu_ogeler SET durum = \$2/.test(q) ? 'zaman asimi' : null;
+  await T.tick();
+  assert.equal(restartlar.length, 1, 'kopya atlanamadi: bu tur restart yok');
+  DB.dus = null;
+  await T.tick();
+  assert.equal(oge('APP02', 'crm').durum, 'ATLANDI');
+  assert.deepEqual(
+    restartlar.map((r) => r.jvm),
+    ['crm', 'pay']
+  );
+});
+
+// Kalanlari durduran adimin sorgulari (toplu-cekirdek.cjs bekleyenler, uc modulde ortak): her biri dusebilir.
+const DURDURMA_SORGULARI = {
+  okuma: /^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1/,
+  ogeler:
+    /^UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = \$2, .* AND durum = 'BEKLIYOR'$/,
+  'is hatasi': /^UPDATE server_hub_toplu_isler SET hata = \$2/
+};
+const dkOnce = (dk) => new Date(Date.now() - dk * 60 * 1000);
+const bilinmiyor = (o) => ['YARIM_KALDI', 'FAIL'].includes(o.durum);
+
+test('TR25 sonucu bilinmeyen restart: kalanlar durdurulamazsa o tur restart yok, sonraki turda is durur', async () => {
+  const YOLLAR = {
+    'restart isteği belirsiz hatayla döndü': async () => {
+      restartHata = ilkHata({ message: 'zaman asimi', status: 500, belirsiz: true });
+      await T.tick();
+    },
+    'restart iş numarası yazılamadı': async () => {
+      Object.assign(oge('APP01', 'crm'), { durum: 'BASLATILIYOR', baslama_at: dkOnce(11) });
+      await T.tick();
+    },
+    'restart işi #900 45 dakikada bitmedi': async () => {
+      await T.tick();
+      oge('APP01', 'crm').baslama_at = dkOnce(46);
+      await T.tick();
+    }
+  };
+  for (const [sebep, bilinmez] of Object.entries(YOLLAR)) {
+    for (const [ad, sorgu] of Object.entries(DURDURMA_SORGULARI)) {
+      const yol = `${sebep} / ${ad}`;
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      restartlar.length = 0;
+      filo();
+      await onayli(UC);
+      denetimler = [];
+      DB.dus = (q) => (sorgu.test(q) && bilinmiyor(oge('APP01', 'crm')) ? 'zaman asimi' : null);
+      await bilinmez();
+      const acilan = restartlar.length;
+      // Koruma neden metnine bagli degil.
+      assert.ok(oge('APP01', 'crm').neden.includes(T.BELIRSIZ_IZ), yol);
+      oge('APP01', 'crm').neden = 'metin degisti';
+      await T.tick();
+      await T.tick();
+      assert.deepEqual([restartlar.length, DB.isler[0].durum], [acilan, 'CALISIYOR'], yol);
+      DB.dus = null;
+      await T.tick();
+      await T.tick();
+      const metin = `toplu iş durduruldu: APP01/crm ${sebep} — sonucu AWX'ten kontrol edin, sonra kalanlar için yeni toplu iş açın`;
+      assert.equal(restartlar.length, acilan, yol);
+      assert.deepEqual(
+        [oge('APP02', 'crm'), oge('APP02', 'pay')].map((o) => [o.durum, o.neden]),
+        Array(2).fill(['ATLANDI', `atlandı: ${metin}`]),
+        yol
+      );
+      assert.deepEqual([DB.isler[0].durum, DB.isler[0].hata], ['BITTI_HATALI', metin], yol);
+      assert.deepEqual(
+        denetimler.filter((d) => d.op === 'toplu_restart_durduruldu').map((d) => d.adet),
+        [2],
+        yol
+      );
+      assert.equal(ek('APP01', 'crm').application, 'crm', `${yol}: ogenin ayrintisi durur`);
+    }
+  }
+});
+
+test('TR25b sonucu bilinmeyen restart varken iptal: is IPTAL, sebebi yine yazilir', async () => {
+  const id = await onayli(UC);
+  restartHata = ilkHata({ message: 'zaman asimi', status: 500, belirsiz: true });
+  await T.tick();
+  await T.iptal(istek(), id);
+  await T.tick();
+  assert.equal(DB.isler[0].durum, 'IPTAL');
+  assert.match(DB.isler[0].hata, /^toplu iş durduruldu: APP01\/crm/);
+  assert.equal(restartlar.length, 0);
+  assert.ok(
+    !denetimler.some((d) => d.op === 'toplu_restart_durduruldu'),
+    'durdurulan oge yoksa denetim yok'
+  );
+});
+
+/** Acilan isin numarasini tasiyan ilk oge yazimi bir kez duser (kanca: DB.dus | DB.yanitYok). */
+function numaraDussun(kanca, isNo) {
+  const sayac = { dusen: 0 };
+  DB[kanca] = (q, p) => {
+    const no = isNo();
+    const tasir = (x) => x === no || String(x).includes(`"jobId":${no}`);
+    if (sayac.dusen || !no || !/^UPDATE server_hub_toplu_ogeler/.test(q) || !p.some(tasir)) {
+      return null;
+    }
+    sayac.dusen += 1;
+    return 'zaman asimi';
+  };
+  return sayac;
+}
+
+test('TR26 is numarasi yazimi bir kez duser ya da yaniti kaybolur: akis degismez, ikinci is acilmaz', async () => {
+  const tarama = (op) => () => launchlar.find((l) => l.detail.op === op)?.jobId;
+  const NUMARALAR = {
+    dogrulama: tarama('toplu_restart_dogrulama'),
+    restart: () => restartlar[0]?.jobId,
+    onizleme: tarama('toplu_restart_onizleme')
+  };
+  const kos = async (kanca, isNo) => {
+    sifirla();
+    const sayac = kanca ? numaraDussun(kanca, isNo) : { dusen: 0 };
+    await onayli(UC);
+    await hepsiniBitir();
+    const acilan = [launchlar.map((l) => l.detail.op), restartlar.map((r) => r.jvm)];
+    return [sayac.dusen, acilan, DB.isler[0].durum, durumlar()];
+  };
+  const [, ...saglam] = await kos();
+  assert.equal(saglam[1], 'BITTI');
+  for (const kanca of ['dus', 'yanitYok']) {
+    for (const [ad, isNo] of Object.entries(NUMARALAR)) {
+      assert.deepEqual(await kos(kanca, isNo), [1, ...saglam], `${ad} / ${kanca}`);
+    }
+  }
+});
+
+// Cekirdegin dort yazimi (uc modulde ortak): is satiri yazilip oge yazimi duserse JVM'ler kilitli kalirdi.
+test('TR21 is satiri ile ogeleri birlikte yazilir: biri duserse ikisi de eski halinde, tekrari tamamlar', async () => {
+  const YOLLAR = {
+    'plan eskidi': async () => {
+      await onizle(UC);
+      DB.isler[0].plan_bitis_at = new Date(Date.now() - 16 * 60 * 1000);
+      return [() => T.tick(), 'PLAN_ESKIDI', 'IPTAL'];
+    },
+    onay: async () => {
+      const id = await onizle(UC);
+      return [() => T.onayla(istek(), id), 'CALISIYOR', 'BEKLIYOR'];
+    },
+    'iptal (onay bekleyen)': async () => {
+      const id = await onizle(UC);
+      return [() => T.iptal(istek(), id), 'IPTAL', 'IPTAL'];
+    },
+    'iptal (calisan)': async () => {
+      const id = await onayli(UC);
+      return [() => T.iptal(istek(), id), 'IPTAL_ISTENDI', 'IPTAL'];
+    },
+    'kirasi dusen': async () => {
+      await onayli(UC);
+      DB.isler[0].kira_id = 'eski-surec';
+      DB.isler[0].kira_bitis = new Date(Date.now() - 1000);
+      return [() => T.tick(), 'YARIM_KALDI', 'YARIM_KALDI'];
+    }
+  };
+  for (const [ad, kur] of Object.entries(YOLLAR)) {
+    for (const dusen of [
+      /^UPDATE server_hub_toplu_ogeler /,
+      /^UPDATE server_hub_toplu_isler SET aday/
+    ]) {
+      DB.isler.length = 0;
+      DB.ogeler.length = 0;
+      const [calistir, isDurumu, ogeDurumu] = await kur();
+      const hal = () => [DB.isler[0].durum, ...DB.ogeler.map((o) => o.durum)];
+      const once = hal();
+      denetimler = [];
+      DB.dus = (q) => {
+        if (!dusen.test(q)) {
+          return null;
+        }
+        DB.dus = null;
+        return 'zaman asimi';
+      };
+      await calistir().catch((e) => assert.match(e.message, /zaman asimi/));
+      assert.equal(DB.dus, null, `${ad}: beklenen yazim hic denenmedi`);
+      assert.deepEqual(hal(), once, `${ad}: yarim yazildi (${dusen})`);
+      assert.deepEqual(denetimler, [], `${ad}: olmayan degisiklik denetime yazildi`);
+      await calistir();
+      assert.deepEqual(hal(), [isDurumu, ...once.slice(1).map(() => ogeDurumu)], ad);
+      assert.equal(denetimler.length, 1, ad);
+    }
+  }
+});
+
+test('TR22 kilit: bekleyen oge yalniz toplu is acikken, suren oge is kapansa da kilitler', async () => {
+  await T.olustur(istek(), secimHepsi());
+  const o = oge('APP01', 'crm');
+  const kilit = () => T.topluKilidi('APP01', 8, 'crm');
+  for (const durum of ['SECIM', 'ADAY', 'PLANLANIYOR', 'PLAN_GECTI', 'BEKLIYOR']) {
+    o.durum = durum;
+    for (const is of ['PLANLANIYOR', 'PLAN_HAZIR', 'CALISIYOR', 'IPTAL_ISTENDI']) {
+      DB.isler[0].durum = is;
+      assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `${is}/${durum}`);
+    }
+    DB.isler[0].durum = 'IPTAL';
+    assert.equal(await kilit(), null, `kapali is / ${durum}`);
+  }
+  for (const durum of ['BASLATILIYOR', 'CALISIYOR', 'TARANIYOR']) {
+    o.durum = durum;
+    assert.match(await kilit(), new RegExp(`\\(${durum}\\)`), `kapali is / ${durum}`);
+  }
+  o.durum = 'KAPANDI';
+  assert.equal(await kilit(), null);
 });
 
 test('TR20 ad kurali: envanter TEST + ad prod -> OpsX ten tek tek', () => {

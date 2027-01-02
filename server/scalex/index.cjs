@@ -15,6 +15,7 @@ const runner = require('../ansible/runner.cjs');
 const playbookRegistry = require('../ansible/playbook-registry.cjs');
 const templatePreflight = require('../ansible/template-preflight.cjs');
 const { auditPortal } = require('../audit/index.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 const catalog = require('./catalog.cjs');
 const config = require('./config.cjs');
@@ -179,35 +180,58 @@ async function insertOperationRows({
   smartTicketId = null
 }) {
   for (const cluster of clusters) {
-    await db.query(
-      `INSERT INTO scalex_operations
+    // Ayni basis iki kez gelirse ikisi de suren ise baglanir (ayni-is.cjs): isin o cluster'daki satiri TEK kalir.
+    await tekrarDene(() =>
+      db.query(
+        `INSERT INTO scalex_operations
          (request_key, username, env, tenant, cluster_name, namespace, action, execution_mode,
           target_replicas, app_names_json, awx_server_id, awx_job_id, status, oco_number, reason,
           smart_ticket_id, approval_state, username_groups)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-      [
-        requestKey,
-        username,
-        env,
-        tenant,
-        cluster,
-        namespace,
-        action,
-        executionMode,
-        action === 'scale' ? Number(targetReplicas) : null,
-        JSON.stringify(apps),
-        serverId ?? null,
-        jobId ?? null,
-        status,
-        String(ocoNumber || '') || null,
-        reason || null,
-        smartTicketId,
-        smartTicketId ? 'PENDING' : null,
-        // Bos dizi ile `null` AYRI SEYLER: `null` = grup bilgisi HIC yazilmadi
-        // (eski kayit), `[]` = kullanicinin grubu yok. Ikisini birlestirmek,
-        // eski kayitlari "grupsuz" sayip gorunurlugu yanlis hesaplardi.
-        Array.isArray(usernameGroups) ? JSON.stringify(usernameGroups.slice(0, 200)) : null
-      ]
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18
+        WHERE NOT EXISTS (SELECT 1 FROM scalex_operations WITH (UPDLOCK, HOLDLOCK)
+                           WHERE awx_server_id = $11 AND awx_job_id = $12 AND cluster_name = $5)`,
+        [
+          requestKey,
+          username,
+          env,
+          tenant,
+          cluster,
+          namespace,
+          action,
+          executionMode,
+          action === 'scale' ? Number(targetReplicas) : null,
+          JSON.stringify(apps),
+          serverId ?? null,
+          jobId ?? null,
+          status,
+          String(ocoNumber || '') || null,
+          reason || null,
+          smartTicketId,
+          smartTicketId ? 'PENDING' : null,
+          // Bos dizi ile `null` AYRI SEYLER: `null` = grup bilgisi HIC yazilmadi
+          // (eski kayit), `[]` = kullanicinin grubu yok. Ikisini birlestirmek,
+          // eski kayitlari "grupsuz" sayip gorunurlugu yanlis hesaplardi.
+          Array.isArray(usernameGroups) ? JSON.stringify(usernameGroups.slice(0, 200)) : null
+        ]
+      )
+    );
+  }
+}
+
+/**
+ * Is AWX'te basladiktan (ya da onay / zamanlama acildiktan) SONRA kaydi yazar. Yazilamazsa hata neyin acildigini
+ * soyler: genel "sunucu hatasi" goren kullanici istegi yineleyip ikincisini acardi.
+ */
+async function islemiKaydet(acilan, satir) {
+  try {
+    await insertOperationRows(satir);
+  } catch (e) {
+    console.error(`[ScaleX] ${acilan}, islem kaydi yazilamadi:`, e);
+    throw Object.assign(
+      new Error(
+        `${acilan} ama ScaleX kaydı yazılamadı. İsteği yinelemeyin; sonucu AWX'ten izleyin ve yöneticinize bildirin.`
+      ),
+      { status: 424, code: 'scalex_kayit_yazilamadi' }
     );
   }
 }
@@ -698,8 +722,8 @@ async function runScaleXGates({
     // PORTAL KAYDI SIMDI YAZILMALI — is AWX'te henuz YOK. Yazilmazsa is sonradan
     // (onayla ya da pencere saatinde) calisir ve portal bunu hic ogrenemez: ayna
     // guncellenmez, uygulama "Su an durdurulmus"a dusmez, geri alma kisayolu cikmaz.
-    const bekleyenKayit = (ek) =>
-      insertOperationRows({
+    const bekleyenKayit = (acilan, ek) =>
+      islemiKaydet(acilan, {
         username: user.username,
         usernameGroups: user.groups,
         env,
@@ -717,7 +741,7 @@ async function runScaleXGates({
         ...ek
       });
     if (body.pendingApproval && body.ticketId) {
-      await bekleyenKayit({
+      await bekleyenKayit(`Smart onayı #${body.ticketId} açıldı`, {
         requestKey: `smart:${body.ticketId}`,
         status: 'PENDING_APPROVAL',
         smartTicketId: Number(body.ticketId)
@@ -728,7 +752,10 @@ async function runScaleXGates({
       // saatinde OCO zamanlayicisi isi `performSsLaunch` ile baslatiyor ve o yol
       // ScaleX'i BILMIYOR. Uzlastirici `oco:<kayit>` anahtarindan kaydi izler
       // (bkz. reconciler.adoptScheduledLaunches).
-      await bekleyenKayit({ requestKey: `oco:${body.scheduleId}`, status: 'SCHEDULED' });
+      await bekleyenKayit(`Zamanlama #${body.scheduleId} kuruldu`, {
+        requestKey: `oco:${body.scheduleId}`,
+        status: 'SCHEDULED'
+      });
       smartsizIz();
     }
     // Ekran "zamanlayayim mi" diye YALNIZCA zamanlanabilir bir istekte sorar.
@@ -1113,19 +1140,15 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
   }
   rememberJobOwner(serverId, job.jobId, currentUser(req).username);
   try {
-    await db.query(
-      `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, started_at, params)
-       VALUES ($1,$2,$3,$4,$5,$6,GETUTCDATE(),$7)`,
-      [
-        currentUser(req).username,
-        serverId,
-        templateId,
-        label.slice(0, 500),
-        job.jobId,
-        job.status,
-        JSON.stringify({ label })
-      ]
-    );
+    await require('../ansible/is-kaydi.cjs').gecmiseYaz(job, [
+      currentUser(req).username,
+      serverId,
+      templateId,
+      label.slice(0, 500),
+      job.jobId,
+      job.status,
+      JSON.stringify({ label })
+    ]);
   } catch (e) {
     // Gecmis kaydi yazilamadi — is ZATEN BASLADI, geri alinamaz. Sessizce yutmak yerine
     // logluyoruz; sahiplik kontrolu bellek-ici yedege duser.
@@ -2377,7 +2400,7 @@ function initScaleX(app) {
         throw e;
       }
 
-      await insertOperationRows({
+      await islemiKaydet(`İş #${job.jobId} AWX'te başladı`, {
         requestKey: `${job.serverId}:${job.jobId}`,
         username: user.username,
         usernameGroups: user.groups,
@@ -2491,11 +2514,15 @@ function initScaleX(app) {
         return res.status(404).json({ ok: false, message: 'Bu iş bir ScaleX işlemi değil.' });
       }
       const out = await runner.cancelJobOnServer(serverId, jobId);
-      await db.query(
-        `UPDATE scalex_operations SET status = 'CANCELLED', updated_at = GETUTCDATE()
+      // Is iptalden ONCE bitmisse satir RUNNING kalir: sonucu (neyin durdurulup geri alindigi) yoklama ya da
+      // uzlastirici yazar. "Iptal edildi" denseydi durdurulan uygulama listeye hic girmezdi.
+      if (!out.alreadyTerminal) {
+        await db.query(
+          `UPDATE scalex_operations SET status = 'CANCELLED', updated_at = GETUTCDATE()
         WHERE awx_server_id = $1 AND awx_job_id = $2 AND status = 'RUNNING'`,
-        [serverId, jobId]
-      );
+          [serverId, jobId]
+        );
+      }
       auditPortal(req, 'scalex_cancel', { detail: JSON.stringify({ serverId, jobId }) });
       res.json({ ok: true, ...out });
     })
@@ -2711,7 +2738,8 @@ function initScaleX(app) {
       const launched = [];
       const pendingApproval = [];
       const blocked = [...taramaEngeli];
-      for (const g of groups.values()) {
+      // Donus: kapinin reddi (hicbir grup henuz baslamadiysa yanit budur) ya da null.
+      const grubuGeriAl = async (g) => {
         // GRUP BASINA: SMART istisna kurali namespace'e bakabilir; tek bir politika
         // butun gruplara uygulansaydi ekranin soyledigi ile kapinin yaptigi ayrisirdi.
         // Ayar satiri kisa omurlu bellekten gelir (ss-customizations), ek maliyet kucuk.
@@ -2768,7 +2796,7 @@ function initScaleX(app) {
             namespace: g.namespace,
             message: geriAlmaRedGovdesi(groupLock).message
           });
-          continue;
+          return null;
         }
 
         const gate = await runScaleXGates({
@@ -2797,14 +2825,14 @@ function initScaleX(app) {
           // `smart_not_configured`) ve her grup icin ayni sekilde duserdi — kullaniciyi
           // N kez ayni mesajla ugrastirmak yerine dogrudan don.
           if (!launched.length && !pendingApproval.length) {
-            return res.status(gate.status).json(gate.body);
+            return gate;
           }
           blocked.push({
             cluster: g.cluster,
             namespace: g.namespace,
             message: gate.body?.message || 'Kapı reddetti.'
           });
-          continue;
+          return null;
         }
         if (gate.outcome === 'respond') {
           // Onay bekleyen grubun kilidi TUTULUR; diger her yolda birakilir.
@@ -2826,7 +2854,7 @@ function initScaleX(app) {
               message: gate.body?.message || 'İş başlatılmadı.'
             });
           }
-          continue;
+          return null;
         }
 
         let job;
@@ -2841,7 +2869,7 @@ function initScaleX(app) {
           await releaseRestoreLocks(groupLock.acquired);
           throw e;
         }
-        await insertOperationRows({
+        await islemiKaydet(`İş #${job.jobId} AWX'te başladı`, {
           requestKey: `${job.serverId}:${job.jobId}`,
           username: user.username,
           usernameGroups: user.groups,
@@ -2860,6 +2888,21 @@ function initScaleX(app) {
           reason
         });
         launched.push({ ...job, cluster: g.cluster, namespace: g.namespace, apps: g.apps });
+        return null;
+      };
+      for (const g of groups.values()) {
+        const red = await grubuGeriAl(g).catch((e) => {
+          // Once baslayan / onaya giden grup varsa istek dusmez: kullanici onlari gormezse yeniden baslatirdi.
+          if (!launched.length && !pendingApproval.length) {
+            throw e;
+          }
+          console.error(`[ScaleX] toplu geri alma (${g.namespace} @ ${g.cluster}):`, e);
+          blocked.push({ cluster: g.cluster, namespace: g.namespace, message: e.message });
+          return null;
+        });
+        if (red) {
+          return res.status(red.status).json(red.body);
+        }
       }
 
       auditPortal(req, 'scalex_restore_all', {
@@ -2892,7 +2935,7 @@ function initScaleX(app) {
   // maskeliyor. Admin herkesin, kullanici ekibinin Self Service zamanlamalarini bu
   // degiskenlerle tarayicida aliyordu; ScaleX paneli baska modullerin kayitlarini
   // gosterip iptal ettirebiliyordu. Self Service'in kendi uclari alanlari zaten tek
-  // tek seciyor (runner.cjs `/api/ansible/ss/oco/scheduled/*`).
+  // tek seciyor (runner.cjs, `/api/ansible/ss/oco/scheduled` altindakiler).
   // Ekranin "ne zamanlandi" satiri icin kapsam ham degiskenlerden SUNUCUDA cikarilir.
   // Eskiden ekran `pendingLaunch.detail`i okuyordu; ScaleX orada bos nesne tutar, yani o
   // satir hic gorunmedi.
@@ -3594,7 +3637,24 @@ function storableResult(parsed) {
   });
 }
 
-async function finalizeOperation({ serverId, jobId, status, parsed }) {
+// "sunucu:is" -> suren sonuclandirma. Tarayici yoklamasi ile uzlastirici ayni ana denk gelince ikincisi birinciyi bekler.
+const sonuclanan = new Map();
+// "sunucu:is" -> { tur, yazilan } : aynasi yarim kalan is (veritabani o an yazmadi). Satir RUNNING kalir; sonraki
+// yoklama ya da uzlastirici yalniz eksik hedefleri yazar. AYNA_TURU denemeden sonra (kalici hata) is yine de kapanir.
+const yarimAyna = new Map();
+const AYNA_TURU = 10;
+
+function finalizeOperation(girdi) {
+  const anahtar = `${girdi.serverId}:${girdi.jobId}`;
+  let soz = sonuclanan.get(anahtar);
+  if (!soz) {
+    soz = sonuclandir(anahtar, girdi).finally(() => sonuclanan.delete(anahtar));
+    sonuclanan.set(anahtar, soz);
+  }
+  return soz;
+}
+
+async function sonuclandir(anahtar, { serverId, jobId, status, parsed }) {
   try {
     const { rows } = await db.query(
       `SELECT * FROM scalex_operations WHERE awx_server_id = $1 AND awx_job_id = $2`,
@@ -3604,6 +3664,9 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
       return;
     }
 
+    // ONCE AYNA, SONRA "BITTI": satir once FINISHED yapilsaydi, arada dusen ayna yazimi bir daha denenmezdi ve
+    // durdurulan uygulama "Su an durdurulmus"a hic girmezdi.
+    const mirror = parsed?.mode === 'apply' ? await aynayiYaz(anahtar, rows, parsed) : null;
     await db.query(
       `UPDATE scalex_operations
           SET status = 'FINISHED', overall_status = $3, result_json = $4, updated_at = GETUTCDATE()
@@ -3615,14 +3678,13 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
         storableResult(parsed)
       ]
     );
+    yarimAyna.delete(anahtar);
 
     // Ortak alanlar (env/tenant/namespace/username) TUM satirlarda ayni — ayni
-    // istekten uretiliyorlar. Farkli olan tek sey `cluster_name`, ve `operation_id`
-    // o cluster'in KENDI satirina baglanmali: `rows[0].id` yazmak, bes cluster'lik
-    // bir istekte "hangi cluster'i geri alacagim" sorusunun cevabini bozardi.
+    // istekten uretiliyorlar.
     const op = rows[0];
 
-    // ISIN GERCEK SONUCU DENETIME — `apply` kontrolunden ONCE.
+    // ISIN GERCEK SONUCU DENETIME — `apply` ayrimi YOK.
     // Buraya kadar denetim kaydinda yalnizca "X kullanicisi stop BASLATTI" vardi;
     // isin gercekten calisip calismadigi, kac hedefin dustugu HIC YOKTU. `dry_run` da
     // yazilir: "on kontrol kostu ve ne dedi" sorusu da denetlenebilir olmali.
@@ -3648,107 +3710,10 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
       })
     });
 
-    if (parsed?.mode !== 'apply') {
-      return;
-    }
-    const idByCluster = new Map(rows.map((r) => [r.cluster_name, r.id]));
-    // Aynaya NE YAZILDIGI da ayri bir iz — asagida bkz. `scalex_mirror_update`.
-    const mirror = { stopped: [], restored: [], unlocked: [] };
-    for (const t of parsed.targets) {
-      // ── "UYGULANDI MI" ile "OK MI" AYRI SORULAR ────────────────────────────
-      //
-      // URETIM (2026-09-17, is #3326330): geri alma WARN dondu, portal "geri
-      // alinamadi" yazdi, uygulama AYAKTAYDI (replicas 1, readyReplicas 1, pod
-      // Running) ve ayni is `STATE;OK;Deleted restore state ConfigMap` basmisti.
-      // Betik isi basarili saydi, portal basarisiz — iki taraf ZIT karar verdi.
-      //
-      // Sebep: acmada pod'un hazir olmasi butceyi gecince betik UYARIR ve isi
-      // basarili sayar (kullanici karari: "beklemeyi birak, uyari yaz, is
-      // basarili bitsin"). O hedef `WARN` doner; `status !== 'OK'` onu HATA
-      // sayiyordu. Karar artik `verified` alanindan geliyor: replica degisikligi
-      // CLUSTER'DA UYGULANDI mi?
-      //
-      // `verified` YOKSA (paket 7 ve oncesi) `false` gelir ve ESKI davranis
-      // gecerli olur — geriye uyumlu.
-      const applied = t.status === 'OK' || t.verified === true;
-      if (!applied) {
-        // BASARISIZ GERI ALMA: kilit BIZDE kalmamali. Basarili yolda satir zaten
-        // siliniyor (`clearRestored`), ama FAIL/WARN donen bir hedefin ayna satiri
-        // `restoring` fazinda asili kalirdi ve kullanici o uygulamayi bir daha hic
-        // geri alamazdi. Uzlastiricinin yetim kilit turu bunu nihayetinde toplar;
-        // burada ANINDA birakiyoruz ki kullanici hemen tekrar deneyebilsin.
-        if (parsed.action === 'restore') {
-          // KILIDI BIRAKMAKLA YETINME — SONUCU DA YAZ.
-          //
-          // Eskiden yalnizca kilit birakiliyordu; satir "durdurulmus" olarak
-          // kaliyor ama DENENDIGI hicbir yerde yazmiyordu. Kullanici dort
-          // cluster'i geri alip ikisi olmadiginda, o iki satiri HIC DENENMEMIS
-          // olanlardan ayirt edemiyordu — ve neden olmadigini da goremiyordu.
-          // `recordRestoreFailure` kilidi de birakir (tek UPDATE).
-          await state
-            .recordRestoreFailure({
-              env: op.env,
-              tenant: op.tenant,
-              clusterName: t.cluster,
-              namespace: op.namespace,
-              appName: t.app,
-              error: t.detail || `Hedef ${t.status} dondu.`
-            })
-            .then(() => {
-              mirror.unlocked.push(`${t.cluster}/${t.app}`);
-            })
-            .catch((e) => console.warn('[ScaleX] geri alma sonucu yazilamadi:', e.message));
-        }
-        continue;
-      }
-      if (parsed.action === 'stop') {
-        // `previous_replicas` sonuc satirinda YOK — kesif/durum denetimi onu getirir.
-        // Burada yalnizca "durduruldu" gercegi kaydedilir; `[Durumu Tazele]` ayrintiyi
-        // cluster'dan alir. Uydurulmus bir sayi yazmak, geri almayi BOZARDI.
-        await state.upsertStopped({
-          env: op.env,
-          tenant: op.tenant,
-          clusterName: t.cluster,
-          namespace: op.namespace,
-          appName: t.app,
-          workloadKind: t.kind,
-          previousReplicas: null,
-          stoppedBy: op.username,
-          // Sahibin gruplari ISLEM KAYDINDAN gelir: bu kod yolunda oturum YOK
-          // (is AWX'ten donerken isleniyor). `null` kalirsa kayit "grup bilgisi
-          // yazilmamis" sayilir ve gorunurlukte eski kayitlar gibi ele alinir.
-          stoppedByGroups: (() => {
-            try {
-              const v = JSON.parse(op.username_groups || 'null');
-              return Array.isArray(v) ? v : null;
-            } catch {
-              return null;
-            }
-          })(),
-          operationId: idByCluster.get(t.cluster) ?? op.id,
-          dogrulandi: true
-        });
-        mirror.stopped.push(`${t.cluster}/${t.app}`);
-      } else if (parsed.action === 'restore') {
-        await state.clearRestored({
-          env: op.env,
-          tenant: op.tenant,
-          clusterName: t.cluster,
-          namespace: op.namespace,
-          appName: t.app
-        });
-        // IZDE AYRIMI KORU: "OK" ile "uygulandi ama pod hazir olmayi surduruyor"
-        // ayni sey degil. Ayna ikisinde de temizlenir (kayit anlamsizlastigi icin)
-        // ama denetim kaydi hangisinin yasandigini SOYLEMELI.
-        mirror.restored.push(
-          t.status === 'OK' ? `${t.cluster}/${t.app}` : `${t.cluster}/${t.app} (uyarili)`
-        );
-      }
-    }
     // AYNA DEGISIKLIGI AYRI BIR IZ. Sapma tespitinin ("biri portal disindan is
     // yapmis") ve geri alma yolunun dayandigi tablo bu; ne zaman ve hangi islemle
     // degistigi denetlenebilir olmali.
-    if (mirror.stopped.length || mirror.restored.length || mirror.unlocked.length) {
+    if (mirror && (mirror.stopped.length || mirror.restored.length || mirror.unlocked.length)) {
       auditPortal(null, 'scalex_mirror_update', {
         username: op.username,
         detail: JSON.stringify({
@@ -3765,9 +3730,123 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
     }
   } catch (e) {
     // Sonuc gosterimini BLOKLAMA: ayna guncellenemedi diye kullanicinin isinin sonucunu
-    // gizlemek, cozdugu sorundan buyuk bir sorun olurdu. Sapma zaten `[Durumu Tazele]`
-    // ile yakalanir.
-    console.warn('[ScaleX] islem sonuclandirilamadi:', e.message);
+    // gizlemek, cozdugu sorundan buyuk bir sorun olurdu.
+    console.warn(`[ScaleX] is #${jobId} sonuclandirilamadi:`, e.message);
+  }
+}
+
+/** Isin her hedefini aynaya yazar. Yazilamayan hedef varsa (AYNA_TURU dolmadikca) hata atar: satir RUNNING kalir. */
+async function aynayiYaz(anahtar, rows, parsed) {
+  const kayit = yarimAyna.get(anahtar) || {
+    tur: 0,
+    yazilan: new Set(),
+    mirror: { stopped: [], restored: [], unlocked: [] }
+  };
+  yarimAyna.set(anahtar, kayit);
+  const hatalar = [];
+  // Anahtar SIRA: ayni ad iki tipte (Deployment + DeploymentConfig) iki ayri hedeftir.
+  for (const [sira, t] of parsed.targets.entries()) {
+    if (kayit.yazilan.has(sira)) {
+      continue;
+    }
+    try {
+      await hedefiAynayaYaz(rows, parsed.action, t, kayit.mirror);
+      kayit.yazilan.add(sira);
+    } catch (e) {
+      hatalar.push(`${t.cluster}/${t.app}: ${e.message}`);
+    }
+  }
+  if (hatalar.length) {
+    kayit.tur += 1;
+    const ozet = `durum kaydi yazilamadi (${hatalar.length} hedef; ${hatalar[0]})`;
+    if (kayit.tur < AYNA_TURU) {
+      throw new Error(`${ozet}; yeniden denenecek`);
+    }
+    console.error(
+      `[ScaleX] is ${anahtar} ${kayit.tur} denemede tamamlanamadi, kapatiliyor: ${ozet}`
+    );
+  }
+  return kayit.mirror;
+}
+
+async function hedefiAynayaYaz(rows, action, t, mirror) {
+  // `operation_id` o cluster'in KENDI satirina baglanmali: `rows[0].id` yazmak, bes cluster'lik
+  // bir istekte "hangi cluster'i geri alacagim" sorusunun cevabini bozardi.
+  const op = rows[0];
+  const hedef = {
+    env: op.env,
+    tenant: op.tenant,
+    clusterName: t.cluster,
+    namespace: op.namespace,
+    appName: t.app
+  };
+  // ── "UYGULANDI MI" ile "OK MI" AYRI SORULAR ────────────────────────────
+  //
+  // URETIM (2026-09-17, is #3326330): geri alma WARN dondu, portal "geri
+  // alinamadi" yazdi, uygulama AYAKTAYDI (replicas 1, readyReplicas 1, pod
+  // Running) ve ayni is `STATE;OK;Deleted restore state ConfigMap` basmisti.
+  // Betik isi basarili saydi, portal basarisiz — iki taraf ZIT karar verdi.
+  //
+  // Sebep: acmada pod'un hazir olmasi butceyi gecince betik UYARIR ve isi
+  // basarili sayar (kullanici karari: "beklemeyi birak, uyari yaz, is
+  // basarili bitsin"). O hedef `WARN` doner; `status !== 'OK'` onu HATA
+  // sayiyordu. Karar artik `verified` alanindan geliyor: replica degisikligi
+  // CLUSTER'DA UYGULANDI mi?
+  //
+  // `verified` YOKSA (paket 7 ve oncesi) `false` gelir ve ESKI davranis
+  // gecerli olur — geriye uyumlu.
+  const applied = t.status === 'OK' || t.verified === true;
+  if (!applied) {
+    // BASARISIZ GERI ALMA: kilit BIZDE kalmamali. Basarili yolda satir zaten
+    // siliniyor (`clearRestored`), ama FAIL/WARN donen bir hedefin ayna satiri
+    // `restoring` fazinda asili kalirdi ve kullanici o uygulamayi bir daha hic
+    // geri alamazdi. Uzlastiricinin yetim kilit turu bunu nihayetinde toplar;
+    // burada ANINDA birakiyoruz ki kullanici hemen tekrar deneyebilsin.
+    if (action === 'restore') {
+      // KILIDI BIRAKMAKLA YETINME — SONUCU DA YAZ.
+      //
+      // Eskiden yalnizca kilit birakiliyordu; satir "durdurulmus" olarak
+      // kaliyor ama DENENDIGI hicbir yerde yazmiyordu. Kullanici dort
+      // cluster'i geri alip ikisi olmadiginda, o iki satiri HIC DENENMEMIS
+      // olanlardan ayirt edemiyordu — ve neden olmadigini da goremiyordu.
+      // `recordRestoreFailure` kilidi de birakir (tek UPDATE).
+      await state.recordRestoreFailure({ ...hedef, error: t.detail || `Hedef ${t.status} dondu.` });
+      mirror.unlocked.push(`${t.cluster}/${t.app}`);
+    }
+    return;
+  }
+  if (action === 'stop') {
+    // `previous_replicas` sonuc satirinda YOK — kesif/durum denetimi onu getirir.
+    // Burada yalnizca "durduruldu" gercegi kaydedilir; `[Durumu Tazele]` ayrintiyi
+    // cluster'dan alir. Uydurulmus bir sayi yazmak, geri almayi BOZARDI.
+    await state.upsertStopped({
+      ...hedef,
+      workloadKind: t.kind,
+      previousReplicas: null,
+      stoppedBy: op.username,
+      // Sahibin gruplari ISLEM KAYDINDAN gelir: bu kod yolunda oturum YOK
+      // (is AWX'ten donerken isleniyor). `null` kalirsa kayit "grup bilgisi
+      // yazilmamis" sayilir ve gorunurlukte eski kayitlar gibi ele alinir.
+      stoppedByGroups: (() => {
+        try {
+          const v = JSON.parse(op.username_groups || 'null');
+          return Array.isArray(v) ? v : null;
+        } catch {
+          return null;
+        }
+      })(),
+      operationId: rows.find((r) => r.cluster_name === t.cluster)?.id ?? op.id,
+      dogrulandi: true
+    });
+    mirror.stopped.push(`${t.cluster}/${t.app}`);
+  } else if (action === 'restore') {
+    await state.clearRestored(hedef);
+    // IZDE AYRIMI KORU: "OK" ile "uygulandi ama pod hazir olmayi surduruyor"
+    // ayni sey degil. Ayna ikisinde de temizlenir (kayit anlamsizlastigi icin)
+    // ama denetim kaydi hangisinin yasandigini SOYLEMELI.
+    mirror.restored.push(
+      t.status === 'OK' ? `${t.cluster}/${t.app}` : `${t.cluster}/${t.app} (uyarili)`
+    );
   }
 }
 

@@ -2293,6 +2293,12 @@ describe('U9 OCO', () => {
     expect((await screen.findAllByText('Onaylandı, pencere bekleniyor')).length).toBeGreaterThan(0);
     expect(screen.getByText(new RegExp(`^OCO ${OCO_NO} · Pencere: `))).toBeTruthy();
     expect(screen.queryByText(/Onay bekliyor/)).toBeNull();
+    cleanup();
+
+    // Pencere açıldı, iş geçici bir sebeple başlatılamadı ve yeniden deneniyor.
+    m.takip.mockReturnValue({ sonDurum: { status: 'PENDING', errorMessage: 'AWX kapalı' } });
+    render(<NodeTakip tenantKey="metaco_das_test" talepId={7} onKapat={vi.fn()} aralikMs={1000} />);
+    expect(await screen.findByText('Onaylandı, iş başlatılıyor…')).toBeTruthy();
   });
 
   it('kapanış metinleri: pencereli ZAMAN_ASIMI "24 saat" demez, onay geldiyse doğrusunu söyler', () => {

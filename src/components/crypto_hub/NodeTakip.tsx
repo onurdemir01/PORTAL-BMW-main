@@ -17,6 +17,7 @@ import {
 } from '@/api/cryptoHubApi';
 import { useOnaySonrasiTakip } from '@/components/opsx/useOnaySonrasiTakip';
 import { fmtDateTime } from '@/utils/datetime';
+import { ONAY_SONRASI, onaySonrasi } from '@/utils/onaySonrasi';
 import {
   METIN,
   DURUM_ETIKETI,
@@ -178,6 +179,8 @@ export function NodeTakip({
     ? kalanSure(sonDurum.deadline, sonDurum.serverNow, sonDurumAlindiMs, simdi)
     : kalanSure(smart?.sonTarih, null, null, simdi);
   const pencereBekliyor = durum === 'BEKLIYOR' && !!smart?.pencereBekliyor;
+  const baslatiliyor = onaySonrasi(sonDurum) === 'baslatiliyor';
+  const bekleme = pencereBekliyor ? METIN.oco.onayliBekliyor : METIN.onayBekliyor(durumAdi);
   const ocoNo = talep?.ocoNo ?? yeniAcildi?.oco?.ocoNumber ?? null;
   const ocoBas = talep?.ocoPencereBas ?? yeniAcildi?.oco?.windowStartIso ?? null;
   const ocoSon = talep?.ocoPencereSon ?? yeniAcildi?.oco?.windowEndIso ?? null;
@@ -337,7 +340,7 @@ export function NodeTakip({
           {durum === 'ACILIYOR' && <div>{METIN.aciliyor}</div>}
           {durum === 'BEKLIYOR' && !basladi && (
             <div>
-              {pencereBekliyor ? METIN.oco.onayliBekliyor : METIN.onayBekliyor(durumAdi)}
+              {baslatiliyor ? `${ONAY_SONRASI.baslatiliyor}…` : bekleme}
               {kalan && (
                 <span className="ml-2" style={{ color: 'var(--text-muted)' }}>
                   {METIN.sonTarih(kalan)}

@@ -19,7 +19,10 @@
 // AWX-native bir schedule'i guncellemek AWX API'sinden silip yeniden kurmayi gerektirir
 // ve kayit ile AWX arasinda ayrisma riski dogurur (ayni gerekce ScaleX'te de yazili).
 'use strict';
-const { webTekille } = require('./web-liste.cjs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
+const { webTekille, webYaz } = require('./web-liste.cjs');
+const { belirsizOlay, yazilamadiOlay, sahipsizCoz } = require('./orphan-recovery.cjs');
+const { stopBitti } = require('./ayar.cjs');
 const {
   onKontrolIzinleri,
   onKontrolOku,
@@ -46,6 +49,8 @@ let _launch = null;
 // silmenin tutup tutmadigini gormez. (Ayni gerekce ScaleX uzlastiricisinda da yazili.)
 let _finalize = null;
 let _web = null;
+let _isler = null;
+let _geriAc = null;
 let _ticking = false;
 // KUYRUK GORUNUMU (2026-10-12, kullanici: "isin queue'da bekledigini, ortalama ne kadar surede
 // tetiklenecegini, gercekten calismaya basladiysa buna dair bir ibare gormek istiyorum"):
@@ -83,6 +88,18 @@ async function olay(recordId, kind, text) {
     );
   } catch (e) {
     console.warn('[Retirement poller] olay yazilamadi:', e.message);
+  }
+}
+
+/** Is numarasiz kalan hedefler; karar verilemeyen sonraki tura kalir. */
+async function sahipsizTick() {
+  if (typeof _isler !== 'function') {
+    return;
+  }
+  for (const s of await sahipsizCoz({ db, isler: _isler, olay })) {
+    if (s.sonuc === 'belirsiz') {
+      console.warn(`[Retirement poller] ${s.hedef}: numarasiz is cozulemedi:`, s.mesaj);
+    }
   }
 }
 
@@ -151,10 +168,11 @@ async function stopTick(now) {
   for (const grup of gruplar.values()) {
     // CLAIM: durumu ONCE degistir, sonra tetikle. Iki tick ust uste binerse ayni hedef
     // iki kez baslatilmasin (re-entrancy guard trafigi keser, claim DB tarafinda kesin).
+    // On kontrolun is numarasi SILINIR: dursaydi sonuc turu onun PLAN sonucunu STOP sonucu sanirdi.
     const alinan = [];
     for (const t of grup) {
       const claim = await db.query(
-        `UPDATE retirement_targets SET status = 'stopping', updated_at = GETUTCDATE()
+        `UPDATE retirement_targets SET status = 'stopping', last_job_id = NULL, updated_at = GETUTCDATE()
           WHERE id = $1 AND status = 'stop_scheduled'`,
         [t.id]
       );
@@ -189,13 +207,26 @@ async function stopTick(now) {
         hedefler: alinan.length > 1 ? alinan.map(hedef) : undefined
       });
     } catch (e) {
-      // YALNIZCA LAUNCH DUSERSE CLAIM GERI ALINIR. AWX isi basladiktan sonra Portal
-      // yazimi duserse geri almak, ayni dis islemi sonraki tick'te ikinci kez baslatir.
+      if (e.launchBelirsiz === true) {
+        // Is acilmis olabilir: claim kalir (ikinci is acilmaz), numara uzlastirma ile baglanir (olayi hedefin
+        // kendi adiyla arar).
+        for (const x of alinan) {
+          await olay(
+            t.record_id,
+            'error',
+            `${x.app_name} @ ${x.host}: ${belirsizOlay('stop')} — ${e.message}`
+          );
+        }
+        continue;
+      }
+      // Is KESIN baslamadi: hedef onaylanan on kontroluyle kuyruga doner, pencere icinde sonraki tur dener.
       for (const x of alinan) {
-        await db.query(
-          `UPDATE retirement_targets SET status = 'stop_scheduled', result_text = $1, updated_at = GETUTCDATE()
-            WHERE id = $2 AND status = 'stopping' AND last_job_id IS NULL`,
-          [`STOP baslatilamadi: ${e.message}`.slice(0, 1000), x.id]
+        await tekrarDene(() =>
+          db.query(
+            `UPDATE retirement_targets SET status = 'stop_scheduled', result_text = $1, last_job_id = $3, updated_at = GETUTCDATE()
+              WHERE id = $2 AND status = 'stopping' AND last_job_id IS NULL`,
+            [`STOP baslatilamadi: ${e.message}`.slice(0, 1000), x.id, x.last_job_id]
+          )
         );
       }
       await olay(t.record_id, 'error', `${etiket}: STOP baslatilamadi — ${e.message}`);
@@ -203,9 +234,11 @@ async function stopTick(now) {
     }
     try {
       for (const x of alinan) {
-        await db.query(
-          `UPDATE retirement_targets SET last_job_id = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-          [r?.jobId ?? null, x.id]
+        await tekrarDene(() =>
+          db.query(
+            `UPDATE retirement_targets SET last_job_id = $1, updated_at = GETUTCDATE() WHERE id = $2`,
+            [r?.jobId ?? null, x.id]
+          )
         );
       }
       await db.query(
@@ -223,11 +256,13 @@ async function stopTick(now) {
         `[Retirement poller] STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi; claim korunuyor:`,
         e.message
       );
-      await olay(
-        t.record_id,
-        'error',
-        `${etiket}: STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`
-      );
+      for (const x of alinan) {
+        await olay(
+          t.record_id,
+          'error',
+          `${x.app_name} @ ${x.host}: ${yazilamadiOlay('stop', r?.jobId)} — ${e.message}`
+        );
+      }
     }
   }
   return { kosan, gecen };
@@ -284,8 +319,9 @@ async function deleteTick(now) {
     if (!silmeZamaniGeldi(bilgi, now)) {
       continue;
     }
+    // Onceki basarisiz silmenin is numarasi SILINIR: dursaydi sonuc turu onu bu silmenin sonucu sanirdi.
     const claim = await db.query(
-      `UPDATE retirement_targets SET status = 'deleting', updated_at = GETUTCDATE()
+      `UPDATE retirement_targets SET status = 'deleting', delete_job_id = NULL, updated_at = GETUTCDATE()
         WHERE id = $1 AND status = 'stopped'`,
       [t.id]
     );
@@ -308,10 +344,21 @@ async function deleteTick(now) {
         izinler
       });
     } catch (e) {
-      await db.query(
-        `UPDATE retirement_targets SET status = 'stopped', result_text = $1, updated_at = GETUTCDATE()
-          WHERE id = $2 AND status = 'deleting' AND delete_job_id IS NULL`,
-        [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id]
+      if (e.launchBelirsiz === true) {
+        // STOP ile ayni kural: is acilmis olabilir, claim kalir.
+        await olay(
+          t.record_id,
+          'error',
+          `${t.app_name} @ ${t.host}: ${belirsizOlay('delete')} — ${e.message}`
+        );
+        continue;
+      }
+      await tekrarDene(() =>
+        db.query(
+          `UPDATE retirement_targets SET status = 'stopped', result_text = $1, updated_at = GETUTCDATE()
+            WHERE id = $2 AND status = 'deleting' AND delete_job_id IS NULL`,
+          [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id]
+        )
       );
       await olay(
         t.record_id,
@@ -327,9 +374,11 @@ async function deleteTick(now) {
         kullanildi: true,
         deleteJobId: r?.jobId ?? null
       });
-      await db.query(
-        `UPDATE retirement_targets SET delete_job_id = $1, delete_onkontrol_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
-        [r?.jobId ?? null, kullanildi, t.id]
+      await tekrarDene(() =>
+        db.query(
+          `UPDATE retirement_targets SET delete_job_id = $1, delete_onkontrol_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
+          [r?.jobId ?? null, kullanildi, t.id]
+        )
       );
       await olay(
         t.record_id,
@@ -345,7 +394,7 @@ async function deleteTick(now) {
       await olay(
         t.record_id,
         'error',
-        `${t.app_name} @ ${t.host}: DELETE isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`
+        `${t.app_name} @ ${t.host}: ${yazilamadiOlay('delete', r?.jobId)} — ${e.message}`
       );
     }
   }
@@ -555,10 +604,7 @@ async function finalizeAdim(adim, recordId = null) {
       if (adim.kind === 'stop') {
         // STOP'ta kayit 'stopped' olur; stop_at kaydin ILK stop'udur. Silme tarihi bundan DEGIL
         // hedefin kendi stopped_at'inden sayilir (bkz. schedule.hedefSilmeBilgisi).
-        await db.query(
-          `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), updated_at = GETUTCDATE() WHERE id = $1`,
-          [t.record_id]
-        );
+        await stopBitti(t.record_id, t.env);
         const kalan = await db.query(
           `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status NOT IN ('stopped', 'deleting', 'deleted', 'skipped')`,
           [t.record_id]
@@ -635,6 +681,8 @@ const APACHE_URUN = new Set(['RHA', 'IHS', 'APACHE', 'IBMIHS']);
 // 'stopping' hedef de alinir: STOP isi baslar baslamaz vhost isleri de baslar (paralel).
 // BEDEL: STOP basarisiz olursa vhost yine kalkmis olur (uygulama calisir ama onune trafik
 // gelmez) - ekran bunu ayrica gosterir ve geri alma yolu acik kalir.
+// IS NUMARASI BOS 'stopping' ALINMAZ: STOP'un basladigi bilinmiyor, vhost kapatmak calisan bir uygulamayi
+// erisilemez birakirdi. Numara yazilinca (ya da uzlastirilinca) sonraki tur alir.
 // `recordId`: yalniz o kaydin hedefleri (ekranin canli tazelemesi icin).
 async function webTick(recordId = null) {
   if (typeof _web !== 'function') {
@@ -643,7 +691,8 @@ async function webTick(recordId = null) {
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, web_result_json
        FROM retirement_targets
-      WHERE status IN ('stopping', 'stopped') AND web_result_json IS NOT NULL AND web_result_json LIKE '%"pending"%'${recordId == null ? '' : ' AND record_id = $1'}`,
+      WHERE status IN ('stopping', 'stopped') AND (status = 'stopped' OR last_job_id IS NOT NULL)
+        AND web_result_json IS NOT NULL AND web_result_json LIKE '%"pending"%'${recordId == null ? '' : ' AND record_id = $1'}`,
     recordId == null ? [] : [recordId]
   );
   let kosan = 0;
@@ -659,6 +708,7 @@ async function webTick(recordId = null) {
       continue;
     }
     let degisti = false;
+    let yazildi = false;
     // AYNI VHOST IKI KEZ listede ise IKI is baslatilmaz (bkz. web-liste.cjs).
     const tek = webTekille(liste);
     if (tek.atilan) {
@@ -688,6 +738,10 @@ async function webTick(recordId = null) {
         elle += 1;
         continue;
       }
+      if (!yazildi) {
+        await webYaz(db, t.id, liste);
+        yazildi = true;
+      }
       try {
         const r = await _web({
           webHost: w.host,
@@ -700,7 +754,6 @@ async function webTick(recordId = null) {
         w.status = 'running';
         w.basladi = new Date().toISOString();
         w.message = `is #${w.jobId ?? '?'}`;
-        degisti = true;
         kosan += 1;
         await olay(
           t.record_id,
@@ -708,23 +761,62 @@ async function webTick(recordId = null) {
           `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma isi #${w.jobId ?? '?'}`
         );
       } catch (e) {
-        // 'pending' KALIR: bir sonraki tick tekrar dener. 'failed' yazmak, hic
-        // denenmemis bir kaldirmayi basarisiz gostermek olurdu.
+        const belirsiz = e.launchBelirsiz === true;
         await olay(
           t.record_id,
           'error',
-          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi baslatilamadi — ${e.message}`
+          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi ${belirsiz ? 'baslatma sonucu bilinmiyor' : 'baslatilamadi'} — ${e.message}`
         );
+        if (!belirsiz) {
+          // 'pending' KALIR: bir sonraki tick tekrar dener. 'failed' yazmak, hic
+          // denenmemis bir kaldirmayi basarisiz gostermek olurdu.
+          continue;
+        }
+        // Is acilmis olabilir: kendiliginden ikincisi acilmaz, "web adimini yeniden dene" ile karar verilir.
+        // Numarasiz 'failed' = vhost kapanmis OLABILIR; geri alma onu da acmayi dener.
+        w.status = 'failed';
+        w.jobId = null;
+        w.message = e.message;
       }
+      await webYaz(db, t.id, liste);
+      degisti = false;
     }
     if (degisti) {
-      await db.query(
-        `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id]
-      );
+      await webYaz(db, t.id, liste);
     }
   }
   return { kosan, elle };
+}
+
+const GERI_ACMA_MS = 60 * 60 * 1000;
+/** Kaldirilmis ya da kaldirma isinin yaniti gelmemis vhost: geri acma hic denenmedi. */
+const acilmayiBekler = (w) => w?.status === 'ok' || (w?.status === 'failed' && w.jobId == null);
+
+/**
+ * GERI ALINAN HEDEFIN VHOST'LARI: geri alma istegi acar. Portal o arada kapandiysa, liste yazilamadiysa ya da is
+ * numarasi sonradan baglandiysa uygulama calisir ama vhost kapali kalirdi; burada acilir. Bitiminden bir saat
+ * gecmis geri almaya dokunulmaz (elle duzeltilmis olabilir); ekrandaki dugme orada da durur.
+ */
+async function geriAcTick(recordId = null) {
+  if (typeof _geriAc !== 'function') {
+    return 0;
+  }
+  const { rows } = await db.query(
+    `SELECT id, record_id, app_name, host, web_result_json FROM retirement_targets
+      WHERE status = 'active' AND rolled_back_at > $1 AND web_result_json IS NOT NULL${recordId == null ? '' : ' AND record_id = $2'}`,
+    [new Date(Date.now() - GERI_ACMA_MS), ...(recordId == null ? [] : [recordId])]
+  );
+  let kosan = 0;
+  for (const t of rows || []) {
+    try {
+      if (JSON.parse(t.web_result_json).some(acilmayiBekler)) {
+        kosan += (await _geriAc(t.record_id, t.id)).denendi;
+      }
+    } catch (e) {
+      console.warn(`[Retirement poller] ${t.app_name} @ ${t.host}: vhost acilamadi:`, e.message);
+    }
+  }
+  return kosan;
 }
 
 // ── WEB (vhost) ISLERININ SONUCU (2026-10-08 uretim bulgusu) ────────────────────────
@@ -736,14 +828,20 @@ async function webTick(recordId = null) {
 //   RESULT ... OK   -> 'ok'
 //   RESULT ... SKIP -> 'skip'  (yapilacak bir sey bulunmadi; "kaldirildi" DEGIL)
 //   diger / sonuc yok -> 'failed'  (set_stats yoksa ne yapildigi bilinmiyor)
+// GERI ACMA ('restoring') isleri de burada sonuclanir. SKIP orada "geri acildi" DEGIL: acilacak bir sey
+// bulunamadi, vhost'un acik oldugu kanitlanmadi - elle bakilir.
 // OKUNAMADI != BASARISIZ: AWX'e ulasilamazsa 'running' KALIR, sonraki tur tekrar bakar.
+const WEB_SONUCU = Object.freeze({
+  running: { is: 'kaldirma', ok: 'ok', skip: 'skip', hata: 'failed' },
+  restoring: { is: 'geri acma', ok: 'restored', skip: 'restore_manual', hata: 'restore_failed' }
+});
 async function webSonucTick(recordId = null) {
   if (typeof _finalize !== 'function') {
     return { kapanan: 0 };
   }
   const { rows } = await db.query(
     `SELECT id, record_id, app_name, web_result_json FROM retirement_targets
-      WHERE web_result_json IS NOT NULL AND web_result_json LIKE '%"running"%'${recordId == null ? '' : ' AND record_id = $1'}`,
+      WHERE web_result_json IS NOT NULL AND (web_result_json LIKE '%"running"%' OR web_result_json LIKE '%"restoring"%')${recordId == null ? '' : ' AND record_id = $1'}`,
     recordId == null ? [] : [recordId]
   );
   let kapanan = 0;
@@ -757,16 +855,17 @@ async function webSonucTick(recordId = null) {
     if (!Array.isArray(liste)) {
       continue;
     }
-    let degisti = false;
+    const olaylar = [];
     for (const w of liste) {
-      if (w.status !== 'running') {
+      const tur = Object.hasOwn(WEB_SONUCU, w.status) ? WEB_SONUCU[w.status] : null;
+      if (!tur) {
         continue;
       }
       // IZ BIRAKMADAN BEKLEMEK YOK: is numarasi yoksa sonuc hic okunamaz; okuma hatasi da
       // sessiz kalmamali - ekran "suruyor" derken sebebi logda olmali.
       if (!w.jobId) {
         console.warn(
-          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi 'running' ama is numarasi yok - sonuc okunamaz (elle kontrol)`
+          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi '${w.status}' ama is numarasi yok - sonuc okunamaz (elle kontrol)`
         );
         continue;
       }
@@ -782,38 +881,36 @@ async function webSonucTick(recordId = null) {
       if (!s?.terminal) {
         continue;
       }
-      w.status = (() => {
-        if (s.ok) {
-          return 'ok';
-        }
-        if (s.skip) {
-          return 'skip';
-        }
-        return 'failed';
-      })();
+      let metin = 'BASARISIZ';
+      w.status = tur.hata;
+      if (s.ok) {
+        metin = 'TAMAM';
+        w.status = tur.ok;
+      } else if (s.skip) {
+        metin = 'ATLANDI (yapilacak sey bulunmadi)';
+        w.status = tur.skip;
+      }
       w.bitti = new Date().toISOString();
       w.message = `is #${w.jobId}: ${s.message || ''}`.slice(0, 500);
-      degisti = true;
-      kapanan += 1;
-      await olay(
-        t.record_id,
-        w.status === 'failed' ? 'error' : 'web',
-        `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma ${(() => {
-          if (w.status === 'ok') {
-            return 'TAMAM';
-          }
-          if (w.status === 'skip') {
-            return 'ATLANDI (yapilacak sey bulunmadi)';
-          }
-          return 'BASARISIZ';
-        })()} - ${w.message}`
-      );
+      olaylar.push([
+        w.status === tur.hata ? 'error' : 'web',
+        `${t.app_name}: ${w.host} / ${w.serverName} vhost ${tur.is} ${metin} - ${w.message}`
+      ]);
     }
-    if (degisti) {
-      await db.query(
-        `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id]
-      );
+    if (!olaylar.length) {
+      continue;
+    }
+    // KOSULLU: AWX okunurken geri alma listeye yeni is yazmis olabilir; ezilmez, sonuc sonraki turda okunur.
+    const yaz = await db.query(
+      `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND web_result_json = $3`,
+      [JSON.stringify(liste), t.id, t.web_result_json]
+    );
+    if (!yaz.rowCount) {
+      continue;
+    }
+    kapanan += olaylar.length;
+    for (const o of olaylar) {
+      await olay(t.record_id, ...o);
     }
   }
   return { kapanan };
@@ -836,12 +933,15 @@ async function tick(now = new Date()) {
     return { skipped: 'launcher yok' };
   }
   _sonTur = now.getTime();
+  // Once: serbest kalan hedef ayni turda yeniden baslatilabilsin (pencere / silme saati kacmasin).
+  await sahipsizTick();
   const s = await stopTick(now);
   // On kontrol sonuclari silmeden ONCE okunur: biten silme on kontrolu ayni turda silmeye donusebilsin.
   const ok = await onKontrolTick();
   const d = await deleteTick(now);
   const f = await finalizeTick();
   const w = await webTick();
+  w.kosan += await geriAcTick();
   const ws = await webSonucTick();
   if (
     s.kosan ||
@@ -861,10 +961,12 @@ async function tick(now = new Date()) {
   return { stop: s, onKontrol: ok, delete: d, finalize: f, web: w, webSonuc: ws };
 }
 
-function startPoller(launch, finalize, web) {
+function startPoller(launch, finalize, web, isler, geriAc) {
   _launch = launch;
   _finalize = finalize || null;
   _web = web || null;
+  _isler = isler || null;
+  _geriAc = geriAc || null;
   if (_timer) {
     return;
   }
@@ -917,6 +1019,7 @@ async function kayitCanli(recordId) {
   _ticking = true;
   try {
     const w = await webTick(recordId);
+    w.kosan += await geriAcTick(recordId);
     const ws = await webSonucTick(recordId);
     // SUREN JBoss ISLERININ (STOP/silme/geri alma) AWX durumu da okunur: "sirada mi, AWX'te mi
     // calisiyor" ekranda gorunsun ve biten is 5 dk'lik turu beklemeden sonuclansin. Ayni
@@ -939,6 +1042,8 @@ function stopPoller() {
   _launch = null;
   _finalize = null;
   _web = null;
+  _isler = null;
+  _geriAc = null;
 }
 
 module.exports = {

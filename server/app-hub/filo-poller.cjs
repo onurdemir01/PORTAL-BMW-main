@@ -15,6 +15,7 @@
 
 const os = require('node:os');
 const fs = require('node:fs');
+const { tekrarDene } = require('../util/tekrar-dene.cjs');
 
 const TIK_MS = 60 * 1000;
 const BASLATMA_KAYIP_SN = 15 * 60;
@@ -219,9 +220,12 @@ async function zamanla(simdiMs = Date.now()) {
     if (!jobId) {
       throw new Error('AWX iş numarası dönmedi.');
     }
-    await db().query(
-      `UPDATE app_hub_ocp_filo_kosu SET durum = 'CALISIYOR', awx_job_id = $1, cluster_sayisi = $2 WHERE id = $3 AND durum = 'BASLATILIYOR'`,
-      [jobId, kur.extraVars.ocp_clusters.length, id]
+    // Is basladi: numarasi yazilamazsa sonucu hic alinmazdi.
+    await tekrarDene(() =>
+      db().query(
+        `UPDATE app_hub_ocp_filo_kosu SET durum = 'CALISIYOR', awx_job_id = $1, cluster_sayisi = $2 WHERE id = $3 AND durum = 'BASLATILIYOR'`,
+        [jobId, kur.extraVars.ocp_clusters.length, id]
+      )
     );
     await isGecmisi(s, jobId, id, kur).catch((e) =>
       console.warn('[AppHubFilo] is gecmisi yazilamadi:', maskele(e?.message))
@@ -237,22 +241,19 @@ async function zamanla(simdiMs = Date.now()) {
 }
 
 async function isGecmisi(s, jobId, kosuId, kur) {
-  await db().query(
-    `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [
-      SISTEM_KULLANICI,
-      s.serverId,
-      s.templateId,
-      'Application Hub: OpenShift saatlik tarama',
-      jobId,
-      'pending',
-      JSON.stringify({
-        platform: 'app-hub-ocp-filo',
-        kosu: kosuId,
-        cluster_sayisi: kur.extraVars.ocp_clusters.length
-      })
-    ]
-  );
+  await require('../ansible/is-kaydi.cjs').gecmiseYaz(null, [
+    SISTEM_KULLANICI,
+    s.serverId,
+    s.templateId,
+    'Application Hub: OpenShift saatlik tarama',
+    jobId,
+    'pending',
+    JSON.stringify({
+      platform: 'app-hub-ocp-filo',
+      kosu: kosuId,
+      cluster_sayisi: kur.extraVars.ocp_clusters.length
+    })
+  ]);
 }
 
 /**

@@ -201,7 +201,8 @@ async function tezgahAc({ sablonlar, ortam = {}, onYukler = [], ...veri }) {
     const bak = (parca) => {
       t.cikti += parca;
       const port = /\[acilis-on\] port (\d+)/.exec(t.cikti);
-      if (port && /\[uc-listesi\] \d+/.test(t.cikti) && /SS store DB'den yuklendi/.test(t.cikti)) {
+      const servisler = /SS store DB('den yuklendi| yuklenemedi)/;
+      if (port && /\[uc-listesi\] \d+/.test(t.cikti) && servisler.test(t.cikti)) {
         clearTimeout(sure);
         t.port = Number(port[1]);
         resolve();
@@ -255,11 +256,12 @@ async function tezgahAc({ sablonlar, ortam = {}, onYukler = [], ...veri }) {
       cocuk.on('message', dinle);
       cocuk.send({ ...mesaj, no });
     });
-  /** Talep `bitis` durumlarindan birine gelene kadar bekler (yoklayici gercek araligiyla calisir). */
-  t.talepBekle = async (id, bekleyen = ['PENDING', 'LAUNCHING']) => {
+  /** Talep sonuclanana (ya da `oldu(talep)` dogru olana) kadar bekler; yoklayici gercek araligiyla calisir. */
+  const sonuclandi = (talep) => !['PENDING', 'LAUNCHING'].includes(talep.status);
+  t.talepBekle = async (id, oldu = sonuclandi) => {
     for (let i = 0; i < 100; i += 1) {
       const talep = (await t.ayarla()).talepler.find((x) => x.id === id);
-      if (!bekleyen.includes(talep.status)) {
+      if (oldu(talep)) {
         return talep;
       }
       await new Promise((r) => setTimeout(r, 50));
